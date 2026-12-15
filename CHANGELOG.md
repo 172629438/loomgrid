@@ -4,6 +4,19 @@
 
 ---
 
+## v3.2.15 — 2026-12-15（落地页「织机 Loom」重设计 + README 导读重排）
+
+- **docs/index.html 全面重写**（138.9 KB → 约 40 KB，单文件）：「织机」方向——黑底 + 宋体 editorial
+  标题 + 金线/冰蓝双色；hero 是一幅 SVG 交互织图（96 点负荷 / 电价带 / SOC，指针探针读出时刻数据，
+  载入时 clip 织入动画）；三引擎表 + 「自己调一套配置」配置器（COMPARE_DATA 6×4×5 网格）；
+  五张界面实拍 gallery；四个验证数字；Fusion v2.3.40 / Ultra v3.2.9 下载卡；滚动 reveal +
+  阅读进度线 + 导航高亮；prefers-reduced-motion 降级；键盘 focus-visible / skip link。
+- **README**：badge algorithms 8→12 modules + accuracy-18_anchors；hero 下加「一眼看懂」四行表
+  （它做什么 / 凭什么信 / 怎么用 / 不许诺）；目录加 METHODOLOGY · ACCURACY · ROADMAP；doc 表修正 12 模块。
+- doc_numbers 的两个 index 声明句（个验证脚本 / 项 CI 断言）保留在新页面 .nums 块（正则兼容）。
+
+---
+
 ## v3.2.14 — 2026-12-15（optimal 标志 + 8760 复测最优 + ci_local 门禁）
 
 - `optimal_dispatch_lp` 返回新增 `optimal: bool`（True=求解器最优；False=time_limit 下的可行解）；

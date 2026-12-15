@@ -16,7 +16,8 @@
 [![verify](https://github.com/172629438/loomgrid/actions/workflows/ci.yml/badge.svg)](https://github.com/172629438/loomgrid/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-1f3a5f?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-6.5%2B-1f3a5f?style=flat-square&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
-![Algorithms](https://img.shields.io/badge/algorithms-8_modules-2b2b2b?style=flat-square)
+![Algorithms](https://img.shields.io/badge/algorithms-12_modules-2b2b2b?style=flat-square)
+[![Accuracy](https://img.shields.io/badge/accuracy-18_anchors-c9a227?style=flat-square)](docs/ACCURACY.md)
 
 <br>
 
@@ -34,6 +35,27 @@
 > **[▸ 打开在线版](https://172629438.github.io/loomgrid/)** —— 那份页面上这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价。另外还有三引擎对拍、五组界面实拍、四层架构图，比这份 README 好读得多。
 
 <div align="center"><sub>上：负荷曲线 × 峰平谷电价分区 × 充放功率　下：SOC 轨迹　—— 这一天五段充放、充 2989 kWh / 放 2736 kWh、日省 ¥1676，全部是 <code>optimal_dispatch_lp</code> 对 2000 kWh 系统求解的结果，不是手画的示意图</sub></div>
+
+---
+
+<table>
+<tr>
+<td width="18%"><b>它做什么</b></td>
+<td>读进一条负荷曲线和当地分时电价 → <b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b></td>
+</tr>
+<tr>
+<td><b>凭什么信</b></td>
+<td><a href="docs/ACCURACY.md">18 个手算锚点</a> · <a href="docs/METHODOLOGY.md">口径说明书</a> · 120 个验证脚本 · 54 项 CI 断言</td>
+</tr>
+<tr>
+<td><b>怎么用</b></td>
+<td>下载免安装包、双击即用 · 或 <code>pip install git+https://github.com/172629438/loomgrid.git</code>（只装算法层）</td>
+</tr>
+<tr>
+<td><b>不许诺</b></td>
+<td>不做微网 / 离网 / 多能互补——那是 HOMER 的主场</td>
+</tr>
+</table>
 
 ![充放策略演示](assets/demo.webp)
 
@@ -66,7 +88,7 @@
 **其余**
 - [版本说明](#版本说明)
 - [写给同行的话](#写给同行的话)
-- [文档](#文档)
+- [文档](#文档) · [口径说明书 METHODOLOGY](docs/METHODOLOGY.md) · [精度锚点 ACCURACY](docs/ACCURACY.md) · [ROADMAP](ROADMAP.md)
 - [接下来](#接下来)
 - [常见问题](#常见问题)
 - [参与贡献](#参与贡献)
@@ -846,7 +868,7 @@ python tests/verify_algorithms_math.py
 | [**docs/ACCURACY.md**](docs/ACCURACY.md) | 公开精度页：18 个手算锚点与误差表（`tests/verify_accuracy.py` 可复算） |
 | [ROADMAP.md](ROADMAP.md) | 路线图：可信层 → 数据护城河 → 模型深度 → 交付层 → 社区 |
 | [`docs/深度理解报告.md`](docs/深度理解报告.md) | 七层架构、端到端调用链、充放电空间的物理定义、31 条风险清单 |
-| [`algorithms/README.md`](algorithms/README.md) | 七个算法模块的原理、公式、参数含义与踩过的坑 |
+| [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
 | [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 54 项断言 + 120 个脚本） |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |

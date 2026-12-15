@@ -4,14 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoomGrid · 工商业储能测算工作台</title>
-<meta name="description" content="读进客户的电表数据和当地分时电价，算清楚装多大、怎么充放、几年回本。算法可单独运行，117 个验证脚本守着每一个数字。">
+<meta name="description" content="读进客户的电表数据和当地分时电价，算清楚装多大、怎么充放、几年回本。算法可单独运行，120 个验证脚本守着每一个数字。">
 <link rel="icon" href="assets/app.png" sizes="256x256">
 <link rel="apple-touch-icon" href="assets/app.png">
-<meta name="theme-color" content="#08090B">
+<meta name="theme-color" content="#0A0A0C">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://172629438.github.io/loomgrid/">
-
-<!-- 分享卡片：没有这几行，链接发到群里就只有一行裸 URL -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LoomGrid">
 <meta property="og:title" content="LoomGrid · 把一条负荷曲线，织成一份能签的方案">
@@ -22,3913 +20,568 @@
 <meta property="og:url" content="https://172629438.github.io/loomgrid/">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="LoomGrid · 把一条负荷曲线，织成一份能签的方案">
-<meta name="twitter:description" content="工商业储能测算工作台。线性规划求解，117 个验证脚本守着每一个数字。">
-<meta name="twitter:image" content="https://172629438.github.io/loomgrid/assets/og.png">
-<script>
-/* 渐进增强：脚本可用才启用入场编排；否则整页静态完整可读 */
-document.documentElement.className += ' js';
-</script>
 <style>
-/* ══════════════════════════════════════════════════════════════
-   LoomGrid 落地页 · 方向「经线」
-
-   页面是一台织机：时间轴是经线，数据是纬线，方案是织出来的布。
-   Loom = 织机，Grid = 电网。名字里的隐喻第一次被用起来。
-
-   TOKEN 计划
-   ─────────────────────────────────────────────────────────────
-   色彩   void #08090B（底 88%） · ink #EDECE8（暖白，非纯白）
-          ash 三级 .58/.34/.18 · gold #C9A227（全页 <1.5%）
-          ice #8FDDFF（只给数据：曲线 / SOC）
-   字体   正文 "PingFang SC","Microsoft YaHei",sans-serif
-          数字与刻度 ui-monospace,"JetBrains Mono",Consolas
-   字阶   88 / 42 / 20 / 15 / 12.5  （5 档，标题与正文 5.9× 跳跃）
-   间距   节距 clamp(104px,12vw,176px) · 内容宽 1120px
-   硬约束 圆角 0 · 阴影 0 · 发光 0 · 渐变按钮 0 · 大写 eyebrow 0
-   ─────────────────────────────────────────────────────────────
-   刻意排除（对照反 AI 味清单逐条点名）：
-     全大写 tracked 眉题 / 中点串 / → 尾巴 / 01–04 编号卡 /
-     数字递增 / 万物滚动 fade-up / 彩色 accent >2 / 单一圆角全元素 /
-     hover:scale / 伪真诚标题句
-   ══════════════════════════════════════════════════════════════ */
-
 :root{
-  --void:#08090B;
-  --ink:#EDECE8;
-  /* 三档灰的透明度按 WCAG AA 反算过（背景 #08090B）：
-       .58 → 5.8:1   正文
-       .52 → 4.9:1   次要信息（原 .34 只有 2.72:1，不达标）
-       .32 → 2.6:1   纯装饰（箭头、单位、分隔符——正文不引用这一档） */
-  --ash1:rgba(237,236,232,.58);
-  --ash2:rgba(237,236,232,.52);
-  --ash3:rgba(237,236,232,.32);
-  --gold:#C9A227;
-  --gold-dim:rgba(201,162,39,.42);
-  --ice:#8FDDFF;
-  --line:rgba(237,236,232,.10);
-  --line-soft:rgba(237,236,232,.055);
+  --bg:#0A0A0C;
+  --bg2:#0F1013;
+  --paper:#ECE6D6;
+  --dim:rgba(236,230,214,.64);
+  --dim2:rgba(236,230,214,.42);
+  --gold:#D7B25A;
+  --gold-hi:#EBCE86;
+  --ice:#9ED7E6;
+  --line:rgba(236,230,214,.13);
+  --line-soft:rgba(236,230,214,.07);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
   --sans:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
-  --mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,monospace;
-  --wrap:1120px;
-
-  /* ── 动效 token ────────────────────────────────────────────────
-     时间：四档。140 以下给颜色/透明度，600 以上给整块进出。
-     缓动：默认 cubic-bezier，浏览器支持 linear() 时换成真弹簧
-           （阻尼谐振子方程采样，见 tools/motion_tokens.py）。
-
-     为什么不全用弹簧：CSS transition 被中途打断时有个
-     "reversing shortening factor"，会把剩余时长按比例压短——
-     弹簧本来 620ms，中途反向可能只跑 150ms，看起来像撞墙。
-     所以弹簧只给"一次性、不会被打断"的过渡（幕布、条形、金线）；
-     高频交互（探针、hover）用普通 ease，反而不违和。
-     ───────────────────────────────────────────────────────────── */
-  --t-1:120ms;   /* 微：颜色、透明度 */
-  --t-2:220ms;   /* 小：下划线、按钮 */
-  --t-3:380ms;   /* 中：面板、条形 */
-  --t-4:620ms;   /* 大：幕布、整块 */
-
-  --ease-out:cubic-bezier(.22,1,.36,1);
-  --ease-in-out:cubic-bezier(.65,0,.35,1);
-  --spring-tight:cubic-bezier(.34,1.32,.64,1);
-  --spring-soft:cubic-bezier(.22,1,.36,1);
-  --spring-snap:cubic-bezier(.2,1.7,.5,1);
-
-  /* 字号：8 档。19 → 8 的依据是「人眼分辨不出来、代码里却各写各的」——
-     10.5/11 合并、11.5/12/12.5 合并、13~14.52 合并、15~17 合并。
-     合并后每档都有明确职责，改版时只改这里。               */
-  --fs-11:11px;      /* 刻度：表头、单位、播放器时间 */
-  --fs-12_5:12.5px;  /* 小字：元信息、说明、标签 */
-  --fs-14:14px;      /* 紧凑：导航、按钮、卡内正文 */
-  --fs-16:16px;      /* 正文 */
-  --fs-28:28px;      /* 金额：表格与对照器统一 */
-  --fs-30:30px;      /* 展示数字、h3、hero 副标题 */
-  --fs-42:42px;      /* h2 */
-  --fs-104:104px;    /* h1 */
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --maxw:1240px;
+  --pad:clamp(20px,4vw,56px);
 }
-
-@supports (transition-timing-function: linear(0,1)){
-  :root{
-    --spring-tight:linear(0, 0.0839, 0.2657, 0.4706, 0.6565, 0.8045, 0.9106, 0.9789, 1.0174, 1.0347, 1.0384, 1.0345, 1.0272, 1.0194, 1.0124, 1.0069, 1.003, 1.0006, 0.9992, 0.9986, 0.9985, 0.9987, 0.999, 0.9993, 1);
-    --spring-soft:linear(0, 0.0437, 0.1446, 0.2697, 0.3986, 0.5193, 0.6257, 0.7156, 0.7891, 0.8473, 0.8924, 0.9264, 0.9515, 0.9695, 0.9821, 0.9906, 0.9962, 0.9996, 1.0016, 1.0026, 1.0029, 1.0029, 1.0027, 1.0023, 1.0019, 1.0015, 1.0012, 1.0009, 1.0007, 1);
-    --spring-snap:linear(0, 0.1146, 0.3633, 0.6349, 0.8625, 1.0181, 1.1011, 1.1262, 1.1139, 1.0832, 1.0488, 1.0194, 0.9989, 0.9878, 0.9841, 0.9854, 0.9891, 0.9935, 0.9973, 1, 1.0015, 1.002, 1.0019, 1.0014, 1.0009, 1.0004, 1);
-  }
-}
-
-*{margin:0;padding:0;box-sizing:border-box}
+*{box-sizing:border-box}
 html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 body{
-  background:var(--void);color:var(--ink);
-  font-family:var(--sans);line-height:1.62;
-  -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
+  margin:0;background:var(--bg);color:var(--paper);
+  font-family:var(--sans);font-size:16px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
-img{display:block;max-width:100%}
-a{color:inherit;text-decoration:none}
-::selection{background:rgba(201,162,39,.28)}
+a{color:inherit}
+::selection{background:var(--gold);color:#15120a}
 
-.wrap{width:min(var(--wrap),calc(100% - 44px));margin:0 auto}
+/* 顶部：织线进度 */
+#prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;background:linear-gradient(90deg,var(--gold),var(--gold-hi));transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
 
-/* ── 经线装置 ───────────────────────────────────────────────
-   整页共用一套 24 小时经线。hero 里它是电价，后面各节里它是
-   极淡的背景纹理（opacity 0.02），让整页读起来是同一块布。   */
-.warp{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.warp svg{width:100%;height:100%}
+/* 导航 */
+.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:28px;
+  padding:14px var(--pad);background:rgba(10,10,12,.78);
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+  border-bottom:1px solid var(--line-soft)}
+.brand{font-family:var(--serif);font-size:17px;letter-spacing:.22em;text-decoration:none;color:var(--paper);font-weight:600}
+.brand em{font-style:normal;color:var(--gold)}
+.top nav{display:flex;gap:22px;margin-left:8px}
+.top nav a{font-size:13px;color:var(--dim);text-decoration:none;position:relative;padding:4px 0}
+.top nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:var(--gold);
+  transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
+.top nav a:hover{color:var(--paper)}
+.top nav a:hover::after,.top nav a.on::after{transform:scaleX(1)}
+.top nav a.on{color:var(--paper)}
+.gh{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dim);text-decoration:none;white-space:nowrap}
+.gh:hover{color:var(--gold-hi)}
+@media (max-width:820px){ .top nav{display:none} }
 
-/* ── 节 ── */
-/* 节距：线上 clamp(88,9vw,116) + 线下 clamp(64,6.4vw,84)。
-   之前 padding 一整块 172.8px、分割线紧贴内容，线上有留白而线下为零——
-   分割线看起来像压在标题上，而不是把两节分开。 */
-section{position:relative;padding:clamp(88px,9vw,116px) 0 clamp(88px,9vw,116px);scroll-margin-top:58px}
-section > .wrap{position:relative;z-index:1}
+/* 通用 section */
+main{display:block}
+.sec{max-width:var(--maxw);margin:0 auto;padding:clamp(64px,9vw,128px) var(--pad);border-top:1px solid var(--line-soft);scroll-margin-top:56px}
+.sec-head{display:flex;flex-direction:column;gap:14px}
+.idx{font-family:var(--serif);font-size:14px;color:var(--gold);letter-spacing:.2em}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.2vw,54px);line-height:1.2;margin:0;max-width:20em}
+.lead{font-size:clamp(15px,1.25vw,18px);line-height:1.95;color:var(--dim);max-width:48em;margin:0}
+.hair{height:1px;background:var(--line);border:0;margin:0}
 
-/* 节首：一条贯穿线 + 左端金色刻度 */
-.cut{
-  height:1px;background:var(--line-soft);position:relative;
-  margin-bottom:clamp(64px,6.4vw,84px);
-}
-.cut::before{
-  content:"";position:absolute;left:0;top:-11px;
-  width:1px;height:23px;background:var(--gold-dim);
-}
+/* hero */
+.hero{max-width:var(--maxw);margin:0 auto;padding:clamp(56px,8vw,110px) var(--pad) 40px}
+.kicker{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin:0 0 24px;letter-spacing:.04em}
+.kicker i{width:22px;height:1px;background:var(--gold);display:inline-block}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,7vw,102px);line-height:1.08;margin:0 0 26px;max-width:12em}
+.hero h1 .gl{color:var(--gold)}
+.hero .sub{margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;font-size:15px;text-decoration:none;
+  border-radius:2px;transition:background .25s var(--ease),border-color .25s,color .25s,transform .25s var(--ease)}
+.btn .ar{transition:transform .3s var(--ease);font-family:var(--mono)}
+.btn:hover .ar{transform:translateX(4px)}
+.btn.gold{background:var(--gold);color:#17130a;font-weight:600}
+.btn.gold:hover{background:var(--gold-hi)}
+.btn.ghost{border:1px solid var(--line);color:var(--paper)}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold-hi)}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 
-/* ── 标题系统 ── */
-h2{
-  font-size:clamp(26px,3.1vw,42px);
-  font-weight:500;letter-spacing:-.022em;line-height:1.26;
-  max-width:22ch;text-wrap:balance;
-}
-h2 .q{color:var(--ash1)}
-.lead{
-  font-size:clamp(var(--fs-14),1.32vw,var(--fs-16));
-  color:var(--ash1);max-width:64ch;margin-top:28px;
-  line-height:1.86;font-weight:300;
-  /* 字号收敛后 60ch 的绝对宽度变窄，正文最后一行会被挤成孤字（实测
-     #workbench 的 lead 末行只剩「问。」）。pretty 专门避免这个。 */
-  text-wrap:pretty;
-}
-.lead b{color:var(--ink);font-weight:500}
-.lead code{
-  font-family:var(--mono);font-size:var(--fs-14);
-  color:var(--ash1);letter-spacing:-.01em;
-}
-.sub{font-size:var(--fs-12_5);color:var(--ash2);line-height:1.7;text-wrap:pretty}
-
-/* ══════════ 导航 ══════════ */
-nav{
-  position:fixed;top:0;left:0;right:0;z-index:90;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 clamp(18px,3.4vw,40px);height:58px;
-  border-bottom:1px solid transparent;
-  transition:background var(--t-2) var(--ease-out),border-color var(--t-2) var(--ease-out);
-}
-nav.on{background:rgba(8,9,11,.86);backdrop-filter:blur(12px);border-bottom-color:var(--line-soft)}
-.brand{display:flex;align-items:center;gap:9px;font-size:var(--fs-16);letter-spacing:-.012em;font-weight:600}
-.brand i{width:1px;height:14px;background:var(--gold);display:block}
-.brand b{font-weight:600}
-.brand span{font-weight:300;color:var(--ash2)}
-.navlist{display:flex;gap:26px;font-size:var(--fs-14);color:var(--ash2)}
-.navlist a{transition:color var(--t-1) var(--ease-out)}
-.navlist a:hover{color:var(--ink)}
-.navout{font-size:var(--fs-14);color:var(--ash1);transition:color var(--t-1) var(--ease-out)}
-.navout:hover{color:var(--ink)}
-@media(max-width:860px){.navlist{display:none}}
-
-/* ══════════ HERO ══════════ */
-#hero{padding:0;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
-
-/* 经线穿屏：96 根竖线从顶部一直延伸到织面，上部渐隐。
-   整个首屏因此是同一块布，而不是“文字 + 下方一张图”。*/
-#hero::before{
-  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background-image:linear-gradient(90deg,rgba(237,236,232,.055) 1px,transparent 1px);
-  background-size:calc(100% / 96) 100%;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.22) 26%,rgba(0,0,0,.55) 62%,#000 88%);
-  mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.22) 26%,rgba(0,0,0,.55) 62%,#000 88%);
-}
-#hero > *{position:relative;z-index:1}
-
-.hero-top{
-  flex:1;display:flex;align-items:center;
-  padding:clamp(80px,9vh,100px) 0 clamp(28px,3.6vh,40px);
-}
-.hero-copy{width:min(var(--wrap),calc(100% - 44px));margin:0 auto}
-h1{
-  font-size:clamp(54px,8vw,104px);
-  font-weight:400;letter-spacing:-.045em;line-height:.94;
-  margin-bottom:clamp(18px,2.6vw,30px);
-}
-h1 b{font-weight:600}
-.hero-line{
-  font-size:clamp(20px,2.2vw,30px);font-weight:400;
-  letter-spacing:-.014em;line-height:1.45;color:var(--ink);
-  max-width:24ch;
-}
-.hero-line .dim{color:var(--ash2)}
-.hero-desc{
-  margin-top:22px;font-size:clamp(var(--fs-14),1.28vw,var(--fs-16));
-  color:var(--ash1);max-width:56ch;line-height:1.86;font-weight:300;
-}
-.hero-act{margin-top:clamp(30px,4vw,44px);display:flex;gap:34px;flex-wrap:wrap}
-.hero-act a{
-  font-size:var(--fs-14);color:var(--ink);padding-bottom:5px;
-  border-bottom:1px solid var(--ash3);transition:border-color var(--t-1) var(--ease-out),color var(--t-1) var(--ease-out);
-}
-.hero-act a:hover{border-bottom-color:var(--gold);color:var(--gold)}
-.hero-act a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2);margin-left:8px;letter-spacing:.02em}
-
-/* 织面 —— 全幅，贴上下两条线，不在任何卡片里 */
-.loom{
-  position:relative;width:100%;
-  border-top:1px solid var(--line-soft);
-  border-bottom:1px solid var(--line-soft);
-  background:#06070A;
-}
-.loom{position:relative}
+/* hero 织图 */
+.loom{margin:52px 0 0;border:1px solid var(--line);background:
+  linear-gradient(180deg,rgba(236,230,214,.03),rgba(236,230,214,0)),var(--bg2);
+  padding:clamp(14px,2vw,28px) clamp(14px,2vw,28px) 14px;position:relative}
 .loom svg{display:block;width:100%;height:auto;overflow:visible}
+.loom-tip{position:absolute;left:0;top:0;pointer-events:none;transform:translate(-50%,-112%);
+  background:#14131a;border:1px solid var(--line);padding:9px 12px;font-family:var(--mono);font-size:12px;
+  color:var(--paper);white-space:nowrap;opacity:0;transition:opacity .15s;z-index:5}
+.loom-tip b{color:var(--gold-hi);font-weight:500}
+.loom-cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-top:6px;color:var(--dim);font-size:13px}
+.loom-cap .lg{display:inline-flex;align-items:center;gap:7px}
+.loom-cap .sw{display:inline-block;width:18px;height:2px;background:var(--gold)}
+.loom-cap .sw.ice{background:var(--ice)}
+.loom-cap .sw.band{height:10px;width:12px;background:rgba(215,178,90,.16);border-left:1px solid rgba(215,178,90,.4)}
+.loom-cap .src{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim2)}
 
+.hero-stats{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line-soft);
+  font-size:13px;color:var(--dim2)}
+.hero-stats b{color:var(--dim);font-weight:500}
+.hero-stats span{font-family:var(--mono);font-size:12px}
 
-@media (prefers-reduced-motion:no-preference){
-  @supports (animation-timeline: view()){
-      }
-}
-/* 织面用 preserveAspectRatio="none" 填充容器，纵向拉伸会连带改变线宽，
-   non-scaling-stroke 让描边保持设计值（1.5px 的负荷线到哪都是 1.5px）。 */
-#loomSvg path,#loomSvg line{vector-effect:non-scaling-stroke}
-.loom-meta{
-  position:relative;display:flex;justify-content:space-between;gap:24px;
-  flex-wrap:wrap;padding:14px clamp(18px,3.4vw,40px) 15px;
-  font-family:var(--mono);font-size:var(--fs-12_5);line-height:1.7;
-  letter-spacing:.008em;color:var(--ash2);
-  border-bottom:1px solid var(--line-soft);
-}
-.loom-meta b{color:var(--ash1);font-weight:400}
-@media(max-width:700px){.loom-meta{font-size:var(--fs-11);gap:14px}}
+/* why */
+.steps{list-style:none;margin:40px 0 0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:baseline;
+  padding:18px 0;border-bottom:1px solid var(--line-soft)}
+.steps .what{font-size:clamp(16px,1.5vw,20px)}
+.steps .t{font-family:var(--mono);font-size:14px;color:var(--dim);white-space:nowrap}
+.steps li.now{border-bottom-color:transparent}
+.steps li.now .what{color:var(--gold-hi);font-family:var(--serif);font-size:clamp(22px,2.4vw,32px)}
+.steps li.now .t{color:var(--gold);font-size:20px}
+.why-copy{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;margin-top:26px}
+@media (max-width:820px){.why-copy{grid-template-columns:1fr}}
+.why-copy p{margin:0 0 14px}
 
-/* ══════════ 01 为什么 ══════════ */
-.why-top{
-  display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,90px);
-  align-items:start;
-}
-@media(max-width:880px){.why-top{grid-template-columns:1fr;gap:36px}}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:40px}
+.gal figure{margin:0;grid-column:span 3;position:relative;overflow:hidden;border:1px solid var(--line);background:#0b0b0e}
+.gal figure.big{grid-column:span 6}
+.gal img{display:block;width:100%;height:auto;transition:transform .8s var(--ease),filter .4s}
+.gal figure:hover img{transform:scale(1.025)}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;
+  background:linear-gradient(180deg,rgba(8,8,10,0),rgba(8,8,10,.86));font-size:13px;color:var(--dim)}
+.gal figcaption b{color:var(--paper);font-weight:500}
+.gal figcaption i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--gold);margin-left:8px}
+@media (max-width:820px){.gal figure{grid-column:span 6}}
 
-.costlist{margin-top:8px}
-.costrow{
-  display:grid;grid-template-columns:1fr auto;gap:18px;
-  align-items:baseline;padding:16px 0;
-  border-bottom:1px solid var(--line-soft);
-}
-.costrow:first-child{border-top:1px solid var(--line-soft)}
-.costrow .k{font-size:var(--fs-16);color:var(--ash1)}
-.costrow .v{
-  font-family:var(--mono);font-size:var(--fs-14);color:var(--ash2);
-  font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-.costrow .v b{color:var(--ink);font-weight:500}
-.costrow.hi .v b{color:var(--gold)}
+/* engines */
+.eng-table{width:100%;border-collapse:collapse;margin:36px 0 0;font-size:15px}
+.eng-table th,.eng-table td{padding:16px 8px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:baseline}
+.eng-table th{font-weight:400;color:var(--dim2);font-size:12px;letter-spacing:.08em}
+.eng-table td.n{font-family:var(--mono);font-size:24px;text-align:right;white-space:nowrap}
+.eng-table tr.lp td:first-child{color:var(--gold-hi)}
+.eng-table .en{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim2);margin-top:2px}
+.eng-note{max-width:52em;margin:18px 0 0;color:var(--dim);font-size:14.5px;line-height:1.9}
+.cfg{display:flex;flex-wrap:wrap;gap:16px 28px;margin-top:30px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cfg label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--dim2);font-family:var(--mono);letter-spacing:.02em}
+.cfg select{background:transparent;color:var(--paper);border:1px solid var(--line);padding:8px 10px;
+  font-family:var(--mono);font-size:14px;border-radius:2px}
+.cfg select:focus{outline:2px solid var(--gold-hi)}
+.cfg-out{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:16px;font-family:var(--mono);font-size:15px}
+.cfg-out b{font-size:24px;font-weight:500;display:block;line-height:1.2}
+.cfg-out span{font-size:11px;color:var(--dim2);font-family:var(--mono)}
 
-/* ══════════ 02 界面 ══════════ */
-/* 界面截图是浅底的——故意不滤不反色。给它们一个明确的框，
-   它们就成了“产品的脸”，而不是一页白纸贴上来。*/
-.shot{position:relative;border:1px solid rgba(237,236,232,.14);background:#0D0F13}
-.shot img{width:100%;display:block}
-/* 截图可放大 —— 390 屏上界面图缩到 335px 宽，文字读不出来。
-   指针给 zoom-in 作为暗示，点击开原尺寸。 */
-a.zoomimg{ display:block; cursor:zoom-in; position:relative; z-index:1 }
+/* trust */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:40px;border:1px solid var(--line);
+  background:var(--line-soft)}
+.nums .cell{padding:22px 20px;background:var(--bg)}
+.nums .n{display:block;font-family:var(--mono);font-size:clamp(28px,3.6vw,48px);font-weight:500;color:var(--gold-hi);line-height:1.1}
+.nums .l{font-size:12.5px;color:var(--dim2)}
+@media (max-width:820px){.nums{grid-template-columns:repeat(2,1fr)}}
+.trust-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:14px}
+.trust-links a{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid rgba(215,178,90,.4)}
+.trust-links a:hover{border-bottom-color:var(--gold-hi)}
 
-/* ── 卡牌化 ────────────────────────────────────────────────────
-   炉石那套的运动逻辑：卡片有重量，悬停会「升起」，鼠标移动时跟着转。
-   不抄它的美术（发光、粒子）——这是工程工具，不是游戏。
+/* get / download */
+.vers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.ver{display:block;text-decoration:none;border:1px solid var(--line);padding:28px 26px 24px;position:relative;background:var(--bg2);
+  transition:border-color .3s var(--ease),transform .3s var(--ease)}
+.ver:hover{border-color:var(--gold);transform:translateY(-2px)}
+.ver .vh{display:flex;align-items:baseline;gap:12px}
+.ver .vt{font-family:var(--serif);font-size:30px;font-weight:600}
+.ver .vv{font-family:var(--mono);font-size:13px;color:var(--dim2)}
+.ver .tag{font-size:12px;color:var(--gold);letter-spacing:.08em;margin:6px 0 12px}
+.ver p{margin:0 0 16px;color:var(--dim);font-size:14.5px;line-height:1.85}
+.ver .dl{font-family:var(--mono);font-size:13px;color:var(--gold-hi)}
+.ver.rec{border-color:rgba(215,178,90,.55)}
+@media (max-width:820px){.vers{grid-template-columns:1fr}}
+.getfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-top:26px;font-size:14px;color:var(--dim)}
+.getfoot a{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid rgba(215,178,90,.4)}
 
-   两个变量由 JS 写入：
-     --rx / --ry  鼠标在卡面上的位置（-1 ~ 1）
-   卡片本体用 perspective + rotate 做出厚度感。 */
-.shot{
-  --rx:0; --ry:0;
-  position:relative;
-  transform-style:preserve-3d;
-  transition:border-color var(--t-2) var(--ease-out),
-             background var(--t-2) var(--ease-out),
-             box-shadow var(--t-2) var(--ease-out),
-             transform 420ms cubic-bezier(.22,.9,.24,1);
-  will-change:transform;
-}
-/* ── 卡片光斑 ──────────────────────────────────────────────────
-   鼠标在卡上移动，一道金色光跟着走。用 plus-lighter 只加不减，
-   截图不会被压暗——这是关键，普通 overlay 会把浅底界面染成脏黄。
-   --mx / --my 与 3D 倾斜共用同一组变量。 */
-.shot::before{
-  content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
-  background:radial-gradient(circle 240px at var(--mx,50%) var(--my,50%),
-    rgba(201,162,39,.20), rgba(201,162,39,.06) 45%, transparent 68%);
-  mix-blend-mode:plus-lighter;
-  opacity:0;
-  transition:opacity 300ms var(--ease-out);
-}
-.shot:hover::before{ opacity:1 }
+/* footer */
+.foot{border-top:1px solid var(--line);padding:44px var(--pad) 50px;max-width:var(--maxw);margin:0 auto;
+  display:flex;flex-wrap:wrap;gap:14px 30px;align-items:baseline;color:var(--dim2);font-size:13px}
+.foot .fl{display:flex;flex-wrap:wrap;gap:20px}
+.foot a{color:var(--dim);text-decoration:none}
+.foot a:hover{color:var(--gold-hi)}
+.foot .rt{margin-left:auto;font-family:var(--mono);font-size:11.5px}
 
-/* ── 卡片金属反光 ──────────────────────────────────────────────
-   一道窄光带斜着扫过卡面，位置跟鼠标走。
-   和光斑（::before）分工：光斑是「照亮」，反光是「反光」——
-   前者径向、后者线性，两者叠加才有金属感。
-   同样用 plus-lighter，不压暗截图。 */
-.shot::after{
-  content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
-  background:linear-gradient(104deg,
-    transparent 38%,
-    rgba(255,255,255,.055) 46%,
-    rgba(232,207,122,.13) 51%,
-    rgba(255,255,255,.05) 56%,
-    transparent 64%);
-  background-size:260% 100%;
-  background-position:var(--shx, -60%) 0;
-  mix-blend-mode:plus-lighter;
-  opacity:0;
-  transition:opacity 320ms var(--ease-out),
-             background-position 180ms linear;
-}
-.shot:hover::after{ opacity:1 }
-
-/* 流动光点 */
-.flowdot{ filter:drop-shadow(0 0 5px rgba(201,162,39,.85)) }
+/* reveal */
+html.js [data-rev]{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+html.js [data-rev].in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){
-  .flowg{ display:none }
-  .shot::after{ display:none }
-}
-
-/* 悬停：升起 + 跟随鼠标的 3D 倾斜 + 一层投影 */
-.shot:hover{
-  border-color:rgba(201,162,39,.46);
-  background:#101216;
-  transform:
-    perspective(900px)
-    translateY(-10px)
-    rotateX(calc(var(--ry) * -5deg))
-    rotateY(calc(var(--rx) * 7deg))
-    scale(1.015);
-  box-shadow:
-    0 28px 64px -24px rgba(0,0,0,.85),
-    0 0 0 1px rgba(201,162,39,.18);
-  z-index:2;
-}
-.shot:hover figcaption{ color:var(--ash1); border-top-color:rgba(201,162,39,.24) }
-/* 按住：像把卡捏起来，压一点 */
-.shot:active{ transform:perspective(900px) translateY(-4px) scale(0.995) }
-/* 灯箱打开时，来源卡在原位淡出，造成「卡飞走了」的错觉 */
-.shot.lifted{ opacity:.18; transition:opacity 300ms var(--ease-out) }
-
-/* 右上角：「展开」 */
-a.zoomimg::after{
-  content:"展开"; position:absolute; right:10px; top:10px;
-  padding:4px 9px; font-family:var(--mono); font-size:var(--fs-11);
-  letter-spacing:.06em; color:var(--ink);
-  background:rgba(8,9,11,.78);
-  border:1px solid rgba(237,236,232,.22);
-  opacity:0; transform:translateY(-4px);
-  transition:opacity var(--t-1) var(--ease-out),
-             transform var(--t-1) var(--ease-out);
-  pointer-events:none;
-}
-a.zoomimg:hover::after,a.zoomimg:focus-visible::after{ opacity:1; transform:none }
-
-/* ── 灯箱 ──────────────────────────────────────────────────────
-   站内放大：遮罩 + 大图 + 标注点 + 说明 + 计数 + 左右切换。
-   图按 viewport 做上限，不裁切；遮罩点空白即可关。 */
-/* 灯箱：不用 display 硬切。display 无法过渡，
-   改成 visibility + opacity，让遮罩能淡、图能飞。 */
-.litebox{
-  position:fixed; inset:0; z-index:300;
-  display:flex; align-items:center; justify-content:center;
-  /* 背景交给 #lbShader（WebGL 噪声溶解）；没 WebGL 时这条兜底 */
-  background:rgba(6,7,10,.945);
-  -webkit-backdrop-filter:blur(18px) saturate(140%);
-  backdrop-filter:blur(18px) saturate(140%);
-  opacity:0; visibility:hidden;
-  /* 斜切推进：遮罩不是一个平面淡进来，是从下往上「被推」进来。
-     绝区零的转场就是这个路子——平面在动，透明度只是配角。 */
-  clip-path:inset(100% 0 0 0);
-  transition:clip-path 520ms cubic-bezier(.16,.84,.24,1),
-             opacity 200ms var(--ease-out),
-             visibility 0s linear 520ms;
-}
-.litebox.on{
-  opacity:1; visibility:visible;
-  clip-path:inset(0 0 0 0);
-  transition:clip-path 560ms cubic-bezier(.16,.84,.24,1),
-             opacity 180ms var(--ease-out),
-             visibility 0s;
-}
-/* 关闭：从下往上收回，比打开快一档（面积律：退场 0.6×进场） */
-.litebox.closing{
-  opacity:1;
-  clip-path:inset(0 0 100% 0);
-  transition:clip-path 340ms cubic-bezier(.4,.06,.3,1),
-             opacity 340ms var(--ease-out) 120ms,
-             visibility 0s linear 520ms;
-}
-/* 关闭中：遮罩先淡，与图飞回同时进行（关闭逻辑见 JS） */
-.litebox.closing{
-  opacity:0;
-  transition:opacity 300ms var(--ease-out), visibility 0s linear 300ms;
-}
-
-/* ── shader 转场层 ─────────────────────────────────────────────
-   噪声溶解由 WebGL 画；这层只在灯箱开着时存在。
-   has-shader 时把 CSS 的 clip-path 和背景都让出来。 */
-#lbShader{
-  position:fixed; inset:0; z-index:299;
-  pointer-events:none; display:none;
-}
-.litebox.has-shader{ background:transparent; clip-path:none !important; }
-.litebox.has-shader.on, .litebox.has-shader.closing{
-  clip-path:none !important;
-}
-/* 图与说明跟着遮罩一起淡入；FLIP 的位移由 JS 写在 transform 上，
-   所以这里的 transform 只做收尾（从 0.98 到 1 那種轻微落位）。 */
-.litebox .lb-stage{
-  transform:scale(.985); opacity:0;
-  transition:transform 420ms cubic-bezier(.22,.9,.24,1),
-             opacity 300ms var(--ease-out);
-}
-.litebox.on .lb-stage{ transform:none; opacity:1 }
-.litebox .lb-stage{ position:relative; max-width:94vw; max-height:88vh }
-.litebox .lb-img{
-  display:block; max-width:94vw; max-height:88vh;
-  width:auto; height:auto; object-fit:contain;
-  border:1px solid rgba(237,236,232,.16);
-  background:#0A0C10;
-}
-/* 灯箱里的标注点：位置百分比相同，只是尺度变大 */
-.litebox .shotmark{ z-index:2 }
-.litebox .lb-cap{
-  position:absolute; left:0; right:0; bottom:-46px;
-  display:flex; justify-content:space-between; align-items:baseline; gap:20px;
-  font-size:var(--fs-12_5); color:var(--ash2);
-}
-.litebox .lb-cap b{ color:var(--ink); font-weight:400 }
-.litebox .lb-count{
-  position:absolute; right:calc(100% + 18px); top:0;
-  font-family:var(--mono); font-size:var(--fs-11);
-  color:var(--ash2); letter-spacing:.08em; white-space:nowrap;
-}
-.litebox .lb-x{
-  position:absolute; right:calc(100% + 18px); top:26px;
-  width:32px; height:32px; display:grid; place-items:center;
-  background:none; border:1px solid rgba(237,236,232,.22);
-  color:var(--ink); font-size:16px; line-height:1; cursor:pointer;
-  transition:border-color var(--t-1) var(--ease-out),color var(--t-1) var(--ease-out);
-}
-.litebox .lb-x:hover{ border-color:var(--gold); color:var(--gold) }
-.litebox .lb-prev,.litebox .lb-next{
-  position:absolute; top:50%; transform:translateY(-50%);
-  width:40px; height:56px; display:grid; place-items:center;
-  background:none; border:1px solid rgba(237,236,232,.18);
-  color:var(--ink); font-size:15px; cursor:pointer;
-  transition:border-color var(--t-1) var(--ease-out),color var(--t-1) var(--ease-out);
-}
-.litebox .lb-prev{ left:-56px } .litebox .lb-next{ right:-56px }
-.litebox .lb-prev:hover,.litebox .lb-next:hover{ border-color:var(--gold); color:var(--gold) }
-.litebox .lb-prev[disabled],.litebox .lb-next[disabled]{ opacity:.22; cursor:default }
-@media (max-width:900px){
-  .litebox .lb-count{ right:auto; left:0; top:-24px }
-  .litebox .lb-x{ right:0; top:-46px }
-  .litebox .lb-prev{ left:-8px } .litebox .lb-next{ right:-8px }
-  .litebox .lb-cap{ position:static; margin-top:10px }
-}
-@media (prefers-reduced-motion:reduce){
-  .shot,.shot:hover,.shot:active{
-    transform:none !important;
-    transition:border-color 120ms,background 120ms !important;
-  }
-  .litebox *,.litebox,.shot,a.zoomimg::after{ transition:none !important }
-  .litebox .lb-stage{ transform:none !important; opacity:1 !important }
-}
-
-/* ── 截图标注点 ────────────────────────────────────────────────
-   一个 9px 的点，悬停或键盘聚焦时放大并浮出一句话。
-   说的不是「这是什么功能」，是「这一处为什么值得看」。
-   点在图片之上、放大链接之下——点它不会触发看原图。 */
-.shotmark{
-  position:absolute; width:9px; height:9px;
-  /* 用 transform 居中，不用负 margin：
-     负 margin 会让可点击区域与可视位置错开，自动化测试 hover 不到。 */
-  transform:translate(-50%,-50%);
-  border-radius:50%; background:var(--gold); cursor:help; z-index:3;
-  box-shadow:0 0 0 3px rgba(201,162,39,.16);
-  transition:transform var(--t-1) var(--ease-out),
-             box-shadow var(--t-1) var(--ease-out);
-}
-.shotmark:hover,.shotmark:focus-visible,.shotmark.on{
-  transform:translate(-50%,-50%) scale(1.6);
-  box-shadow:0 0 0 6px rgba(201,162,39,.20);
-  outline:none;
-}
-.shotmark::after{
-  content:attr(data-note);
-  position:absolute; left:50%; bottom:calc(100% + 12px);
-  transform:translateX(-50%);
-  width:max-content; max-width:250px;
-  padding:9px 11px; font-size:var(--fs-12_5); line-height:1.62;
-  color:var(--ink); background:rgba(8,9,11,.95);
-  border:1px solid rgba(237,236,232,.20); border-left:1px solid var(--gold-dim);
-  opacity:0; pointer-events:none; transition:opacity var(--t-1) var(--ease-out);
-  white-space:normal;
-}
-.shotmark:hover::after,.shotmark:focus-visible::after,.shotmark.on::after{ opacity:1 }
-/* 靠右的点，说明框往左展开，不然会被裁 */
-.shotmark.at-r::after{ left:auto; right:-6px; transform:none }
-/* 靠下的点，说明框翻到下面 */
-.shotmark.at-b::after{ bottom:auto; top:calc(100% + 12px) }
-@media (max-width:700px){
-  .shotmark{ width:8px; height:8px }
-  .shotmark::after{ max-width:200px; font-size:var(--fs-11) }
-}
-@media (prefers-reduced-motion:reduce){
-  .shotmark,.shotmark::after{ transition:none }
-}
-a.zoomimg:focus-visible{ outline:1px solid var(--gold); outline-offset:2px }
-.shot figcaption{
-  padding:12px 14px;font-size:var(--fs-12_5);color:var(--ash2);
-  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  border-top:1px solid rgba(237,236,232,.10);
-  background:#0A0C10;
-}
-.shot figcaption b{color:var(--ash1);font-weight:400}
-/* ── 主从图库 ──────────────────────────────────────────────────
-   五张图不是五段插图，是一个单元：一张主视图 + 一条缩略索引。
-   缩略条本身就是卡组的样子——点它换主图，主图点开进灯箱。 */
-.gallery{ margin-top:clamp(34px,4.6vw,56px) }
-
-.g-stage{
-  position:relative;
-  /* 高度设在图片区（下面的 a.zoomimg），不设在这里——
-     设在容器上会把 figcaption 挤出边界，说明被缩略条压住。 */
-  border:1px solid rgba(237,236,232,.14);
-  /* 展台底：极淡的经线纹。竖图两侧会留黑边，
-     有了这层纹理，留白读起来是「展台」而不是「空了」。 */
-  background:
-    repeating-linear-gradient(90deg,
-      rgba(237,236,232,.022) 0 1px, transparent 1px 26px),
-    #0A0C10;
-  transition:border-color var(--t-2) var(--ease-out);
-}
-.g-stage:hover{ border-color:rgba(201,162,39,.30) }
-/* 主视图里只显示一张；其余 display:none，切的时候给一个落位动画 */
-.g-stage .shot{
-  display:none; height:100%; border:0; background:none;
-  transform:none !important; box-shadow:none !important;
-  flex-direction:column;
-}
-.g-stage .shot.on{
-  display:flex;
-  animation:gIn 480ms cubic-bezier(.22,.9,.24,1) both;
-}
-/* 图片区吃掉剩余高度，图在里面等比 contain */
-/* 图片区定高：五张图长宽比不同（横图 1438×901、竖图 560×700），
-   不定高的话竖图高度会翻倍，主视图一跳整页都抖。
-   contain 居中，代价是竖图两侧留黑边——比版面跳动好。 */
-.g-stage a.zoomimg{
-  height:clamp(360px,44vw,660px);
-  display:grid; place-items:center;
-}
-.g-stage a.zoomimg{ z-index:1 }
-.g-stage .shot img{
-  width:auto; height:auto;
-  max-width:100%; max-height:100%;
-  object-fit:contain;
-}
-.g-stage .shot figcaption{ flex:0 0 auto }
-@keyframes gIn{
-  from{ opacity:0; transform:translateY(10px) scale(.994) }
-  to{ opacity:1; transform:none }
-}
-
-/* 缩略索引：等宽、紧排、当前项底部一条金线 */
-.g-thumbs{
-  display:grid; grid-template-columns:repeat(5,1fr);
-  gap:1px; margin-top:1px;
-  background:rgba(237,236,232,.10);
-}
-.g-thumb{
-  position:relative; display:block; padding:0; border:0;
-  background:#0A0C10; cursor:pointer; overflow:hidden;
-  transition:background var(--t-1) var(--ease-out),
-             transform 420ms cubic-bezier(.22,.9,.24,1),
-             opacity 420ms var(--ease-out);
-}
-/* 一条卡组，一张张落位。JS 给 .in 逐个放行。 */
-.js .g-thumbs .g-thumb{ opacity:0; transform:translateY(14px) }
-.js .g-thumbs.in .g-thumb{ opacity:1; transform:none }
-.js .g-thumb:hover{ transform:translateY(-3px) }
-.g-thumb img{
-  display:block; width:100%; height:64px;
-  object-fit:cover; object-position:top center;
-  opacity:.46; filter:grayscale(.35);
-  transition:opacity var(--t-1) var(--ease-out), filter var(--t-1) var(--ease-out);
-}
-.g-thumb span{
-  position:absolute; left:0; right:0; bottom:0;
-  padding:5px 10px 6px;
-  font-family:var(--mono); font-size:var(--fs-11); letter-spacing:.02em;
-  color:var(--ash2); text-align:left;
-  background:rgba(8,9,11,.90);
-  border-top:1px solid rgba(237,236,232,.10);
-  transition:color var(--t-1) var(--ease-out);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.g-thumb:hover img{ opacity:.82; filter:none }
-.g-thumb:hover span{ color:var(--ash1) }
-.g-thumb.on{ background:#101216 }
-.g-thumb.on img{ opacity:1; filter:none }
-.g-thumb.on span{ color:var(--ink) }
-.g-thumb.on::after{
-  content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
-  background:var(--gold);
-}
-.g-thumb:focus-visible{ outline:1px solid var(--gold); outline-offset:-1px }
-
-@media (max-width:700px){
-  .g-thumb img{ height:44px }
-  .g-thumb span{ font-size:9.5px; padding:2px 5px 3px }
-}
-@media (prefers-reduced-motion:reduce){
-  .g-stage .shot.on{ animation:none }
-  .g-thumb img,.g-thumb span,.g-stage{ transition:none }
-}
-
-/* 技术图版：给图一个明确的界，避免“淡色块浮在页面上”的失误感 */
-.fig{border:1px solid var(--line-soft);background:#0A0C10}
-.fig img{width:100%;display:block}
-
-/* ══════════ 03 算法 ══════════ */
-.engines-fig{margin-top:clamp(34px,4.6vw,52px)}.engtable{margin-top:clamp(28px,3.6vw,44px);width:100%;border-collapse:collapse}
-.engtable th{
-  text-align:left;font-family:var(--mono);font-size:var(--fs-11);font-weight:400;
-  color:var(--ash2);letter-spacing:.04em;padding:0 0 12px;
-  border-bottom:1px solid var(--line);
-}
-.engtable td{
-  padding:20px 0;border-bottom:1px solid var(--line-soft);
-  vertical-align:baseline;
-}
-.engtable .nm{font-size:var(--fs-16);font-weight:500;letter-spacing:-.012em}
-.engtable .nm small{
-  display:block;font-family:var(--mono);font-size:var(--fs-11);font-weight:400;
-  color:var(--ash2);letter-spacing:.02em;margin-top:6px;
-}
-.engtable .num{
-  font-family:var(--mono);font-size:clamp(20px,2.4vw,28px);font-weight:500;
-  font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:right;
-}
-.engtable .rel{
-  font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2);
-  text-align:right;white-space:nowrap;
-}
-.engtable tr.lp .num{color:var(--gold)}
-.engtable tr.sim .num{color:var(--ink)}
-.engtable tr.greed .num{color:var(--ash2)}
-.engtable td:last-child,.engtable th:last-child{padding-left:26px}
-/* 窄屏：六个配置按钮在 390 宽度下会顶边，收窄内边距与字号 */
-/* ── 窄屏：让织面看得清 ────────────────────────────────────────
-   390 宽下按比例算只有 92px 高，三条曲线挤成一张扁纸，读不出形状。
-   给固定高度让内容纵向拉伸；首屏也顺势上移，把曲线推进第一屏。 */
-@media(max-width:700px){
-  .loom svg{height:clamp(188px,50vw,262px)}
-  .hero-top{align-items:flex-end;padding:clamp(44px,7.5vh,64px) 0 clamp(22px,3vh,30px)}
-  .loom-meta{padding:10px 18px 11px;font-size:var(--fs-11);gap:6px 18px}
-  /* 窄屏只留三条：规模、电价范围、当日充放省。
-     技术出处（第 4 项）在移动端价值最低，让位给真数据。 */
-  .loom-meta span:nth-child(4){display:none}
-  #hero{min-height:auto}                       /* 不再凑满一屏，把下一节推进视线 */
-  h1{font-size:clamp(44px,11.4vw,54px)}
-  .hero-copy{width:calc(100% - 36px)}
-}
-
-/* ── 那首小曲 ──────────────────────────────────────────────────
-   We Never（Remix）· Hi Noise，本地音轨，播放器自绘。
-
-   自动收边：不聚焦时滑出视口，只留右侧 10px 一条竖向进度带——
-   已唱过的段落从下往上亮金。缩起来之后剩下的正好是「放到哪儿了」，
-   和页面里那条织面同一个叙事。
-
-   时长按面积律：展开 280ms（ζ0.8，介于 --spring-tight 与
-   --spring-soft 之间），收起 180ms（×0.64）且不吃反弹。
-   ───────────────────────────────────────────────────────────── */
-.tune{
-  position:fixed;right:0;bottom:12px;z-index:60;
-  display:flex;align-items:stretch;
-  width:348px;max-width:calc(100vw - 8px);
-  background:rgba(9,11,15,.96);
-  border:1px solid rgba(237,236,232,.13);border-right:0;
-  border-radius:0;                       /* 全站圆角 0，收边也守住 */
-  opacity:0;pointer-events:none;
-  transform:translateX(calc(100% - 12px));
-  transition:transform 180ms cubic-bezier(.4,0,1,1),   /* 收起：快出，无回弹 */
-             opacity 220ms var(--ease-out);
-}
-.tune.on{ opacity:.72;pointer-events:auto }
-.tune.on.open{
-  opacity:1;
-  transform:translateX(0);
-  transition:transform 280ms var(--spring-soft),       /* 展开：慢进，轻回弹 */
-             opacity 200ms var(--ease-out);
-}
-
-/* 收边后唯一露出来的那 12px——它不是“残余”，是抽屉的拉手：
-   中央一根短竖线告诉你这里能拉开，底部金色是唱到哪了。 */
-.edge{
-  position:relative;flex:0 0 12px;width:12px;min-width:0;
-  background:linear-gradient(180deg,rgba(16,18,24,.97),rgba(10,12,16,.97));
-  border-left:1px solid rgba(237,236,232,.2);
-  cursor:pointer;overflow:hidden;
-  transition:flex-basis 280ms var(--spring-soft),
-             border-color var(--t-2) var(--ease-out);
-}
-.edge:hover{border-left-color:rgba(201,162,39,.75)}
-/* 拉手：中央 20px 的短竖线 */
-.edge::before{
-  content:"";position:absolute;left:50%;top:50%;
-  width:2px;height:24px;margin:-12px 0 0 -1px;
-  background:rgba(237,236,232,.45);
-  transition:background var(--t-2) var(--ease-out),transform var(--t-2) var(--ease-out);
-}
-.edge:hover::before{background:var(--gold);transform:scaleY(1.5)}
-.edge i{
-  position:absolute;left:0;right:0;bottom:0;height:0;
-  background:linear-gradient(180deg,rgba(201,162,39,.95),rgba(201,162,39,.55));
-  transition:height 180ms linear;
-}
-/* 播放中：进度顶端一粒光，跟着进度往上走；
-   暂停就停在原地不动——用动效区分状态，不额外加图标 */
-.edge::after{
-  content:"";position:absolute;left:0;right:0;height:1px;bottom:0;
-  background:rgba(201,162,39,.95);opacity:0;
-  transition:opacity var(--t-2) var(--ease-out);
-}
-.tune.playing .edge::after{
-  opacity:1;
-  animation:edge-pulse 2.4s ease-in-out infinite;
-}
-@keyframes edge-pulse{
-  0%,100%{ opacity:.35 }
-  50%    { opacity:.95 }
-}
-
-/* 展开时 edge 完全折起来（宽 12→0），否则左侧会多一道空槽，
-   让面板看起来左边比右边宽。 */
-.tune.open .edge{
-  flex-basis:0;width:0;
-  background:transparent;
-  border-left-color:transparent;
-}
-.tune.open .edge i,
-.tune.open .edge::before,
-.tune.open .edge::after{ opacity:0 }
-
-.body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-
-.tune-wave{
-  display:block;
-  width:calc(100% - 28px);height:46px;
-  margin:14px 14px 0;
-  border-bottom:1px solid rgba(237,236,232,.06);
-}
-
-.tune-ctl{
-  display:flex;align-items:center;gap:10px;
-  padding:12px 14px 10px;
-  font-family:var(--mono);font-size:var(--fs-12_5);line-height:1.7;
-  letter-spacing:.008em;color:var(--ash2);
-}
-
-/* 底行：进度占满，音量贴右。拆行之前五个元素挤在 330px 里，
-   平均间距只有 8px——那不是紧凑，是拥挤。 */
-.tune-foot{
-  display:flex;align-items:center;gap:12px;
-  padding:0 14px 12px;
-}
-
-.tune .pp{
-  flex:0 0 auto;width:22px;height:22px;padding:0;
-  background:none;border:1px solid rgba(237,236,232,.22);
-  color:var(--ink);cursor:pointer;line-height:1;
-  display:flex;align-items:center;justify-content:center;
-  transition:border-color var(--t-1) var(--ease-out),
-             color var(--t-1) var(--ease-out),
-             transform 110ms var(--ease-out);
-}
-.tune .pp:hover{border-color:var(--gold);color:var(--gold)}
-.tune .pp:active{transform:scale(.94)}   /* 鸿蒙的按压反馈，收到 110ms */
-.tune .pp svg{width:9px;height:9px;fill:currentColor;display:block}
-
-.tune .nm{
-  flex:1 1 auto;min-width:0;color:var(--ash1);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  letter-spacing:.005em;
-}
-.tune .tm{
-  flex:0 0 auto;color:var(--ash2);font-size:var(--fs-11);
-  font-variant-numeric:tabular-nums;
-}
-
-.tune .vol{
-  flex:0 0 auto;width:46px;height:14px;
-  -webkit-appearance:none;appearance:none;
-  background:transparent;cursor:pointer;
-  opacity:.42;transition:opacity var(--t-2) var(--ease-out);
-}
-.tune.open:hover .vol,.tune .vol:focus-visible{opacity:1}
-.tune .vol::-webkit-slider-runnable-track{height:1px;background:rgba(237,236,232,.28)}
-.tune .vol::-webkit-slider-thumb{
-  -webkit-appearance:none;appearance:none;
-  width:7px;height:7px;margin-top:-3px;border-radius:0;background:var(--gold);
-}
-.tune .vol::-moz-range-track{height:1px;background:rgba(237,236,232,.28)}
-.tune .vol::-moz-range-thumb{width:7px;height:7px;border:0;border-radius:0;background:var(--gold)}
-
-.tune .x{
-  flex:0 0 auto;background:none;border:0;padding:0 1px;cursor:pointer;
-  color:var(--ash2);font:inherit;font-size:var(--fs-14);line-height:1;
-  transition:color var(--t-1) var(--ease-out);
-}
-.tune .x:hover{color:var(--ink)}
-
-.tune-seek{
-  position:relative;flex:1 1 auto;height:2px;margin:0;
-  background:rgba(237,236,232,.1);cursor:pointer;touch-action:none;
-}
-.tune-seek i{display:block;height:100%;width:0;background:var(--gold);transition:width 140ms linear}
-.tune-seek::after{content:"";position:absolute;top:-9px;left:-6px;right:-6px;bottom:-9px}
-.tune.dragging .tune-seek i{transition:none}
-
-/* 询问卡 */
-.tune-ask{
-  position:fixed;right:16px;bottom:12px;z-index:61;
-  width:308px;max-width:calc(100vw - 32px);
-  padding:16px 17px 15px;
-  background:rgba(9,11,15,.98);
-  border:1px solid rgba(237,236,232,.16);
-  border-left:2px solid var(--gold);
-  opacity:0;transform:translateY(12px);pointer-events:none;
-  transition:opacity var(--t-3) var(--ease-out),transform var(--t-3) var(--spring-soft);
-}
-.tune-ask.on{opacity:1;transform:none;pointer-events:auto}
-.tune-ask .q{font-size:var(--fs-14);color:var(--ink);letter-spacing:-.005em;margin-bottom:4px}
-.tune-ask .sub{
-  font-family:var(--mono);font-size:var(--fs-11);color:var(--ash2);
-  line-height:1.65;margin-bottom:14px;
-}
-.tune-ask .row{display:flex;gap:8px}
-.tune-ask button{
-  font-family:var(--mono);font-size:var(--fs-12_5);cursor:pointer;
-  padding:8px 14px;border-radius:0;
-  transition:background var(--t-1) var(--ease-out),color var(--t-1) var(--ease-out),
-             border-color var(--t-1) var(--ease-out),transform 110ms var(--ease-out);
-}
-.tune-ask button:active{transform:scale(.96)}
-.tune-ask .yes{background:var(--gold);color:#0A0C10;border:1px solid var(--gold)}
-.tune-ask .yes:hover{background:#D8B233;border-color:#D8B233}
-.tune-ask .no{background:none;color:var(--ash2);border:1px solid rgba(237,236,232,.18)}
-.tune-ask .no:hover{color:var(--ink);border-color:rgba(237,236,232,.4)}
-
-@media(max-width:520px){
-  .tune{width:calc(100vw - 24px);right:0;bottom:10px}
-  .tune-ask{right:12px;left:12px;bottom:10px;width:auto}
-}
-
-/* 减少动效：不滑出，保持展开；进度带不脉动 */
-@media(prefers-reduced-motion:reduce){
-  .tune,.tune.open{ transform:translateX(0); transition:none }
-  .tune.playing .edge::after{ animation:none; opacity:.6 }
-  .tune-ask{transition:none}
-  .tune .pp:active,.tune-ask button:active{transform:none}
-}
-@media(max-width:520px){
-  .tune-bar,.tune-ask{right:10px;left:10px;bottom:10px;width:auto}
-}
-
-@media(max-width:520px){
-  .ctl{gap:10px}
-  .ctl .lab{width:72px}
-  .ctl button{padding:8px 9px;font-size:var(--fs-11)}
-  .crow{grid-template-columns:9ch 1fr 8ch 5ch;gap:10px}
-  .crow .nm{font-size:var(--fs-12_5)}
-}
-
-@media(max-width:640px){
-  .engtable .nm small{display:none}
-  .engtable td{padding:15px 0}
-}
-
-/* ══════════ 配置对照器 ══════════ */
-.calc{
-  margin-top:clamp(34px,4.6vw,52px);
-  border-top:1px solid var(--line-soft);
-  padding-top:clamp(26px,3.4vw,36px);
-}
-.calc-head{
-  display:flex;justify-content:space-between;align-items:baseline;
-  gap:18px;flex-wrap:wrap;margin-bottom:26px;
-}
-.calc-head h3{font-size:var(--fs-16);font-weight:500;letter-spacing:-.01em}
-.calc-head span{font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2)}
-
-.ctl{display:flex;align-items:baseline;gap:16px;margin-bottom:16px;flex-wrap:wrap}
-.ctl .lab{
-  font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2);
-  width:76px;flex:0 0 auto;letter-spacing:.02em;
-}
-.ctl .opts{display:flex;gap:1px;background:var(--line-soft);flex-wrap:wrap}
-.ctl button{
-  font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2);
-  background:var(--void);border:0;padding:10px 18px;cursor:pointer;
-  transition:color var(--t-1) var(--ease-out),
-             background var(--t-1) var(--ease-out),
-             box-shadow var(--t-1) var(--ease-out);
-}
-.ctl button:hover{color:var(--ink)}
-/* 选中不用实心块——加一道内描边，像被框住而不是被涂满。
-   实心块在一条 1px 缝的按钮带里会显得重。 */
-.ctl button.on{
-  color:var(--gold);
-  background:rgba(201,162,39,.08);
-  box-shadow:inset 0 0 0 1px rgba(201,162,39,.58);
-}
-
-.ctl input[type=range]{
-  -webkit-appearance:none;appearance:none;
-  flex:1 1 260px;height:1px;background:var(--line);outline:none;
-  margin:0;cursor:pointer;
-}
-.ctl input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;appearance:none;
-  width:11px;height:11px;background:var(--gold);border-radius:50%;
-  cursor:grab;box-shadow:0 0 0 4px rgba(8,9,11,1);
-}
-.ctl input[type=range]::-moz-range-thumb{
-  width:11px;height:11px;background:var(--gold);border:0;border-radius:50%;
-}
-.ctl input[type=range]:focus-visible{outline:1px solid var(--gold-dim);outline-offset:6px}
-.ctl .val{
-  font-family:var(--mono);font-size:var(--fs-14);color:var(--ink);
-  font-variant-numeric:tabular-nums;min-width:64px;text-align:right;
-}
-
-.calc-out{margin-top:clamp(26px,3.4vw,38px)}
-.crow{
-  display:grid;grid-template-columns:12ch 1fr auto 6ch;
-  align-items:center;gap:clamp(12px,2vw,24px);
-  padding:15px 0;border-bottom:1px solid var(--line-soft);
-}
-.crow:first-child{border-top:1px solid var(--line-soft)}
-.crow .cn{font-size:var(--fs-16);letter-spacing:-.01em}
-.crow .cn small{
-  display:block;font-family:var(--mono);font-size:var(--fs-11);
-  color:var(--ash2);margin-top:6px;letter-spacing:.02em;
-}
-.crow .bar{
-  height:1px;background:rgba(237,236,232,.10);position:relative;
-}
-.crow .bar i{
-  position:absolute;left:0;top:-1px;height:3px;display:block;
-  transition:width var(--t-2) var(--ease-out);
-}
-.crow .cv{
-  font-family:var(--mono);font-size:clamp(var(--fs-28),2.4vw,var(--fs-28));font-weight:500;
-  font-variant-numeric:tabular-nums;text-align:right;letter-spacing:-.02em;
-
-   white-space:nowrap;   /* 金额一律不断行——¥ 和数字分开是排版的硬伤 */
- }
-.crow .cp{font-family:var(--mono);font-size:var(--fs-12_5);color:var(--ash2);text-align:right;white-space:nowrap}
-.crow.lp .bar i{background:var(--gold)}
-.crow.sim .bar i{background:rgba(143,221,255,.72)}
-.crow.gr .bar i{background:rgba(237,236,232,.34)}
-.crow.lp .cv{color:var(--gold)}
-.crow.sim .cv{color:var(--ink)}
-.crow.gr .cv{color:var(--ash2)}
-
-.calc-yr{
-  margin-top:16px;font-family:var(--mono);font-size:var(--fs-12_5);
-  color:var(--ash2);line-height:1.8;
-}
-.calc-yr b{color:var(--ash1);font-weight:400}
-.calc-note{margin-top:10px;font-size:var(--fs-12_5);color:var(--ash2);line-height:1.7}
-@media(max-width:640px){
-  .crow{grid-template-columns:1fr auto;gap:8px 14px}
-  .crow .bar{grid-column:1 / -1;order:3}
-  .crow .cp{display:none}
-  .ctl .lab{width:64px}
-}
-
-/* ══════════ 织面跟随带 ══════════
-   滚出首屏后，顶部长出一条 40px 的缩微织面，游标随阅读进度行进。
-   这不是装饰——它把「读完整页」映射成「过完这一天」，
-   和首屏那道经线是同一套语言。只在 900px 以上出现，不占内容区。*/
-.ribbon{
-  position:fixed;left:0;right:0;top:58px;height:40px;z-index:85;
-  background:rgba(8,9,11,.88);backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--line-soft);
-  opacity:0;transform:translateY(-6px);pointer-events:none;
-  transition:opacity var(--t-3) var(--ease-out),transform var(--t-3) var(--spring-soft);
-}
-.ribbon.on{opacity:1;transform:none}
-.ribbon svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ribbon .cur{
-  position:absolute;top:0;bottom:0;width:1px;background:var(--gold);
-  transition:left var(--t-1) linear;
-}
-.ribbon .cur::after{
-  content:"";position:absolute;left:-2px;top:-2px;width:5px;height:5px;
-  background:var(--gold);border-radius:50%;
-}
-.ribbon .lbl{
-  position:absolute;right:14px;top:50%;transform:translateY(-50%);
-  font-family:var(--mono);font-size:var(--fs-11);color:var(--ash2);letter-spacing:.04em;
-}
-@media(max-width:900px){.ribbon{display:none}}
-
-/* ══════════ 04 可信 ══════════ */
-.trust-top{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(36px,6vw,86px);align-items:start}
-@media(max-width:880px){.trust-top{grid-template-columns:1fr;gap:34px}}
-.metrics{
-  display:grid;grid-template-columns:1fr 1fr;gap:0;
-  border-top:1px solid var(--line-soft);
-}
-.metric{padding:20px 0;border-bottom:1px solid var(--line-soft)}
-.metric:nth-child(odd){padding-right:20px}
-.metric .n{
-  font-family:var(--mono);font-size:clamp(22px,2.7vw,30px);font-weight:500;
-  font-variant-numeric:tabular-nums;letter-spacing:-.025em;
-}
-.metric .l{font-size:var(--fs-12_5);color:var(--ash2);margin-top:6px}
-.arch-fig{margin-top:clamp(34px,4.6vw,52px)}
-
-/* ══════════ 05 下载 ══════════ */
-.versions{
-  margin-top:clamp(34px,4.6vw,52px);
-  display:grid;grid-template-columns:1fr 1px 1fr;gap:clamp(26px,4vw,52px);
-  border-top:1px solid var(--line-soft);padding-top:clamp(30px,4vw,44px);
-}
-.versions .divider{background:var(--line-soft)}
-@media(max-width:820px){
-  .versions{grid-template-columns:1fr;gap:0}
-  .versions .divider{height:1px;width:100%;margin:34px 0}
-}
-.ver h3{
-  font-size:clamp(22px,2.6vw,30px);font-weight:500;letter-spacing:-.02em;
-  display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
-}
-.ver h3 span{
-  font-family:var(--mono);font-size:var(--fs-12_5);font-weight:400;
-  color:var(--ash2);letter-spacing:.01em;
-}
-.ver .tagline{font-size:var(--fs-14);color:var(--ash2);margin-top:10px;letter-spacing:.01em}
-/* 行长 448px ≈ 31 个中文字。原先撑满 620px 是 44 字/行，
-   超出中文舒适区（30–40 字），末行还会只剩「算。」两个字。 */
-.ver p{font-size:var(--fs-14);color:var(--ash1);margin-top:16px;line-height:1.78;
-  font-weight:300;max-width:448px;
-  /* 两段文案行数不同会让下面的代码表错开。锁 2 行高度，
-     短的那张留白，长的正好用完。 */
-  min-height:calc(2 * 1.78em)}
-.ver dl{
-  margin-top:22px;display:grid;grid-template-columns:auto 1fr;
-  gap:9px 18px;font-family:var(--mono);font-size:var(--fs-12_5);
-}
-.ver dt{color:var(--ash2)}
-.ver dd{color:var(--ash1);text-align:right;font-variant-numeric:tabular-nums}
-.ver .get{
-  display:inline-block;margin-top:26px;font-size:var(--fs-14);
-  padding-bottom:5px;border-bottom:1px solid var(--ash3);
-  transition:border-color var(--t-1) var(--ease-out),color var(--t-1) var(--ease-out);
-}
-.ver .get:hover{border-bottom-color:var(--gold);color:var(--gold)}
-.ver .note{font-size:var(--fs-12_5);color:var(--ash2);margin-top:14px}
-
-.repo{
-  margin-top:clamp(40px,5vw,62px);padding-top:clamp(26px,3.4vw,36px);
-  border-top:1px solid var(--line-soft);
-  display:flex;justify-content:space-between;align-items:baseline;
-  gap:22px;flex-wrap:wrap;
-}
-.repo .u{font-family:var(--mono);font-size:var(--fs-14);color:var(--ash1)}
-.repo .u small{display:block;font-size:var(--fs-12_5);color:var(--ash2);margin-top:6px;font-family:var(--sans)}
-
-/* ══════════ 尾 ══════════ */
-footer{
-  padding:clamp(44px,5vw,64px) 0 clamp(38px,4vw,52px);
-  border-top:1px solid var(--line-soft);
-}
-.foot{display:flex;justify-content:space-between;align-items:flex-start;gap:36px;flex-wrap:wrap}
-.foot .l1{font-size:var(--fs-14);color:var(--ash1);max-width:44ch;line-height:1.8}
-.foot .l2{font-size:var(--fs-12_5);color:var(--ash2);margin-top:10px;max-width:46ch;line-height:1.75}
-.footlinks{display:flex;gap:24px;flex-wrap:wrap;font-size:var(--fs-12_5);color:var(--ash2)}
-/* 这个按钮原先没有 font-size，取的是浏览器默认 13.3333px——
-   一个不是任何人选的数字。归到 14 档。 */
-.footlinks .tune-btn{font-size:var(--fs-14)}
-.footlinks a:hover{color:var(--ash1)}
-
-/* ══════════ 交互与过渡 ══════════════════════════════════════
-   原则：只给“看得懂”的地方加动效。
-   · 揭示用幕布（clip-path），不用 fade-up——上升淡入是落地页最烂的默认脸
-   · 下划线用宽度展开，不用位移、不用缩放
-   · 高频交互（hover）不超过 340ms，进慢出快
-   · 全部响应 prefers-reduced-motion
-   ══════════════════════════════════════════════════════════ */
-
-/* 阅读进度：1px 金线，滚动时出现 */
-#prog{
-  position:fixed;top:0;left:0;height:1px;width:0;z-index:120;
-  background:linear-gradient(90deg,rgba(201,162,39,.35),var(--gold));
-  opacity:0;transition:opacity var(--t-3) var(--ease-out);
-}
-#prog.on{opacity:1}
-
-/* 导航当前节 */
-.navlist a{position:relative}
-.navlist a::after{
-  content:"";position:absolute;left:0;right:100%;bottom:-7px;height:1px;
-  background:var(--gold);transition:right var(--t-2) var(--spring-tight);
-}
-.navlist a.on{color:var(--ink)}
-.navlist a.on::after{right:0}
-
-/* 链接下划线：宽度展开 */
-.hero-act a,.ver .get{position:relative;border-bottom:0;padding-bottom:6px}
-.hero-act a::before,.ver .get::before{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ash3);
-}
-.hero-act a::after,.ver .get::after{
-  content:"";position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--gold);
-  transition:width var(--t-2) var(--spring-tight);
-}
-.hero-act a:hover::after,.ver .get:hover::after{width:100%}
-.hero-act a:hover,.ver .get:hover{color:var(--gold)}
-
-/* 织面探针：把一个“展示图”变成“能查的图” */
-.loom{cursor:crosshair}
-.probe{position:absolute;inset:0;pointer-events:none;z-index:2}
-.probe-rule{
-  position:absolute;top:42px;bottom:0;width:1px;background:rgba(237,236,232,.38);
-  opacity:0;transition:opacity var(--t-1) var(--ease-out);
-}
-.probe-mark{
-  position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
-  background:var(--ice);border-radius:50%;opacity:0;transition:opacity var(--t-1) var(--ease-out);
-  box-shadow:0 0 0 2px rgba(8,9,11,1),0 0 16px rgba(143,221,255,.7);
-}
-.probe-card{
-  position:absolute;top:52px;transform:translateX(-50%);
-  padding:9px 12px 9px 11px;background:rgba(9,11,15,.96);
-  border:1px solid rgba(237,236,232,.17);border-left:1px solid var(--gold-dim);
-  font-family:var(--mono);font-size:var(--fs-12_5);line-height:1.72;
-  color:var(--ash1);white-space:nowrap;opacity:0;
-  transition:opacity var(--t-1) var(--ease-out);pointer-events:none;
-}
-.probe-card .h{color:var(--gold);font-size:var(--fs-12_5);letter-spacing:.02em}
-.probe-card .r{display:grid;grid-template-columns:auto 1fr;gap:0 12px;margin-top:6px}
-.probe-card .r span:nth-child(2n){text-align:right;color:var(--ink)}
-.probe.on .probe-rule,.probe.on .probe-mark,.probe.on .probe-card{opacity:1}
-/* 对比模式下，悬停卡退场——此时读者要比的是两点，不是第三点 */
-.probe.pinned .probe-rule,.probe.pinned .probe-mark,.probe.pinned .probe-card:not(.cmp){opacity:0 !important}
- /* 对比卡只在两个点都锁定后才出现。
-    原来它跟着 .probe.on 一起显形，但位置还没算（left 默认 0、宽 70），
-    于是第一个点刚点下去时，左边会冒出半个卡。 */
- .probe:not(.pinned) .probe-card.cmp{opacity:0 !important;pointer-events:none}
-
-/* 锁定线：点一下钉住一个时刻，再点第二个出对比 */
-.pin{
-  position:absolute;top:42px;bottom:0;width:1px;
-  opacity:0;transition:opacity var(--t-2) var(--ease-out);
-  pointer-events:none;
-}
-.pin.on{opacity:1}
-.pin-a{background:rgba(201,162,39,.72)}
-.pin-b{background:rgba(143,221,255,.72)}
-.pin i{
-  position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;
-}
-.pin-a i{background:var(--gold);box-shadow:0 0 0 2px rgba(8,9,11,1)}
-.pin-b i{background:var(--ice);box-shadow:0 0 0 2px rgba(8,9,11,1)}
-.pin span{
-  position:absolute;top:8px;left:6px;
-  font-family:var(--mono);font-size:var(--fs-11);letter-spacing:.02em;white-space:nowrap;
-}
- /* 靠右端的 pin，时间标签往左排，否则会顶出容器 */
- .pin.at-r span{ left:auto; right:6px; }
-
-.pin-a span{color:var(--gold)}
-.pin-b span{color:var(--ice)}
-
-.probe-card.cmp{top:auto;bottom:16px}
-.probe-card.cmp .h{display:flex;align-items:center;gap:8px}
-.probe-card.cmp .arw{color:var(--ash3)}
-.probe-card.cmp #cmpB{color:var(--ice)}
-.probe-card.cmp #cmpA{color:var(--gold)}
-.cmp.on{opacity:1 !important}
-@media(prefers-reduced-motion:reduce){.pin{transition:none !important}}
-
-/* 标题进入：一根 1px 金线从左展开，不做位移 */
-h2{position:relative}
-.js h2::after{
-  content:"";position:absolute;left:0;bottom:-16px;height:1px;width:0;
-  background:linear-gradient(90deg,var(--gold),rgba(201,162,39,.12));
-  transition:width var(--t-4) var(--spring-tight) .1s;
-}
-.js .seen h2::after{width:min(132px,34%)}
-
-/* 算法表：三行错开落位，像账本一页页翻 */
-.js .engtable tbody tr{opacity:0;transform:translateY(9px)}
-.js .engtable.in tbody tr{
-  opacity:1;transform:none;
-  transition:opacity var(--t-3) var(--ease-out),transform var(--t-3) var(--spring-soft);
-}
-.js .engtable.in tbody tr:nth-child(2){transition-delay:.09s}
-.js .engtable.in tbody tr:nth-child(3){transition-delay:.18s}
-
-/* 幕布揭示：用 mask-size 从上往下揭开。
-   不用 clip-path——它会把元素的可视矩形裁成 0，IntersectionObserver
-   算出来面积永远是 0，永远不触发，形成「不揭开就不观察到、 不观察到就不揭开」的死锁。
-   mask 只影响绘制，不影响几何，观察器正常工作。 */
-.js .reveal{
-  -webkit-mask-image:linear-gradient(180deg,#000,#000);
-          mask-image:linear-gradient(180deg,#000,#000);
-  -webkit-mask-size:100% 0%;
-          mask-size:100% 0%;
-  -webkit-mask-position:top;
-          mask-position:top;
-  -webkit-mask-repeat:no-repeat;
-          mask-repeat:no-repeat;
-}
-.js .reveal.in{
-  -webkit-mask-size:100% 100%;
-          mask-size:100% 100%;
-  transition:-webkit-mask-size var(--t-4) var(--spring-soft),mask-size var(--t-4) var(--spring-soft);
-}
-
-/* ── 原生滚动驱动 ─────────────────────────────────────────────
-   支持 animation-timeline 时，揭示与金线改由滚动位置直接驱动，
-   跑在合成器线程上——不占主线程，快速滚动也不掉帧，
-   而且进度是真连续的（IO 只能给"进入/未进入"两个状态）。
-
-   不支持时保持下面的 .in 类方案（JS + IntersectionObserver）。
-   两套共存的关键：动画优先级高于普通声明，所以支持时 keyframes 赢。
-   ───────────────────────────────────────────────────────────── */
-@supports (animation-timeline: view()){
-  /* 幕布：元素从 10% 进入视口开始揭开，到 78% 处揭完 */
-  .js .reveal{
-    transition:none;
-    animation:reveal-mask linear both;
-    animation-timeline:view();
-    animation-range:entry 10% entry 78%;
-  }
-  @keyframes reveal-mask{
-    from{ -webkit-mask-size:100% 0%; mask-size:100% 0%; }
-    to  { -webkit-mask-size:100% 100%; mask-size:100% 100%; }
-  }
-
-  /* 标题金线：比幕布早一点起、早一点收，形成先后 */
-  .js h2::after{
-    transition:none;
-    animation:rule-grow linear both;
-    animation-timeline:view();
-    animation-range:entry 4% entry 52%;
-  }
-  @keyframes rule-grow{
-    from{ width:0 }
-    to  { width:min(132px,34%) }
-  }
-
-  /* 织面带游标：跟随根滚动进度，连续无 JS 参与 */
-  .ribbon .cur{
-    transition:none;
-    animation:ribbon-travel linear both;
-    animation-timeline:scroll(root block);
-  }
-  @keyframes ribbon-travel{
-    from{ left:0 }
-    to  { left:100% }
-  }
-
-  /* ── hero 织面的滚动编排 ──
-     不是整块淡出，而是拆成三层错开退场。区间用 exit——
-     「元素开始滑出视口顶部 → 完全离开」，正好等于「滚出首屏」。
-     （用 cover 会让首屏元素一加载就处在中段，y=0 就已经淡了一半。）
-
-     实测退场先后（滚动 620px 时）：SOC 0.25 / 经线 0.70 / 负荷 0.95
-       10–78%  SOC 带最先退到底——它在最下沿，最先离开视线
-        0–55%  电价经线次之——信息密度最低，先让位
-       32–100% 负荷线最后离场——纬线是主角，留到最后
-
-     读起来像"这一天被织完、布被收走"。 */
-  .js #hero .warpg{
-    animation:warp-out linear both;
-    animation-timeline:view();
-    animation-range:exit 0% exit 55%;
-  }
-  @keyframes warp-out{
-    from{ opacity:1 }
-    to  { opacity:.18 }
-  }
-  .js #hero .socg{
-    animation:soc-sink linear both;
-    animation-timeline:view();
-    animation-range:exit 10% exit 78%;
-  }
-  @keyframes soc-sink{
-    from{ opacity:1; transform:translateY(0) }
-    to  { opacity:.25; transform:translateY(14px) }
-  }
-  .js #hero .loadg{
-    animation:load-out linear both;
-    animation-timeline:view();
-    animation-range:exit 32% exit 100%;
-  }
-  @keyframes load-out{
-    from{ opacity:1 }
-    to  { opacity:.3 }
-  }
-
-  /* 算法表三行：随元素进入逐行落位 */
-  .js .engtable.in tbody tr{
-    transition:none;
-    animation:row-in linear both;
-    animation-timeline:view();
-    animation-range:entry 6% entry 46%;
-  }
-  .js .engtable.in tbody tr:nth-child(2){ animation-range:entry 14% entry 54%; }
-  .js .engtable.in tbody tr:nth-child(3){ animation-range:entry 22% entry 62%; }
-  @keyframes row-in{
-    from{ opacity:0; transform:translateY(9px) }
-    to  { opacity:1; transform:none }
-  }
-}
-
-
-/* ── 细节抛光 ─────────────────────────────────────────────────
-   这些不属于"设计"，属于"不掉链子"：键盘用户能看见焦点、
-   滚动条不刺眼、选中文字不违和、数字切换不抖宽度。
-   ───────────────────────────────────────────────────────────── */
-
-/* 焦点环：只在键盘导航时出现，鼠标点击不显示 */
-:focus{outline:none}
-:focus-visible{
-  outline:1px solid var(--gold);
-  outline-offset:4px;
-}
-
-/* 选中色：金色半透明，和强调色一致 */
-::selection{background:rgba(201,162,39,.28);color:var(--ink)}
-
-/* 滚动条：深底细条，不抢视觉 */
-html{scrollbar-color:rgba(237,236,232,.18) transparent;scrollbar-width:thin}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{
-  background:rgba(237,236,232,.14);
-  border:3px solid var(--void);
-  border-radius:6px;
-}
-::-webkit-scrollbar-thumb:hover{background:rgba(237,236,232,.26)}
-
-/* 等宽数字：数值切换时宽度不抖 */
-.num,.calc-out,.probe-card,.engtable td{font-variant-numeric:tabular-nums}
-
-/* 图片加载：占位底色，避免白闪 */
-img{background:rgba(237,236,232,.03)}
-img[src]{background:none}
-
-/* 滑块：自绘拇指，去掉系统默认样式 */
-input[type=range]{
-  -webkit-appearance:none;appearance:none;
-  height:22px;background:transparent;cursor:ew-resize;
-}
-input[type=range]::-webkit-slider-runnable-track{
-  height:1px;background:rgba(237,236,232,.2);
-}
-input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;appearance:none;
-  width:11px;height:11px;margin-top:-5px;
-  background:var(--gold);
-  border-radius:0;                     /* 全站圆角 0，拇指用方块 */
-  transition:transform var(--t-1) var(--ease-out);
-}
-input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.25)}
-input[type=range]:focus-visible::-webkit-slider-thumb{
-  box-shadow:0 0 0 4px rgba(201,162,39,.22);
-}
-input[type=range]::-moz-range-track{height:1px;background:rgba(237,236,232,.2)}
-input[type=range]::-moz-range-thumb{
-  width:11px;height:11px;border:0;background:var(--gold);border-radius:0;
-}
-
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .js .reveal{-webkit-mask-image:none !important;mask-image:none !important;transition:none !important}
-  .js .warpline,.js .loom-load,.js .soc-in{opacity:1 !important;transition:none !important}
-  .js h2::after{width:min(132px,34%) !important;transition:none !important}
-  .js .engtable tbody tr{opacity:1 !important;transform:none !important;transition:none !important}
-  #prog{transition:none}
-  .navlist a::after,.hero-act a::after,.ver .get::after{transition:none}
-  .ribbon,.ribbon .cur{transition:none !important}
-  .probe-rule,.probe-mark,.probe-card{transition:none !important}
-  .crow .bar i{transition:none !important}
-}
-
-/* ══════════ 动效：全页唯一一次编排，只在 hero 织面 ══════════ */
-.js .warpline,
-.js .loom-load,
-.js .soc-in{opacity:0}
-.js .loom-load,
-.js .soc-in{transition:opacity var(--t-3) var(--ease-out)}
-
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .js .warpline,.js .loom-load,.js .loom-net,.js .loom-fill,.js .loom-soc{
-    opacity:1 !important;transition:none !important
-  }
-}/* ── 首屏入场编排 ───────────────────────────────────────────────
-   以前所有东西同时出现，等于没有开场。现在按阅读顺序分段：
-   nav 先落位，然后 h1、副标题、正文、按钮、元信息逐级浮起，
-   最后一棒交给织面——它自己会逐根点亮经线。
-   一条时间线，讲完「这是什么、为什么、怎么看」。
-
-   动画挂在 .js 下：没有脚本时元素正常显示，不会白屏。
-   ───────────────────────────────────────────────────────────── */
-@keyframes rise{
-  from{ opacity:0; transform:translateY(15px) }
-  to  { opacity:1; transform:none }
-}
-@keyframes nav-drop{
-  from{ opacity:0; transform:translateY(-8px) }
-  to  { opacity:1; transform:none }
-}
-
-.js #nav{ animation:nav-drop 620ms var(--ease-out) both; }
-
-.js #hero h1         { animation:rise 780ms var(--spring-soft) both 60ms }
-.js #hero .hero-line { animation:rise 780ms var(--spring-soft) both 170ms }
-.js #hero .hero-desc { animation:rise 780ms var(--spring-soft) both 270ms }
-.js #hero .hero-act  { animation:rise 780ms var(--spring-soft) both 370ms }
-.js #hero .loom-meta { animation:rise 780ms var(--spring-soft) both 480ms }
-
-/* ── 版本卡 ─────────────────────────────────────────────────────
-   左边一根 1px 金线从顶部往下长，卡片底色微微亮起。
-   不做位移、不做缩放——挪动会让两块并排的卡看起来在打架。 */
-.ver{
-  position:relative;
-  transition:background var(--t-2) var(--ease-out);
-}
-.ver::before{
-  content:"";position:absolute;left:-1px;top:0;bottom:0;width:1px;
-  background:var(--gold);transform:scaleY(0);transform-origin:top;
-  transition:transform var(--t-4) var(--spring-tight);
-}
-.ver:hover{ background:rgba(237,236,232,.016) }
-.ver:hover::before{ transform:scaleY(1) }
-
-/* 下载按钮：金色从左侧填进来，文字转深色。
-   用 background-size 而不是伪元素盖一层，省一个层，也不挑 HTML 结构。 */
-a.get{
-  background-image:linear-gradient(var(--gold),var(--gold));
-  background-repeat:no-repeat;
-  background-position:left center;
-  background-size:0% 100%;
-  transition:background-size var(--t-3) var(--spring-tight),
-             color var(--t-2) var(--ease-out),
-             border-color var(--t-2) var(--ease-out),
-             padding var(--t-2) var(--ease-out);
-}
-/* 注意特异性：上面已有 `.ver .get:hover{color:var(--gold)}`（0,2,1），
-   单写 `a.get:hover`（0,1,2）打不过它，文字就会变成金底金字、看不见。 */
-.ver .get:hover{
-  background-size:100% 100%;
-  color:#0A0C10;
-  border-color:var(--gold);
-  padding-left:9px;
-  padding-right:9px;
-}
-
-/* 算法表：整行提亮，首列跟着变白。只给背景，不加边框——表格已经有线了 */
-.engtable tbody tr{
-  transition:background var(--t-1) var(--ease-out);
-}
-.engtable tbody tr:hover{ background:rgba(237,236,232,.022) }
-.engtable tbody tr .nm{
-  transition:color var(--t-1) var(--ease-out);
-}
-.engtable tbody tr:hover .nm{ color:var(--ink) }
-
-@media(prefers-reduced-motion:reduce){
-  .js #nav,.js #hero h1,.js #hero .hero-line,.js #hero .hero-desc,
-  .js #hero .hero-act,.js #hero .loom-meta{ animation:none !important }
-  .ver::before{ transition:none }
-  a.get{ transition:none }
-  .engtable tbody tr{ transition:none }
-}
-/* ── 毛玻璃 ────────────────────────────────────────────────────
-   只给功能层：导航、播放器、探针读数、询问卡、顶部织面带。
-   内容区（正文、卡片、表格）一律不铺——玻璃是功能的语言，
-   不是壁纸。
-
-   质疑点：光「加模糊」不高级。质感的来源是那道 1px 的 inset
-   高光边（上亮下隐），加上降饱和的底色。苹果 HIG 说的
-   「高光边缘」就是这个。
-   ───────────────────────────────────────────────────────────── */
-:root{
-  --glass-tint:rgba(9,11,15,.62);
-  --glass-line:rgba(237,236,232,.085);
-  --glass-hi:rgba(237,236,232,.06);
-  --glass-blur:blur(22px) saturate(165%);
-}
-
-nav.on{
-  background:var(--glass-tint);
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
-  border-bottom-color:var(--glass-line);
-  box-shadow:inset 0 1px 0 var(--glass-hi);
-}
-
-.ribbon{
-  background:rgba(8,9,11,.66);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);
-  backdrop-filter:blur(18px) saturate(150%);
-  border-bottom-color:var(--glass-line);
-  box-shadow:inset 0 1px 0 var(--glass-hi);
-}
-
-/* 不支持模糊时：回到接近不透明的实底，视觉上别塌 */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  nav.on,.ribbon,.tune,.tune-ask,.probe-card{
-    background:rgba(9,11,15,.94) !important;
-    box-shadow:none;
-  }
-}
-/* 系统开了「降低透明度」：同样回实底 */
-@media(prefers-reduced-transparency:reduce){
-  nav.on,.ribbon{ background:rgba(9,11,15,.96); -webkit-backdrop-filter:none; backdrop-filter:none }
-  .tune,.tune-ask,.probe-card{ background:rgba(9,11,15,.97); -webkit-backdrop-filter:none; backdrop-filter:none }
-}
-
-/* 播放器与浮层用同一套玻璃 */
-.tune{
-  background:var(--glass-tint);
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
-  border-color:var(--glass-line);border-right:0;
-  box-shadow:inset 0 1px 0 var(--glass-hi);
-}
-.tune-ask{
-  background:rgba(9,11,15,.74);
-  -webkit-backdrop-filter:blur(20px) saturate(160%);
-  backdrop-filter:blur(20px) saturate(160%);
-  border-color:var(--glass-line);
-  box-shadow:inset 0 1px 0 var(--glass-hi);
-}
-.probe-card{
-  background:rgba(9,11,15,.74);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);
-  backdrop-filter:blur(16px) saturate(150%);
-  box-shadow:inset 0 1px 0 var(--glass-hi);
-}
-
-@media (min-width:900px){
-  #why{
-    min-height:100vh;
-    min-height:100svh;
-    display:grid;align-content:center;
-  }
-  #why > .cut{ display:none }
-}
-
-/* ── 标题逐字浮现 ──────────────────────────────────────────────
-   每个字从下方 0.7em 升起来，间隔 26ms。
-   中文比英文慢一档：单字信息量高，逐字太快会像闪。
-   只给 h2——h1 是品牌名，逐字反而削弱它。 */
-.js .split-h2 .ch{
-  display:inline-block;
-  opacity:0;
-  transform:translateY(.7em);
-  transition:opacity 420ms var(--ease-out),
-             transform 560ms cubic-bezier(.22,.9,.24,1);
-  will-change:transform, opacity;
-}
-.js .split-h2.in .ch{ opacity:1; transform:none }
-@media (prefers-reduced-motion:reduce){
-  .js .split-h2 .ch{ opacity:1 !important; transform:none !important; transition:none !important }
-}
-
-/* ── 分节线扫入 ────────────────────────────────────────────────
-   不裁整节（clip-path 裁内容风险大），只让 1px 的分节线从左扫出来。
-   和首屏经线是同一个动作。滚动驱动：进度和滚动位置绑死，回滚能倒回去。 */
-@supports (animation-timeline: view()){
-  @media (prefers-reduced-motion: no-preference){
-    .js .cut{
-      animation: cutIn linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 42%;
-    }
-  }
-}
-@keyframes cutIn{
-  from{ transform: scaleX(0); transform-origin:left center }
-  to{ transform: scaleX(1); transform-origin:left center }
-}
-
-/* 技术栈行：像脚注，不像正文。
-   等宽、更小、字距放开——读起来是「标注」，不是「又说了一句」。 */
-.techstack{
-  font-family:var(--mono);
-  font-size:var(--fs-11);
-  letter-spacing:.05em;
-  color:var(--ash2);
-}
-
-/* ── 横向刻度网格 ────────────────────────────────────────────
-   曲线的高度要有参照，否则读者只能看出「起伏」，读不出「多少 kW」。
-   入场用 stroke-dashoffset 从左画到右，和经线是同一个动作。 */
-/* 不要给整组包一层 opacity——组一旦透明，里面画得再对也看不见。
-      结果整组永远透明。逐条控制显隐就够了。 */
-.js .gridline{
-  transition:stroke-dashoffset 820ms var(--ease-out);
-}
-.js .gridline.in{ stroke-dashoffset:0 !important }
-.js .gridlab{
-  opacity:0; transition:opacity 420ms var(--ease-out);
-}
-.js .gridlab.in{ opacity:1 }
-@media (prefers-reduced-motion:reduce){
-  .js .gridg{ opacity:1 !important }
-  .js .gridline{ stroke-dashoffset:0 !important; transition:none !important }
-  .js .gridlab{ opacity:1 !important }
-}
-
-/* ── 界面细节：这些是「说不出哪里不一样，但一眼看出做没做」的部分 ── */
-
-/* 选区：默认的蓝色在一块黑金页面上很突兀。用金色低透明度，
-   反白文字保持可读。 */
-::selection{ background:rgba(201,162,39,.30); color:var(--ink) }
-::-moz-selection{ background:rgba(201,162,39,.30); color:var(--ink) }
-
-/* 焦点环：自定义样式但保留可见性。
-   用 outline 而不是 box-shadow —— outline 不占布局，也不吃 overflow。 */
-:focus-visible{
-  outline:1px solid var(--gold);
-  outline-offset:3px;
-  border-radius:0;
-}
-:focus:not(:focus-visible){ outline:none }
-
-/* 滚动条：默认的浅色宽条在深色页上像一道疤。
-   10px、无圆角（和全站 0 圆角一致）、hover 才提亮。 */
-html{ scrollbar-color:rgba(237,236,232,.16) #08090B; scrollbar-width:thin }
-::-webkit-scrollbar{ width:10px; height:10px }
-::-webkit-scrollbar-track{ background:#08090B }
-::-webkit-scrollbar-thumb{
-  background:rgba(237,236,232,.14);
-  border:2px solid #08090B;
-  border-radius:0;
-}
-::-webkit-scrollbar-thumb:hover{ background:rgba(237,236,232,.28) }
-::-webkit-scrollbar-corner{ background:#08090B }
-
-/* 中西文混排：浏览器默认不给中文与西文之间留空，
-   「MILP 容量规划」读起来会黏在一起。text-autospace 按 CJK 规范自动补
-   1/4 字宽（Chrome 119+；不支持的浏览器安静地忽略，不坏事）。 */
-body{
-  /* 中文断行禁则：标点不落行首（行首禁则），开括号不落行尾（行尾禁则）。
-     strict 是 CSS 里最严的一档，浏览器会为它多留一点余量。 */
-  line-break:strict;
-  word-break:normal;
-  /* 中文任意两字之间都可以断——这是规范，但读起来会拆词。
-     真正拆词的地方用 .nw 夹住。 */
-  overflow-wrap:break-word;
-  text-autospace:normal;
-  font-kerning:normal;
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-}
-
-/* 不让词组被拆到两行。
-   中文没有空格，浏览器默认任意两字之间都能断——「容量」会被拆成「容 / 量」，
-   读起来断气。用 nowrap 夹住的名词，浏览器只在它前面或后面断。 */
-.nw{ white-space:nowrap }
-
-/* 表格与数字块：等宽数字，避免「¥1,676 / ¥1,199」逐位跳动 */
-td,th,dd,.n,.cv,.num{ font-variant-numeric:tabular-nums }
-
-/* 打印：有人会把说明打出来带给客户看。
-   黑底白字进纸就是一片黑，所以反过来——但保留结构。 */
-@media print{
-  html,body{ background:#fff !important; color:#111 !important }
-  nav,.tune,.tune-ask,.probe,
-  #prog,footer .footlinks,.hero-act{ display:none !important }
-  section{ break-inside:avoid; padding:24px 0 !important }
-  h1,h2,h3{ color:#000 !important }
-  .lead,.sub,p{ color:#333 !important }
-  .cut{ background:#ccc !important }
-  a{ color:#000 !important; text-decoration:underline }
-  img{ max-width:100% !important }
-  .js #why .why-top > div:first-child > *,
-  .js #why .costrow,.js #trust .metric,.js #get .ver{
-    animation:none !important; opacity:1 !important; transform:none !important;
-  }
-}
-
-/* 高对比度模式：把最弱的几档文字提上来 */
-@media (prefers-contrast:more){
-  :root{ --ash1:rgba(237,236,232,.78); --ash2:rgba(237,236,232,.58); --ash3:rgba(237,236,232,.40) }
-}
-
-/* ── 粒子层 ────────────────────────────────────────────────────
-   全局固定的一层金色微尘。它不是装饰——它给「静止的页面」一点空气。
-   织面有实底会盖住它，这是对的：数据区上面不该飘东西。 */
-#dust{
-  position:fixed; inset:0; z-index:0;
-  pointer-events:none;
-  opacity:.85;
-}
-@media (prefers-reduced-motion:reduce){ #dust{ display:none } }
-
-/* ── hero 柔光 ────────────────────────────────────────────────
-   跟着鼠标走的一团极淡金色。不新增元素（用 ::after），不加渲染层
-   （纯 CSS 变量），鼠标离开时淡出到 0。
-   Linear / Vercel 都用这一手：页面看起来是「活的」，但说不出为什么。 */
-#hero{ position:relative; isolation:isolate }
-#hero::after{
-  content:""; position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(560px circle at var(--mx,50%) var(--my,42%),
-    rgba(201,162,39,.055), rgba(201,162,39,.018) 38%, transparent 62%);
-  opacity:0;
-  transition:opacity 420ms var(--ease-out);
-  z-index:0;
-}
-#hero.glow::after{ opacity:1 }
-#hero > .wrap, #hero > .loom, #hero > .loom-meta{ position:relative; z-index:1 }
-@media (prefers-reduced-motion:reduce){ #hero::after{ display:none } }
-@media (max-width:700px){ #hero::after{ display:none } }
-
-/* ── 390 档对照器：放在样式表末尾，确保覆盖前面的 .ctl 规则 ────────
-   两次失败才想明白：特异性相同时后写的赢。
-   原来插在 @media(max-width:520px) 里（第 588 行），
-   被第 620 行的 .ctl .opts{display:flex} 和第 696 行的 .ctl .lab{width:64px}
-   全覆盖了——规则写了，但轮不到它生效。 */
-@media(max-width:520px){
-  .ctl{gap:8px 10px}
-  .ctl .lab{width:100%;flex:1 1 100%}
-  /* 6 个容量按钮原来 flex-wrap 排成 5+1，最后一个孤零零挂在第二行左边。
-     走 3 列网格：容量 2×3、功率 2×2 之外的那格留空，但左右是对齐的。 */
-  .ctl .opts{
-    display:grid;grid-template-columns:repeat(4,1fr);
-    width:100%;flex:1 1 100%;gap:1px;
-  }
-  /* 5 个以上（容量是 6 个）走 3 列，排成 2×3；
-     4 个（功率）走 4 列，一行排完。 */
-  .ctl .opts:has(> button:nth-of-type(5)){grid-template-columns:repeat(3,1fr)}
-  .ctl input[type=range]{flex:1 1 auto;min-width:0}
-  .ctl .val{flex:0 0 auto;min-width:56px}
-  .ctl button{padding:9px 4px;font-size:var(--fs-11);text-align:center}
-}
-
-/* 屏幕阅读器与搜索引擎可读、视觉隐藏。标准无障碍写法，不是 cloaking：
-   这里藏的是对页面的准确描述，没有藏关键词列表。 */
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  html.js [data-rev]{opacity:1;transform:none;transition:none}
+  .gal img{transition:none}
+  .btn .ar{transition:none}
+}
+.skip{position:absolute;left:-9999px;top:0;background:var(--gold);color:#15120a;padding:8px 14px;z-index:99}
+.skip:focus{left:8px;top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
-
-<!-- 结构化数据：告诉搜索引擎这是个什么软件，而不是一个普通网页。
-     FAQPage 不用（2026-05-07 起 Google 已对所有站点撤销 FAQ 富媒体）；
-     HowTo 也不用（2023-09 已弃用）。 -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "LoomGrid",
-  "alternateName": "LoomGrid 工商业储能测算工作台",
-  "applicationCategory": "BusinessApplication",
-  "applicationSubCategory": "Energy Storage Sizing",
-  "operatingSystem": "Windows 10, Windows 11",
-  "softwareVersion": "3.2.2",
-  "description": "工商业储能测算工作台。读进电表负荷曲线与当地分时电价，用线性规划求最优充放电策略，算清装多大容量、能省多少、几年回本。内置 33 个电网价区分时电价。",
-  "url": "https://172629438.github.io/loomgrid/",
-  "downloadUrl": "https://github.com/172629438/loomgrid/releases",
-  "codeRepository": "https://github.com/172629438/loomgrid",
-  "license": "https://opensource.org/licenses/MIT",
-  "isAccessibleForFree": true,
-  "inLanguage": "zh-CN",
-  "programmingLanguage": "Python",
-  "keywords": "储能测算,工商业储能,BESS,峰谷套利,需量管理,分时电价,容量配置",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "CNY"
-  },
-  "featureList": [
-    "负荷曲线导入与列自动识别",
-    "33 个电网价区分时电价（覆盖 31 个省级行政区）",
-    "充放电空间测算（逐日 / 分段两种口径）",
-    "贪心 / 逐日仿真 / 线性规划 三种调度引擎",
-    "MILP 容量规划",
-    "NPV / IRR / 回收期 / LCOE"
-  ],
-  "author": {
-    "@type": "Person",
-    "name": "LoomGrid",
-    "url": "https://github.com/172629438"
-  }
-}
-</script>
 </head>
 <body>
+<script>document.documentElement.classList.add('js');</script>
+<a class="skip" href="#main">跳到正文</a>
+<div id="prog" aria-hidden="true"></div>
 
-<div id="prog"></div>
-
-<div class="ribbon" id="ribbon" aria-hidden="true">
-  <svg id="ribbonSvg" viewBox="0 0 1600 40" preserveAspectRatio="none"></svg>
-  <div class="cur" id="ribbonCur" style="left:0"></div>
-  <div class="lbl" id="ribbonLbl">0%</div>
-</div>
-
-<nav id="nav">
-  <a class="brand" href="#hero"><i></i><b>Loom</b><span>Grid</span></a>
-  <div class="navlist">
+<header class="top">
+  <a class="brand" href="#top">LOOM<em>GRID</em></a>
+  <nav aria-label="页内导航">
     <a href="#why">为什么</a>
-    <a href="#workbench">界面</a>
+    <a href="#work">界面</a>
     <a href="#engine">算法</a>
     <a href="#trust">怎么验</a>
     <a href="#get">下载</a>
-  </div>
-  <a class="navout" href="https://github.com/172629438/loomgrid">GitHub</a>
-</nav>
+  </nav>
+  <a class="gh" href="https://github.com/172629438/loomgrid">github.com/172629438/loomgrid ↗</a>
+</header>
 
-<!-- ══════════════ HERO ══════════════ -->
-<section id="hero">
-
-  <div class="hero-top">
-    <div class="hero-copy">
-      <h1>Loom<b>Grid</b><span class="sr-only">—— 工商业储能测算工作台</span></h1>
-      <p class="hero-line">把一条负荷曲线，<br>织成一份能签的方案。</p>
-      <p class="hero-desc">
-        读进客户的电表数据和当地分时电价，算清楚装多大、怎么充放、几年<span class="nw">回本</span>。
-        曲线下面跑的是线性规划，不是经验系数表。
-      </p>
-      <div class="hero-act">
-        <a href="#get">下载 <em>Windows 免安装</em></a>
-        <a href="https://github.com/172629438/loomgrid/blob/main/README.md">完整说明 <em>README</em></a>
-      </div>
-    </div>
+<main id="main">
+<section class="hero" id="top">
+  <p class="kicker"><i></i>工商业储能测算工作台 · C&amp;I BESS sizing studio</p>
+  <h1>把一条负荷曲线，<br>织成一份<span class="gl">能签的方案</span>。</h1>
+  <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。<br>
+  曲线下面跑的是线性规划，不是经验系数表。</p>
+  <div class="cta">
+    <a class="btn gold" href="https://github.com/172629438/loomgrid/releases">下载 · Windows 免安装 <span class="ar">→</span></a>
+    <a class="btn ghost" href="#engine">看它怎么算 <span class="ar">↓</span></a>
   </div>
 
-  <div class="loom">
-    <div class="loom-meta">
-      <span><b>15</b> 分钟粒度 · <b>96</b> 点 / 日 · <b>365</b> 天可批量</span>
-      <span>电价经线：<b>谷 0.30</b> → <b>尖 1.20</b> 元/kWh</span>
-      <span>这一天 <b>充 2,989</b> / <b>放 2,736</b> kWh · 日省 <b>¥1,676</b></span>
-      <span><b>optimal_dispatch_lp</b> · 同源数据，非示意</span>
-    </div>
-    <svg id="loomSvg" viewBox="0 0 1600 440" preserveAspectRatio="none" role="img"
-         aria-label="一天 96 点：24 小时分时电价经线、负荷曲线、储能 SOC 轨迹"></svg>
-    <noscript>
-      <picture>
-        <source srcset="assets/hero.webp" type="image/webp">
-        <img src="assets/hero.png" alt="一天的负荷曲线、充放电功率与电池 SOC，由线性规划求解得出"
-             style="display:block;width:100%;height:auto;margin-top:14px;border-top:1px solid var(--line-soft)">
-      </picture>
-    </noscript>
-    <div class="probe" id="probe">
-      <div class="pin pin-a" id="pinA"><i></i></div>
-      <div class="pin pin-b" id="pinB"><i></i></div>
-      <div class="probe-rule" id="probeRule"></div>
-      <div class="probe-mark" id="probeMark"></div>
-      <div class="probe-card cmp" id="cmpCard">
-        <div class="h"><span id="cmpA">–</span><span class="arw">→</span><span id="cmpB">–</span></div>
-        <div class="r">
-          <span>负荷</span><span id="cmpLoad">–</span>
-          <span>SOC</span><span id="cmpSoc">–</span>
-          <span>电价</span><span id="cmpPrice">–</span>
-        </div>
-      </div>
-      <div class="probe-card" id="probeCard">
-        <div class="h" id="probeTime">00:00</div>
-        <div class="r">
-          <span>负荷</span><span id="probeLoad">–</span>
-          <span>SOC</span><span id="probeSoc">–</span>
-          <span>电价</span><span id="probePrice">–</span>
-        </div>
-      </div>
-    </div>
-  </div>
+  <figure class="loom" id="loom">
+    <svg id="loomSvg" viewBox="0 0 1200 500" role="img" aria-label="负荷曲线、峰平谷电价分区与 SOC 轨迹（可交互）">
+      <defs>
+        <linearGradient id="gLoad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#D7B25A" stop-opacity=".26"/>
+          <stop offset="1" stop-color="#D7B25A" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="weave"><rect id="weaveRect" x="0" y="0" width="0" height="500"/></clipPath>
+      </defs>
+      <g id="loomBg"></g>
+      <g id="loomData" clip-path="url(#weave)"></g>
+      <g id="loomProbe" style="display:none"></g>
+      <g id="loomAx"></g>
+    </svg>
+    <div class="loom-tip" id="loomTip" aria-hidden="true"></div>
+    <figcaption class="loom-cap">
+      <span class="lg"><i class="sw"></i>负荷</span>
+      <span class="lg"><i class="sw ice"></i>SOC</span>
+      <span class="lg"><i class="sw band"></i>峰段电价</span>
+      <span class="src">optimal_dispatch_lp · 2000 kWh 系统 · 同源数据，非示意</span>
+    </figcaption>
+  </figure>
 
-</section>
-
-<!-- ══════════════ 01 为什么 ══════════════ -->
-<section id="why">
-  <div class="cut"></div>
-  <div class="wrap">
-    <div class="why-top">
-      <div>
-        <h2>一份方案两天，其中一天在搬数据</h2>
-        <p class="lead">
-          拉 8,760 行负荷，拆日期时间，查政策填时段，逐段列公式，试不同<span class="nw">容量</span>，手调图表颜色。
-          真正需要判断力的部分<b>只占三成</b>，剩下的七成是<span class="nw">机械劳动</span>——而<span class="nw">机械劳动</span>最容易出错。
-        </p>
-        <p class="lead" style="margin-top:18px">
-          这个工具只做一件事：把那七成接过去。
-        </p>
-      </div>
-
-      <div class="costlist">
-        <div class="costrow"><span class="k">整理一份客户的电表数据</span><span class="v">2–4 小时</span></div>
-        <div class="costrow"><span class="k">查当地分时电价并填时段表</span><span class="v">30–60 分钟</span></div>
-        <div class="costrow"><span class="k">试 6 档容量、各算一遍回收期</span><span class="v">3–5 小时</span></div>
-        <div class="costrow"><span class="k">手工核对数字有没有串行</span><span class="v">不可控</span></div>
-        <div class="costrow hi"><span class="k">现在：拖进去，输出</span><span class="v"><b>分钟级</b></span></div>
-      </div>
-    </div>
+  <div class="hero-stats">
+    <span><b>15 分钟粒度</b> · 96 点 / 日 · 365 天批量</span>
+    <span><b>33</b> 个电网价区已内置</span>
+    <span><b>MIT</b> 开源 · 纯离线</span>
+    <span><b>充 2,989 / 放 2,736 kWh</b> · 日省 <b>¥1,676</b></span>
   </div>
 </section>
 
-<!-- ══════════════ 02 界面 ══════════════ -->
-<section id="workbench">
-  <div class="cut"></div>
-  <div class="wrap">
-    <h2>拖进去，它认列</h2>
-    <p class="lead">
-      不需要先整理成模板。宽表、长表、正向有功示数表都能进——
-      日期列、<span class="nw">时间列</span>、负荷列自动识别。认错了改一次，规则记住，下次不问。
-    </p>
+<hr class="hair">
 
-    <div class="gallery" id="gallery">
-      <div class="g-stage">
-        <figure class="shot on">
-          <img src="assets/ultra-main-imported.png" alt="Ultra 主工作台">
-          <figcaption><span><b>主工作台</b> · 拖入文件 → 自动识别列 → 批量生成</span><span>Ultra v3.2.2</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img data-src="assets/ultra-data-preview.png" alt="数据预览与列映射">
-          <figcaption><span><b>数据预览</b> · 288 行 × 6 列，三列自动识别</span><span>Ultra v3.2.2</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img data-src="assets/ultra-sensitivity.png" alt="敏感性分析">
-          <figcaption><span><b>敏感性</b> · 五项参数各带 IRR / NPV</span><span>Ultra v3.2.2</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img data-src="assets/ultra-load-sim.png" alt="负荷曲线模拟器">
-          <figcaption><span><b>负荷模拟器</b> · 25 个行业模板</span><span>Ultra v3.2.2</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img data-src="assets/ultra-curve-dark.png" alt="负荷曲线与 SOC 轨迹">
-          <figcaption><span><b>曲线渲染</b> · 负荷与 SOC 双轴</span><span>Ultra v3.2.2</span></figcaption>
-        </figure>
-      </div>
-      <div class="g-thumbs" role="tablist" aria-label="界面截图">
-        <button class="g-thumb" type="button" role="tab" aria-selected="true" aria-label="主工作台">
-          <img src="assets/ultra-main-imported-thumb.webp" alt="Ultra 主工作台：导入负荷数据后的测算界面" width="160" height="100" loading="lazy">
-          <span>主工作台</span>
-        </button>
-        <button class="g-thumb" type="button" role="tab" aria-selected="false" aria-label="数据预览">
-          <img src="assets/ultra-data-preview-thumb.webp" alt="数据预览与列映射：自动识别时间列与负荷列" width="160" height="142" loading="lazy">
-          <span>数据预览</span>
-        </button>
-        <button class="g-thumb" type="button" role="tab" aria-selected="false" aria-label="敏感性">
-          <img src="assets/ultra-sensitivity-thumb.webp" alt="敏感性分析：六个容量点的回收期与 NPV 对比" width="160" height="200" loading="lazy">
-          <span>敏感性</span>
-        </button>
-        <button class="g-thumb" type="button" role="tab" aria-selected="false" aria-label="负荷模拟器">
-          <img src="assets/ultra-load-sim-thumb.webp" alt="负荷曲线模拟器：按行业生成典型日曲线" width="160" height="106" loading="lazy">
-          <span>负荷模拟器</span>
-        </button>
-        <button class="g-thumb" type="button" role="tab" aria-selected="false" aria-label="曲线渲染">
-          <img src="assets/ultra-curve-dark-thumb.webp" alt="负荷曲线与 SOC 轨迹：深色主题渲染" width="160" height="79" loading="lazy">
-          <span>曲线渲染</span>
-        </button>
-      </div>
+<section class="sec" id="why">
+  <div class="sec-head" data-rev>
+    <span class="idx">一</span>
+    <h2>一份方案两天，其中一天在搬数据。</h2>
+  </div>
+  <div class="why-copy">
+    <div data-rev>
+      <p class="lead">拉 8,760 行负荷，拆日期时间，查政策填时段，逐段列公式，试不同容量，手调图表颜色。</p>
+      <p class="lead">真正需要判断力的部分只占三成；剩下的七成是机械劳动——而机械劳动最容易出错。</p>
+      <p class="lead">这个工具只做一件事：把那七成接过去。</p>
     </div>
   </div>
+  <ol class="steps" data-rev>
+    <li><span class="what">整理一份客户的电表数据</span><span class="t">2–4 小时</span></li>
+    <li><span class="what">查当地分时电价并填时段表</span><span class="t">30–60 分钟</span></li>
+    <li><span class="what">试 6 档容量、各算一遍回收期</span><span class="t">3–5 小时</span></li>
+    <li><span class="what">手工核对数字有没有串行</span><span class="t">不可控</span></li>
+    <li class="now"><span class="what">现在：拖进去，输出</span><span class="t">分钟级</span></li>
+  </ol>
 </section>
 
-<!-- ══════════════ 03 算法 ══════════════ -->
-<section id="engine">
-  <div class="cut"></div>
-  <div class="wrap">
-    <h2>三种调度引擎跑同一天，最少那个只省到 1%</h2>
-    <p class="lead">
-      不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。
-      
-    </p>
-
-    <figure class="engines-fig fig reveal">
-      <picture>
-         <source srcset="assets/engines.webp" type="image/webp">
-         <img src="assets/engines.png" alt="三引擎对拍：LP、逐日仿真、贪心在同一条负荷曲线上的 SOC 轨迹">
-       </picture>
+<section class="sec" id="work">
+  <div class="sec-head" data-rev>
+    <span class="idx">二</span>
+    <h2>拖进去，它认列。</h2>
+    <p class="lead">不需要先整理成模板。宽表、长表、正向有功示数表都能进——日期列、时间列、负荷列自动识别。认错了改一次，规则记住，下次不问。</p>
+  </div>
+  <div class="gal">
+    <figure class="big" data-rev>
+      <img src="assets/ultra-main-imported.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" loading="lazy">
+      <figcaption><b>主工作台</b> · 拖入文件 → 自动识别列 → 批量生成 <i>Ultra</i></figcaption>
     </figure>
-
-    <table class="engtable">
-      <thead>
-        <tr><th>引擎</th><th style="text-align:right">日收益</th><th style="text-align:right">相对 LP</th></tr>
-      </thead>
-      <tbody>
-        <tr class="lp">
-          <td class="nm">LP<small>linear programming · 跨时段全局最优</small></td>
-          <td class="num">¥1,676</td>
-          <td class="rel">基准</td>
-        </tr>
-        <tr class="sim">
-          <td class="nm">逐日仿真<small>daily simulation · 按时段规则推进</small></td>
-          <td class="num">¥1,199</td>
-          <td class="rel">72%</td>
-        </tr>
-        <tr class="greed">
-          <td class="nm">贪心<small>greedy · 新能源消纳优先</small></td>
-          <td class="num">¥11</td>
-          <td class="rel">1%</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <p class="lead" style="margin-top:26px;max-width:64ch">
-      贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，
-      纯<span class="nw">套利</span>场景下不会主动从电网买电充。<b>用错场景，比用错算法更危险。</b>
-    </p>
-
-    <!-- ══ 配置对照器 ══ -->
-    <div class="calc" id="calc">
-      <div class="calc-head">
-        <h3>自己调一套配置</h3>
-        <span id="calcMeta">三个引擎、同一负荷、逐点计价</span>
-      </div>
-
-      <div class="ctl">
-        <span class="lab">容量 kWh</span>
-        <div class="opts" id="optCap"></div>
-      </div>
-      <div class="ctl">
-        <span class="lab">功率 kW</span>
-        <div class="opts" id="optPm"></div>
-      </div>
-      <div class="ctl">
-        <span class="lab">峰谷价差</span>
-        <input type="range" id="rngSpread" min="0.4" max="1.1" step="0.01" value="0.9"
-               aria-label="峰谷价差 元每千瓦时">
-        <span class="val" id="valSpread">0.90 元</span>
-      </div>
-
-      <div class="calc-out" id="calcOut">
-        <div class="crow lp">
-          <div class="cn">LP<small>跨时段全局最优</small></div>
-          <div class="bar"><i id="barLp" style="width:0"></i></div>
-          <div class="cv" id="outLp">–</div>
-          <div class="cp" id="pctLp">–</div>
-        </div>
-        <div class="crow sim">
-          <div class="cn">逐日仿真<small>按时段规则推进</small></div>
-          <div class="bar"><i id="barSim" style="width:0"></i></div>
-          <div class="cv" id="outSim">–</div>
-          <div class="cp" id="pctSim">–</div>
-        </div>
-        <div class="crow gr">
-          <div class="cn">贪心<small>新能源消纳优先</small></div>
-          <div class="bar"><i id="barGr" style="width:0"></i></div>
-          <div class="cv" id="outGr">–</div>
-          <div class="cp" id="pctGr">–</div>
-        </div>
-      </div>
-
-      <div class="calc-yr" id="calcYr">–</div>
-      <div class="calc-note">
-        数据由 <code style="font-family:var(--mono)">tools/demo_anim/compare_data.py</code>
-        在 6×4×5 网格上真跑出来（120 格 × 3 引擎），前端只对价差做线性插值。
-        口径：基准购电成本 − 实际购电成本，含充放效率，逐点计价。
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════════ 04 可信 ══════════════ -->
-<section id="trust">
-  <div class="cut"></div>
-  <div class="wrap">
-    <div class="trust-top">
-      <div>
-        <h2>每个测算数字都有出口</h2>
-        <p class="lead">
-          算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；
-          十六<span class="nw">套验证</span>脚本、四百多项断言守着每一次提交。
-        </p>
-        <p class="lead" style="margin-top:18px">
-          核心链路另有手算对拍：同一组数据用笔算一遍，和程序跑出来的结果比。
-          <span class="nw">差一分钱</span>就算失败。
-        </p>
-      </div>
-
-      <div class="metrics">
-        <div class="metric"><div class="n">120</div><div class="l">个验证脚本</div></div>
-        <div class="metric"><div class="n">54</div><div class="l">项 CI 断言</div></div>
-        <div class="metric"><div class="n">12</div><div class="l">项手算对拍</div></div>
-        <div class="metric"><div class="n">109.8k</div><div class="l">行源码</div></div>
-      </div>
-    </div>
-
-    <figure class="arch-fig fig reveal">
-      <img src="assets/architecture.svg" alt="四层架构：表现层、编排层、领域层、底座层，依赖只向下；36,245 行 · 99 个类 · Ultra v3.2.9 · Fusion v2.3.8">
+    <figure data-rev>
+      <img src="assets/ultra-data-preview.png" alt="数据预览：288 行 × 6 列，三列自动识别" loading="lazy">
+      <figcaption><b>数据预览</b> · 288 行 × 6 列，三列自动识别 <i>Ultra</i></figcaption>
     </figure>
-    <p class="sub" style="margin-top:14px">
-      依赖只向下，领域层不 import 任何 Qt 组件。
-    </p>
-     <p class="sub techstack" style="margin-top:10px">
-       Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT
-     </p>
+    <figure data-rev>
+      <img src="assets/ultra-sensitivity.png" alt="敏感性：五项参数各带 IRR / NPV" loading="lazy">
+      <figcaption><b>敏感性</b> · 五项参数各带 IRR / NPV <i>Ultra</i></figcaption>
+    </figure>
+    <figure data-rev>
+      <img src="assets/ultra-load-sim.png" alt="负荷模拟器：25 个行业模板" loading="lazy">
+      <figcaption><b>负荷模拟器</b> · 25 个行业模板 <i>Ultra</i></figcaption>
+    </figure>
+    <figure data-rev>
+      <img src="assets/ultra-curve-dark.png" alt="曲线渲染：负荷与 SOC 双轴" loading="lazy">
+      <figcaption><b>曲线渲染</b> · 负荷与 SOC 双轴 <i>Ultra</i></figcaption>
+    </figure>
   </div>
 </section>
 
-<!-- ══════════════ 05 下载 ══════════════ -->
-<section id="get">
-  <div class="cut"></div>
-  <div class="wrap">
-    <h2>两个版本，一个稳，一个全</h2>
-    <p class="lead">
-      免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。
-      日常算量用 Fusion，出正式方案用 Ultra。
-    </p>
+<section class="sec" id="engine">
+  <div class="sec-head" data-rev>
+    <span class="idx">三</span>
+    <h2>三种调度引擎跑同一天，最少那个只省到 1%。</h2>
+    <p class="lead">不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
+  </div>
+  <table class="eng-table" data-rev>
+    <thead><tr><th scope="col">引擎</th><th scope="col" style="text-align:right">日收益</th><th scope="col" style="text-align:right">相对 LP</th></tr></thead>
+    <tbody>
+      <tr class="lp"><td>LP <span class="en">linear programming · 跨时段全局最优</span></td><td class="n">¥1,676</td><td class="n" style="font-size:15px;color:var(--dim)">基准</td></tr>
+      <tr><td>逐日仿真 <span class="en">daily simulation · 按时段规则推进</span></td><td class="n">¥1,199</td><td class="n" style="font-size:15px;color:var(--dim)">72%</td></tr>
+      <tr><td>贪心 <span class="en">greedy · 新能源消纳优先</span></td><td class="n">¥11</td><td class="n" style="font-size:15px;color:var(--dim)">1%</td></tr>
+    </tbody>
+  </table>
+  <p class="eng-note">贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，纯套利场景下不会主动从电网买电充。用错场景，比用错算法更危险。</p>
 
-    <div class="versions">
-      <div class="ver">
-        <h3>Fusion <span>v2.3.7</span></h3>
-        <div class="tagline">生产推荐 · 稳定优先</div>
-        <p>轻量，批处理快。一整个文件夹的电表数据不卡，适合日常算量与消纳。</p>
-        <dl>
-          <dt>代码</dt><dd>10,584 行</dd>
-          <dt>包体</dt><dd>114 MB</dd>
-          <dt>解压后</dt><dd>286 MB</dd>
-          <dt>引擎</dt><dd>贪心 · 逐日仿真</dd>
-        </dl>
-        <a class="get" href="https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.7">下载 Fusion v2.3.7</a>
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="ver">
-        <h3>Ultra <span>v3.2.2</span></h3>
-        <div class="tagline">功能最全 · 正式方案与投资决策</div>
-        <p>MILP 容量规划、LP 调度、Pareto 前沿、13 步诊断。要签的那份<span class="nw">方案</span>，在 Ultra 里出。</p>
-        <dl>
-          <dt>代码</dt><dd>36,204 行</dd>
-          <dt>包体</dt><dd>273 MB</dd>
-          <dt>解压后</dt><dd>675 MB</dd>
-          <dt>引擎</dt><dd>LP · MILP · 贪心 · 仿真</dd>
-        </dl>
-        <a class="get" href="https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.2">下载 Ultra v3.2.2</a>
-      </div>
+  <div data-rev>
+    <h3 style="font-family:var(--serif);font-weight:600;font-size:22px;margin:36px 0 0">自己调一套配置</h3>
+    <div class="cfg" id="cfg">
+      <label>容量 kWh<select id="cfCap"></select></label>
+      <label>功率 kW<select id="cfPm"></select></label>
+      <label>峰谷价差 元<select id="cfSp"></select></label>
+      <div class="cfg-out" id="cfOut" aria-live="polite"></div>
     </div>
-
-    <div class="repo">
-      <div class="u">github.com/172629438/loomgrid<small>算法、验证脚本、全部历史版本源码 · MIT</small></div>
-      <a class="get" href="https://github.com/172629438/loomgrid">打开仓库</a>
-    </div>
+    <p class="eng-note" style="font-size:12.5px;color:var(--dim2)">数据由 <code>tools/demo_anim/compare_data.py</code> 在 6×4×5 网格上真跑出来（120 格 × 3 引擎）。口径：基准购电成本 − 实际购电成本，含充放效率，逐点计价。</p>
   </div>
 </section>
 
-<footer>
-  <div class="wrap foot">
-    <div>
-      <div class="l1">一个储能工程师为解放自己的重复劳动写出来的<span class="nw">桌面工具</span>。</div>
-      <div class="l2">不优雅，但真实——包括走得通的路，和绕过的那些弯。</div>
-    </div>
-    <div class="footlinks">
-      <a href="https://github.com/172629438/loomgrid/blob/main/README.md">完整说明</a>
-      <a href="https://github.com/172629438/loomgrid/blob/main/CHANGELOG.md">更新记录</a>
-      <a href="https://github.com/172629438/loomgrid/tree/main/algorithms">算法源码</a>
-      <a href="https://github.com/172629438/loomgrid/releases">全部版本</a>
-      <button class="tune-btn" id="tuneBtn" aria-expanded="false" aria-controls="tunePanel"
-              title="We Never（Remix）—— Hi Noise。写这页时循环的那首">
-        <span aria-hidden="true" style="font-size:var(--fs-14);line-height:1">♪</span>写这页时循环的那首
-      </button>
-    </div>
+<section class="sec" id="trust">
+  <div class="sec-head" data-rev>
+    <span class="idx">四</span>
+    <h2>每个测算数字都有出口。</h2>
+    <p class="lead">算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；120 个验证脚本、54 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
   </div>
+  <div class="nums" data-rev>
+    <div class="cell"><div class="n">120</div><div class="l">个验证脚本</div></div>
+    <div class="cell"><div class="n">54</div><div class="l">项 CI 断言</div></div>
+    <div class="cell"><div class="n">18</div><div class="l">个手算锚点</div></div>
+    <div class="cell"><div class="n">110k</div><div class="l">行源码</div></div>
+  </div>
+  <p class="lead" style="margin-top:22px">依赖只向下，领域层不 import 任何 Qt 组件。</p>
+  <p class="lead" style="font-family:var(--mono);font-size:12.5px;color:var(--dim2)">Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT</p>
+  <div class="trust-links">
+    <a href="https://github.com/172629438/loomgrid/blob/main/docs/METHODOLOGY.md">口径说明书 METHODOLOGY</a>
+    <a href="https://github.com/172629438/loomgrid/blob/main/docs/ACCURACY.md">精度锚点 ACCURACY</a>
+    <a href="https://github.com/172629438/loomgrid/tree/main/algorithms">算法源码</a>
+    <a href="https://github.com/172629438/loomgrid/blob/main/ROADMAP.md">路线图 ROADMAP</a>
+  </div>
+</section>
+
+<section class="sec" id="get">
+  <div class="sec-head" data-rev>
+    <span class="idx">五</span>
+    <h2>两个版本，一个稳，一个全。</h2>
+    <p class="lead">免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。日常算量用 Fusion，出正式方案用 Ultra。</p>
+  </div>
+  <div class="vers">
+    <a class="ver rec" data-rev href="https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40">
+      <div class="vh"><span class="vt">Fusion</span><span class="vv">v2.3.40</span></div>
+      <div class="tag">生产推荐 · 稳定优先</div>
+      <p>轻量，批处理快。一整个文件夹的电表数据不卡，适合日常算量与消纳。</p>
+      <span class="dl">下载 Fusion v2.3.40 →</span>
+    </a>
+    <a class="ver" data-rev href="https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.9">
+      <div class="vh"><span class="vt">Ultra</span><span class="vv">v3.2.9</span></div>
+      <div class="tag">功能最全 · 正式方案与投资决策</div>
+      <p>MILP 容量规划、LP 调度、Pareto 前沿、13 步诊断。要签的那份方案，在 Ultra 里出。</p>
+      <span class="dl">下载 Ultra v3.2.9 →</span>
+    </a>
+  </div>
+  <div class="getfoot">
+    <span>算法、验证脚本、全部历史版本源码 · MIT</span>
+    <a href="https://github.com/172629438/loomgrid">打开仓库 ↗</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>一个储能工程师为解放自己的重复劳动写出来的桌面工具。<br>不优雅，但真实——包括走得通的路，和绕过的那些弯。</span>
+  <span class="fl">
+    <a href="https://github.com/172629438/loomgrid">GitHub</a>
+    <a href="https://github.com/172629438/loomgrid/blob/main/CHANGELOG.md">更新记录</a>
+    <a href="https://github.com/172629438/loomgrid/releases">全部版本</a>
+  </span>
+  <span class="rt">LOOMGRID · MIT</span>
 </footer>
-
-<audio id="tuneAudio" src="assets/we-never.m4a" preload="none" loop
-       aria-label="We Never（Remix）—— Hi Noise"></audio>
-
-<div class="tune" id="tuneBar" role="region" aria-label="背景音乐">
-  <div class="edge" id="tuneEdge" role="button" tabindex="0"
-       aria-label="展开播放器"><i id="tuneEdgeFill"></i></div>
-  <div class="body">
-  <canvas class="tune-wave" id="tuneWave" width="616" height="108" aria-hidden="true"></canvas>
-  <div class="tune-ctl">
-    <button class="pp" id="tunePP" aria-label="暂停">
-      <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0" y="0" width="3" height="10"/><rect x="6" y="0" width="3" height="10"/></svg>
-    </button>
-    <span class="nm">We Never（Remix）</span>
-    <span class="tm" id="tuneTime">0:00 / 3:12</span>
-    <button class="x" id="tuneOff" aria-label="关掉音乐">×</button>
-  </div>
-  <div class="tune-foot">
-    <div class="tune-seek" id="tuneSeek" role="slider" aria-label="播放进度"
-         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-      <i id="tuneProg"></i>
-    </div>
-    <input class="vol" id="tuneVol" type="range" min="0" max="100" value="90"
-           aria-label="音量" title="音量">
-  </div>
-  </div>
-</div>
-
-<div class="tune-ask" id="tuneAsk" role="dialog" aria-labelledby="tuneQ">
-  <div class="q" id="tuneQ">放首歌吗？</div>
-  <div class="sub">We Never（Remix）· Hi Noise<br>写这页时循环的那首。浏览器不允许自动<span class="nw">出声</span>，<span class="nw">需要你点一下</span>。</div>
-  <div class="row">
-    <button class="yes" id="tuneYes">放一下</button>
-    <button class="no" id="tuneNo">不用</button>
-  </div>
-</div>
-
-<script>
-/* ── 那首小曲：We Never（Remix）────────────────────────────────
-   三层自动播放（浏览器硬规则：没有手势不许出声）：
-     一、加载就 play()，老访客直接成立；
-     二、被拒 → 弹卡问一句，用户那一下点击就是合法手势；
-     三、选「不用」→ 记住，以后不再问。
-
-   波形是从音频本身算出来的真实振幅包络，96 个采样点——
-   和首屏织面的 96 个负荷采样点同一个数，两处骨架对齐。
-   已唱过的段落亮金，没唱到的暗。
-
-   为什么不用 Web Audio 实时频谱：file:// 协议下
-   createMediaElementSource() 会把音频标成 tainted，频谱数据全 0、
-   声音同时被吞掉，而且这步不可逆。预渲染波形是 SoundCloud、
-   网易云同样的做法，零风险，信息量还更大（看到的是整首歌的结构）。
-   ───────────────────────────────────────────────────────────── */
-(function tune(){
-  const A    = document.getElementById('tuneAudio');
-  const box  = document.getElementById('tuneBar');
-  const pp   = document.getElementById('tunePP');
-  const off  = document.getElementById('tuneOff');
-  const prog = document.getElementById('tuneProg');
-  const time = document.getElementById('tuneTime');
-  const seek = document.getElementById('tuneSeek');
-  const vol  = document.getElementById('tuneVol');
-  const cv   = document.getElementById('tuneWave');
-  const ask  = document.getElementById('tuneAsk');
-  const yes  = document.getElementById('tuneYes');
-  const no   = document.getElementById('tuneNo');
-  const btn  = document.getElementById('tuneBtn');
-  if(!A || !box) return;
-
-  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ICON_PLAY  = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0 L10 5 L0 10 Z"/></svg>';
-  const ICON_PAUSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0" y="0" width="3" height="10"/><rect x="6" y="0" width="3" height="10"/></svg>';
-
-  let TARGET = 0.9;
-  try{ const v = parseFloat(localStorage.getItem('lg.tune.vol')); if(v>0 && v<=1) TARGET = v; }catch(_){}
-  let want = true;
-  try{ if(localStorage.getItem('lg.tune')==='off') want = false; }catch(_){}
-
-  const mmss = t => isFinite(t) ? `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}` : '0:00';
-
-  /* ══════ 波形 ══════ */
-  const N = 96;                        // 和首屏织面同一个数
-  const WAVE = [
-    0.438, 0.494, 0.472, 0.563, 0.641, 0.362, 0.383, 0.392, 0.415, 0.758, 0.873, 0.464,
-    0.834, 0.704, 0.911, 0.524, 0.712, 0.811, 0.885, 0.648, 0.585, 0.818, 0.86, 0.627,
-    0.487, 0.826, 0.805, 0.798, 0.48, 0.926, 0.661, 0.905, 0.504, 0.655, 0.765, 0.847,
-    0.618, 0.612, 0.719, 0.854, 0.599, 0.536, 0.675, 0.542, 0.446, 0.511, 0.577, 0.405,
-    0.669, 0.424, 0.303, 0.728, 0.898, 0.591, 0.696, 0.792, 0.918, 0.605, 0.555, 0.941,
-    0.892, 0.681, 0.57, 0.867, 0.751, 0.96, 0.457, 0.771, 0.947, 0.991, 0.689, 0.953,
-    0.932, 0.97, 0.744, 0.879, 1, 0.976, 0.777, 0.784, 0.841, 0.735, 0.634, 0.353,
-    0.374, 0.319, 0.292, 0.242, 0.213, 0.183, 0.154, 0.142, 0.132, 0.12, 0.126, 0.177
-  ];
-  const g2d = cv ? cv.getContext('2d') : null;
-  let raf = 0;
-
-  function paint(){
-    if(!g2d) return;
-    const W = cv.width, H = cv.height;
-    g2d.clearRect(0, 0, W, H);
-
-    const p = A.duration ? A.currentTime / A.duration : 0;
-    const bw = W / N;
-    const barW = Math.max(2, bw * 0.58);
-
-    for(let i=0;i<N;i++){
-      const h = Math.max(2, WAVE[i] * H * 0.88);
-      const played = (i + 0.5) / N <= p;
-      g2d.fillStyle = played
-        ? 'rgba(201,162,39,.9)'
-        : 'rgba(237,236,232,.22)';
-      g2d.fillRect(i * bw + (bw - barW) / 2, (H - h) / 2, barW, h);
-    }
-  }
-
-  /* 播放时用 rAF 平滑推进播放头，比 timeupdate 的 4Hz 顺眼 */
-  function loop(){
-    if(A.paused){ raf = 0; paint(); return; }
-    paint();
-    raf = requestAnimationFrame(loop);
-  }
-  function startLoop(){
-    if(REDUCE){ paint(); return; }      // 减少动效：只在事件发生时重绘
-    if(!raf) raf = requestAnimationFrame(loop);
-  }
-
-  /* ══════ 状态 ══════ */
-  function paintMeta(){
-    const d = A.duration || 193;
-    time.textContent = `${mmss(A.currentTime)} / ${mmss(d)}`;
-    prog.style.width = (A.currentTime / d * 100).toFixed(2) + '%';
-    seek.setAttribute('aria-valuenow', String(Math.round(A.currentTime/d*100)));
-    pp.innerHTML = A.paused ? ICON_PLAY : ICON_PAUSE;
-    pp.setAttribute('aria-label', A.paused ? '播放' : '暂停');
-    if(edgeFill) edgeFill.style.height = (A.currentTime / d * 100).toFixed(2) + '%';
-  }
-
-  function fadeTo(target){
-    const from = A.volume, steps = 20, dt = 55;
-    let n = 0;
-    if(A._fv) clearInterval(A._fv);
-    A._fv = setInterval(()=>{
-      n++;
-      A.volume = Math.min(1, Math.max(0, from + (target-from)*n/steps));
-      if(n >= steps){ clearInterval(A._fv); A._fv = null; }
-    }, dt);
-  }
-
-  /* ── 收边 ──
-     open  = 展开；on = 面板存在。两个维度分开：
-     收起只是滑出去，面板还在（进度带继续更新）。 */
-  const edge = document.getElementById('tuneEdge');
-  const edgeFill = document.getElementById('tuneEdgeFill');
-  const DOCK_DELAY = 1200;
-  let dockTimer = 0;
-
-  function showBar(){
-    box.classList.add('on', 'open');
-    ask.classList.remove('on');
-    clearTimeout(dockTimer);
-    // 出现后给 2.5 秒宽限再自动收边，否则它会一直占着 318×110 的位置——
-    // 没人碰它就没有 mouseleave，等事件等不来。
-    dockTimer = setTimeout(()=>{
-      if(!box.matches(':hover')) dockNow();
-    }, 2500);
-  }
-  function hideBar(){
-    box.classList.remove('on', 'open', 'playing');
-    clearTimeout(dockTimer);
-  }
-  function dockNow(){
-    if(REDUCE) return;                          // 减少动效：不收起
-    if(ask.classList.contains('on')) return;    // 询问卡在，别收
-    if(box.matches(':focus-within')) return;    // 键盘正在操作
-    box.classList.remove('open');
-  }
-  function scheduleDock(){
-    clearTimeout(dockTimer);
-    dockTimer = setTimeout(dockNow, DOCK_DELAY);
-  }
-
-  box.addEventListener('mouseenter', ()=>{
-    clearTimeout(dockTimer);
-    if(box.classList.contains('on')) box.classList.add('open');
-  });
-  box.addEventListener('mouseleave', scheduleDock);
-  box.addEventListener('focusin', ()=>{ clearTimeout(dockTimer); box.classList.add('open'); });
-  box.addEventListener('focusout', scheduleDock);
-
-  if(edge){
-    edge.addEventListener('click', ()=>{
-      box.classList.add('on', 'open');
-      clearTimeout(dockTimer);
-    });
-    edge.addEventListener('keydown', e=>{
-      if(e.key === 'Enter' || e.key === ' '){
-        e.preventDefault();
-        box.classList.add('on', 'open');
-        clearTimeout(dockTimer);
-      }
-    });
-  }
-
-  // 触摸设备没有 hover：点面板以外的地方收起
-  document.addEventListener('pointerdown', e=>{
-    if(e.pointerType !== 'touch') return;
-    if(!box.classList.contains('open')) return;
-    if(box.contains(e.target) || ask.contains(e.target)) return;
-    box.classList.remove('open');
-  }, true);
-
-  /* ══════ 播放 ══════ */
-  async function tryPlay(){
-    A.volume = 0;
-    let timer;
-    const timeout = new Promise((_, rej)=>{
-      timer = setTimeout(()=>rej(new Error('play-timeout')), 1500);
-    });
-    try{
-      await Promise.race([A.play(), timeout]);
-      clearTimeout(timer);
-      fadeTo(TARGET);
-      showBar();
-      startLoop(); paint();
-      return true;
-    }catch(err){
-      clearTimeout(timer);
-      if(!A.paused && A.currentTime > 0){
-        fadeTo(TARGET); showBar();
-        startLoop(); paint();
-        return true;
-      }
-      armScrollAsk();
-      return false;
-    }
-  }
-
-  function pause(){
-    A.pause();
-    fadeTo(0);
-    paintMeta();
-  }
-
-  function boot(){
-    if(!want){ hideBar(); return; }
-    tryPlay();
-  }
-  if(document.readyState === 'loading'){
-    window.addEventListener('DOMContentLoaded', ()=>setTimeout(boot, 900));
-  }else{
-    setTimeout(boot, 900);
-  }
-
-  /* ══════ 询问卡的时机 ══════
-     原来在 tryPlay 失败时立刻弹——新访客第一屏就被挡住：
-     390 屏上它盖住整段页脚文字，1440 屏上盖住引擎图例与版本卡代码表。
-
-     改成等用户滚动过 700px 再问。不滚动的访客可能只看首屏，
-     那正好不该被打断；他随时能点导航或页脚那个 ♪ 手动开。 */
-  let scrollAskArmed = false;
-  function armScrollAsk(){
-    if(scrollAskArmed) return;
-    scrollAskArmed = true;
-    const onScroll = ()=>{
-      /* 图库在 scrollY 2270 附近，缩略条贴底。
-         阈值必须过它，否则卡片正好压在索引上（实测 overlap=true）。 */
-      if(scrollY > 2600){
-        removeEventListener('scroll', onScroll);
-        ask.classList.add('on');
-      }
-    };
-    addEventListener('scroll', onScroll, {passive:true});
-  }
-
-  /* ══════ 询问卡 ══════ */
-  yes.addEventListener('click', async ()=>{
-    want = true;
-    try{ localStorage.setItem('lg.tune','play'); }catch(_){}
-    ask.classList.remove('on');
-    const ok = await tryPlay();
-    if(!ok) showBar();
-  });
-  no.addEventListener('click', ()=>{
-    want = false;
-    try{ localStorage.setItem('lg.tune','off'); }catch(_){}
-    ask.classList.remove('on'); hideBar();
-    if(btn) btn.setAttribute('aria-expanded','false');
-  });
-
-  /* ══════ 控制 ══════ */
-  pp.addEventListener('click', async ()=>{
-    if(A.paused){ await tryPlay(); }
-    else { pause(); }
-  });
-
-  off.addEventListener('click', ()=>{
-    want = false;
-    try{ localStorage.setItem('lg.tune','off'); }catch(_){}
-    pause(); hideBar(); ask.classList.remove('on');
-    if(btn) btn.setAttribute('aria-expanded','false');
-  });
-
-  if(btn){
-    btn.addEventListener('click', async ()=>{
-      if(A.paused){
-        want = true;
-        try{ localStorage.setItem('lg.tune','play'); }catch(_){}
-        await tryPlay();
-        btn.setAttribute('aria-expanded','true');
-      }else{
-        pause();
-        btn.setAttribute('aria-expanded','false');
-      }
-    });
-    btn.setAttribute('aria-expanded','false');
-  }
-
-  if(vol){
-    vol.value = String(Math.round(TARGET*100));
-    vol.addEventListener('input', ()=>{
-      const v = Math.max(0, Math.min(1, vol.value/100));
-      TARGET = v; A.volume = v;
-      if(A._fv){ clearInterval(A._fv); A._fv = null; }
-      try{ localStorage.setItem('lg.tune.vol', String(v)); }catch(_){}
-    });
-  }
-
-  /* ══════ 进度拖拽 ══════ */
-  function ratio(e){
-    const r = seek.getBoundingClientRect();
-    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  }
-  function jump(e){
-    if(!A.duration) return;
-    A.currentTime = ratio(e) * A.duration;
-    paintMeta(); paint();
-  }
-  let dragging = false;
-  seek.addEventListener('pointerdown', e=>{
-    dragging = true;
-    box.classList.add('dragging');
-    seek.setPointerCapture(e.pointerId);
-    jump(e);
-  });
-  seek.addEventListener('pointermove', e=>{ if(dragging) jump(e); });
-  const endDrag = e=>{
-    if(!dragging) return;
-    dragging = false;
-    box.classList.remove('dragging');
-    try{ seek.releasePointerCapture(e.pointerId); }catch(_){}
-  };
-  seek.addEventListener('pointerup', endDrag);
-  seek.addEventListener('pointercancel', endDrag);
-
-  seek.addEventListener('keydown', e=>{
-    if(!A.duration) return;
-    const step = A.duration * 0.05;
-    if(e.key === 'ArrowRight'){ A.currentTime = Math.min(A.duration, A.currentTime+step); e.preventDefault(); }
-    if(e.key === 'ArrowLeft'){ A.currentTime = Math.max(0, A.currentTime-step); e.preventDefault(); }
-    paintMeta(); paint();
-  });
-
-  /* ══════ 事件 ══════ */
-  A.addEventListener('timeupdate', paintMeta);
-  A.addEventListener('loadedmetadata', paintMeta);
-  A.addEventListener('play', ()=>{
-    paintMeta();
-    box.classList.add('playing');
-    if(btn) btn.setAttribute('aria-expanded','true');
-    startLoop();
-  });
-  A.addEventListener('pause', ()=>{
-    paintMeta(); paint();
-    box.classList.remove('playing');
-  });
-  A.addEventListener('ended', ()=>{ paintMeta(); paint(); });
-
-  let resumeAfterHidden = false;
-  document.addEventListener('visibilitychange', ()=>{
-    if(document.hidden){
-      if(!A.paused){ resumeAfterHidden = true; A.pause(); }
-    }else if(resumeAfterHidden){
-      resumeAfterHidden = false;
-      tryPlay();
-    }
-  });
-
-  document.addEventListener('keydown', e=>{
-    if(e.key === 'Escape' && ask.classList.contains('on')){ no.click(); }
-  });
-
-  // 进站先画一帧静态（等真播起来再切实时）
-  paintMeta();
-  if(g2d) paint();
-})();
-</script>
 
 <script src="assets/hero_data.js"></script>
 <script src="assets/compare_data.js"></script>
 <script>
-/* ══════════════════════════════════════════════════════════════
-   织面：用真实 LP 解绘制。数据来自 tools/demo_anim/hero_data.py
-   跑 optimal_dispatch_lp 的输出，不是手画的示意曲线。
-   ══════════════════════════════════════════════════════════════ */
-
-/* ── 导航状态 · 阅读进度 · 当前节 ── */
-(function(){
-  const nav=document.getElementById('nav');
-  const prog=document.getElementById('prog');
-  let raf=0;
-
-  function upd(){
-    raf=0;
-    const y=scrollY;
-    nav.classList.toggle('on', y>40);
-
-    const max=document.documentElement.scrollHeight-innerHeight;
-    const p=max>0?Math.min(1,y/max):0;
-    prog.style.width=(p*100).toFixed(2)+'%';
-    prog.classList.toggle('on', y>120 && p<0.999);
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
   }
-  addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(upd); },{passive:true});
-  addEventListener('resize',upd,{passive:true});
-  upd();
 
-  /* 当前节：取视口中线所在的那一节 */
-  const links=Array.prototype.slice.call(document.querySelectorAll('.navlist a'));
-  const secs=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  if(secs.length){
-    const spy=new IntersectionObserver((es)=>{
-      es.forEach(e=>{
-        if(!e.isIntersecting) return;
-        links.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id));
-      });
-    },{rootMargin:'-45% 0px -50% 0px'});
-    secs.forEach(s=>spy.observe(s));
-  }
-})();
+  /* ── 1. hero 织图 ─────────────────────────────────────────── */
+  var H = window.HERO_DATA;
+  var svg = document.getElementById('loomSvg');
+  if (H && svg) {
+    var n = H.hours.length, W = 1200, TOPY = 26, BOTY = 432;
+    var bg = document.getElementById('loomBg');
+    var data = document.getElementById('loomData');
+    var ax = document.getElementById('loomAx');
+    var probe = document.getElementById('loomProbe');
+    var tip = document.getElementById('loomTip');
+    var wrapEl = document.getElementById('loom');
 
-  /* ── 截图标注 ──
-     每张图三个点，说的是「这一处为什么值得看」，不是功能说明。
-     坐标是相对图片的百分比，换图时不用重标。 */
-  /* 标注配置：标注点和灯箱共用这一份 */
-  const LG_NOTES = {
-      'ultra-main-imported.png': [
-        [21, 11, '没有现成数据？点这里——25 个行业的典型曲线直接可用，都标了来源。', 'at-b'],
-        [28, 66,  '拖进来就行。宽表、长表、正向有功示数表都认，不用先整理成模板。'],
-        [74, 46,  '每一步都写进日志。算错了，能查到是哪一行出的问题。', 'at-b']
-      ],
-      'ultra-data-preview.png': [
-        [35, 3,   '「正向有功功率」这一列，是它自己认出来的——不是你填的。', 'at-b'],
-        [23, 7,   '15 分钟粒度。系统按时间戳密度判断，不用你选。', 'at-b'],
-        [7, 98,   '288 行 × 6 列，列名一个没猜错。', 'at-b']
-      ],
-      'ultra-sensitivity.png': [
-        [35, 11,  '五项参数，随便拖。'],
-        [84, 11,  'IRR 与 NPV 实时重算。这不是一组定值，是一个可以反复试的模型。', 'at-r'],
-        [5, 43,   '峰时电价、系统单价、衰减率——每一项都在动那个 28.6%。']
-      ],
-      'ultra-load-sim.png': [
-        [11, 18,  '25 个行业模板，每个都标了出处。'],
-        [59, 18,  '河南电网 2017。不是拍的，也不是「行业经验值」。', 'at-b'],
-        [85, 18,  '拖滑块，右上那条曲线实时重画。', 'at-r']
-      ],
-      'ultra-curve-dark.png': [
-        [22, 25,  '08:00 一跃而上——商业体开门了。'],
-        [30, 28,  '12:00 的下凹是午休。曲线能读出这栋楼在干什么。'],
-        [31, 13,  '白色虚线是三天平均。基准不是随手画的。']
-      ]
-    };
+    var maxLoad = Math.max.apply(null, H.load) * 1.05;
+    var x = function (i) { return W * i / (n - 1); };
+    var yL = function (v) { return BOTY - (v / maxLoad) * (BOTY - TOPY) * 0.93; };
+    var yS = function (v) { return BOTY - v * (BOTY - TOPY) * 0.93; };
 
-  (function marks(){
-    const NOTES = LG_NOTES;
-    document.querySelectorAll('.shot').forEach(fig=>{
-      const img = fig.querySelector('img');
-      if(!img) return;
-      const name = (img.getAttribute('src') || '').split('/').pop();
-      const list = NOTES[name];
-      if(!list) return;
-      list.forEach(([left, top, note, cls])=>{
-        const dot = document.createElement('span');
-        dot.className = 'shotmark' + (cls ? ' ' + cls : '');
-        dot.style.left = left + '%';
-        dot.style.top = top + '%';
-        dot.setAttribute('data-note', note);
-        dot.setAttribute('tabindex', '0');
-        dot.setAttribute('role', 'note');
-        dot.setAttribute('aria-label', note);
-        /* 用事件切 .on，不靠 :hover——
-           伪类在自动化环境判定不稳（元素坐标随滚动动画漂移），
-           且触屏根本没有 hover。 */
-        dot.addEventListener('mouseenter', ()=>dot.classList.add('on'));
-        dot.addEventListener('mouseleave', ()=>dot.classList.remove('on'));
-        dot.addEventListener('focus', ()=>dot.classList.add('on'));
-        dot.addEventListener('blur', ()=>dot.classList.remove('on'));
-        dot.addEventListener('touchstart', (e)=>{
-          e.preventDefault();
-          document.querySelectorAll('.shotmark.on').forEach(x=>{ if(x!==dot) x.classList.remove('on'); });
-          dot.classList.toggle('on');
-        }, {passive:false});
-        fig.appendChild(dot);
-      });
+    var prices = [];
+    for (var i = 0; i < n; i++) if (prices.indexOf(H.price[i]) < 0) prices.push(H.price[i]);
+    prices.sort(function (a, b) { return a - b; });
+    var pMin = prices[0], pMax = prices[prices.length - 1];
+
+    /* 电价带：峰段金、谷段冰、平段无 */
+    var step = W / (n - 1);
+    for (var i = 0; i < n; i++) {
+      var p = H.price[i], fill = null;
+      if (p >= pMax - 1e-9) fill = 'rgba(215,178,90,.115)';
+      else if (p <= pMin + 1e-9) fill = 'rgba(158,215,230,.05)';
+      if (fill) el('rect', { x: x(i) - step / 2, y: TOPY, width: step + .5, height: BOTY - TOPY, fill: fill }, bg);
+    }
+    /* 经线（warp）：24 小时 */
+    for (var h = 0; h <= 24; h += 2) {
+      var xx = W * h / 24;
+      el('line', { x1: xx, y1: TOPY - 12, x2: xx, y2: BOTY + 6, stroke: 'rgba(236,230,214,.07)', 'stroke-width': h % 6 === 0 ? 1 : .5 }, bg);
+    }
+    /* 负荷面积 + 线 */
+    var dL = '', i;
+    for (i = 0; i < n; i++) dL += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yL(H.load[i]).toFixed(1);
+    el('path', { d: dL + 'L' + W + ' ' + BOTY + 'L0 ' + BOTY + 'Z', fill: 'url(#gLoad)' }, data);
+    el('path', { d: dL, fill: 'none', stroke: '#D7B25A', 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, data);
+    /* SOC 线 */
+    var dS = '';
+    for (i = 0; i < n; i++) dS += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yS(H.soc[i]).toFixed(1);
+    el('path', { d: dS, fill: 'none', stroke: '#9ED7E6', 'stroke-width': 1.4, 'stroke-dasharray': '1 3', 'stroke-linecap': 'round', opacity: .9 }, data);
+
+    /* 轴标签 */
+    [0, 6, 12, 18, 24].forEach(function (h) {
+      var t = el('text', { x: W * h / 24, y: BOTY + 24, fill: 'rgba(236,230,214,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+      t.textContent = (h < 10 ? '0' : '') + h + ':00';
+      if (h === 24) t.setAttribute('text-anchor', 'end');
     });
-  })();
+    var tmax = el('text', { x: 0, y: TOPY - 14, fill: 'rgba(236,230,214,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+    tmax.textContent = '负荷 1,161 kW 峰值 · 电价 0.30 → 1.20 元/kWh';
+    var tsoc = el('text', { x: W, y: TOPY - 14, fill: 'rgba(158,215,230,.7)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'text-anchor': 'end' }, ax);
+    tsoc.textContent = 'SOC 8–95%';
 
-  /* ── shader 转场：噪声溶解 ────────────────────────────────────
-     灯箱的遮罩不再是一块「板」，是一片会碎的墨。
-     两层柏林噪声叠成阈值场，progress 推进时像素从低到高溶解，
-     边缘留一圈金色辉光——这是纯 CSS 做不出来的那一层。
-
-     边界：
-       · 只在开关时跑 rAF，跑完停
-       · 不支持 WebGL → 不加 has-shader，退回 CSS 的 clip-path
-       · reduce-motion 直接跳过 */
-  const LBShader = (function(){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-
-    let cvs, gl, prog, buf, uProg, uRes, raf = 0, cur = 0, target = 0, alive = false;
-
-    const VS = [
-      'attribute vec2 aPos;',
-      'varying vec2 vUv;',
-      'void main(){',
-      '  vUv = aPos * 0.5 + 0.5;',
-      '  gl_Position = vec4(aPos, 0.0, 1.0);',
-      '}'
-    ].join('\n');
-
-    const FS = [
-      'precision mediump float;',
-      'varying vec2 vUv;',
-      'uniform float uProgress;',
-      'uniform vec2 uRes;',
-      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }',
-      'float noise(vec2 p){',
-      '  vec2 i = floor(p), f = fract(p);',
-      '  vec2 u = f*f*(3.0-2.0*f);',
-      '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), u.x),',
-      '             mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), u.x), u.y);',
-      '}',
-      'void main(){',
-      '  vec2 uv = vUv;',
-      /* 两层噪声：粗块定结构，细粒定边缘。比例 22/78 */
-      '  float n = noise(uv * 9.0) * 0.55 + noise(uv * 27.0) * 0.45;',
-      /* progress 映射到阈值，留一点起始余量让第一帧不是全黑 */
-      '  float th = -0.06 + uProgress * 1.12;',
-      '  float a = smoothstep(th + 0.055, th - 0.02, n);',
-      /* 边缘辉光：噪声值靠近阈值的像素最亮 */
-      '  float rim = 1.0 - smoothstep(0.0, 0.075, abs(n - th));',
-      '  vec3 base = vec3(0.024, 0.027, 0.039);',
-      '  vec3 gold = vec3(0.788, 0.635, 0.153);',
-      '  vec3 col = base + gold * rim * 0.62;',
-      '  gl_FragColor = vec4(col, a * 0.965);',
-      '}'
-    ].join('\n');
-
-    function sh(type, src){
-      const o = gl.createShader(type);
-      gl.shaderSource(o, src);
-      gl.compileShader(o);
-      if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)){
-        throw new Error(gl.getShaderInfoLog(o) || 'shader');
-      }
-      return o;
+    /* 织入动画：clip rect 从 0 到 W */
+    var rect = document.getElementById('weaveRect');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { rect.setAttribute('width', W); }
+    else {
+      var t0 = null, DUR = 1500;
+      requestAnimationFrame(function step(ts) {
+        if (t0 === null) t0 = ts;
+        var k = Math.min(1, (ts - t0) / DUR);
+        var e = 1 - Math.pow(1 - k, 3);
+        rect.setAttribute('width', (W * e).toFixed(1));
+        if (k < 1) requestAnimationFrame(step);
+      });
     }
 
-    function init(){
-      if(cvs) return true;
-      cvs = document.createElement('canvas');
-      cvs.id = 'lbShader';
-      cvs.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(cvs);
-
-      gl = cvs.getContext('webgl', {alpha:true, premultipliedAlpha:false});
-      if(!gl){ cvs.remove(); cvs = null; return false; }
-
-      try{
-        prog = gl.createProgram();
-        gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-        gl.linkProgram(prog);
-        if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
-      }catch(e){
-        cvs.remove(); cvs = null; gl = null; return false;
-      }
-
-      buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-
-      const aPos = gl.getAttribLocation(prog, 'aPos');
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-      uProg = gl.getUniformLocation(prog, 'uProgress');
-      uRes  = gl.getUniformLocation(prog, 'uRes');
-
-      gl.useProgram(prog);
-      return true;
+    /* 探针 */
+    var pl = el('line', { y1: TOPY, y2: BOTY, stroke: 'rgba(236,230,214,.35)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }, probe);
+    var dotL = el('circle', { r: 3.5, fill: '#D7B25A' }, probe);
+    var dotS = el('circle', { r: 3, fill: '#9ED7E6' }, probe);
+    function move(e) {
+      var r = svg.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width * W;
+      var idx = Math.max(0, Math.min(n - 1, Math.round(px / W * (n - 1))));
+      var cx = x(idx);
+      pl.setAttribute('x1', cx); pl.setAttribute('x2', cx);
+      dotL.setAttribute('cx', cx); dotL.setAttribute('cy', yL(H.load[idx]));
+      dotS.setAttribute('cx', cx); dotS.setAttribute('cy', yS(H.soc[idx]));
+      probe.style.display = '';
+      var hh = H.hours[idx];
+      var hh2 = (Math.floor(hh) < 10 ? '0' : '') + Math.floor(hh) + ':' + (hh % 1 ? '30' : '00');
+      tip.innerHTML = '<b>' + hh2 + '</b> · 负荷 ' + Math.round(H.load[idx]) + ' kW · 电价 ' + H.price[idx].toFixed(2) + ' · SOC ' + Math.round(H.soc[idx] * 100) + '%';
+      var wr = wrapEl.getBoundingClientRect();
+      tip.style.left = (e.clientX - wr.left) + 'px';
+      tip.style.top = (e.clientY - wr.top - 6) + 'px';
+      tip.style.opacity = 1;
     }
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerleave', function () { probe.style.display = 'none'; tip.style.opacity = 0; });
+  }
 
-    function size(){
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);   /* 全屏溶解，1.5 就够 */
-      cvs.width  = Math.floor(innerWidth  * dpr);
-      cvs.height = Math.floor(innerHeight * dpr);
-      cvs.style.width  = innerWidth + 'px';
-      cvs.style.height = innerHeight + 'px';
-      gl.viewport(0, 0, cvs.width, cvs.height);
-      gl.uniform2f(uRes, cvs.width, cvs.height);
+  /* ── 2. 三引擎配置器 ──────────────────────────────────────── */
+  var CD = window.COMPARE_DATA;
+  var cfCap = document.getElementById('cfCap'), cfPm = document.getElementById('cfPm'), cfSp = document.getElementById('cfSp'), cfOut = document.getElementById('cfOut');
+  if (CD && cfCap) {
+    var m = CD.meta;
+    function fill(sel, arr, fmt) {
+      arr.forEach(function (v, i) {
+        var o = document.createElement('option');
+        o.value = i; o.textContent = fmt ? fmt(v) : v;
+        sel.appendChild(o);
+      });
     }
-
-    function draw(){
-      gl.uniform1f(uProg, cur);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    fill(cfCap, m.caps, function (v) { return v + ' kWh'; });
+    fill(cfPm, m.pms, function (v) { return v + ' kW'; });
+    fill(cfSp, m.spreads, function (v) { return v.toFixed(2) + ' 元'; });
+    cfCap.value = 2; cfPm.value = 2; cfSp.value = 3;
+    function fmt(v) { return Math.round(v).toLocaleString('en-US'); }
+    function draw() {
+      var c = +cfCap.value, p = +cfPm.value, s = +cfSp.value;
+      var lp = CD.data.lp[c][p][s], sim = CD.data.sim[c][p][s], gr = CD.data.greedy[c][p][s];
+      var pc = function (v) { return lp > 0 ? Math.round(v / lp * 100) + '%' : '–'; };
+      cfOut.innerHTML =
+        '<div><span>LP · 全局最优</span><b style="color:var(--gold-hi)">¥' + fmt(lp) + '</b></div>' +
+        '<div><span>逐日仿真</span><b>¥' + fmt(sim) + '</b><span>' + pc(sim) + '</span></div>' +
+        '<div><span>贪心 · 新能源消纳优先</span><b>¥' + fmt(gr) + '</b><span>' + pc(gr) + '</span></div>';
     }
+    cfCap.onchange = cfPm.onchange = cfSp.onchange = draw;
+    draw();
+  }
 
-    function loop(){
-      raf = 0;
-      const d = target - cur;
-      cur += d * 0.18;
-      if(Math.abs(d) < 0.002){ cur = target; draw(); return; }
-      draw();
-      raf = requestAnimationFrame(loop);
+  /* ── 3. reveal + 导航高亮 + 进度线 ────────────────────────── */
+  var revs = [].slice.call(document.querySelectorAll('[data-rev]'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: .12, rootMargin: '0px 0px -8% 0px' });
+    revs.forEach(function (r, i) { r.style.transitionDelay = (i % 6) * 60 + 'ms'; io.observe(r); });
+  } else { revs.forEach(function (r) { r.classList.add('in'); }); }
+
+  var prog = document.getElementById('prog');
+  function onScroll() {
+    var h = document.documentElement, st = h.scrollTop || document.body.scrollTop;
+    var sh = (h.scrollHeight - h.clientHeight) || 1;
+    prog.style.transform = 'scaleX(' + (st / sh) + ')';
+    if (st < 160 && typeof links !== 'undefined' && links.length) {
+      links.forEach(function (a) { a.classList.remove('on'); });
     }
+  }
+  document.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-    return {
-      ready(){ return init(); },
-      show(){
-        if(!init()) return false;
-        cvs.style.display = 'block';
-        size();
-        cur = 0; target = 1;
-        if(!alive){ alive = true; }
-        if(!raf) raf = requestAnimationFrame(loop);
-        return true;
-      },
-      hide(done){
-        if(!cvs){ if(done) done(); return; }
-        target = 0;
-        if(!raf) raf = requestAnimationFrame(loop);
-        setTimeout(()=>{
-          cvs.style.display = 'none';
-          if(done) done();
-        }, 420);
-      },
-      resize(){ if(cvs && cvs.style.display === 'block') size(); }
-    };
-  })();
-
-  /* ── 标题逐字浮现 ──
-     把 h2 的文本拆成单字，逐个升起来。
-     遇到内联元素（<span class="q">）继续往里拆，保留原有语义。 */
-  (function splitHeads(){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if(!('IntersectionObserver' in window)) return;
-
-    const heads = [...document.querySelectorAll('h2')];
-    if(!heads.length) return;
-
-    const walk = (node)=>{
-      [...node.childNodes].forEach(n=>{
-        if(n.nodeType === 3){
-          const txt = n.textContent;
-          if(!txt.trim()) return;
-          const frag = document.createDocumentFragment();
-          /* 按 2 字分组。单字 inline-block 会让浏览器在任意两字间断行，
-             「其中」会被拆成「其 / 中」。双字一组后断行点减半，
-             而中文本身双字词居多，分组正好落在词上。 */
-          const clean = txt;
-          let buf = '';
-          const flush = ()=>{
-            if(!buf) return;
-            const sp = document.createElement('span');
-            sp.className = 'ch';
-            sp.textContent = buf;
-            sp.style.whiteSpace = 'nowrap';
-            frag.appendChild(sp);
-            buf = '';
-          };
-          for(const ch of clean){
-            if(ch === ' ' || ch === '\n' || ch === '\t' || '，。、；：—…'.includes(ch)){
-              flush();
-              /* 标点单独成一个单元，避免被并进词组 */
-              const sp = document.createElement('span');
-              sp.className = 'ch';
-              sp.textContent = ch;
-              frag.appendChild(sp);
-            } else {
-              buf += ch;
-              if([...buf].length >= 2) flush();
-            }
-          }
-          flush();
-          n.parentNode.replaceChild(frag, n);
-        } else if(n.nodeType === 1 && n.tagName !== 'BR'){
-          walk(n);
+  var links = [].slice.call(document.querySelectorAll('.top nav a'));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  if ('IntersectionObserver' in window) {
+    var io2 = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) {
+          var i = secs.indexOf(en.target);
+          links.forEach(function (a, j) { a.classList.toggle('on', j === i); });
         }
       });
-    };
-
-    heads.forEach(h=>{
-      walk(h);
-      h.classList.add('split-h2');
-      const chars = [...h.querySelectorAll('.ch')];
-      chars.forEach((c,i)=>{ c.style.transitionDelay = (i*50) + 'ms'; });
-
-      const io = new IntersectionObserver((es)=>{
-        es.forEach(e=>{
-          if(e.isIntersecting){ h.classList.add('in'); io.disconnect(); }
-        });
-      }, {threshold:0.35});
-      io.observe(h);
-    });
-  })();
-
-  /* ── 粒子层 ──
-     80 个金点缓慢上飘。每帧只做 clearRect + 80 次 arc，
-     实测 <1ms；页面隐藏时整条循环停掉。 */
-  (function dust(){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cvs = document.createElement('canvas');
-    cvs.id = 'dust';
-    cvs.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(cvs);
-
-    const ctx = cvs.getContext('2d', {alpha:true});
-    if(!ctx) return;
-
-    let W = 0, H = 0, DPR = 1, raf = 0, t = 0;
-    const N = matchMedia('(max-width:700px)').matches ? 40 : 80;
-    const pts = [];
-
-    function resize(){
-      DPR = Math.min(devicePixelRatio || 1, 2);
-      W = cvs.width  = Math.floor(innerWidth  * DPR);
-      H = cvs.height = Math.floor(innerHeight * DPR);
-      cvs.style.width  = innerWidth + 'px';
-      cvs.style.height = innerHeight + 'px';
-    }
-
-    function seed(){
-      pts.length = 0;
-      for(let i=0;i<N;i++){
-        pts.push({
-          x: Math.random()*W,
-          y: Math.random()*H,
-          r: (0.5 + Math.random()*1.3) * DPR,
-          vx: (Math.random()-.5) * 0.14 * DPR,
-          vy: (-0.05 - Math.random()*0.16) * DPR,
-          a: 0.08 + Math.random()*0.24,
-          ph: Math.random()*Math.PI*2,
-          sp: 0.6 + Math.random()*1.1
-        });
-      }
-    }
-
-    function tick(){
-      t += 0.016;
-      ctx.clearRect(0,0,W,H);
-      for(let i=0;i<pts.length;i++){
-        const p = pts[i];
-        p.x += p.vx; p.y += p.vy;
-        if(p.y < -24*DPR){ p.y = H + 24*DPR; p.x = Math.random()*W; }
-        if(p.x < -24*DPR) p.x = W + 24*DPR;
-        if(p.x > W + 24*DPR) p.x = -24*DPR;
-        const tw = 0.45 + 0.55*Math.sin(t*p.sp + p.ph);
-        ctx.beginPath();
-        ctx.fillStyle = 'rgba(201,162,39,' + (p.a*tw).toFixed(3) + ')';
-        ctx.arc(p.x, p.y, p.r, 0, 6.2832);
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(tick);
-    }
-
-    function start(){ if(!raf){ raf = requestAnimationFrame(tick); } }
-    function stop(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } }
-
-    resize(); seed(); start();
-
-    let rz = 0;
-    addEventListener('resize', ()=>{
-      clearTimeout(rz);
-      rz = setTimeout(()=>{ resize(); seed(); }, 180);
-    }, {passive:true});
-
-    document.addEventListener('visibilitychange', ()=>{
-      if(document.hidden) stop(); else start();
-    });
-  })();
-
-  /* ── 主从图库：点缩略图换主图 ──
-     五张图是一个单元，不是五段插图。
-     键盘左右也能切（缩略图是 tablist）。 */
-  (function gallery(){
-    const root = document.getElementById('gallery');
-    if(!root) return;
-    const figs   = [...root.querySelectorAll('.g-stage .shot')];
-    const thumbs = [...root.querySelectorAll('.g-thumb')];
-    if(!figs.length || figs.length !== thumbs.length) return;
-
-    function show(i){
-      /* 顺序很重要：先让这张图可见，再设 src。
-         Chromium 在 display:none 的 <img> 上设 src 不会真的发起请求，
-         之后变成可见也不补——先设 src 的话图永远不出现（实测过）。 */
-      figs.forEach((f,k)=>f.classList.toggle('on', k===i));
-
-      const cur = figs[i];
-      const img = cur && cur.querySelector('img');
-      if(img && !img.getAttribute('src') && img.getAttribute('data-src')){
-        img.src = img.getAttribute('data-src');
-        img.removeAttribute('data-src');
-      }
-      thumbs.forEach((t,k)=>{
-        const on = k===i;
-        t.classList.toggle('on', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.tabIndex = on ? 0 : -1;
-      });
-    }
-
-    thumbs.forEach((t,i)=>{
-      t.addEventListener('click', ()=>show(i));
-      t.addEventListener('keydown', (e)=>{
-        if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-          e.preventDefault();
-          const n = e.key === 'ArrowRight'
-            ? (i + 1) % thumbs.length
-            : (i - 1 + thumbs.length) % thumbs.length;
-          show(n);
-          thumbs[n].focus();
-        } else if(e.key === 'Home'){ e.preventDefault(); show(0); thumbs[0].focus(); }
-        else if(e.key === 'End'){ e.preventDefault(); show(thumbs.length-1); thumbs[thumbs.length-1].focus(); }
-      });
-    });
-
-    show(0);
-
-    /* 缩略条入场：进入视口时逐个落位，间隔 55ms。
-       一次性全出现像「贴上去」，一张张落才像「发牌」。 */
-    const thumbsBox = root.querySelector('.g-thumbs');
-    if(thumbsBox){
-      const RED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if(RED){
-        thumbsBox.classList.add('in');
-      } else {
-        const io = new IntersectionObserver((es)=>{
-          es.forEach(e=>{
-            if(!e.isIntersecting) return;
-            io.disconnect();
-            thumbs.forEach((t,i)=>{
-              setTimeout(()=>t.classList.add('in'), i * 55);
-            });
-            setTimeout(()=>thumbsBox.classList.add('in'), thumbs.length * 55 + 60);
-          });
-        }, {threshold:0.25});
-        io.observe(thumbsBox);
-      }
-    }
-  })();
-
-  /* ── 卡牌 + 灯箱 ──
-     五张界面图做成卡片，点击在页内放大（不跳新标签）。
-     灯箱里保留标注点：放大之后那些「这一处为什么值得看」才真的读得清。 */
-  (function litebox(){
-    const figs = [...document.querySelectorAll('.shot')];
-    if(!figs.length) return;
-
-    const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const HOVERABLE = matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-    /* ── 3D 跟随 ──
-       鼠标在卡面上的相对位置写进 --rx / --ry，CSS 用它们算旋转角。
-       只在真悬停设备上挂——触屏没有 hover。 */
-    if(HOVERABLE && !REDUCE){
-      figs.forEach((fig)=>{
-        fig.addEventListener('pointermove', (e)=>{
-          const r = fig.getBoundingClientRect();
-          const rx = ((e.clientX - r.left) / r.width) * 2 - 1;
-          const ry = ((e.clientY - r.top) / r.height) * 2 - 1;
-          fig.style.setProperty('--rx', rx.toFixed(3));
-          fig.style.setProperty('--ry', ry.toFixed(3));
-          /* 光斑位置用百分比——它不参与 3D 变换，所以不能跟着 rx/ry 变 */
-          fig.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-          fig.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-          /* 反光带跟鼠标横移：左端 -20%、右端 -100%，光带扫过卡面 */
-          const sx = (e.clientX - r.left) / r.width;
-          fig.style.setProperty('--shx', (-20 - sx * 80).toFixed(1) + '%');
-        });
-        fig.addEventListener('pointerleave', ()=>{
-          fig.style.setProperty('--rx', 0);
-          fig.style.setProperty('--ry', 0);
-          fig.style.setProperty('--mx', '50%');
-          fig.style.setProperty('--my', '50%');
-          fig.style.setProperty('--shx', '-60%');
-        });
-      });
-    }
-
-    /* ── 先把每张图包进可点的卡 ── */
-    figs.forEach((fig)=>{
-      const img = fig.querySelector('img');
-      if(!img || img.closest('a')) return;
-      const a = document.createElement('a');
-      a.href = img.currentSrc || img.src;
-      a.className = 'zoomimg';
-      a.setAttribute('role', 'button');
-      a.setAttribute('aria-label', '放大查看：' + (img.alt || ''));
-      img.parentNode.insertBefore(a, img);
-      a.appendChild(img);
-    });
-
-    /* ── 灯箱 DOM ── */
-    const box = document.createElement('div');
-    box.className = 'litebox';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', '界面截图');
-    box.innerHTML =
-      '<div class="lb-stage">' +
-        '<button class="lb-x" type="button" aria-label="关闭">×</button>' +
-        '<div class="lb-count" aria-hidden="true"></div>' +
-        '<img class="lb-img" alt="">' +
-        '<button class="lb-prev" type="button" aria-label="上一张">←</button>' +
-        '<button class="lb-next" type="button" aria-label="下一张">→</button>' +
-        '<div class="lb-cap"></div>' +
-      '</div>';
-    document.body.appendChild(box);
-
-    const stage = box.querySelector('.lb-stage');
-    const lbImg = box.querySelector('.lb-img');
-    const lbCap = box.querySelector('.lb-cap');
-    const lbCount = box.querySelector('.lb-count');
-    const btnX = box.querySelector('.lb-x');
-    const btnPrev = box.querySelector('.lb-prev');
-    const btnNext = box.querySelector('.lb-next');
-
-    let cur = 0, opener = null;
-
-    function capOf(fig){
-      const c = fig.querySelector('figcaption');
-      return c ? c.innerHTML : '';
-    }
-
-    function marksOf(fig){
-      const img = fig.querySelector('img');
-      const name = (img.getAttribute('src') || '').split('/').pop();
-      return LG_NOTES[name] || [];
-    }
-
-    function render(i){
-      cur = (i + figs.length) % figs.length;
-      const fig = figs[cur];
-      const img = fig.querySelector('img');
-      lbImg.src = img.currentSrc || img.src;
-      lbImg.alt = img.alt || '';
-      lbCap.innerHTML = capOf(fig);
-      lbCount.textContent = (cur + 1) + ' / ' + figs.length;
-
-      /* 清掉旧标注，按新图重建 */
-      stage.querySelectorAll('.shotmark').forEach(d=>d.remove());
-      marksOf(fig).forEach(([left, top, note, cls])=>{
-        const d = document.createElement('span');
-        d.className = 'shotmark' + (cls ? ' ' + cls : '');
-        d.style.left = left + '%';
-        d.style.top = top + '%';
-        d.setAttribute('data-note', note);
-        d.setAttribute('tabindex', '0');
-        d.setAttribute('role', 'note');
-        d.setAttribute('aria-label', note);
-        d.addEventListener('mouseenter', ()=>d.classList.add('on'));
-        d.addEventListener('mouseleave', ()=>d.classList.remove('on'));
-        d.addEventListener('focus', ()=>d.classList.add('on'));
-        d.addEventListener('blur', ()=>d.classList.remove('on'));
-        d.addEventListener('touchstart', (e)=>{
-          e.preventDefault();
-          stage.querySelectorAll('.shotmark.on').forEach(x=>{ if(x!==d) x.classList.remove('on'); });
-          d.classList.toggle('on');
-        }, {passive:false});
-        stage.appendChild(d);
-      });
-
-      btnPrev.disabled = figs.length < 2;
-      btnNext.disabled = figs.length < 2;
-    }
-
-    /* ── FLIP ──
-       记住卡片的位置和尺寸，把大图先「塞」回那个框，再长到自己的位置。
-       这就是炉石里卡从手牌飞到场上的那一下。
-       关闭时反过来飞回卡片。 */
-    let closing = false;
-
-    function flipInto(fromRect){
-      if(REDUCE || !fromRect) return;
-      const last = lbImg.getBoundingClientRect();
-      if(!last.width || !last.height) return;
-      const dx = (fromRect.left + fromRect.width / 2) - (last.left + last.width / 2);
-      const dy = (fromRect.top + fromRect.height / 2) - (last.top + last.height / 2);
-      const sx = fromRect.width / last.width;
-      const sy = fromRect.height / last.height;
-      lbImg.style.transition = 'none';
-      lbImg.style.transform =
-        'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) ' +
-        'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-      void lbImg.offsetWidth;                       // 强制回流，让初值生效
-      lbImg.style.transition = 'transform 460ms cubic-bezier(.22,.9,.24,1)';
-      lbImg.style.transform = 'none';
-    }
-
-    function flipOut(toRect, done){
-      if(REDUCE || !toRect){ if(done) done(); return; }
-      const first = lbImg.getBoundingClientRect();
-      if(!first.width || !first.height){ if(done) done(); return; }
-      const dx = (toRect.left + toRect.width / 2) - (first.left + first.width / 2);
-      const dy = (toRect.top + toRect.height / 2) - (first.top + first.height / 2);
-      const sx = toRect.width / first.width;
-      const sy = toRect.height / first.height;
-      lbImg.style.transition = 'transform 380ms cubic-bezier(.4,.1,.35,1)';
-      lbImg.style.transform =
-        'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) ' +
-        'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-      /* 斜切收回是 340ms、图飞回是 380ms，
-         等图先落位再摘类——反过来会看到遮罩先消失、图还在半空。 */
-      setTimeout(done, 400);
-    }
-
-    function open(i, fromEl){
-      if(box.classList.contains('on')) return;
-      opener = fromEl || null;
-      const fig = figs[i];
-      const from = fig ? fig.getBoundingClientRect() : null;
-      render(i);
-      /* shader 可用就让 WebGL 接管遮罩，否则退回 CSS 的 clip-path */
-      if(LBShader && LBShader.ready()){
-        box.classList.add('has-shader');
-        LBShader.show();
-      }
-      box.classList.add('on');
-      document.documentElement.style.overflow = 'hidden';
-      if(fig) fig.classList.add('lifted');
-      /* 等一帧：让 .on 的可见性先生效，量大图位置才准 */
-      requestAnimationFrame(()=>{
-        flipInto(from);
-        btnX.focus({preventScroll:true});
-      });
-      document.addEventListener('keydown', onKey);
-    }
-
-    function close(){
-      if(closing || !box.classList.contains('on')) return;
-      closing = true;
-      const fig = figs[cur];
-      const back = fig ? fig.getBoundingClientRect() : null;
-      document.removeEventListener('keydown', onKey);
-      stage.querySelectorAll('.shotmark.on').forEach(d=>d.classList.remove('on'));
-
-      /* 遮罩同时开始淡——图飞回去的 380ms 里，底先暗下去 */
-      box.classList.add('closing');
-
-      if(box.classList.contains('has-shader') && LBShader){
-        LBShader.hide();
-      }
-      flipOut(back, ()=>{
-        box.classList.remove('on', 'closing', 'has-shader');
-        document.documentElement.style.overflow = '';
-        lbImg.style.transition = 'none';
-        lbImg.style.transform = 'none';
-        if(fig) fig.classList.remove('lifted');
-        if(opener && opener.focus) opener.focus({preventScroll:true});
-        opener = null;
-        closing = false;
-      });
-    }
-
-    function onKey(e){
-      if(e.key === 'Escape'){ e.preventDefault(); close(); }
-      else if(e.key === 'ArrowLeft'){ e.preventDefault(); render(cur-1); }
-      else if(e.key === 'ArrowRight'){ e.preventDefault(); render(cur+1); }
-    }
-
-    figs.forEach((fig, i)=>{
-      const a = fig.querySelector('a.zoomimg');
-      if(!a) return;
-      a.addEventListener('click', (e)=>{
-        e.preventDefault();
-        open(i, a);
-      });
-    });
-
-    btnX.addEventListener('click', close);
-    btnPrev.addEventListener('click', ()=>render(cur-1));
-    btnNext.addEventListener('click', ()=>render(cur+1));
-    /* 点遮罩空白处关（点在 stage 上不关） */
-    box.addEventListener('click', (e)=>{ if(e.target === box) close(); });
-
-    let rzT = 0;
-    addEventListener('resize', ()=>{
-      clearTimeout(rzT);
-      rzT = setTimeout(()=>{ if(LBShader) LBShader.resize(); }, 180);
-    }, {passive:true});
-  })();
-
-/* ── hero 柔光跟随 ──
-   只在 hero 可见时挂监听（IntersectionObserver 控制），离开就摘掉，
-   不在整页常驻 mousemove。指针是粗的（触屏）直接跳过。 */
-(function(){
-  const hero = document.getElementById('hero');
-  if(!hero) return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if(matchMedia('(pointer: coarse)').matches) return;
-
-  let raf = 0, px = 0.5, py = 0.42, live = false;
-
-  function paint(){
-    raf = 0;
-    hero.style.setProperty('--mx', (px*100).toFixed(2)+'%');
-    hero.style.setProperty('--my', (py*100).toFixed(2)+'%');
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    secs.forEach(function (s) { if (s) io2.observe(s); });
   }
-  function onMove(e){
-    const r = hero.getBoundingClientRect();
-    if(!r.width) return;
-    px = (e.clientX - r.left) / r.width;
-    py = (e.clientY - r.top) / r.height;
-    if(!raf) raf = requestAnimationFrame(paint);
-    if(!live){ hero.classList.add('glow'); live = true; }
-  }
-  function onLeave(){ hero.classList.remove('glow'); live = false; }
-
-  const io = new IntersectionObserver(es=>{
-    es.forEach(e=>{
-      if(e.isIntersecting){
-        hero.addEventListener('mousemove', onMove, {passive:true});
-        hero.addEventListener('mouseleave', onLeave, {passive:true});
-      }else{
-        hero.removeEventListener('mousemove', onMove);
-        hero.removeEventListener('mouseleave', onLeave);
-        onLeave();
-      }
-    });
-  }, {threshold:0.05});
-  io.observe(hero);
-})();
-
-/* ── 滚动吸附：试过两次，都撤了 ──
-   v1 CSS scroll-snap-type: proximity —— 滚轮连续输入时浏览器反复拉锯，
-      实测滚 25 次页面只前进 151px，最后弹回 0。
-   v2 停稳后 180ms 判断一次，距节顶 <110px 就归位 —— 没劫持滚动，
-      但停稳后又自己动一下，读起来像页面在跟人抢位置。
-   拖动本身已经是读者的意图，不需要谁来替他决定该停在哪。*/
-
-/* ── 幕布揭示 · 节进入 ──
-   支持 CSS 滚动驱动时由 @supports 里的 keyframes 接管，
-   这里只保留「节进入」与「8 秒兜底」两件事，避免两套机制打架。 */
-(function(){
-  if(!('IntersectionObserver' in window)) return;
-
-  const sdaSupported = window.CSS && CSS.supports
-    && CSS.supports('animation-timeline', 'view()');
-
-  // 图片幕布（支持滚动驱动时跳过）
-  const items = sdaSupported ? [] : document.querySelectorAll('.reveal');
-  if(items.length){
-    const io=new IntersectionObserver((es)=>{
-      es.forEach(e=>{
-        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    },{threshold:.08,rootMargin:'0px 0px -6% 0px'});
-    items.forEach(el=>io.observe(el));
-  }
-
-  // 节进入（驱动标题线）
-  const secs=document.querySelectorAll('section[id]');
-  const so=new IntersectionObserver((es)=>{
-    es.forEach(e=>{
-      if(e.isIntersecting){ e.target.classList.add('seen'); so.unobserve(e.target); }
-    });
-  },{threshold:0,rootMargin:'0px 0px -12% 0px'});
-  secs.forEach(el=>so.observe(el));
-
-  // 算法表
-  const tb=document.querySelector('.engtable');
-  if(tb && sdaSupported){
-    tb.classList.add('in');      // keyframes 接管，类只作为触发门
-  }else if(tb){
-    const to=new IntersectionObserver((es)=>{
-      es.forEach(e=>{
-        if(e.isIntersecting){ e.target.classList.add('in'); to.unobserve(e.target); }
-      });
-    },{threshold:.25});
-    to.observe(tb);
-  }
-
-  // 兜底：观察器万一失效（旧浏览器 / 拓展干扰），8 秒后全部兑底显示，
-  // 宁可丢掉动效，不能丢内容。
-  setTimeout(()=>{
-    document.querySelectorAll('.reveal:not(.in)').forEach(e=>e.classList.add('in'));
-    document.querySelectorAll('.engtable:not(.in)').forEach(e=>e.classList.add('in'));
-    document.querySelectorAll('section[id]:not(.seen)').forEach(e=>e.classList.add('seen'));
-  },8000);
-})();
-
-/* ── 织面 ── */
-(function(){
-  const D = window.HERO_DATA;
-  const svg = document.getElementById('loomSvg');
-  if(!D || !svg){ return; }
-
-  const NS='http://www.w3.org/2000/svg';
-  /* 织面比例。原来 380，曲线挤在中段显得局促；440 让起伏舒展，
-     又不至于把首屏切成两半。 */
-  const W = 1600, H = 440;
-  const n = D.hours.length;
-
-  const h0 = H*0.08;          // 曲线区顶
-  const h1 = H*0.655;         // 曲线区底
-  const socTop = H*0.795;     // SOC 带顶
-  const socBot = H*0.945;     // SOC 带底
-
-  const maxLoad = Math.max.apply(null, D.load) * 1.06;
-  const lminLoad = Math.min.apply(null, D.load);
-  const lmaxLoad = Math.max.apply(null, D.load);
-  const x = i => (i/(n-1))*W;
-  const yLoad = v => h1 - (v/maxLoad)*(h1-h0);
-  const ySoc = v => socBot - ((v*100-8)/(95-8))*(socBot-socTop);
-
-  const el = (t,a)=>{ const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e; };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ① 24 小时经线 —— 透明度就是电价，96 根对应 96 个采样点 */
-  const pmin = Math.min.apply(null,D.price), pmax = Math.max.apply(null,D.price);
-
-  const gWarp = el('g',{class:'warpg'});
-  /* 经线有性格：线宽与亮度都随电价走。
-     谷时是一根看得见但不吵的细线，尖峰时是实心的一条——
-     读者不学图例也能看出「这一段贵」。 */
-  for(let i=0;i<n;i++){
-    const t = (D.price[i]-pmin)/(pmax-pmin+1e-9);
-    const op = 0.040 + t*0.130;
-    const wd = (0.7 + t*1.0).toFixed(2);
-    const line = el('line',{
-      x1:x(i).toFixed(1), y1:H*0.055, x2:x(i).toFixed(1), y2:H*0.965,
-      stroke:'rgba(237,236,232,'+op.toFixed(3)+')','stroke-width':wd
-    });
-    line.setAttribute('class','warpline');
-    gWarp.appendChild(line);
-  }
-  /* 整点加粗一点，读得出时辰 */
-  for(let hr=0; hr<=24; hr+=2){
-    const i = Math.min(n-1, Math.round(hr/24*(n-1)));
-    gWarp.appendChild(el('line',{
-      x1:x(i).toFixed(1), y1:H*0.055, x2:x(i).toFixed(1), y2:H*0.965,
-      stroke:'rgba(237,236,232,.13)','stroke-width':1
-    }));
-  }
-  svg.appendChild(gWarp);
-
-  /* ② 只留三层：电价经线（背景）· 负荷（纬线）· SOC（成品）。
-   *    净负荷在充电时段会跑到负荷线之上，两条线平行时读者分不清
-   *    哪条是“原始”、哪条是“削峰后”——叠层越多越读不懂，删掉。
-   */
-
-  const pathOf = (arr, yfn) => arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+yfn(v).toFixed(1)).join(' ');
-
-  /* ③ 负荷曲线（纬线）—— 拆成 95 段，每段自己是一条纱。
-     单条 path 只能一个线宽，整条一样粗，读起来是「折线」；
-     分段之后，负荷高的地方线更粗更白，低的细而淡——
-     像一根被拉出来的、张力不均的纱。相邻段用 round 线帽接住，看不出缝。 */
-  const gLoad = el('g',{class:'loadg'});
-  const loadSegs = [];
-  const lSpan = lmaxLoad - lminLoad + 1e-9;
-  for(let i=0;i<n-1;i++){
-    const r = ((D.load[i]-lminLoad) + (D.load[i+1]-lminLoad)) / 2 / lSpan;
-    const seg = el('line',{
-      x1:x(i).toFixed(1), y1:yLoad(D.load[i]).toFixed(1),
-      x2:x(i+1).toFixed(1), y2:yLoad(D.load[i+1]).toFixed(1),
-      stroke:'rgba(237,236,232,'+(0.74 + r*0.26).toFixed(3)+')',
-      'stroke-width':(1.0 + r*2.0).toFixed(2),
-      'stroke-linecap':'round',
-      class:'loadseg'
-    });
-    seg.style.opacity = 0;
-    gLoad.appendChild(seg);
-    loadSegs.push(seg);
-  }
-  /* 数据流：一条隐藏的整段 path 给光点当轨道。
-     曲线本体是 95 段 <line>（为了线宽随负荷变化），
-     但 animateMotion 需要一个完整 path。 */
-  const pTrack = el('path',{
-    d: pathOf(D.load, yLoad),
-    fill:'none', stroke:'none', class:'loadtrack'
-  });
-  pTrack.setAttribute('id', 'loadTrack');
-  gLoad.appendChild(pTrack);
-
-  /* 三个光点，沿轨道跑，相位错开 1/3。
-     用 rAF + getPointAtLength 逐帧算位置——
-     SMIL 在「SVG 由 JS 动态构建」的场景下启动不稳定（本地能跑、线上不跑），
-     3 个点的逐帧计算开销可以忽略。 */
-  const flowG = el('g',{class:'flowg'});
-  for(let k=0;k<3;k++){
-    const dot = el('circle',{r:2.6, cx:0, cy:0, fill:'#E8CF7A', class:'flowdot'});
-    flowG.appendChild(dot);
-  }
-  gLoad.appendChild(flowG);
-
-  /* 等路径进入文档再取长度 */
-  requestAnimationFrame(()=>{
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let total = 0;
-    try{ total = pTrack.getTotalLength(); }catch(e){ return; }
-    if(!total) return;
-    const dots = [...flowG.querySelectorAll('.flowdot')];
-    if(!dots.length) return;
-    const DUR = 11000;
-    let t0 = performance.now();
-    let raf = 0;
-    function step(now){
-      /* 页面切到后台时暂停，回来重新对齐起点，避免「跳一大步」 */
-      const p = ((now - t0) % DUR) / DUR;
-      dots.forEach((d, i)=>{
-        const pp = (p + i / 3) % 1;
-        const pt = pTrack.getPointAtLength(pp * total);
-        d.setAttribute('cx', pt.x.toFixed(1));
-        d.setAttribute('cy', pt.y.toFixed(1));
-      });
-      raf = requestAnimationFrame(step);
-    }
-    raf = requestAnimationFrame(step);
-
-    document.addEventListener('visibilitychange', ()=>{
-      if(document.hidden){
-        if(raf){ cancelAnimationFrame(raf); raf = 0; }
-      } else if(!raf){
-        t0 = performance.now();
-        raf = requestAnimationFrame(step);
-      }
-    });
-  });
-
-  svg.appendChild(gLoad);
-
-  /* ④ SOC 带 */
-  const dSocTop = pathOf(D.soc, ySoc);
-  const dSocArea = dSocTop + ' L '+W+' '+socBot+' L 0 '+socBot+' Z';
-  const pSocFill = el('path',{d:dSocArea,fill:'rgba(143,221,255,.09)',class:'soc-in'});
-  const pSocLine = el('path',{d:dSocTop,fill:'none',stroke:'rgba(143,221,255,.62)',
-    'stroke-width':1.2,'stroke-linejoin':'round',class:'soc-in'});
-  const gSoc = el('g',{class:'socg'});          // 外层只承载退场编排
-  gSoc.appendChild(pSocFill);
-  gSoc.appendChild(pSocLine);
-  svg.appendChild(gSoc);
-
-  /* ⑤ 时间刻标 */
-  const gAxis = el('g',{});
-  [0,4,8,12,16,20,24].forEach(hr=>{
-    const i = Math.min(n-1, Math.round(hr/24*(n-1)));
-    const tx = Math.min(W-22, Math.max(22, x(i)));
-    const anchor = hr===0?'start':(hr===24?'end':'middle');
-    const t = el('text',{
-      x:tx.toFixed(1), y:(H*0.992).toFixed(1),
-      fill:'rgba(237,236,232,.34)','font-size':12.5,
-      'font-family':'ui-monospace,Consolas,monospace','text-anchor':anchor
-    });
-    t.textContent = hr+':00';
-    gAxis.appendChild(t);
-  });
-  svg.appendChild(gAxis);
-
-  /* ⑦ 探针：鼠标在织面上移动时，读出那一刻的真实数据 */
-  (function probe(){
-    const box=document.getElementById('probe');
-    const rule=document.getElementById('probeRule');
-    const mark=document.getElementById('probeMark');
-    const card=document.getElementById('probeCard');
-    const tEl=document.getElementById('probeTime');
-    const lEl=document.getElementById('probeLoad');
-    const sEl=document.getElementById('probeSoc');
-    const pEl=document.getElementById('probePrice');
-    const host=box ? box.parentElement : null;
-    if(!box||!host) return;
-
-    const pad=(v,w)=>String(v).padStart(w,'0');
-    let last=-1;
-
-    function show(clientX, clientY){
-      const lr=host.getBoundingClientRect();
-      const sr=svg.getBoundingClientRect();
-      if(!lr.width||!sr.height) return;
-
-      const t=Math.max(0,Math.min(1,(clientX-lr.left)/lr.width));
-      const i=Math.max(0,Math.min(n-1,Math.round(t*(n-1))));
-      if(i===last) return;
-      last=i;
-
-      const xPx=(i/(n-1))*lr.width;
-      const yPx=(sr.top-lr.top)+yLoad(D.load[i])*(sr.height/H);
-
-      /* 圆点直径 9px、margin-left -4.5px。直接用 xPx 时，x=0 处
-         圆点有一半在容器外——看起来就是「半个框」。
-         把圆点夹在 [4.5, w-4.5]；竖线仍精确对齐数据点。 */
-      const DOT=4.5;
-      const mx=Math.max(DOT, Math.min(lr.width-DOT, xPx));
-      rule.style.left=xPx.toFixed(1)+'px';
-      mark.style.left=mx.toFixed(1)+'px';
-      mark.style.top=yPx.toFixed(1)+'px';
-
-      const hh=Math.floor(D.hours[i]);
-      const mm=Math.round((D.hours[i]-hh)*60);
-      tEl.textContent=pad(hh,2)+':'+pad(mm,2);
-      lEl.textContent=Math.round(D.load[i])+' kW';
-      sEl.textContent=Math.round(D.soc[i]*100)+'%';
-      pEl.textContent=D.price[i].toFixed(2)+' 元';
-
-      const cw=card.offsetWidth||110;
-      const cl=Math.max(cw/2+4, Math.min(lr.width-cw/2-4, xPx));
-      card.style.left=cl.toFixed(1)+'px';
-      box.classList.add('on');
-    }
-
-    function hide(){ box.classList.remove('on'); last=-1; }
-
-    host.addEventListener('mousemove',e=>show(e.clientX,e.clientY),{passive:true});
-    host.addEventListener('mouseleave',hide,{passive:true});
-    host.addEventListener('touchmove',e=>{
-      if(e.touches[0]) show(e.touches[0].clientX,e.touches[0].clientY);
-    },{passive:true});
-    host.addEventListener('touchend',hide,{passive:true});
-
-    /* ── 点击锁定：最多两个点，第三次清空重来 ── */
-    const pinA=document.getElementById('pinA'), pinB=document.getElementById('pinB');
-    const cmp=document.getElementById('cmpCard');
-    const cmpA=document.getElementById('cmpA'), cmpB=document.getElementById('cmpB');
-    const cl=document.getElementById('cmpLoad'), cs=document.getElementById('cmpSoc'),
-          cp=document.getElementById('cmpPrice');
-    let pins=[];
-
-    const hhmm = i => {
-      const hh=Math.floor(D.hours[i]), mm=Math.round((D.hours[i]-hh)*60);
-      return pad(hh,2)+':'+pad(mm,2);
-    };
-    const dlt = (a,b,unit,dec) => {
-      const d=b-a;
-      const s=(d>0?'+':'')+(dec?d.toFixed(dec):Math.round(d))+unit;
-      return s;
-    };
-
-    function idxAt(clientX){
-      const lr=host.getBoundingClientRect();
-      if(!lr.width) return -1;
-      const t=Math.max(0,Math.min(1,(clientX-lr.left)/lr.width));
-      return Math.max(0,Math.min(n-1,Math.round(t*(n-1))));
-    }
-
-    function drawPins(){
-      [pinA,pinB].forEach((el,k)=>{
-        const p=pins[k];
-        if(!p){ el.classList.remove('on'); el.querySelector('span')?.remove(); return; }
-        /* 竖线 1px 也夹：pin 的圆点 7×7（left:-3）、时间标签从 +6px 起排。
-           两端不夹的话，圆点缺一半、标签顶出右边。 */
-        const wr=host.getBoundingClientRect().width;
-        const px=Math.max(4, Math.min(wr-4, p.x));
-        el.style.left=px.toFixed(1)+'px';
-        el.classList.toggle('at-r', px > wr-70);
-        let lab=el.querySelector('span');
-        if(!lab){ lab=document.createElement('span'); el.appendChild(lab); }
-        lab.textContent=hhmm(p.i);
-        el.classList.add('on');
-      });
-      if(pins.length===2){
-        const [a,b]=pins;
-        const i=a.i, j=b.i;
-        cmpA.textContent=hhmm(i);
-        cmpB.textContent=hhmm(j);
-        cl.textContent=Math.round(D.load[i])+' → '+Math.round(D.load[j])
-          +' kW  '+dlt(D.load[i],D.load[j],'');
-        cs.textContent=Math.round(D.soc[i]*100)+'% → '+Math.round(D.soc[j]*100)+'%  '
-          +dlt(D.soc[i]*100,D.soc[j]*100,' pt');
-        cp.textContent=D.price[i].toFixed(2)+' → '+D.price[j].toFixed(2)+' 元  '
-          +dlt(D.price[i],D.price[j],'',2);
-        const lr=host.getBoundingClientRect();
-        const mid=(a.x+b.x)/2;
-        const cw=cmp.offsetWidth||150;
-        cmp.style.left=Math.max(cw/2+6,Math.min(lr.width-cw/2-6,mid)).toFixed(1)+'px';
-        cmp.classList.add('on');
-      }else{
-        cmp.classList.remove('on');
-      }
-      box.classList.toggle('pinned', pins.length >= 2);
-    }
-
-    host.addEventListener('click', e=>{
-      const i=idxAt(e.clientX);
-      if(i<0) return;
-      if(pins.length>=2) pins=[];
-      const lr=host.getBoundingClientRect();
-      pins.push({i, x:(i/(n-1))*lr.width});
-      drawPins();
-    });
-    host.addEventListener('touchstart', e=>{
-      if(!e.touches[0]) return;
-      const i=idxAt(e.touches[0].clientX);
-      if(i<0) return;
-      if(pins.length>=2) pins=[];
-      const lr=host.getBoundingClientRect();
-      pins.push({i, x:(i/(n-1))*lr.width});
-      drawPins();
-    },{passive:true});
-  })();
-
-  /* ⑧ 编排：经线依次亮起 → 负荷线从左到右描出 → SOC 跟上
-   *
-   * 为什么不用淡入：淡入说的是“这张图出现了”，描线说的是“这一天正在被织出来”。
-   * 经线是经，负荷是纬，纬线本就是一根线从一头穿到另一头的。
-   */
-  if(reduce){
-    document.querySelectorAll('.warpline').forEach(l=>l.style.opacity=1);
-    document.querySelectorAll('.loadseg').forEach(l=>l.style.opacity=1);
-    gSoc.style.opacity=1;
-    return;
-  }
-
-  const T0 = 160;
-  const STEP = 11;                       // 96 根 × 11ms ≈ 1.06s
-  const warpLines = Array.prototype.slice.call(document.querySelectorAll('.warpline'));
-  warpLines.forEach((l,i)=>{
-    setTimeout(()=>{ l.style.transition='opacity var(--t-3) var(--ease-out)'; l.style.opacity=1; }, T0 + i*STEP);
-  });
-
-  const tCurve = T0 + warpLines.length*STEP;   // 经线织完
-  const DRAW = 1900;                            // 描线时长
-
-  /* 描线：stroke-dasharray 设成全长，dashoffset 从全长走到 0。
-     路径已经被 append，getTotalLength() 能读到真实长度。 */
-  function drawLine(p, delay){
-    if(!p || !p.getTotalLength) return;
-    const len = p.getTotalLength();
-    p.style.strokeDasharray = len + ' ' + len;
-    p.style.strokeDashoffset = len;
-    p.style.opacity = 1;
-    p.animate(
-      [{strokeDashoffset: len}, {strokeDashoffset: 0}],
-      {duration: DRAW, delay: delay, easing: 'cubic-bezier(.4,.06,.42,1)', fill: 'forwards'}
-    );
-  }
-
-  /* SOC 填充带：从左往右揭开，和线同步 */
-  function revealFill(p, delay){
-    if(!p) return;
-    // fill:both 才会在 delay 期间应用第一帧；只用 forwards 的话，
-    // 动画没开始时 clip 是 none，整块填充会提前露出来。
-    p.animate(
-      [{clipPath: 'inset(0 100% 0 0)', opacity: 1},
-       {clipPath: 'inset(0 0 0 0)',   opacity: 1}],
-      {duration: DRAW, delay: delay, easing: 'cubic-bezier(.4,.06,.42,1)', fill: 'both'}
-    );
-  }
-
-  /* 曲线逐段浮出：每段 12ms，95 段约 1.15 秒。
-     不用 stroke-dashoffset——分段后整条长度算不出来，
-     而且逐段淡入本身更像「一梭一梭织过去」。 */
-  loadSegs.forEach((l,i)=>{
-    setTimeout(()=>{
-      l.style.transition = 'opacity 260ms var(--ease-out)';
-      l.style.opacity = 1;
-    }, tCurve + 120 + i*12);
-  });
-  revealFill(pSocFill, tCurve + 380);
-  drawLine(pSocLine, tCurve + 380);
-
-  /* 时间轴最后才出现 —— 先看曲线，再对时间 */
-  const axisTexts = Array.prototype.slice.call(gAxis.querySelectorAll('text'));
-  axisTexts.forEach((t,i)=>{
-    t.style.opacity = 0;
-    setTimeout(()=>{
-      t.style.transition = 'opacity 520ms var(--ease-out)';
-      t.style.opacity = 1;
-    }, tCurve + 1400 + i*70);
-  });
-})();
-
-/* ══════════════════════════════════════════════════════════════
-   织面跟随带：滚出首屏后顶部长出缩微织面，游标随阅读进度行进
-   ══════════════════════════════════════════════════════════════ */
-(function(){
-  const D = window.HERO_DATA;
-  const bar = document.getElementById('ribbon');
-  const svg = document.getElementById('ribbonSvg');
-  if(!D || !bar || !svg) return;
-
-  const NS='http://www.w3.org/2000/svg';
-  const W=1600, H=40, n=D.hours.length;
-  const maxLoad=Math.max.apply(null,D.load)*1.06;
-  const x=i=>(i/(n-1))*W;
-  const y=v=>H-4-((v/maxLoad)*(H-9));
-
-  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
-
-  // 电价经线：只留 48 根，够看密度又不孜
-  for(let i=0;i<n;i+=2){
-    const t=(D.price[i]-0.30)/(1.20-0.30);
-    svg.appendChild(mk('line',{
-      x1:x(i).toFixed(1),y1:3,x2:x(i).toFixed(1),y2:H-3,
-      stroke:'rgba(237,236,232,'+(0.02+t*0.05).toFixed(3)+')','stroke-width':1
-    }));
-  }
-  // 负荷曲线
-  const d=D.load.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
-  svg.appendChild(mk('path',{d,fill:'none',stroke:'rgba(237,236,232,.34)',
-    'stroke-width':1.2,'stroke-linejoin':'round'}));
-
-  const cur=document.getElementById('ribbonCur');
-  const lbl=document.getElementById('ribbonLbl');
-  let raf=0, idle=0;
-
-  /* 只在「正在滚动」时显示：停止 1.2 秒后淡出。
-     常驻的 fixed 条会永久遮住顶部 40px 内容，阅读时碍事。 */
-  function upd(){
-    raf=0;
-    const y0=scrollY;
-    const heroEnd=document.getElementById('hero').offsetHeight;
-    const total=document.documentElement.scrollHeight-innerHeight;
-    const inRange=y0>heroEnd*0.72 && y0<total-40;
-
-    if(inRange){
-      const p=Math.max(0,Math.min(1,(y0-heroEnd*0.72)/(total-heroEnd*0.72)));
-      cur.style.left=(p*100).toFixed(2)+'%';
-      lbl.textContent=Math.round(p*100)+'%';
-      bar.classList.add('on');
-      clearTimeout(idle);
-      idle=setTimeout(()=>bar.classList.remove('on'), 1200);
-    }else{
-      bar.classList.remove('on');
-      clearTimeout(idle);
-    }
-  }
-  addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(upd); },{passive:true});
-  addEventListener('resize',upd,{passive:true});
-  upd();
-})();
-
-/* ══════════════════════════════════════════════════════════════
-   配置对照器：三个引擎 × 120 格真实解，前端只对价差插值
-   ══════════════════════════════════════════════════════════════ */
-(function(){
-  const D = window.COMPARE_DATA;
-  const root = document.getElementById('calc');
-  if(!D || !root) return;
-
-  const CAPS = D.meta.caps, PMS = D.meta.pms, SPS = D.meta.spreads;
-  let ci = CAPS.indexOf(2000), pj = PMS.indexOf(400);
-  if(ci < 0) ci = Math.floor(CAPS.length / 2);
-  if(pj < 0) pj = Math.floor(PMS.length / 2);
-
-  const el = id => document.getElementById(id);
-
-  function buildOpts(host, arr, cur, onPick){
-    host.innerHTML = '';
-    arr.forEach((v, i)=>{
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = v.toLocaleString('en-US');
-      if(i === cur) b.className = 'on';
-      b.addEventListener('click', ()=>{
-        Array.prototype.forEach.call(host.children, c=>c.classList.remove('on'));
-        b.classList.add('on');
-        onPick(i);
-      });
-      host.appendChild(b);
-    });
-  }
-
-  buildOpts(el('optCap'), CAPS, ci, i=>{ ci = i; render(); });
-  buildOpts(el('optPm'), PMS, pj, i=>{ pj = i; render(); });
-
-  function pick(engine, spread){
-    const row = D.data[engine][ci][pj];
-    if(spread <= SPS[0]) return row[0];
-    if(spread >= SPS[SPS.length-1]) return row[row.length-1];
-    for(let k=0; k<SPS.length-1; k++){
-      if(spread >= SPS[k] && spread <= SPS[k+1]){
-        const t = (spread - SPS[k]) / (SPS[k+1] - SPS[k]);
-        const a = row[k], b = row[k+1];
-        if(a === null || a === undefined) return b;
-        if(b === null || b === undefined) return a;
-        return a + (b - a) * t;
-      }
-    }
-    return row[0];
-  }
-
-  const fmt = v => '¥' + Math.round(v).toLocaleString('en-US');
-
-  function render(){
-    const sp = parseFloat(el('rngSpread').value);
-    el('valSpread').textContent = sp.toFixed(2) + ' 元';
-
-    const lp = pick('lp', sp) || 0;
-    const sim = pick('sim', sp) || 0;
-    const gr = pick('greedy', sp) || 0;
-    const max = Math.max(lp, sim, gr, 1);
-
-    el('outLp').textContent = fmt(lp);
-    el('outSim').textContent = fmt(sim);
-    el('outGr').textContent = fmt(gr);
-
-    el('barLp').style.width = (lp / max * 100).toFixed(1) + '%';
-    el('barSim').style.width = (sim / max * 100).toFixed(1) + '%';
-    el('barGr').style.width = (gr / max * 100).toFixed(1) + '%';
-
-    el('pctLp').textContent = '100%';
-    el('pctSim').textContent = lp > 0 ? Math.round(sim / lp * 100) + '%' : '–';
-    el('pctGr').textContent = lp > 0 ? Math.round(gr / lp * 100) + '%' : '–';
-
-    const capTxt = CAPS[ci].toLocaleString('en-US');
-    const pmTxt = PMS[pj].toLocaleString('en-US');
-    el('calcYr').innerHTML =
-      capTxt + ' kWh / ' + pmTxt + ' kW / 价差 ' + sp.toFixed(2) + ' 元' +
-      ' 　→ 年化（×365）：LP <b>' + fmt(lp*365) + '</b> · 仿真 <b>' + fmt(sim*365) +
-      '</b> · 贪心 <b>' + fmt(gr*365) + '</b>';
-  }
-
-  el('rngSpread').addEventListener('input', render, {passive:true});
-
-  /* 默认点对齐首页图：2000 kWh / 400 kW / 0.90 元 → LP ¥1676 */
-  render();
 })();
 </script>
 </body>
