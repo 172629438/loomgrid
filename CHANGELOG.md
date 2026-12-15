@@ -4,6 +4,24 @@
 
 ---
 
+## v3.2.19 — 2026-12-16（落地页第五版：深度打磨——入场编排 / 可跳过加载序 / 移动端重排）
+
+- **首屏入场编排**：runhead / kicker / 朱印 / 竖排边注 / 副标 / CTA / hero-meta 在 `entered` 后按
+  0.06s→0.62s 依次落位（translateY 14px + fade；朱印从 .82 缩放入位），加载序遮罩上卷时一并向上下落；
+  reduced-motion 全部直出。
+- **加载序可跳过**：任意点按 / 按键立即跳过，底部脉冲提示「点按任意处 · 跳过」；跳过同走 veil 上卷 +
+  字标 FLIP；新增 NotoSerifSC-600 预加载，减少字标闪换。
+- **移动端重排**（390px 实测）：h1 字号 clamp(30px,8.2vw,44px) 消除句号孤行；CTA 竖排撑满；runhead
+  右英文隐藏；引擎表 `.en` 隐藏；配置器 `.crow` 改「名 / 数字 / 百分比一行 + 条下一行」；价差行标签独占
+  一行后滑块与数值同行；TOC 头允许换行。
+- **配置器复位**：新增「复位」按钮（回 2000 kWh / 400 kW / 0.90 元，同步 chips 的 aria-checked 与
+  tabindex）。
+- **排版与性能**：h2 `text-wrap:balance`、lead `text-wrap:pretty`；图版与 engines 图补 width/height +
+  decoding=async（防 CLS）；页脚加「回到顶部」。
+- 回归：validate / node --check / doc_numbers --check 全绿；桌面 + 390px iframe 实测。
+
+---
+
 ## v3.2.18 — 2026-12-15（落地页「纸本 · 织样册」第四版：加载序「穿经」+ 一线牵 + 章号大水印）
 
 - **加载序「序 · 穿经」**：深墨底 + 96 根金经线（亮度随电价）+ 负荷曲线用金线描出（pathLength 归一化）

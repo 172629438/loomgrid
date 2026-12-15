@@ -21,6 +21,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/fonts.css">
+<link rel="preload" href="assets/fonts/NotoSerifSC-600.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 (function(){
   var d = document.documentElement;
@@ -152,6 +153,12 @@ html.pre-on .pre{display:block}
 .pre.out{pointer-events:none}
 .pre.out .pre-veil{transform:translateY(-102%)}
 .pre.out .pre-mark,.pre.out .pre-foot{opacity:0;transition:opacity .3s}
+.pre-hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);font-family:var(--mono);font-size:10px;
+  letter-spacing:.22em;color:rgba(243,239,226,.34);white-space:nowrap;z-index:2;opacity:0;transition:opacity .6s var(--ease) .1s}
+.pre.run .pre-hint{opacity:1;animation:preHintPulse 2.4s ease-in-out 1.3s infinite}
+@keyframes preHintPulse{0%,100%{opacity:.4}50%{opacity:.9}}
+.pre.out .pre-hint{opacity:0;transition:opacity .25s;animation:none}
+@media (prefers-reduced-motion:reduce){.pre-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.pre{display:none!important}}
 
 /* 一线牵：跨章引线（滚动驱动的固定层 SVG） */
@@ -198,8 +205,8 @@ html.pre-on .pre{display:block}
 .chap .cn{font-family:var(--serif);font-size:15px;color:var(--red);letter-spacing:.24em}
 .chap .en{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.22em;text-transform:uppercase}
 .chap .bar{flex:1;height:1px;background:var(--rule-2);transform:translateY(-3px)}
-h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,56px);line-height:1.22;margin:14px 0 26px;max-width:19em;letter-spacing:.005em}
-.lead{font-size:clamp(15px,1.22vw,17.5px);line-height:2.0;color:var(--ink-2);max-width:46em;margin:0}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,56px);line-height:1.22;margin:14px 0 26px;max-width:19em;letter-spacing:.005em;text-wrap:balance}
+.lead{font-size:clamp(15px,1.22vw,17.5px);line-height:2.0;color:var(--ink-2);max-width:46em;margin:0;text-wrap:pretty}
 .lead + .lead{margin-top:12px}
 .lead b{color:var(--ink);font-weight:600}
 .dropcap::first-letter{float:left;font-family:var(--serif);font-weight:600;font-size:3.3em;line-height:.92;margin:.08em .12em 0 0;color:var(--ink)}
@@ -237,8 +244,29 @@ html.js.entered h1 .w{animation:h1in 1s var(--ease) forwards;animation-delay:cal
 h1 em{font-style:normal;color:var(--gold);background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 2px;padding-bottom:.03em;transition:background-size .6s var(--ease)}
 h1 em:hover{background-size:100% 2px}
 @keyframes h1in{to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){html.js h1 .w,html.js.entered h1 .w{opacity:1;transform:none;animation:none}h1 em{transition:none}}
-@media (max-width:640px){h1 .ln{white-space:normal}}
+/* 首屏入场编排：加载序遮罩上卷时，各层依次落位 */
+html.js .hero .runhead,html.js .hero .kicker,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta,html.js .hero .vside,html.js .hero .seal{opacity:0}
+html.js.entered .hero .runhead{animation:heroIn .8s var(--ease) both}
+html.js.entered .hero .kicker{animation:heroIn .9s var(--ease) .06s both}
+html.js.entered .hero .seal{animation:heroSeal .9s var(--ease) .3s both}
+html.js.entered .hero .vside{animation:heroIn 1s var(--ease) .45s both}
+html.js.entered .hero .lead.sub{animation:heroIn .95s var(--ease) .4s both}
+html.js.entered .hero .cta{animation:heroIn .95s var(--ease) .52s both}
+html.js.entered .hero .hero-meta{animation:heroIn .95s var(--ease) .62s both}
+@keyframes heroIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes heroSeal{from{opacity:0;transform:rotate(3.5deg) scale(.82)}to{opacity:.88;transform:rotate(3.5deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  html.js h1 .w,html.js.entered h1 .w{opacity:1;transform:none;animation:none}
+  h1 em{transition:none}
+  html.js .hero .runhead,html.js .hero .kicker,html.js .hero .vside,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta{opacity:1;animation:none}
+  html.js .hero .seal{opacity:.88;animation:none}
+}
+@media (max-width:640px){h1{font-size:clamp(30px,8.2vw,44px)}h1 .ln{white-space:normal}
+  .cta{flex-direction:column;align-items:stretch}.cta .btn{justify-content:center}}
+@media (max-width:560px){
+  .hero .runhead span:last-child{display:none}
+  .hero .runhead span:first-child{white-space:nowrap}
+  .hero .runhead{font-size:10px}}
 .seal{position:absolute;right:0;top:clamp(16px,3vw,44px);width:76px;height:76px;border:1.5px solid var(--red);
   display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:40px;color:var(--red);
   transform:rotate(3.5deg);opacity:.88;letter-spacing:0;user-select:none}
@@ -308,7 +336,7 @@ position:relative}
 
 /* ── 目次 ── */
 .toc{max-width:var(--maxw);margin:0 auto;padding:clamp(28px,4vw,52px) var(--pad) clamp(34px,5vw,64px)}
-.toc-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.toc-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
 .toc h2{font-size:13px;letter-spacing:.3em;font-family:var(--sans);font-weight:400;color:var(--ink-2);margin:0 0 12px}
 .toc .toc-note{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.1em}
 .toc-row{display:flex;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule-2);text-decoration:none;color:var(--ink)}
@@ -417,6 +445,10 @@ position:relative}
 .cfg-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 18px}
 .cfg-head h3{font-family:var(--serif);font-weight:600;font-size:22px;margin:0}
 .cfg-head span{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.1em}
+.cfg-head-r{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.cfg-reset{background:none;border:0;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.1em;color:var(--ink-2);cursor:pointer;padding:1px 0;transition:color .2s,border-color .2s}
+.cfg-reset:hover{color:var(--red);border-color:var(--red)}
 .cfg-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px 0;border-bottom:1px solid var(--rule-2)}
 .cfg-row .lab{flex:0 0 104px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink-2)}
 .cfg-row .lab em{display:block;font-style:normal;font-size:9.5px;color:var(--ink-3);letter-spacing:.14em}
@@ -456,9 +488,15 @@ position:relative}
 .cfg-yr b{color:var(--ink);font-weight:500}
 .cfg-note{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);line-height:1.9;margin:10px 0 0}
 @media (max-width:640px){
-  .crow{grid-template-columns:1fr auto;gap:4px 12px}
-  .crow .track{grid-column:1 / -1;order:5}
-  .crow .cp{order:4}
+  .crow{grid-template-columns:1fr auto auto;align-items:center;gap:4px 12px}
+  .crow .cn{grid-column:1;grid-row:1}
+  .crow .cv{grid-column:2;grid-row:1}
+  .crow .cp{grid-column:3;grid-row:1}
+  .crow .track{grid-column:1 / -1;grid-row:2}
+  .eng-table .en{display:none}
+  .cfg-row .lab{flex:0 0 100%}
+  .cfg-row .val{min-width:auto;font-size:16px}
+  .slider-wrap{min-width:0}
 }
 
 /* ── 第四章 验证 ── */
@@ -642,6 +680,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   <div class="pre-word"><div class="pre-word-in" id="preWordIn"><i>织样册 · VOL. I</i><b>LOOM</b><em>GRID</em></div></div>
   <div class="pre-mark"><span>序 · 穿经</span><i>Threading the loom</i></div>
   <div class="pre-foot"><span>LoomGrid · MMXXVI</span><i>一根线，从 00:00 织到 24:00</i></div>
+  <div class="pre-hint">点按任意处 · 跳过</div>
 </div>
 
 <svg class="thread" id="thread" aria-hidden="true"></svg>
@@ -776,7 +815,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot on" data-i="0">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-main-imported.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" loading="lazy">
+            <img src="assets/ultra-main-imported.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" width="1440" height="900" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：主工作台">⤢ 放大</button>
         </div>
@@ -785,7 +824,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot" data-i="1">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-data-preview.png" alt="数据预览：288 行 × 6 列，三列自动识别" loading="lazy">
+            <img src="assets/ultra-data-preview.png" alt="数据预览：288 行 × 6 列，三列自动识别" width="880" height="780" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：数据预览">⤢ 放大</button>
         </div>
@@ -794,7 +833,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot" data-i="2">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-sensitivity.png" alt="敏感性：五项参数各带 IRR / NPV" loading="lazy">
+            <img src="assets/ultra-sensitivity.png" alt="敏感性：五项参数各带 IRR / NPV" width="560" height="700" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：敏感性">⤢ 放大</button>
         </div>
@@ -803,7 +842,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot" data-i="3">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-load-sim.png" alt="负荷模拟器：25 个行业模板" loading="lazy">
+            <img src="assets/ultra-load-sim.png" alt="负荷模拟器：25 个行业模板" width="1240" height="820" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：负荷模拟器">⤢ 放大</button>
         </div>
@@ -812,7 +851,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot" data-i="4">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-curve-dark.png" alt="曲线渲染：连续三日负荷曲线" loading="lazy">
+            <img src="assets/ultra-curve-dark.png" alt="曲线渲染：连续三日负荷曲线" width="3183" height="1578" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：曲线渲染">⤢ 放大</button>
         </div>
@@ -838,7 +877,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   <h2 class="split">三种调度引擎跑同一天，最少那个只省到 1%。</h2>
   <p class="lead" data-rev>不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
   <figure class="fig-plate" data-rev>
-    <img src="assets/engines.webp" alt="三引擎对拍：LP、逐日仿真、贪心在同一条负荷曲线上的 SOC 轨迹" loading="lazy">
+    <img src="assets/engines.webp" alt="三引擎对拍：LP、逐日仿真、贪心在同一条负荷曲线上的 SOC 轨迹" width="2400" height="1320" loading="lazy" decoding="async">
     <figcaption><span>图版 07 — 三引擎对拍</span><span>同一 96 点负荷 · 同一电价 · SOC 轨迹</span></figcaption>
   </figure>
   <table class="eng-table" id="engTable" data-rev>
@@ -854,7 +893,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   <div class="cfg" id="cfg" data-rev>
     <div class="cfg-head">
       <h3>自己调一套配置</h3>
-      <span>三个引擎 · 同一负荷 · 逐点计价</span>
+      <div class="cfg-head-r"><span>三个引擎 · 同一负荷 · 逐点计价</span><button class="cfg-reset" type="button" id="cfgReset" aria-label="恢复默认配置：2000 kWh、400 kW、价差 0.90 元">复位</button></div>
     </div>
     <div class="cfg-row">
       <span class="lab">容量<em>KWH · 6 档</em></span>
@@ -991,6 +1030,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     <a href="https://github.com/172629438/loomgrid">GitHub</a>
     <a href="https://github.com/172629438/loomgrid/blob/main/CHANGELOG.md">更新记录</a>
     <a href="https://github.com/172629438/loomgrid/releases">全部版本</a>
+    <a href="#top">回到顶部 ↑</a>
     <span aria-hidden="true">·</span>
     <span style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3)">配乐 We Never（Remix）— Hi Noise</span>
   </span>
@@ -1115,8 +1155,12 @@ html.js [data-rev].in{opacity:1;transform:none}
 
       requestAnimationFrame(function () { pre.classList.add('run'); });
 
+      var exiting = false;
       function exit() {
-        if (html.classList.contains('pre-done')) return;
+        if (exiting || html.classList.contains('pre-done')) return;
+        exiting = true;
+        document.removeEventListener('pointerdown', skip, true);
+        document.removeEventListener('keydown', skip, true);
         pre.classList.add('out');
         html.classList.add('entered');
         try { document.dispatchEvent(new CustomEvent('pre:exit')); } catch (e) {}
@@ -1136,6 +1180,13 @@ html.js [data-rev].in{opacity:1;transform:none}
         }
         setTimeout(finish, 960);
       }
+      /* 任意点按 / 按键，直接跳过序 */
+      function skip(ev) {
+        if (ev.type === 'keydown' && /^(Shift|Control|Alt|Meta|Tab)$/.test(ev.key)) return;
+        exit();
+      }
+      document.addEventListener('pointerdown', skip, true);
+      document.addEventListener('keydown', skip, true);
       setTimeout(exit, wait);
       window.setTimeout(function () { exit(); }, 7000);
     } catch (e) {
@@ -1993,6 +2044,23 @@ html.js [data-rev].in{opacity:1;transform:none}
         (exact ? '' : ' <span style="color:var(--gold)">· 网格间线性插值</span>');
     }
     if (rng) rng.addEventListener('input', render);
+
+    var resetBtn = $('cfgReset');
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      var c0 = CAPS.indexOf(2000), p0 = PMS.indexOf(400);
+      if (c0 < 0) c0 = Math.floor(CAPS.length / 2);
+      if (p0 < 0) p0 = Math.floor(PMS.length / 2);
+      ci = c0; pj = p0;
+      [['optCap', c0], ['optPm', p0]].forEach(function (pair) {
+        var host = $(pair[0]); if (!host) return;
+        Array.prototype.forEach.call(host.children, function (c, k) {
+          c.setAttribute('aria-checked', k === pair[1] ? 'true' : 'false');
+          c.tabIndex = k === pair[1] ? 0 : -1;
+        });
+      });
+      if (rng) rng.value = '0.9';
+      render();
+    });
     render();
   })();
 
