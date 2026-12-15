@@ -123,8 +123,8 @@ same, diff = [], []
 # 已查清原因的已知漂移：不粉饰成「过时测试」，也不让它长期红着磨掉注意力
 KNOWN_DRIFT = {
     "compute_segmented_spaces": (
-        "Ultra 独有 C1 修复（invalid_mask），algorithms 未同步；"
-        "algorithms 仅用于 tools/demo_anim 生成演示数据，不进生产"
+        "v3.2.10: algorithms 已同步 core v2.3.40 几何口径（放电不封顶、空间不乘η、含C1 invalid_mask）；"
+        "Ultra 3.2.9 冻结在旧口径（×0.93、min(负荷,cap)）——有意的未同步"
     ),
     "_to_hour": (
         "algorithms 独有：补中文时段（8时/8点/8点半/零点）、全角冒号、"
@@ -219,13 +219,17 @@ ur = u_seg(flat, LABELS, segs, billing={"value": 800.0}, mode="A")
 ar = spaces.compute_segmented_spaces(flat, LABELS, segs, billing={"value": 800.0}, mode="A")
 struct_same = (len(ur[0]) == len(ar[0]) and len(ur[1]) == len(ar[1])
                and ur[2] == ar[2] and ur[3] == ar[3])
-energy_same = (abs(sum(float(np.nansum(x)) for x in ur[0]) - sum(float(np.nansum(x)) for x in ar[0])) < 1e-6
-               and abs(sum(float(np.nansum(x)) for x in ur[1]) - sum(float(np.nansum(x)) for x in ar[1])) < 1e-6)
-if struct_same and energy_same:
-    ok("compute_segmented_spaces 结构与能量一致", f"{len(ar[0])}/{len(ar[1])} 段")
+# v3.2.10：algorithms 已同步 core v2.3.40 几何口径，Ultra 3.2.9 仍是旧口径
+# （×0.93、min(负荷,cap)）→ 两者能量<b>不再相等</b>，这是已登记的 KNOWN_DRIFT。
+# 这里只断言结构一致；能量差异打印出来做见证（不许悄悄消失）。
+u_chg = sum(float(np.nansum(x)) for x in ur[0]); a_chg = sum(float(np.nansum(x)) for x in ar[0])
+u_dis = sum(float(np.nansum(x)) for x in ur[1]); a_dis = sum(float(np.nansum(x)) for x in ar[1])
+if struct_same:
+    ok("compute_segmented_spaces 结构一致（能量差=已知口径分叉）",
+       f"充 Ultra {u_chg:.1f} vs alg {a_chg:.1f} / 放 Ultra {u_dis:.1f} vs alg {a_dis:.1f}")
 else:
-    bad("compute_segmented_spaces 不一致",
-        f"结构 {len(ur[0])}/{len(ur[1])} vs {len(ar[0])}/{len(ar[1])}；能量一致={energy_same}")
+    bad("compute_segmented_spaces 结构不一致",
+        f"结构 {len(ur[0])}/{len(ur[1])} vs {len(ar[0])}/{len(ar[1])}")
 
 # C3 财务三式
 from finance import calc_npv, calc_irr, calc_simple_payback  # noqa: E402

@@ -132,6 +132,55 @@ check("充电不破变压器容量", ch_kwh <= valley_headroom + 1e-6,
 
 print()
 print("=" * 78)
+print("6. LP 建模缺口回归（2026-12-15）：sell>buy 互斥 / 期末 SOC / 期初库存免费")
+print("=" * 78)
+r_hi = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
+                                     eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                     soc_init=0.5, dt=0.25)
+r_lo = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
+                                     eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                     soc_init=0.05, dt=0.25)
+both_hi = int(np.sum((np.asarray(r_hi["ch"]) > 1e-6) & (np.asarray(r_hi["dis"]) > 1e-6)))
+check("正常价差（sell=0.35buy）互斥", both_hi == 0, f"同时充放时段数 = {both_hi}")
+
+buy_sb = np.full(N, 0.30); sell_sb = np.full(N, 0.60)
+r_sb = dispatch.optimal_dispatch_lp(load, buy_sb, sell_sb, batt_kwh=1000, Pmax=500,
+                                     eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                     soc_init=0.5, dt=0.25)
+if r_sb.get("feasible"):
+    both_sb = int(np.sum((np.asarray(r_sb["ch"]) > 1e-6) & (np.asarray(r_sb["dis"]) > 1e-6)))
+    check("sell>buy 时也不同时充放（旧版 96/96 时段同时）", both_sb == 0,
+          f"同时充放时段数 = {both_sb}")
+else:
+    check("sell>buy 时也不同时充放", False, str(r_sb.get("message")))
+
+check("期末 SOC 回到期初（日循环闭合）",
+      abs(float(r_hi["soc"][-1]) - 0.5 * 1000) < 1e-3, f"soc[-1]={r_hi['soc'][-1]:.1f} == 500")
+check("0.05 档也闭合（soc[-1] == 50）",
+      abs(float(r_lo["soc"][-1]) - 0.05 * 1000) < 1e-3, f"soc[-1]={r_lo['soc'][-1]:.1f} == 50")
+# 旧版无终值约束：soc_init 0.5 会把期初 450 kWh 库存白卖到 soc_min（1123 vs 981 元，差 14.5%）。
+# 闭环后两个档位的可行集不再包含「白卖库存」，两档收益不同是循环边界不同（正常）——
+# 只要「期末 == 期初」成立，就不再存在免费库存。
+
+print()
+print("=" * 78)
+print("7. greedy 能量守恒（2026-12-15）：满 SOC 时弃电必须记账")
+print("=" * 78)
+_g_pv = np.full(N, 600.0)
+_g_load = np.full(N, 500.0)
+_gg = dispatch.greedy_dispatch_annual(load_kw=_g_load, pv_kw=_g_pv, batt_kwh=500, c_rate=0.5,
+                                       soc_init_frac=0.95, soc_min_frac=0.1, soc_max_frac=0.95)
+_resid = (_gg["total_gen"] - _gg["direct_use"] - _gg["total_curtail"]
+          - float(_gg["bess_charge"].sum()) * 0.25)
+check("满 SOC 时 total_gen = direct + curtail + charge",
+      abs(_resid) < 1e-6,
+      f"total_gen {_gg['total_gen']:.1f} − direct {_gg['direct_use']:.1f} − curtail {_gg['total_curtail']:.1f}"
+      f" ⇒ 残差 {_resid:.2f}（旧版 2400）")
+check("满 SOC 时弃电 2400 kWh 入账", abs(_gg["total_curtail"] - 2400.0) < 1e-6,
+      f"curtail = {_gg['total_curtail']:.1f}")
+
+print()
+print("=" * 78)
 print(f"结果：PASS {PASS}   FAIL {FAIL}")
 print("=" * 78)
 if FAILS:

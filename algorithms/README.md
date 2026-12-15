@@ -2,17 +2,17 @@
 
 这七个文件是从 3.5 万行的主程序里**剥离出来的算法层**。剥离的标准很简单：不依赖 GUI、不依赖全局状态、能单独 import 就跑。
 
-**想直接看效果，跑 `demo.py`**：
+**想直接看效果，跑 `examples/algorithms_demo.py`**：
 
 ```bash
-python demo.py            # 七个模块全跑一遍
-python demo.py spaces     # 只看充放电空间
+python examples/algorithms_demo.py            # 七个模块全跑一遍
+python examples/algorithms_demo.py spaces     # 只看充放电空间
 ```
 
 它会用现场构造的数据把每个模块调用一遍，打印真实输出。不需要准备任何外部文件。
 
 > 注：单个模块文件里没有写 `__main__` 演示块（它们只提供函数），
-> 直接 `python spaces.py` 不会报错但也没有输出。要看运行效果请用 `demo.py`。
+> 直接 `python spaces.py` 不会报错但也没有输出。要看运行效果请用 `examples/algorithms_demo.py`。
 
 ---
 
@@ -185,9 +185,9 @@ NPV = -(壳体成本 + 电芯成本)
 | `calc_simple_payback(...)` | 静态几年回本 | 不考虑时间价值，适合快速判断 |
 | `calc_payback_timeline(...)` | 动态几年回本 | 逐年折现累加，到转正为止 |
 
-**IRR 的坑**：Newton 迭代在某些现金流下不收敛（尤其是首年大额支出 + 后续微利）。本项目用二分法兜底：`brentq` 在 [-0.99, 10] 区间找根，找不到返回 `None` 而不是抛异常。
+**IRR 的坑**：Newton 迭代在某些现金流下不收敛（尤其是首年大额支出 + 后续微利）。v3.2.10 起用二分法兜底：[-0.99, 10] 区间手写二分（不引入 scipy），找不到根返回 `None` 而不是抛异常。
 
-**LCOE**：度电成本 = 全生命周期总成本 / 全生命周期总放电量。注意分母要用**放电量**不是充电量，中间有往返效率损耗。
+**LCOE**：`calc_lcoe(total_cost, total_energy_kwh)` = 全生命周期总成本 / 全生命周期总放电量（v3.2.10 补上）。注意分母要用**放电量**不是充电量，中间有往返效率损耗。
 
 ---
 

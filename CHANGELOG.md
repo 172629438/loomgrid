@@ -4,6 +4,78 @@
 
 ---
 
+## 未发版 · 2026-12-15（Ultra 源码 + algorithms 3.2.3：开源审查修复）
+
+对 2026-12-15 开源仓库审查出的缺陷做的一轮修复。改了 `algorithms/`（loomgrid-algos 3.2.3）与 Ultra 的同源函数
+（保持 verify_alg_parity 一致）；Fusion 未动。
+
+### 一、algorithms/milp.py：三个数据类丢 @dataclass（P0）
+
+`MilpDevice / MilpConfig / MilpResult` 在 AST 剥离时丢了装饰器 → `MilpDevice(capacity=…)` 直接
+`TypeError: takes no arguments`，整个 milp 模块对外不可用；`__post_init__` 也永不执行。
+主程序 Ultra 里的同名类有 `@dataclass`，可证原意。补回三个装饰器；`verify_algos_package`
+新增 ⑦ 节：MilpDevice 构造 / MilpConfig 默认容器 / 24 点小算例 solve_milp_capacity → optimal。
+
+### 二、optimal_dispatch_lp：互斥、期末闭合、稀疏（P1）
+
+旧版 `linprog` 有三处建模缺口：
+- 无充放互斥 → `sell_price > buy_price` 时 96/96 时段同时满功率充放套利（实测 rev 3154.5）
+- 无终值约束 → soc_init=0.5 把期初 450 kWh 库存白卖到 soc_min（1123 vs 981 元/日，一天虚增 142 元）
+- dense A_ub → T=8760 约 7.4 GB 内存（会 OOM）
+
+改用 `scipy.optimize.milp`（HiGHS）+ scipy.sparse：y[t] 二值互斥、`soc[T-1] == soc_init*E` 日循环闭合、
+需量约束保留。Ultra 同源函数同改。verify_invariants 第 6 节 4 项回归。
+
+### 三、greedy_dispatch_annual：满 SOC 时弃电不记账（P1）
+
+`curtail` 记账原先包在 `soc < soc_max` 里；soc 满时整块跳过 → surplus 丢 2400 kWh 不记弃电
+（total_gen 14400 / direct 12000 / curtail 0，不守恒）。移出条件；第 7 节回归：残差 0。
+
+### 四、match_fingerprint_to_industry 永假（P1）
+
+映射表 key 是英文 id（'continuous_process'…），primary_tag 是中文 emoji 串 → `==` 恒假
+→ 永远返回 ('电子制造', 50)。为 analyze_load_fingerprint 增加 `primary_key` 字段，
+match 用 primary_key（并兼容只有 primary_tag 的旧结果）。两份代码同改。
+
+### 五、algorithms/spaces.py 同步 core v2.3.40 几何口径（P1）
+
+algorithms（=Ultra 3.2.9 口径）仍是旧式：放电 `min(负荷, 容量线)` 封顶、四个分支乘 0.93。
+按用户 2026-11-10 的几何定义（放电 = 负荷与 X 轴围成的面积，不封顶；空间是纯物理量不乘 η）
+同步到 core v2.3.40：`compute_segmented_spaces` 换成 core 版实现（含 C1 invalid_mask）；
+`compute_daily_spaces` 改为复用 segmented 求和（消除 1.3% 双实现差）。
+verify_algos_package ② 改为「逐值相等」、③ 放电 186→200；verify_algorithms_math 2325→2500；
+verify_alg_parity 的 KNOWN_DRIFT 改写（algorithms 新口径 vs Ultra 旧口径，有意未同步）。
+
+### 六、finance：calc_irr 二分兜底 / calc_lcoe / FinanceEngine deprecated
+
+- README 曾承诺 brentq 兜底，实际全仓库没有 → 加手写二分（[-0.99, 10]，不引入 scipy）
+- README 列 LCOE 但无实现 → 补 `calc_lcoe(total_cost, total_energy_kwh)`
+- FinanceEngine docstring 注明：与 calc_* 是两套，默认值与参数顺序都不同（新代码用 calc_*）
+
+### 七、periods：分层（季节）时段格式不再静默 []
+
+`_normalize_periods([((1,2,3), [(0,8,'valley')])])` 原会静默 return [] → 显式 ValueError。
+（该格式是 PROVINCE_TARIFF_DB 的数据结构；使用前需按月份选一套。）
+
+### 八、bridge_ultra_to_milp / docstring
+
+`_price_of_type` 补「峰」中文词（原只认 尖/peak）；`_get_price` 支持 'HH:MM' 端点；
+dispatch 两处 docstring 改对（DOD 默认 5~95%、dt_hours<=0 抛 ValueError）。
+
+### 九、文档数字
+
+README 行数表（periods 295 / spaces 704 / dispatch 765 / milp 429 / finance 259 / diagnostics 578
+/ 合计 3,292）、Ultra 36,327 行 / 合计 109,868、tests/README（117 脚本 / 40 断言 / 15 parity）、
+README 重复句与示例签名、algorithms/README 的 demo.py 路径与 brentq/LCOE 表述。
+版本号：loomgrid-algos 3.2.2 → 3.2.3（__init__ + pyproject）；Ultra 只改源码、未打包发 Release，ULTRA_VERSION 仍 3.2.9。
+
+### 验证
+
+verify_invariants 19 / verify_algorithms_math 12 / verify_alg_parity 15（2 条 WARN 已改登记）/
+verify_algos_package 56 全 PASS。
+
+---
+
 ## v2.3.40 — 放电空间口径：从「封顶在容量线」改为「负荷与 X 轴围成的面积」
 
 这一版只改一条公式，但它是业务链最上游的一个数：

@@ -9,7 +9,7 @@ import io
 import os
 import sys
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN = os.path.join(REPO, "apps", "负荷曲线批量生成工具 Pro 融合版 (v2.3).py")
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")

@@ -136,6 +136,10 @@ check("全正数据 negative_points=0 且 has_negative=False",
 print("[4] 端点")
 client = TestClient(app)
 W1 = os.path.join(ROOT, "baseline", "_inputs", "W1", "W1_宽表96点.xlsx")
+if not os.path.exists(W1):
+    print(f"  [SKIP] 缺 {W1}（baseline/_inputs 样例不入库）→ 第 4 节端点检查跳过")
+    print(f"结果：PASS {len(PASS)}   FAIL {len(FAIL)}")
+    sys.exit(1 if FAIL else 0)
 client.post("/api/ingest/allow", json={"paths": [W1]})
 insp = client.post("/api/ingest/inspect", json={"path": W1}).json()["data"]
 sh = insp["sheets"][0]

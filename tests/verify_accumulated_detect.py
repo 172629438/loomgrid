@@ -5,12 +5,13 @@
 反向：各种形态的真实功率曲线都不能被误判成累计示数（误判比漏判更糟——
       真实负荷被差分一次，曲线变成噪声）
 """
+import os
 import sys
 
 import numpy as np
 import pandas as pd
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

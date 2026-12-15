@@ -20,9 +20,10 @@
 既不是纯空间、也不是纯容量，而是两者的混合。改动方向容易反复，
 所以这里把「不许乘效率」写成可执行断言：谁加回去，谁就红。
 """
+import os
 import sys
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO not in sys.path:
     sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")

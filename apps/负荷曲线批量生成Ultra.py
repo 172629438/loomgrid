@@ -5,7 +5,7 @@
 # ========================================================================
 from __future__ import annotations
 
-ULTRA_VERSION = "3.2.9"            # v3.2.9（2026-11-02）：同步 Fusion 的 C1/C2/C4/C5/C6 口径修复
+ULTRA_VERSION = "3.2.9"            # v3.2.9（2026-11-02）：同步 Fusion 的 C1/C2/C4/C5/C6 口径修复（2026-12-15 审查修复已入源码，未发 Release）
 # v3.2.9fix(K5): 窗口标题与欢迎弹窗统一引用这两个常量，避免版本号多处硬编码。
 ULTRA_APP_NAME = "LoomGrid Ultra"
 ULTRA_BUILD_DATE = "2026-11-02"    # 构建日期
@@ -4887,6 +4887,15 @@ def _normalize_periods(periods):
     """
     if not periods:
         return []
+    # v3.2.10: 分层季节格式 [((1,2,3), [(0,8,'valley'), ...]), ...] 是电价库的数据
+    # 结构，本函数吃不了（原实现会静默 return [] → 静默算零）。现在明确报错。
+    if (isinstance(periods, (tuple, list))
+            and isinstance(periods[0], (tuple, list)) and len(periods[0]) >= 2
+            and isinstance(periods[0][0], (tuple, list))
+            and isinstance(periods[0][1], list)):
+        raise ValueError(
+            "分层(按月份分组)的时段格式不能直接传给算法层；"
+            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
     out = []
     for p in periods:
         if isinstance(p, dict):
@@ -5973,7 +5982,7 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     """
     arr = np.asarray(load_array)
     if arr.ndim != 2 or arr.shape[0] < 3:
-        return {'primary_tag': '📊 数据不足', 'secondary_tags': [], 'confidence': 0.0}
+        return {'primary_tag': '📊 数据不足', 'primary_key': '', 'secondary_tags': [], 'confidence': 0.0}
     n_days, n_points = arr.shape
     # ── 周日/周末分离 ──
     weekday_mask = np.zeros(n_days, dtype=bool)
@@ -6001,13 +6010,13 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     # ── 检测1: 光伏主导 ──
     zero_rate = np.sum(arr < peak_all * 0.005) / arr.size
     if zero_rate > 0.40:
-        return {'primary_tag': '☀️ 光伏主导', 'secondary_tags': [], 'confidence': min(zero_rate * 100, 95),
+        return {'primary_tag': '☀️ 光伏主导', 'primary_key': 'pv_dominant', 'secondary_tags': [], 'confidence': min(zero_rate * 100, 95),
                 'zero_rate': zero_rate * 100}
     # ── 检测2: 连续生产 ──
     if night_mask.sum() >= 2:
         night_load = np.nanmean(arr[:, night_mask])
         if peak_all > 0 and night_load / peak_all > 0.60:
-            return {'primary_tag': '🏭 连续生产', 'secondary_tags': [],
+            return {'primary_tag': '🏭 连续生产', 'primary_key': 'continuous_process', 'secondary_tags': [],
                     'confidence': min(night_load / peak_all * 100, 95)}
     # ── 检测3: 白班制 ──
     if morning_mask.sum() >= 1 and prev_mask.sum() >= 1:
@@ -6021,7 +6030,7 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
                 if eve_avg > 0:
                     evening_jump = (eve_avg - post_avg) / eve_avg if post_avg >= 0 else 0
             if evening_jump < 0 or (evening_mask.sum() == 0):
-                return {'primary_tag': '🌅 白班制', 'secondary_tags': [],
+                return {'primary_tag': '🌅 白班制', 'primary_key': 'one_shift', 'secondary_tags': [],
                         'confidence': 80, 'morning_jump_pct': (morning_avg - prev_avg) / prev_avg * 100}
     # ── 检测4: 周末模式 ──
     tags = []
@@ -6060,7 +6069,10 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     if not tags:
         tags.append('⚙️ 常规模式')
         conf = 50
-    return {'primary_tag': tags[0], 'secondary_tags': tags[1:], 'confidence': round(conf, 1)}
+    _TAG_KEYS = {'🗓 双休': 'two_shift', '📅 单休': 'two_shift', '🔄 无休': 'three_shift',
+                 '🍂 季节性波动': 'seasonal', '⚙️ 常规模式': 'commercial'}
+    return {'primary_tag': tags[0], 'primary_key': _TAG_KEYS.get(tags[0], ''),
+            'secondary_tags': tags[1:], 'confidence': round(conf, 1)}
 # endregion
 
 # region 长表解析(含累计示数差分转换、丢弃数据审计)
@@ -31607,6 +31619,34 @@ def calc_irr(investment: float, annual_cashflow: float,
             log.warning(f"calc_irr: Newton法未在200次迭代内收敛 (investment={investment}, cashflow={annual_cashflow})")
     except (ZeroDivisionError, OverflowError):
         pass
+    # v3.2.10: Newton 不收敛时的二分兜底（README 曾承诺 brentq 兜底，实际全仓库没有）。
+    # 不引入 scipy：直接对 NPV(r) 在 [-0.99, 10] 区间做二分。
+    def _npv_at(r: float) -> float:
+        total = -investment
+        for y in range(1, project_life + 1):
+            total += annual_cashflow * ((1 - degradation) ** (y - 1)) / ((1 + r) ** y)
+        return total
+
+    lo, hi = -0.99, 10.0
+    try:
+        f_lo, f_hi = _npv_at(lo), _npv_at(hi)
+    except (OverflowError, ZeroDivisionError):
+        return None
+    if f_lo == 0.0:
+        return lo * 100
+    if f_hi == 0.0:
+        return hi * 100
+    if f_lo * f_hi < 0:
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            f_mid = _npv_at(mid)
+            if f_mid == 0.0 or (hi - lo) < 1e-12:
+                return mid * 100
+            if f_lo * f_mid < 0:
+                hi, f_hi = mid, f_mid
+            else:
+                lo, f_lo = mid, f_mid
+        return 0.5 * (lo + hi) * 100
     # v2.15: 不收敛时返回 None 而非 nan,避免下游排序/比较出现不可预测行为
     return None
 
@@ -32603,13 +32643,19 @@ def match_fingerprint_to_industry(fp_result):
         'commercial': ['商业楼宇', '办公楼宇', '医院', '酒店', '居民小区'],
         'seasonal': ['农业排灌'],
     }
-    best = None; best_conf = 0
-    for tag, industries in _FINGERPRINT_TO_INDUSTRY.items():
-        if tag == fp_result.get('primary_tag', ''):
-            for ind in industries:
-                if best is None or fp_result.get('confidence', 0) > best_conf:
-                    best = ind; best_conf = fp_result.get('confidence', 0)
-    return best or '电子制造', best_conf or 50
+    _TAG_TO_KEY = {
+        '🏭 连续生产': 'continuous_process', '🌅 白班制': 'one_shift',
+        '🗓 双休': 'two_shift', '📅 单休': 'two_shift', '🔄 无休': 'three_shift',
+        '🍂 季节性波动': 'seasonal', '⚙️ 常规模式': 'commercial',
+    }
+    # v3.2.10: 旧实现拿英文 key 直接比中文 emoji 的 primary_tag（恒假）→ 永远
+    # 返回 ('电子制造', 50)。primary_key 由 analyze_load_fingerprint 同时产出；
+    # 这里同时兼容只有 primary_tag 的旧结果。
+    key = fp_result.get('primary_key') or _TAG_TO_KEY.get(
+        str(fp_result.get('primary_tag', '')).strip())
+    if key in _FINGERPRINT_TO_INDUSTRY:
+        return _FINGERPRINT_TO_INDUSTRY[key][0], fp_result.get('confidence', 0) or 50
+    return '电子制造', 50
 
 # ═══════════════════════════════════════════════════════════
 # v3.1: MILP 精准容量规划引擎 (源自 planning.py, 已修bug)
@@ -32906,11 +32952,27 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
 
         def _price_of_type(p_type) -> float:
             ts = str(getattr(p_type, 'value', p_type)).lower()
-            if 'peak' in ts or '尖' in ts or ts == '2':
+            # v3.2.10: 补「峰」中文词（原只认 尖/peak → 「高峰」落 flat_price）
+            if 'peak' in ts or '尖' in ts or '峰' in ts or ts == '2':
                 return peak_price
             if 'valley' in ts or '谷' in ts or ts == '4':
                 return valley_price
             return flat_price
+
+        def _to_float_hour(x):
+            """v3.2.10: 时段端点兼容 float / 'HH:MM' 字符串；解析失败返回 None."""
+            try:
+                return float(x)
+            except (TypeError, ValueError):
+                pass
+            ss = str(x).strip()
+            if ':' in ss:
+                parts = ss.split(':')
+                try:
+                    return float(parts[0]) + (float(parts[1]) if len(parts) > 1 else 0.0) / 60.0
+                except (ValueError, IndexError):
+                    return None
+            return None
 
         def _get_price(hour: float) -> float:
             """根据分时电价时段确定该小时的电价. v3.2fix: 支持字典/元组与跨午夜时段."""
@@ -32918,9 +32980,9 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
             if not src:
                 return peak_price if (9 <= hour < 15 or 17 <= hour < 22) else valley_price
             for p_start, p_end, p_type in _iter_period_slots(src):
-                try:
-                    s, e = float(p_start), float(p_end)
-                except (TypeError, ValueError):
+                s = _to_float_hour(p_start)
+                e = _to_float_hour(p_end)
+                if s is None or e is None:
                     continue
                 if s <= e:
                     if s <= hour < e:
@@ -34161,9 +34223,13 @@ def greedy_dispatch_annual(
             ch_power = min(surplus, max_ch_power)
             soc += ch_power * eta_c * dt_hours
             bess_ch[t] = ch_power
-            if surplus > ch_power:
-                curtail[t] = surplus - ch_power
-                total_curtail += curtail[t] * dt_hours
+        # v3.2.10: 弃电记账必须在「soc 是否已满」的条件之外。
+        # 旧写法把 curtail 包在 `soc < soc_max` 里：soc 已满时整块跳过 →
+        # surplus 全丢但不记弃电（实测 total_gen 14400 / direct 12000 / curtail 0，
+        # 残差 2400 kWh），能量不守恒。
+        if surplus > ch_power:
+            curtail[t] = surplus - ch_power
+            total_curtail += curtail[t] * dt_hours
 
         # 3) 缺额放电
         dis_power = 0.0
@@ -34202,23 +34268,29 @@ def greedy_dispatch_annual(
 def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
                          soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0):
-    """v2.19 SSS: 线性规划全局最优储能调度.
+    """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
-    使用 scipy.optimize.linprog 求解考虑分时电价+需量约束的最优充放电策略.
-    相比贪心算法,LP能保证全局最优解(在连续松弛下).
+    相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
+      1) 充放互斥：每时段一个 0/1 变量 y[t]，ch[t] <= Pmax*y[t] 且 dis[t] <= Pmax*(1-y[t])。
+         旧版 lp 没有互斥约束：sell_price > buy_price 时会在 96/96 时段同时满功率充放套利。
+      2) 期末电量闭环：soc[T-1] == soc_init*batt_kwh。旧版终值不受约束，期初 SOC 库存
+         会被「免费」卖到 soc_min —— soc_init=0.5 时一天虚增约 142 元（年化 ~4.7 万元）。
+      3) 稀疏矩阵：旧版 dense A_ub，T=8760 时约 7.4 GB 内存会 OOM；现在用 scipy.sparse。
 
-    决策变量 (3T+1个, T=时间步数):
-        ch[t]: 充电功率(kW), dis[t]: 放电功率(kW), soc[t]: 电池SOC(kWh)
-        peak: 周期内峰值需量(kW)
+    决策变量 (4T+1 个, T=时间步数):
+        ch[t] 充电功率(kW)   [0, Pmax]
+        dis[t] 放电功率(kW)  [0, Pmax]
+        soc[t] 时段末电量(kWh) [soc_min*E, soc_max*E]
+        y[t]   0/1 充放态（1=可充, 0=可放）
+        peak   需量(kW)（demand_limit 给定时才存在）
 
-    目标: max sum((dis[t]*sell_price[t] - ch[t]*buy_price[t]) * dt) - peak * demand_rate
+    目标: max sum((dis[t]*max(buy_price[t], sell_price[t]) - ch[t]*buy_price[t]) * dt) - peak*demand_rate
 
     约束:
-        - 0 <= ch[t], dis[t] <= Pmax
-        - soc[t+1] = soc[t] + ch[t]*eta_c*dt - dis[t]*eta_d_inv*dt
-        - soc_min*batt_kwh <= soc[t] <= soc_max*batt_kwh
-        - soc[0] = soc_init*batt_kwh
-        - load[t] - dis[t] + ch[t] <= peak (需量约束, 可选)
+        - soc[t] = soc[t-1] + eta_c*ch[t]*dt - dis[t]/eta_d*dt,   soc[-1 起点] = soc_init*E
+        - ch[t] <= Pmax*y[t];  dis[t] <= Pmax*(1-y[t])            (充放互斥)
+        - soc[T-1] == soc_init*E                                   (日循环闭合)
+        - load[t] - dis[t] + ch[t] <= peak <= demand_limit         (需量约束, 可选)
 
     Args:
         load_kw: 逐时负荷(kW), shape (T,)
@@ -34228,105 +34300,115 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         Pmax: 最大充放电功率(kW)
         eta_c, eta_d: 充放电效率
         soc_min, soc_max: SOC比例限制
-        soc_init: 初始SOC比例
+        soc_init: 初始SOC比例（同时是期末电量：日循环闭环，不允许把期初库存免费卖光）
         dt: 时间步长(h)
         demand_limit: 需量上限(kW), None=不约束
         demand_rate: 需量费率(元/kW/周期)
 
     Returns:
         {ch, dis, soc, revenue, peak_demand, feasible, message}
-        若scipy不可用或无可行解,返回 feasible=False
+        若 scipy 不可用或无可行解, 返回 feasible=False
     """
     try:
-        from scipy.optimize import linprog
+        from scipy.optimize import milp as _milp, LinearConstraint, Bounds
+        from scipy.sparse import lil_matrix
     except ImportError:
-        return {'feasible': False, 'message': 'scipy未安装,无法使用MILP调度'}
+        return {'feasible': False, 'message': 'scipy未安装(需>=1.9 的 scipy.optimize.milp),无法使用调度求解'}
 
-    import numpy as np
     T = len(load_kw)
     E = batt_kwh
-
-    # 变量: ch[0..T-1], dis[0..T-1], soc[1..T], peak(可选)
     n_demand = 1 if demand_limit is not None else 0
-    n_vars = 2*T + T + n_demand  # ch + dis + soc(1..T) + peak
+    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T, 可选)
+    n_vars = 4 * T + n_demand
+    peak_idx = 4 * T
 
-    # 目标系数 (linprog最小化 -> 取负最大化收益)
-    # v3.2.1fix(N2): 原实现放电收益只按 sell_price 计算。sell_price=0（纯自用）时
-    # LP 认为放电不产生收益，于是完全不碰电池（或只把初值 SOC 白送掉），
-    # 同一场景下比正确口径低 5.7 倍。物理上放电是「替代购电」，省的是 buy_price。
-    # 现按「自用优先」取较高者：放电能量要么自己用掉（省买价），要么卖电网（得卖价）。
+    # 目标系数 (milp 最小化 -> 取负最大化收益)
+    # v3.2fix(2026-10-27): 原实现放电收益只按 sell_price 算。sell_price=0（纯自用）
+    # 时放电无收益，LP 就不碰电池——物理上放电替代购电，省的是 buy_price。
+    # 按「自用优先」取 max(buy, sell)。
     c = np.zeros(n_vars)
+    buy = np.asarray(buy_price, dtype=float)
+    sell = np.asarray(sell_price, dtype=float)
+    benefit = np.maximum(buy, sell)
     for t in range(T):
-        c[t] = buy_price[t] * dt        # ch成本
-        benefit = max(float(buy_price[t]), float(sell_price[t]))
-        c[T+t] = -benefit * dt          # dis收益(负=最大化)
+        c[t] = buy[t] * dt                    # ch 成本
+        c[T + t] = -benefit[t] * dt           # dis 收益（负=最大化）
     if n_demand:
-        c[-1] = demand_rate  # 需量成本
-
-    # 约束: A_ub @ x <= b_ub
-    A_rows, b_rows = [], []
-
-    # SOC递推: soc[t] 定义为"第t个时段结束后的电量"
-    # v3.2fix: 原实现 for t in range(T-1) 只约束到 soc[T-2], 末时段 ch[T-1]/dis[T-1]
-    # 未进入任何方程, 可在最后一步凭空满功率放电而不付 SOC 代价(收益虚增);
-    # 且初值绑在 soc[0] 上造成变量语义错位。现改为覆盖全部 T 个时段。
-    inv_eta_d = 1.0 / eta_d if eta_d > 0 else 1.0
-    for t in range(T):
-        row = np.zeros(n_vars)
-        row[t] = -eta_c * dt
-        row[T + t] = inv_eta_d * dt
-        row[2 * T + t] = 1.0
-        if t > 0:
-            row[2 * T + t - 1] = -1.0
-        base_b = E * soc_init if t == 0 else 0.0
-        # 上界: soc[t] - soc[t-1] - eta_c*dt*ch[t] + inv_eta_d*dt*dis[t] <= base_b
-        A_rows.append(row.copy()); b_rows.append(base_b)
-        # 下界(取负): -soc[t] + soc[t-1] + eta_c*dt*ch[t] - inv_eta_d*dt*dis[t] <= -base_b
-        A_rows.append(-row); b_rows.append(-base_b)
-
-    # SOC上下限
-    for t in range(T):
-        idx = 2*T + t
-        # soc <= soc_max * E
-        row_ub = np.zeros(n_vars); row_ub[idx] = 1.0
-        A_rows.append(row_ub); b_rows.append(soc_max * E)
-        # -soc <= -soc_min * E -> soc >= soc_min * E
-        row_lb = np.zeros(n_vars); row_lb[idx] = -1.0
-        A_rows.append(row_lb); b_rows.append(-soc_min * E)
-
-    # 需量约束: load[t] - dis[t] + ch[t] <= peak
-    if n_demand:
-        peak_idx = n_vars - 1
-        # v2.19fix: 峰值变量上限约束 peak <= demand_limit
-        row = np.zeros(n_vars); row[peak_idx] = 1.0
-        A_rows.append(row); b_rows.append(demand_limit)
-        for t in range(T):
-            row = np.zeros(n_vars)
-            row[t] = 1.0; row[T+t] = -1.0; row[peak_idx] = -1.0
-            A_rows.append(row); b_rows.append(-load_kw[t])
+        c[peak_idx] = demand_rate
 
     # 变量上下界
-    bounds = [(0, Pmax)] * (2*T)  # ch, dis
-    bounds += [(soc_min*E, soc_max*E)] * T  # soc
+    lb = np.zeros(n_vars)
+    ub = np.zeros(n_vars)
+    lb[:T] = 0.0; ub[:T] = Pmax
+    lb[T:2 * T] = 0.0; ub[T:2 * T] = Pmax
+    lb[2 * T:3 * T] = soc_min * E; ub[2 * T:3 * T] = soc_max * E
+    lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
     if n_demand:
-        # v2.19fix: peak上界使用demand_limit而非硬编码
-        bounds += [(0, demand_limit)]  # peak
+        lb[peak_idx] = 0.0; ub[peak_idx] = float(demand_limit)
 
-    A = np.array(A_rows) if A_rows else None
-    b = np.array(b_rows) if b_rows else None
+    # 整型: y[t] 是二值
+    integrality = np.zeros(n_vars)
+    integrality[3 * T:4 * T] = 1
 
-    result = linprog(c, A_ub=A, b_ub=b, bounds=bounds, method='highs',
-                     options={'time_limit': 120})  # v2.22fix: 防止大问题挂死GUI
+    # 约束行数: T(递推) + 1(终值) + 2T(互斥) + T(需量, 若带)
+    n_rows = 3 * T + 1 + (T if n_demand else 0)
+    A = lil_matrix((n_rows, n_vars))
+    con_lb = np.full(n_rows, -np.inf)
+    con_ub = np.full(n_rows, np.inf)
 
-    if result.success:
-        x = result.x
-        ch = x[:T]; dis = x[T:2*T]; soc = x[2*T:2*T+T]
-        revenue = float(-result.fun)
-        peak = x[-1] if n_demand else max(load_kw)
+    inv_eta_d = 1.0 / eta_d if eta_d > 0 else 1.0
+    r = 0
+    # SOC 递推: soc[t] - eta_c*dt*ch[t] + inv_eta_d*dt*dis[t] - soc[t-1] == base
+    for t in range(T):
+        A[r, 2 * T + t] = 1.0
+        A[r, t] = -eta_c * dt
+        A[r, T + t] = inv_eta_d * dt
+        if t == 0:
+            base = E * soc_init
+        else:
+            A[r, 2 * T + t - 1] = -1.0
+            base = 0.0
+        con_lb[r] = base; con_ub[r] = base
+        r += 1
+    # 终值闭环: soc[T-1] == soc_init*E（日循环；不允许把期初库存白卖到 soc_min）
+    A[r, 2 * T + T - 1] = 1.0
+    con_lb[r] = E * soc_init
+    con_ub[r] = E * soc_init
+    r += 1
+    # 充放互斥: ch[t] <= Pmax*y[t] ; dis[t] <= Pmax*(1-y[t])
+    for t in range(T):
+        A[r, t] = 1.0
+        A[r, 3 * T + t] = -Pmax
+        con_ub[r] = 0.0
+        r += 1
+        A[r, T + t] = 1.0
+        A[r, 3 * T + t] = Pmax
+        con_ub[r] = Pmax
+        r += 1
+    if n_demand:
+        # load[t] - dis[t] + ch[t] <= peak
+        load_arr = np.asarray(load_kw, dtype=float)
+        for t in range(T):
+            A[r, t] = 1.0
+            A[r, T + t] = -1.0
+            A[r, peak_idx] = -1.0
+            con_ub[r] = -load_arr[t]
+            r += 1
+
+    res = _milp(c=c, integrality=integrality,
+                bounds=Bounds(lb, ub),
+                constraints=LinearConstraint(A.tocsr(), con_lb, con_ub),
+                options={'time_limit': 120})   # v2.22fix: 防止大问题挂死GUI
+
+    if res.x is not None and res.status in (0, 1):
+        x = res.x
+        ch = x[:T]; dis = x[T:2 * T]; soc = x[2 * T:3 * T]
+        revenue = float(-res.fun)
+        peak = x[peak_idx] if n_demand else float(max(load_kw))
         return {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
                 'peak_demand': round(peak, 1), 'feasible': True,
-                'message': f'LP最优解 (收益: {revenue:.2f}元)'}
-    return {'feasible': False, 'message': result.message}
+                'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+    return {'feasible': False, 'message': res.message}
 
 
 # ═══════════════════════════════════════════════════════════════

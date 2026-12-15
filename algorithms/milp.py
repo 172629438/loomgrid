@@ -59,6 +59,7 @@ from datetime import datetime, timedelta
 from typing import List, Dict, Optional, Tuple
 
 
+@dataclass
 class MilpDevice:
     """储能设备参数."""
     capacity: float          # kWh
@@ -68,6 +69,7 @@ class MilpDevice:
     eta_dis: float = 0.95
 
 
+@dataclass
 class MilpConfig:
     """MILP 规划配置."""
     devices: List[MilpDevice] = None       # 可选设备列表
@@ -92,6 +94,7 @@ class MilpConfig:
             self.demands_price = {}
 
 
+@dataclass
 class MilpResult:
     """MILP 求解结果."""
     objective: float = 0           # 目标值(NPV或净利润)
@@ -103,7 +106,7 @@ class MilpResult:
     export: np.ndarray = None      # 逐时卖电
     charge: np.ndarray = None      # 逐时充电
     discharge: np.ndarray = None   # 逐时放电
-    soc: np.ndarray = None         # 逐时SOC(%)
+    soc: np.ndarray = None         # 逐时SOC(0~1 比例, 已除以容量)
     status: str = 'unsolved'       # optimal/feasible/infeasible/error
     solve_time_s: float = 0
 
@@ -346,11 +349,27 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
 
         def _price_of_type(p_type) -> float:
             ts = str(getattr(p_type, 'value', p_type)).lower()
-            if 'peak' in ts or '尖' in ts or ts == '2':
+            # v3.2.10: 补「峰」中文词（原只认 尖/peak → 「高峰」落 flat_price）
+            if 'peak' in ts or '尖' in ts or '峰' in ts or ts == '2':
                 return peak_price
             if 'valley' in ts or '谷' in ts or ts == '4':
                 return valley_price
             return flat_price
+
+        def _to_float_hour(x):
+            """v3.2.10: 时段端点兼容 float / 'HH:MM' 字符串；解析失败返回 None."""
+            try:
+                return float(x)
+            except (TypeError, ValueError):
+                pass
+            ss = str(x).strip()
+            if ':' in ss:
+                parts = ss.split(':')
+                try:
+                    return float(parts[0]) + (float(parts[1]) if len(parts) > 1 else 0.0) / 60.0
+                except (ValueError, IndexError):
+                    return None
+            return None
 
         def _get_price(hour: float) -> float:
             """根据分时电价时段确定该小时的电价. v3.2fix: 支持字典/元组与跨午夜时段."""
@@ -358,9 +377,9 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
             if not src:
                 return peak_price if (9 <= hour < 15 or 17 <= hour < 22) else valley_price
             for p_start, p_end, p_type in _iter_period_slots(src):
-                try:
-                    s, e = float(p_start), float(p_end)
-                except (TypeError, ValueError):
+                s = _to_float_hour(p_start)
+                e = _to_float_hour(p_end)
+                if s is None or e is None:
                     continue
                 if s <= e:
                     if s <= hour < e:

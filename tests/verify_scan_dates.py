@@ -17,7 +17,7 @@ import threading
 import numpy as np
 import pandas as pd
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

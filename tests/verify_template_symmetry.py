@@ -4,13 +4,14 @@
 重点查这一类：「保存时进了 UI 输入框，但出图用的是另一个对象」——
 看上去存了、加载也回填了，实际图不变。
 """
+import os
 import ast
 import io
 import re
 import sys
 
-MAIN = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid\apps\负荷曲线批量生成工具 Pro 融合版 (v2.3).py"
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "apps", "负荷曲线批量生成工具 Pro 融合版 (v2.3).py")
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 src = io.open(MAIN, encoding="utf-8").read()

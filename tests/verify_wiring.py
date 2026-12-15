@@ -15,7 +15,7 @@ import time
 
 import requests
 
-ROOT = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def free_port():

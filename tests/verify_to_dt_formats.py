@@ -7,12 +7,13 @@
 
 反向证明：先断言旧实现在三种非连字符写法下确实给 NaT。
 """
+import os
 import sys
 
 import numpy as np
 import pandas as pd
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

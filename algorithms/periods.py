@@ -69,7 +69,10 @@ class PeriodType(str, Enum):
 def _validate_tariff_periods(periods) -> bool:
     """v2.28fix: 校验电价时段格式一致性.
     合法格式: (1) [(start, end, type), ...] 平铺 (2) [((months_tuple), [(s,e,t),...]), ...] 分层
-    非法: 混合两种格式 或 空列表."""
+    非法: 混合两种格式 或 空列表.
+
+    注意: 分层格式是电价库（PROVINCE_TARIFF_DB）的数据结构；算法层 _normalize_periods
+    不接受它（v3.2.10 起抛 ValueError，原实现静默返回 []），使用前需按月份选一套。"""
     if not periods or not isinstance(periods, list):
         return False
     first = periods[0]
@@ -150,6 +153,15 @@ def _normalize_periods(periods):
     """
     if not periods:
         return []
+    # v3.2.10: 分层季节格式 [((1,2,3), [(0,8,'valley'), ...]), ...] 是电价库的数据
+    # 结构，本函数吃不了（原实现会静默 return [] → 静默算零）。现在明确报错。
+    if (isinstance(periods, (tuple, list))
+            and isinstance(periods[0], (tuple, list)) and len(periods[0]) >= 2
+            and isinstance(periods[0][0], (tuple, list))
+            and isinstance(periods[0][1], list)):
+        raise ValueError(
+            "分层(按月份分组)的时段格式不能直接传给算法层；"
+            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
     out = []
     for p in periods:
         if isinstance(p, dict):

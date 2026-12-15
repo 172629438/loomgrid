@@ -368,7 +368,7 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     """
     arr = np.asarray(load_array)
     if arr.ndim != 2 or arr.shape[0] < 3:
-        return {'primary_tag': '📊 数据不足', 'secondary_tags': [], 'confidence': 0.0}
+        return {'primary_tag': '📊 数据不足', 'primary_key': '', 'secondary_tags': [], 'confidence': 0.0}
     n_days, n_points = arr.shape
     # ── 周日/周末分离 ──
     weekday_mask = np.zeros(n_days, dtype=bool)
@@ -396,13 +396,13 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     # ── 检测1: 光伏主导 ──
     zero_rate = np.sum(arr < peak_all * 0.005) / arr.size
     if zero_rate > 0.40:
-        return {'primary_tag': '☀️ 光伏主导', 'secondary_tags': [], 'confidence': min(zero_rate * 100, 95),
+        return {'primary_tag': '☀️ 光伏主导', 'primary_key': 'pv_dominant', 'secondary_tags': [], 'confidence': min(zero_rate * 100, 95),
                 'zero_rate': zero_rate * 100}
     # ── 检测2: 连续生产 ──
     if night_mask.sum() >= 2:
         night_load = np.nanmean(arr[:, night_mask])
         if peak_all > 0 and night_load / peak_all > 0.60:
-            return {'primary_tag': '🏭 连续生产', 'secondary_tags': [],
+            return {'primary_tag': '🏭 连续生产', 'primary_key': 'continuous_process', 'secondary_tags': [],
                     'confidence': min(night_load / peak_all * 100, 95)}
     # ── 检测3: 白班制 ──
     if morning_mask.sum() >= 1 and prev_mask.sum() >= 1:
@@ -416,7 +416,7 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
                 if eve_avg > 0:
                     evening_jump = (eve_avg - post_avg) / eve_avg if post_avg >= 0 else 0
             if evening_jump < 0 or (evening_mask.sum() == 0):
-                return {'primary_tag': '🌅 白班制', 'secondary_tags': [],
+                return {'primary_tag': '🌅 白班制', 'primary_key': 'one_shift', 'secondary_tags': [],
                         'confidence': 80, 'morning_jump_pct': (morning_avg - prev_avg) / prev_avg * 100}
     # ── 检测4: 周末模式 ──
     tags = []
@@ -455,7 +455,10 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     if not tags:
         tags.append('⚙️ 常规模式')
         conf = 50
-    return {'primary_tag': tags[0], 'secondary_tags': tags[1:], 'confidence': round(conf, 1)}
+    _TAG_KEYS = {'🗓 双休': 'two_shift', '📅 单休': 'two_shift', '🔄 无休': 'three_shift',
+                 '🍂 季节性波动': 'seasonal', '⚙️ 常规模式': 'commercial'}
+    return {'primary_tag': tags[0], 'primary_key': _TAG_KEYS.get(tags[0], ''),
+            'secondary_tags': tags[1:], 'confidence': round(conf, 1)}
 
 
 def match_fingerprint_to_industry(fp_result):
@@ -471,13 +474,19 @@ def match_fingerprint_to_industry(fp_result):
         'commercial': ['商业楼宇', '办公楼宇', '医院', '酒店', '居民小区'],
         'seasonal': ['农业排灌'],
     }
-    best = None; best_conf = 0
-    for tag, industries in _FINGERPRINT_TO_INDUSTRY.items():
-        if tag == fp_result.get('primary_tag', ''):
-            for ind in industries:
-                if best is None or fp_result.get('confidence', 0) > best_conf:
-                    best = ind; best_conf = fp_result.get('confidence', 0)
-    return best or '电子制造', best_conf or 50
+    _TAG_TO_KEY = {
+        '🏭 连续生产': 'continuous_process', '🌅 白班制': 'one_shift',
+        '🗓 双休': 'two_shift', '📅 单休': 'two_shift', '🔄 无休': 'three_shift',
+        '🍂 季节性波动': 'seasonal', '⚙️ 常规模式': 'commercial',
+    }
+    # v3.2.10: 旧实现拿英文 key 直接比中文 emoji 的 primary_tag（恒假）→ 永远
+    # 返回 ('电子制造', 50)。primary_key 由 analyze_load_fingerprint 同时产出；
+    # 这里同时兼容只有 primary_tag 的旧结果。
+    key = fp_result.get('primary_key') or _TAG_TO_KEY.get(
+        str(fp_result.get('primary_tag', '')).strip())
+    if key in _FINGERPRINT_TO_INDUSTRY:
+        return _FINGERPRINT_TO_INDUSTRY[key][0], fp_result.get('confidence', 0) or 50
+    return '电子制造', 50
 
 
 def _estimate_degradation(equiv_full_cycles_per_year, chemistry='LFP',

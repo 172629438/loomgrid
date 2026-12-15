@@ -115,8 +115,8 @@ print("=" * 78)
 import spaces
 
 # 用例 C1：平坦负荷 500 kW，变压器 800 kVA，谷段 8h / 峰段 5h
-# 充电空间 = Σ(800 - 500) × dt = 300 kW × 8h = 2400 kWh（电网侧）× 充电效率
-# 放电空间 = Σ min(500, 800) × dt = 500 × 5h = 2500 kWh × 放电效率
+# 充电空间 = Σ(800 - 500) × dt = 300 kW × 10h = 3000 kWh（电网侧，不乘 η）
+# 放电空间 = Σ max(500, 0) × dt = 500 × 5h = 2500 kWh（几何口径：负荷与 X 轴围成的面积，不封顶、不乘 η）
 n = 24
 load = np.full((1, n), 500.0)
 labels24 = [f"{h:02d}:00" for h in range(24)]
@@ -129,14 +129,11 @@ per = [
 billing = {"value": 800}
 ch, dis = spaces.compute_daily_spaces(load, labels24, per, billing, "A")
 
-eff_c = spaces.CHARGING_EFFICIENCY
-eff_d = spaces.DISCHARGING_EFFICIENCY
-# Mode A 充电：max(cap-load)×dt 已是电网侧吸收量，不乘 η（见主程序 L17358 口径说明）
+# 空间 = 纯物理量，不乘充放电效率（v2.3.16 口径变更；v3.2.10 algorithms 已同步）
 want_ch = 300 * 10
-# 放电：min(负荷,上限)×dt×η 才是电网侧供出量，要乘
-want_dis = 500 * 5 * eff_d
+want_dis = 500 * 5
 check("充电空间: (800-500)×10h（电网侧不乘η）", float(ch[0]), want_ch, 1e-6)
-check("放电空间: 500×5h×ηd（电网侧供出）", float(dis[0]), want_dis, 1e-6)
+check("放电空间: 500×5h（几何口径，不乘η）", float(dis[0]), want_dis, 1e-6)
 
 # 用例 C2：负荷高于变压器容量时，充电空间应为 0（没有余量）
 load_high = np.full((1, n), 900.0)

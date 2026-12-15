@@ -10,7 +10,7 @@
 
     # 或者只取需要的函数
     from loomgrid_algos.dispatch import optimal_dispatch_lp
-    from loomgrid_algos.finance import npv, irr, payback_period
+    from loomgrid_algos.finance import calc_npv, calc_irr, calc_simple_payback
 
 模块之间互不依赖，可以只装需要的那部分。模块按需加载——``import loomgrid_algos``
 本身不做任何重依赖的导入。
@@ -28,7 +28,7 @@
 
 from importlib import import_module
 
-__version__ = "3.2.2"
+__version__ = "3.2.3"
 
 _MODULES = (
     "periods",

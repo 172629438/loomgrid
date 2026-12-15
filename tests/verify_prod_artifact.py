@@ -17,7 +17,7 @@ import tempfile
 import time
 import urllib.request
 
-ROOT = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = os.path.join(ROOT, "dist", "LoomGrid-Fusion", "LoomGrid-Fusion.exe")
 
 PASS = FAIL = 0

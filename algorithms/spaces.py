@@ -402,6 +402,15 @@ def _normalize_periods(periods):
     """
     if not periods:
         return []
+    # v3.2.10: 分层季节格式 [((1,2,3), [(0,8,'valley'), ...]), ...] 是电价库的数据
+    # 结构，本函数吃不了（原实现会静默 return [] → 静默算零）。现在明确报错。
+    if (isinstance(periods, (tuple, list))
+            and isinstance(periods[0], (tuple, list)) and len(periods[0]) >= 2
+            and isinstance(periods[0][0], (tuple, list))
+            and isinstance(periods[0][1], list)):
+        raise ValueError(
+            "分层(按月份分组)的时段格式不能直接传给算法层；"
+            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
     out = []
     for p in periods:
         if isinstance(p, dict):
@@ -486,183 +495,210 @@ def _compute_time_dt(hours, start_hour=None, end_hour=None):
 
 def compute_daily_spaces(load_array, time_labels, periods, billing=None, mode='A',
                          rated_power=None, ignore_negative=False):
-    """v3.2fix: Mode A/B/C 每日充放电空间快速计算."""
+    """v3.2.10: Mode A/B/C 每日充放电空间（与 compute_segmented_spaces 完全一致）.
+
+    旧实现自带一套 dt（前向差分）与 searchsorted(side='left') 的边界处理，
+    与 compute_segmented_spaces 的中点法差 1.3%（充电）/0.6%（放电）——
+    同一输入两个函数给出两个答案。现在直接复用分段实现求和，消除双实现。
+    """
     n_days, n_points = load_array.shape
     if n_points < 2:
         return np.zeros(n_days), np.zeros(n_days)
-    hours = np.array([_parse_min(t)/60.0 for t in time_labels])
-    dt = np.zeros(n_points)
-    dt[0] = hours[1] - hours[0] if n_points > 1 else 1.0
-    dt[-1] = hours[-1] - hours[-2] if n_points > 1 else 1.0
-    for i in range(1, n_points-1):
-        dt[i] = (hours[i+1] - hours[i-1]) / 2.0
-    dt = np.maximum(dt, 0.0)
-    work_load = load_array.copy()
-    if ignore_negative:
-        work_load = np.maximum(work_load, 0.0)
+    try:
+        from .periods import _segment_periods
+    except ImportError:          # 作为顶层模块直接 import（examples 的用法）
+        from periods import _segment_periods
+    segs = _segment_periods(periods) if periods else []
+    if not segs:
+        return np.zeros(n_days), np.zeros(n_days)
+    cs, ds, _, _ = compute_segmented_spaces(load_array, time_labels, segs, billing=billing,
+                                            mode=mode, rated_power=rated_power,
+                                            ignore_negative=ignore_negative)
     charge = np.zeros(n_days)
     discharge = np.zeros(n_days)
-    if mode == 'A':
-        if not periods or not billing or not billing.get('value'):
-            return charge, discharge
-        cap = billing['value']
-        expanded = _expand_overnight(periods)
-        charge_mask = np.zeros(n_points, dtype=bool)
-        discharge_mask = np.zeros(n_points, dtype=bool)
-        for p in expanded:
-            start_idx = np.searchsorted(hours, p['start'], side='left')
-            end_idx = np.searchsorted(hours, p['end'], side='left')
-            if p['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                charge_mask[start_idx:end_idx] = True
-            elif p['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
-                # v3.2fix(P-32): 明确只让放电类型置放电 mask；
-                # 平段（flat）不属于充也不属于放，原 else 分支会把它当放电段，导致放电空间虚高。
-                discharge_mask[start_idx:end_idx] = True
-        # Mode A 充电 = max(cap-load)×dt，已是电网侧吸收量，不再乘 η
-        # （与 compute_segmented_spaces 及主程序 L17358 的口径说明一致）
-        charge = np.sum(np.maximum(cap - work_load, 0) * charge_mask * dt, axis=1)
-        pos_load = np.maximum(work_load, 0)
-        discharge = np.sum(np.minimum(pos_load, cap) * discharge_mask * dt, axis=1) * DISCHARGING_EFFICIENCY
-    elif mode == 'B':
-        if rated_power is None or rated_power <= 0:
-            return charge, discharge
-        neg_load = np.maximum(-work_load, 0)
-        charge = np.sum(np.minimum(rated_power, neg_load) * dt, axis=1) * CHARGING_EFFICIENCY
-        pos_load = np.maximum(work_load, 0)
-        discharge = np.sum(np.minimum(rated_power, pos_load) * dt, axis=1) * DISCHARGING_EFFICIENCY
-    elif mode == 'C':
-        if rated_power is None or rated_power <= 0:
-            return charge, discharge
-        discharge_mask = np.zeros(n_points, dtype=bool)
-        if periods:
-            expanded = _expand_overnight(periods)
-            for p in expanded:
-                if p['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
-                    start_idx = np.searchsorted(hours, p['start'], side='left')
-                    end_idx = np.searchsorted(hours, p['end'], side='left')
-                    discharge_mask[start_idx:end_idx] = True
-        else:
-            discharge_mask[:] = True
-        pos_load = np.maximum(work_load, 0)
-        discharge = np.sum(np.minimum(rated_power, pos_load) * discharge_mask * dt, axis=1) * DISCHARGING_EFFICIENCY
-        charge_mask = np.zeros(n_points, dtype=bool)
-        charge_mask_2d = (work_load < 0)
-        if periods:
-            for p in expanded:
-                if p['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                    start_idx = np.searchsorted(hours, p['start'], side='left')
-                    end_idx = np.searchsorted(hours, p['end'], side='left')
-                    charge_mask[start_idx:end_idx] = True
-        neg_load = np.maximum(-work_load, 0)
-        charge = np.sum(np.minimum(rated_power, neg_load) * np.maximum(charge_mask, charge_mask_2d) * dt, axis=1) * CHARGING_EFFICIENCY
-        if billing and billing.get('value'):
-            cap = billing['value']
-            charge = np.minimum(charge, np.sum(np.maximum(cap - work_load, 0) * charge_mask * dt, axis=1) * CHARGING_EFFICIENCY)
-            discharge = np.minimum(discharge, np.sum(np.minimum(pos_load, cap) * discharge_mask * dt, axis=1) * DISCHARGING_EFFICIENCY)
+    for arr in cs:
+        charge += np.asarray(arr, dtype=float)
+    for arr in ds:
+        discharge += np.asarray(arr, dtype=float)
     return charge, discharge
+
+
+def segment_weights(sub_hours, s_start, s_end):
+    """段内各采样点的梯形积分权重（小时）。
+
+    v2.3.17: 从 compute_segmented_spaces 里抽出来，供预览绘图共用。
+    为什么必须共用：预览图上的填充面积积分，要能严格等于表格里的 kWh 值。
+    如果预览另写一套权重，两边就会出现「面积看着对、数字对不上」这种
+    最难查的不一致。
+
+    首点吃半个间隔、末点吃半个间隔，中间取前后间隔均值——
+    因此完整覆盖 [0,8] 的 33 个点加起来正好是 8.000 小时。
+    """
+    sub_hours = np.asarray(sub_hours, dtype=float)
+    n = len(sub_hours)
+    seg_dt = np.zeros(n, dtype=float)
+    if n == 0:
+        return seg_dt
+    if n == 1:
+        seg_dt[0] = s_end - s_start
+    else:
+        seg_dt[0] = (sub_hours[0] + sub_hours[1]) / 2.0 - s_start
+        seg_dt[-1] = s_end - (sub_hours[-1] + sub_hours[-2]) / 2.0
+        for i in range(1, n - 1):
+            seg_dt[i] = (sub_hours[i + 1] - sub_hours[i - 1]) / 2.0
+    return np.maximum(seg_dt, 0.0)
+
+
+def segment_indices(hours, s_start, s_end):
+    """时段在采样点数组中的切片区间 [left, right)。"""
+    left = int(np.searchsorted(hours, s_start, side='left'))
+    right = int(np.searchsorted(hours, s_end, side='right'))
+    return left, right
 
 
 def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mode='A',
                              rated_power=None, ignore_negative=False):
-    """v2.27fix: 分充放时段计算每日能量空间. 从备份恢复.
-    ⚠️ v3.2: 本函数 Ultra(200行) 与 Pro(95行) 独立实现, 修改任一侧需同步更新."""
+    """v3.2fix: 分充放时段计算每日能量空间.
+    ⚠️ 本函数 Pro(95行) 与 Ultra(200行) 独立实现, 修改任一侧需同步更新."""
     n_days, n_points = load_array.shape
-    if n_points != len(time_labels):
-        log.error(f"compute_segmented_spaces 形状不匹配: load_array={load_array.shape}, time_labels={len(time_labels)}")
-        return [], [], [], []
+    # v2.3.15fix: 全 NaN 输入必须报错，不能静默返回全 0。
+    # 原实现下，整列选错 / 差分后全无效的数据会安静地算出「容量空间为 0」，
+    # 用户看到的是「这个月没有充放空间」，而不是「数据有问题」。
+    # 实测：2 天 96 点全 NaN → 四个返回列表全是 0，没有任何提示。
+    if load_array.size and not np.isfinite(load_array).any():
+        raise ValueError(
+            "负荷数据全部无效（全为 NaN 或空），无法测算。"
+            "请检查列映射是否选错、或该文件是否有有效数据")
     hours = np.array([_parse_min(_normalize_time_column_name(t)) / 60.0 for t in time_labels])
+    # v2.3.5fix(C1): 无法识别的时间点原本会被静默丢弃。
+    # _parse_min 解析失败返回 INVALID_MINUTES(9999)，/60 = 166.65；
+    # 后面 np.diff 非单调触发 argsort 把它排到末尾，而所有时段都在 0~24 内，
+    # searchsorted 永远找不到它 → 该点连同负荷数据一起静默消失，无任何提示。
+    # 96 点里丢 1 点，曲线看不出缺口，但日均值已经偏了。
+    # 改为：显式检出、计数、警告、从 hours 与 load_array 同步剔除。
+    # ⚠️ Ultra 侧同名函数是独立实现（200 行），本次未同步，需人工对齐。
+    invalid_mask = hours > 24.0
+    if invalid_mask.any():
+        n_invalid = int(invalid_mask.sum())
+        log.warning(f"有 {n_invalid} 个时刻无法识别，这些点不参与测算（可能影响日均值）")
+        keep_idx = np.where(~invalid_mask)[0]
+        hours = hours[keep_idx]
+        load_array = load_array[:, keep_idx]
+        if hours.size == 0:
+            log.error("所有时刻均无法识别，无法进行测算")
+            empty = np.zeros(n_days)
+            return [empty], [empty], [], []
     if not np.all(np.diff(hours) >= 0):
         sort_idx = np.argsort(hours)
         hours = hours[sort_idx]
         load_array = load_array[:, sort_idx]
+
     work_load = load_array.copy()
     if ignore_negative:
         work_load = np.maximum(work_load, 0.0)
+
     charge_segments = []
     discharge_segments = []
     charge_labels = []
     discharge_labels = []
+
     cap = billing.get('value') if billing and billing.get('value') else None
+
     for seg in segments:
         seg_start = seg['start']
         seg_end = seg['end']
-        # v2.27fix: 跨午夜时段(如22→2)需拆分为[22,24)和[0,2)两段
-        if seg_start > seg_end:
-            sub_ranges = [(seg_start, 24.0), (0.0, seg_end)]
-        else:
-            sub_ranges = [(seg_start, seg_end)]
-        for sub_start, sub_end in sub_ranges:
-            left = np.searchsorted(hours, sub_start, side='left')
-            right = np.searchsorted(hours, sub_end, side='right')
-            if left == right:
-                space = np.zeros(n_days)
-            else:
-                sub_hours = hours[left:right]
-                sub_load = work_load[:, left:right]
-                seg_dt = _compute_time_dt(sub_hours, start_hour=sub_start, end_hour=sub_end)
-                seg_dt = np.maximum(seg_dt, 0.0)
-                if seg_dt.ndim == 1 and len(seg_dt) != sub_load.shape[1]:
-                    log.error(f"seg_dt形状不匹配: seg_dt={seg_dt.shape}, sub_load[:,{left}:{right}]={sub_load.shape}")
-                    if seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                        charge_segments.append(np.zeros(n_days))
+        overnight = seg_start > seg_end
+        sub_ranges = [(seg_start, 24.0), (0.0, seg_end)] if overnight else [(seg_start, seg_end)]
+        space = np.zeros(n_days)
+
+        for s_start, s_end in sub_ranges:
+            left, right = segment_indices(hours, s_start, s_end)
+            if left >= right:
+                continue
+            sub_hours = hours[left:right]
+            sub_load = work_load[:, left:right]
+            seg_dt = segment_weights(sub_hours, s_start, s_end)
+
+            if seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
+                if mode == 'A':
+                    if cap is None:
+                        space += np.zeros(n_days)
                     else:
-                        discharge_segments.append(np.zeros(n_days))
-                    continue
-                if seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                    if mode == 'A':
-                        if cap is None:
-                            space = np.zeros(n_days)
-                        else:
-                            headroom = np.maximum(cap - sub_load, 0)
-                            # v2.29fix: Mode A充电空间加功率约束——电池C-rate限制
-                            if rated_power and rated_power > 0:
-                                headroom = np.minimum(rated_power, headroom)
-                            space = np.sum(headroom * seg_dt, axis=1)
-                    elif mode in ('B', 'C'):
-                        if rated_power is None or rated_power <= 0:
-                            space = np.zeros(n_days)
-                        else:
-                            neg_load = np.maximum(-sub_load, 0)
-                            space = np.sum(np.minimum(rated_power, neg_load) * seg_dt, axis=1) * CHARGING_EFFICIENCY
-                            # v3.0fix: Mode B/C 充电同时受容量线约束
-                            if cap and cap > 0:
-                                cap_space = np.sum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1) * CHARGING_EFFICIENCY
-                                space = np.minimum(space, cap_space)
+                        space += np.sum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
+                elif mode in ('B', 'C'):
+                    if rated_power is None or rated_power <= 0:
+                        space += np.zeros(n_days)
                     else:
-                        space = np.zeros(n_days)
-                    space = np.nan_to_num(space, nan=0.0)
-                    charge_segments.append(space)
-                    charge_labels.append(seg['label'])
-                    # 四个列表必须同步追加，否则 zip 会错位（谷段不进放电列表，
-                    # 后面的峰段值就会被标成上一个段的 label）
-                    discharge_segments.append(np.zeros(n_days))
-                    discharge_labels.append(seg['label'])
-                elif seg['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
-                    # v3.2fix(P-32): 原为 else，会把平段当放电段
-                    pos_sub_load = np.maximum(sub_load, 0)
-                    if mode == 'A':
-                        space = np.zeros(n_days) if cap is None else np.sum(np.minimum(pos_sub_load, cap) * seg_dt, axis=1) * DISCHARGING_EFFICIENCY
-                    elif mode in ('B', 'C'):
-                        if rated_power is None or rated_power <= 0:
-                            space = np.zeros(n_days)
-                        else:
-                            space = np.sum(np.minimum(rated_power, pos_sub_load) * seg_dt, axis=1) * DISCHARGING_EFFICIENCY
-                            # v3.0fix: Mode B/C 放电同时受容量线约束
-                            if cap and cap > 0:
-                                space = np.minimum(space, np.sum(np.minimum(cap, pos_sub_load) * seg_dt, axis=1))
-                    else:
-                        space = np.zeros(n_days)
-                    space = np.nan_to_num(space, nan=0.0)
-                    discharge_segments.append(space)
-                    discharge_labels.append(seg['label'])
-                    # 同上：同步追加充电侧占位
-                    charge_segments.append(np.zeros(n_days))
-                    charge_labels.append(seg['label'])
+                        neg_load = np.maximum(-sub_load, 0)
+                        # v2.3.16fix: 空间不再乘效率。
+                        # 业务口径：空间就是「负荷曲线里还剩多少能量可搬」——
+                        # 纯物理量，能搬多少就显示多少。效率是另一层的事，
+                        # 在专业模式窗口里以 DOD（可自定义 50%~100%）引入，
+                        # 作用于容量（可用容量 = 安装容量 × DOD），不作用于空间。
+                        charge_space = np.sum(np.minimum(rated_power, neg_load) * seg_dt, axis=1)
+                        # v3.0fix: Mode B/C 充电同时受容量线约束
+                        if cap and cap > 0:
+                            cap_space = np.sum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
+                            charge_space = np.minimum(charge_space, cap_space)
+                        space += charge_space
                 else:
-                    # v3.2fix(P-32): 平段既不充也不放。
-                    # 四个列表必须同步追加（segs 与 labels 必须一一对应），否则 zip 会错位。
-                    charge_segments.append(np.zeros(n_days))
-                    discharge_segments.append(np.zeros(n_days))
-                    charge_labels.append(seg['label'])
-                    discharge_labels.append(seg['label'])
+                    space += np.zeros(n_days)
+            elif seg['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
+                pos_sub_load = np.maximum(sub_load, 0)
+                if mode == 'A':
+                    if cap is None:
+                        # v2.3.40：口径由用户明确——
+                        # 放电空间 = 放电时段内「负荷曲线与 X 轴围成的面积」，
+                        # 不依赖容量线。但无容量线时 Mode A 本身不成立
+                        # （充电侧也是 0），保持两侧同时为 0。
+                        space += np.zeros(n_days)
+                    else:
+                        # 原来写的是 np.minimum(pos_sub_load, cap)，
+                        # 等于把「向下到 X 轴」改成「向下到容量线」，多封了一层顶。
+                        # 实测：峰段负荷 100/300/800，容量线 300——
+                        # 旧写法恒得 1187.5 kWh，与负荷完全无关；
+                        # 按几何定义应为 412.5 / 1187.5 / 2962.5。
+                        space += np.sum(pos_sub_load * seg_dt, axis=1)
+                elif mode in ('B', 'C'):
+                    if rated_power is None or rated_power <= 0:
+                        space += np.zeros(n_days)
+                    else:
+                        # 额定功率是物理功率上限，保留；
+                        # 但容量线不限制放电——v2.3.40 去掉了原来的
+                        # min(放电, Σ min(负荷, 容量线)) 那层约束。
+                        discharge_space = np.sum(np.minimum(rated_power, pos_sub_load) * seg_dt, axis=1)
+                        space += discharge_space
+                else:
+                    space += np.zeros(n_days)
+            else:
+                # v2.3.1fix: 原为 else，非充非放的类型被当成放电段统计。
+                # 与 Ultra 的 P-32 修复对齐：它既不属于充电也不属于放电。
+                #
+                # v2.3.9fix: 这个分支在当前枚举下不会执行——PeriodType 只有
+                # charge / discharge（+两个标签别名），没有 flat；
+                # _segment_periods 也不会把未配置时段填成平段。
+                # 保留它是为了满足 N4「四个返回列表必须同长」，不是因为它能跑到。
+                # 之前叫它「平段」，导致 C4 那次修复被误记成「平段不再占列」——
+                # 实际修的是「非本方向的占位零不该显示成列」。
+                space += np.zeros(n_days)
+
+        space = np.nan_to_num(space, nan=0.0)
+        # v2.3.1fix(N4): 四个列表必须同长（segs 与 labels 一一对应），
+        # 原实现只向单侧追加，导致 charge/discharge 列表不等长，下游按索引取值错位。
+        if seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
+            charge_segments.append(space)
+            charge_labels.append(seg['label'])
+            discharge_segments.append(np.zeros(n_days))
+            discharge_labels.append(seg['label'])
+        elif seg['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
+            discharge_segments.append(space)
+            discharge_labels.append(seg['label'])
+            charge_segments.append(np.zeros(n_days))
+            charge_labels.append(seg['label'])
+        else:
+            charge_segments.append(np.zeros(n_days))
+            discharge_segments.append(np.zeros(n_days))
+            charge_labels.append(seg['label'])
+            discharge_labels.append(seg['label'])
+
     return charge_segments, discharge_segments, charge_labels, discharge_labels

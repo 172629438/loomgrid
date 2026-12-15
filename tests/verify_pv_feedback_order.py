@@ -7,11 +7,12 @@
     正常顺序   2400.0 kWh
     乱序       2325.0 kWh     少 3.12%
 """
+import os
 import sys
 
 import numpy as np
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

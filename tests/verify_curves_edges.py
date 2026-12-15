@@ -11,10 +11,11 @@ import io
 import os
 import re
 import sys
+import tempfile
 
 import numpy as np
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MPL = r"C:\Users\LENOVO\.hanako\_tmp\data\mpl2326"
 os.makedirs(MPL, exist_ok=True)
 os.environ["MPLCONFIGDIR"] = MPL

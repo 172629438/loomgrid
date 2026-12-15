@@ -5,11 +5,12 @@ chinese_calendar 1.11.0 只覆盖 2004–2026。
 越界年份抛 NotImplementedError，原来被 except Exception 吞成 debug，
 用户看到的是 2027-10-01（国庆，周五）被当成「工作日」——完全无提示。
 """
+import os
 import io
 import logging
 import sys
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

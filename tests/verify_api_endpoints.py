@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 os.environ.setdefault("LGM_ALLOW_ROOTS", str(REPO))
 sys.stdout.reconfigure(encoding="utf-8")

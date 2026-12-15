@@ -35,11 +35,12 @@
 ② Mode B/C 的充电只取返送（不含容量线以下余量），且受额定功率封顶——
    那是物理功率上限，与几何口径不冲突。
 """
+import os
 import sys
 
 import numpy as np
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

@@ -13,10 +13,11 @@
   ③ 内置数据的完整性（每月都有策略、时段不重叠、至少一充一放）
   ④ Config 接入（内置省份能被列出、能取到 groups、用户自建优先）
 """
+import os
 import sys
 import threading
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO not in sys.path:
     sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")

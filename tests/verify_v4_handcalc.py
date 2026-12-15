@@ -60,6 +60,9 @@ def mid_dt(n_points: int, s_start: float, s_end: float, step: float = 0.25) -> n
 
 
 def main() -> int:
+    if not W1.exists():
+        print(f"[SKIP] 缺 {W1}（baseline/_inputs 样例不入库，.gitignore 排除了 *.xlsx）")
+        return 0
     r = C.post("/api/ingest/inspect", json={"path": str(W1)})
     sheet = r.json()["data"]["sheets"][0]
     r = C.post("/api/ingest/mapping", json={

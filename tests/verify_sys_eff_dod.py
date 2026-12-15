@@ -22,7 +22,7 @@ import os
 import re
 import sys
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO not in sys.path:
     sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")

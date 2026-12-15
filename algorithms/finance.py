@@ -60,7 +60,14 @@ log = logging.getLogger(__name__)
 
 
 class FinanceEngine:
-    """统一财务引擎。所有模块通过此类计算NPV/IRR/回收期,确保一致。"""
+    """统一财务引擎。所有模块通过此类计算NPV/IRR/回收期,确保一致。
+
+    .. deprecated:: v3.2.10
+       与下方 calc_npv / calc_irr 是两套并存实现，默认值不同
+       （life 10 vs 15、discount 0.06 vs 0.07、degradation 0.0 vs 0.02、残值 0.1 vs 0），
+       且参数顺序相反：npv(investment, annual_cashflow) vs calc_npv(annual_cashflow, investment)。
+       新代码请用 calc_* 系列。
+    """
 
     @staticmethod
     def npv(investment, annual_cashflow, project_life=10, discount_rate=0.06,
@@ -174,6 +181,34 @@ def calc_irr(investment: float, annual_cashflow: float,
             log.warning(f"calc_irr: Newton法未在200次迭代内收敛 (investment={investment}, cashflow={annual_cashflow})")
     except (ZeroDivisionError, OverflowError):
         pass
+    # v3.2.10: Newton 不收敛时的二分兜底（README 曾承诺 brentq 兜底，实际全仓库没有）。
+    # 不引入 scipy：直接对 NPV(r) 在 [-0.99, 10] 区间做二分。
+    def _npv_at(r: float) -> float:
+        total = -investment
+        for y in range(1, project_life + 1):
+            total += annual_cashflow * ((1 - degradation) ** (y - 1)) / ((1 + r) ** y)
+        return total
+
+    lo, hi = -0.99, 10.0
+    try:
+        f_lo, f_hi = _npv_at(lo), _npv_at(hi)
+    except (OverflowError, ZeroDivisionError):
+        return None
+    if f_lo == 0.0:
+        return lo * 100
+    if f_hi == 0.0:
+        return hi * 100
+    if f_lo * f_hi < 0:
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            f_mid = _npv_at(mid)
+            if f_mid == 0.0 or (hi - lo) < 1e-12:
+                return mid * 100
+            if f_lo * f_mid < 0:
+                hi, f_hi = mid, f_mid
+            else:
+                lo, f_lo = mid, f_mid
+        return 0.5 * (lo + hi) * 100
     # v2.15: 不收敛时返回 None 而非 nan,避免下游排序/比较出现不可预测行为
     return None
 
@@ -183,6 +218,18 @@ def calc_simple_payback(investment: float, annual_savings: float) -> float:
     if annual_savings <= 0:
         return float('inf')
     return investment / annual_savings
+
+
+def calc_lcoe(total_cost: float, total_energy_kwh: float):
+    """平准化度电成本（LCOE / LCOS）= 全生命周期总成本 / 全生命周期总放电量。
+
+    v3.2.10: README 列了 LCOE 但全仓库没有实现，这里补上。
+    分母用**放电量**（不是充电量）：中间有往返效率损耗。
+    分母 <= 0 时返回 None。
+    """
+    if total_energy_kwh is None or total_energy_kwh <= 0:
+        return None
+    return total_cost / total_energy_kwh
 
 
 def calc_payback_timeline(investment: float, monthly_savings: list[float]) -> dict:

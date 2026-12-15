@@ -69,23 +69,29 @@ for bad in ("abc", "", "上午", None):
 
 check("bool 返回 0.0（不当时刻）", _to_hour(True) == 0.0 and _to_hour(False) == 0.0)
 
+# v3.2.10: 分层（季节）时段格式不能静默丢 —— _normalize_periods 必须抛 ValueError
+try:
+    from algorithms.periods import _normalize_periods as _np  # noqa: E402
+    _np([((1, 2, 3), [(0, 8, "valley")])])
+    check("分层季节时段格式 → 显式 ValueError（不再静默 []）", False, "没有抛错")
+except ValueError:
+    check("分层季节时段格式 → 显式 ValueError（不再静默 []）", True)
+except Exception as e:
+    check("分层季节时段格式 → 显式 ValueError（不再静默 []）", False, f"{type(e).__name__}: {e}")
+
 # ══════════════════════════════════════════════════════════
 print()
 print("=" * 74)
-print("② compute_segmented_spaces：core 与 algorithms 的已知差异")
+print("② compute_segmented_spaces：algorithms 已与 core 同口径（v2.3.40 几何口径）")
 print("=" * 74)
 LOAD = np.array([[100 + p * 0.5 for p in range(96)] for _ in range(2)], dtype=float)
 SEGS = [
     {"start": 0.0, "end": 8.0, "type": "charge", "label": "谷段"},
     {"start": 10.0, "end": 12.0, "type": "discharge", "label": "峰段"},
 ]
-# v2.3.16 业务口径变更（仅 core / 桌面版）：
-#   空间 = 纯物理空间（负荷曲线里还剩多少能量可搬），不乘充放电效率；
-#   效率在专业模式窗口以 DOD（50%~100% 可自定义）引入，作用于容量。
-# algorithms/（PyPI 包）仍乘 0.93 —— 两边只差这一个系数。
-# 这条断言的意义：如果哪天有人在 core 里又把 0.93 加回去，或改了
-# algorithms 而没同步，ratio 不再是 0.93，测试立刻红。
-EFF = 0.93
+# 2026-12-15（v3.2.10）：algorithms 从旧口径（乘 0.93、放电封顶 cap）同步到 core v2.3.40
+# 的几何口径（放电不封顶、空间不乘效率）。两边现在应逐值相等。
+# 若谁把 0.93 或 min(负荷,cap) 加回来，这条立刻红。
 for mode, kw in (("A", {"billing": {"value": 200}}),
                  ("B", {"rated_power": 500.0})):
     a = alg_css(LOAD, TIMES, SEGS, mode=mode, **kw)
@@ -94,25 +100,14 @@ for mode, kw in (("A", {"billing": {"value": 200}}),
     bad = []
     for i in (0, 1):                      # 0=充电段列表，1=放电段列表
         for k in range(min(len(a[i]), len(b[i]))):
-            try:
-                va = float(np.nansum(np.asarray(a[i][k], dtype=float)))
-                vb = float(np.nansum(np.asarray(b[i][k], dtype=float)))
-            except (ValueError, TypeError):
-                continue
+            va = float(np.nansum(np.asarray(a[i][k], dtype=float)))
+            vb = float(np.nansum(np.asarray(b[i][k], dtype=float)))
             if abs(va) < 1e-12 and abs(vb) < 1e-12:
                 continue                  # 占位零，两边都是 0，不比
             n_cmp += 1
-            # 差异分两种情况：
-            #   ① Mode A 充电 —— 两边原本就都不乘效率（那个 * EFF 只在 cap>0
-            #      的 cap_space 分支里，本用例不传 cap）→ 应完全相等
-            #   ② 其余 —— algorithms 乘了、core 未乘 → core = alg / EFF
-            # va = algorithms（乘了效率）  vb = core（未乘）
-            charge_branch = (i == 0 and mode == "A")
-            want = va if charge_branch else va / EFF
-            tag = "相等" if charge_branch else "alg/0.93"
-            if abs(vb - want) > max(1e-6, abs(want) * 1e-9):
-                bad.append(f"i={i} k={k} alg={va:.6f} core={vb:.6f} 期望({tag})={want:.6f}")
-    check(f"mode {mode}：core 与 algorithms 的差异符合口径分叉（{n_cmp} 个非零值）",
+            if abs(va - vb) > max(1e-6, abs(va) * 1e-9):
+                bad.append(f"i={i} k={k} alg={va:.6f} core={vb:.6f}")
+    check(f"mode {mode}：algorithms 与 core 逐值相等（{n_cmp} 个非零值）",
           n_cmp > 0 and not bad, "; ".join(bad[:3]))
 
 # ══════════════════════════════════════════════════════════
@@ -133,7 +128,7 @@ try:
     cp = float(c[0])
     dp = float(d[0])
     check(f"第一天充电空间 = 800（实 {cp:.1f}）", abs(cp - 800) < 1.0, str(cp))
-    check(f"第一天放电空间 = 186（2h × 100 × 0.93 效率，实 {dp:.1f}）", abs(dp - 186) < 1.0, str(dp))
+    check(f"第一天放电空间 = 200（2h × 100，几何口径不乘效率，实 {dp:.1f}）", abs(dp - 200) < 1.0, str(dp))
     check("两天数值相同", abs(float(c[0]) - float(c[1])) < 1e-9)
 except Exception as e:
     check("compute_daily_spaces 能跑通", False, f"{type(e).__name__}: {e}")
@@ -144,7 +139,7 @@ print("=" * 74)
 print("④ finance：npv / irr / payback")
 print("=" * 74)
 from algorithms.finance import (  # noqa: E402
-    calc_irr, calc_npv, calc_payback_timeline, calc_simple_payback,
+    calc_irr, calc_lcoe, calc_npv, calc_payback_timeline, calc_simple_payback,
 )
 npv = calc_npv(annual_cashflow=100, investment=500, project_life=10, discount_rate=0.05,
                degradation=0.0)
@@ -166,6 +161,15 @@ check(f"简单回收期 = 5 年（实 {pay}）", abs(pay - 5.0) < 1e-6, str(pay)
 tl = calc_payback_timeline(investment=300, monthly_savings=[100] * 12)
 check(f"时间线回收期能在 3 个月收回（{type(tl).__name__}）",
       isinstance(tl, dict), str(tl)[:120])
+
+# v3.2.10: Newton 不收敛时的二分兜底（README 承诺过 brentq 兜底，实际没有）
+irr_fb = calc_irr(investment=500, annual_cashflow=100, project_life=10,
+                  degradation=0.0, guess=-5)
+check(f"calc_irr 二分兜底（guess=-5 ⇒ ~15.10%%，实 {irr_fb}）",
+      irr_fb is not None and 14.0 < irr_fb < 16.0, str(irr_fb))
+# v3.2.10: LCOE 补实现
+check("calc_lcoe(100 万, 200 万 kWh) = 0.5", calc_lcoe(1_000_000, 2_000_000) == 0.5)
+check("calc_lcoe 分母为 0 返回 None", calc_lcoe(1.0, 0.0) is None)
 
 # ══════════════════════════════════════════════════════════
 print()
@@ -204,8 +208,73 @@ try:
     m = match_fingerprint_to_industry(fp)
     print(f"  行业匹配: {str(m)[:140]}")
     check("指纹分析 + 行业匹配能跑通", True)
+    # v3.2.10 回归：旧实现用英文 key 比中文 emoji primary_tag（恒假）→ 永远 ('电子制造', 50)
+    m1 = match_fingerprint_to_industry({"primary_tag": "🏭 连续生产", "confidence": 95})
+    check("行业匹配不再永远是默认值（连续生产 → 电解铝）",
+          m1[0] == "电解铝" and m1[1] == 95, str(m1))
+    m2 = match_fingerprint_to_industry({"primary_tag": "🌅 白班制", "confidence": 80})
+    check("白班制 → 机械加工(单班)", m2[0] == "机械加工(单班)", str(m2))
+    check("analyze 产出 primary_key 字段", isinstance(fp, dict) and "primary_key" in fp,
+          str(list(fp.keys())[:8]))
 except Exception as e:
     check("指纹分析 + 行业匹配能跑通", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑦ milp：dataclass 构造 + solve_milp_capacity 小算例")
+print("=" * 74)
+# 2026-12-15 回归：MilpDevice/MilpConfig/MilpResult 曾在 AST 剥离时丢掉
+# @dataclass 装饰器 → 构造即 TypeError（MilpDevice() takes no arguments），
+# 整个 milp 模块对外不可用。demo 只做 hasattr 检查，这处一直没被发现。
+try:
+    from algorithms import milp as _milp  # noqa: E402
+    import pandas as _pd  # noqa: E402
+
+    try:
+        d0 = _milp.MilpDevice(capacity=261.248)
+        check("MilpDevice(capacity=…) 可构造", abs(d0.capacity - 261.248) < 1e-9)
+    except TypeError as e:
+        check("MilpDevice(capacity=…) 可构造", False, str(e))
+
+    c0 = _milp.MilpConfig()
+    check("MilpConfig() 默认为空容器（__post_init__ 生效）",
+          c0.devices == [] and c0.demands_price == {})
+
+    try:
+        df24 = _pd.DataFrame({
+            "datetime": _pd.date_range("2025-01-01", periods=24, freq="h"),
+            "produce": 0.0,
+            "consume": np.linspace(100, 500, 24),
+            "FiT": 0.4, "price": 0.7, "month": 1, "hour": range(24),
+        })
+        r0 = _milp.solve_milp_capacity(df24, _milp.MilpConfig(demands_price={1: 30.0}))
+        check(f"solve_milp_capacity 24 点小算例返回 optimal/feasible（实 {r0.status}）",
+              r0.status in ("optimal", "feasible"))
+        check("MilpResult 字段可读（capacity_kwh / soc）",
+              float(r0.capacity_kwh) >= 0 and len(np.asarray(r0.soc)) == 24)
+    except Exception as e:
+        check("solve_milp_capacity 24 点小算例跑通", False, f"{type(e).__name__}: {e}")
+except Exception as e:
+    check("milp 冒烟", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑧ bridge_ultra_to_milp：HH:MM 时段字符串 + 中文「高峰/低谷」")
+print("=" * 74)
+try:
+    _bdf = _milp.bridge_ultra_to_milp(
+        {"2025-01": {"load_array": np.full((1, 96), 100.0),
+                     "time_labels": TIMES, "date_labels": ["2025-01-01"]}},
+        tariff_periods={"1": [("00:00", "08:00", "低谷"),
+                              ("16:00", "22:00", "高峰")]},
+        peak_price=1.2, valley_price=0.3, flat_price=0.7)
+    _prices = set(np.round(np.unique(np.asarray(_bdf["price"], dtype=float)), 2))
+    check("bridge 识别 HH:MM 字符串 + 中文高峰/低谷（价集合 = {0.3, 0.7, 1.2}）",
+          _prices == {0.3, 0.7, 1.2}, str(sorted(_prices)))
+except Exception as e:
+    check("bridge 识别 HH:MM 字符串 + 中文高峰/低谷", False, f"{type(e).__name__}: {e}")
 
 print()
 print("=" * 74)

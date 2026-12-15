@@ -43,7 +43,8 @@ NEEDS_ENV = {
 ENV_HINTS = re.compile(
     r"ModuleNotFoundError|No module named|qt\.qpa|no Qt platform plugin|"
     r"ConnectionError|Max retries|address already in use|"
-    r"uvicorn|fastapi|websockets",
+    r"uvicorn|fastapi|websockets|"
+    r"找不到\s*\S+\s*输入|文件不存在：|FileNotFoundError",   # 缺 baseline/_inputs 样例 xlsx（.gitignore 排除）
     re.I,
 )
 

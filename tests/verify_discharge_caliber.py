@@ -48,11 +48,12 @@
 
 断言新口径（几何面积），并保留旧值作对照，证明差异真实存在。
 """
+import os
 import sys
 
 import numpy as np
 
-REPO = r"C:\Users\LENOVO\.hanako\repos\172629438__loomgrid"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 

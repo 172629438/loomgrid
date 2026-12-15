@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "loomgrid-algos"
-version = "3.2.2"
+version = "3.2.3"
 description = "C&I energy storage sizing algorithms — TOU tariff periods, charge/discharge space, LP/MILP dispatch, NPV/IRR/payback, load profile generation"
 readme = { file = "PYPI-README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "LoomGrid", email = "noreply@example.com" }]
 keywords = [
     "energy-storage",
@@ -29,8 +29,8 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "Intended Audience :: Engineering",
-    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Manufacturing",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
