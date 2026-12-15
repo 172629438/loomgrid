@@ -181,6 +181,35 @@ check("满 SOC 时弃电 2400 kWh 入账", abs(_gg["total_curtail"] - 2400.0) < 
 
 print()
 print("=" * 78)
+print("8. optimal_dispatch_lp 月度需量（month_index，v3.2.11）")
+print("=" * 78)
+_mi = [1] * 48 + [2] * 48
+_rm = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
+                                   eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                   soc_init=0.5, dt=0.25, demand_limit=1000, demand_rate=30,
+                                   month_index=_mi)
+if _rm.get("feasible") and "peak_demands" in _rm:
+    _pd = _rm["peak_demands"]
+    check("月度需量：按月给出 peak（2 个月 → 2 个键）", len(_pd) == 2, str(_pd))
+    _net = np.asarray(load) + np.asarray(_rm["ch"]) - np.asarray(_rm["dis"])
+    _ok = True
+    for j, m in enumerate((1, 2)):
+        _obs = float(_net[j * 48:(j + 1) * 48].max())
+        _ok &= abs(float(_pd[str(m)]) - _obs) < 0.05 * max(_obs, 1.0)
+    check("月度 peak == 当月净负荷最大（解的自洽）", _ok)
+    check("月度 peak 不超 demand_limit", max(_pd.values()) <= 1000 + 0.05,
+          str(max(_pd.values())))
+else:
+    check("月度需量求解可行", False, str(_rm.get("message")))
+
+_no_m = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
+                                     eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                     soc_init=0.5, dt=0.25, demand_limit=1000, demand_rate=30)
+check("不传 month_index → 旧行为（无 peak_demands 键）",
+      _no_m.get("feasible") and "peak_demands" not in _no_m)
+
+print()
+print("=" * 78)
 print(f"结果：PASS {PASS}   FAIL {FAIL}")
 print("=" * 78)
 if FAILS:

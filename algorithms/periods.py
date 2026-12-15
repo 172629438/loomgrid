@@ -12,58 +12,27 @@ Tariff Periods & Price Series
 """
 
 from __future__ import annotations
-import math
+try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
+    from ._common import (  # noqa: F401
+        PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
+        TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
+        _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
+        _normalize_time_key, _parse_min, _to_hour, _canon_period_type, _normalize_periods,
+        _expand_overnight, _normalize_time_column_name,
+    )
+except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
+    from _common import (  # noqa: F401
+        PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
+        TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
+        _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
+        _normalize_time_key, _parse_min, _to_hour, _canon_period_type, _normalize_periods,
+        _expand_overnight, _normalize_time_column_name,
+    )
 import numpy as np
-import sys
-import os
-import re
-import json
-import copy
-import time
-import io
-import logging
-import atexit
-import subprocess
-import traceback
-import gc
-import random
-import ctypes
-from typing import List, Any
-import urllib.request
-import urllib.parse
-import calendar
-import logging.handlers
-import multiprocessing as mp
-import threading
-import shutil
-import tempfile
-import csv
-from datetime import datetime, time as dt_time, date, timedelta
-from collections import OrderedDict, defaultdict, deque
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, field
-import threading as _threading
-import hashlib, functools, threading
-import json as _json
-from contextlib import contextmanager, suppress
-from enum import Enum
-from loguru import logger as log
-from functools import lru_cache
-import types as _types
-import sys as _sys
-from dataclasses import dataclass
 import pandas as pd
-import sys as __sys
 import pandas as pd
-from enum import Enum
-import datetime
 
 
-class PeriodType(str, Enum):
-    CHARGE = 'charge'
-    DISCHARGE = 'discharge'
-    CHARGE_LABEL = '充电(低谷)'
-    DISCHARGE_LABEL = '放电(高峰)'
 
 
 def _validate_tariff_periods(periods) -> bool:
@@ -91,102 +60,12 @@ def _validate_tariff_periods(periods) -> bool:
     return all(isinstance(p, (tuple, list)) and len(p) >= 2 for p in periods)
 
 
-def _to_hour(v):
-    """v3.2fix(P-30): 将时段端点统一转为小时数(float)。
-    支持 float/int、"HH:MM"、"HH:MM:SS"、datetime.time。"""
-    if isinstance(v, bool):
-        return 0.0
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        s = v.strip()
-        if ':' in s:
-            parts = s.split(':')
-            try:
-                hh = float(parts[0])
-                mm = float(parts[1]) if len(parts) > 1 else 0.0
-                return hh + mm / 60.0
-            except (ValueError, IndexError):
-                return 0.0
-        try:
-            return float(s)
-        except ValueError:
-            return 0.0
-    if hasattr(v, 'hour'):
-        return float(v.hour) + float(getattr(v, 'minute', 0) or 0) / 60.0
-    return 0.0
 
 
-def _canon_period_type(t):
-    """v3.2fix(P-32): 把一个时段类型词归一化到 PeriodType 词汇表。
-
-    charge 系：charge / valley / deep_valley / 低谷 / 深谷 / 充电(低谷) / 充电
-    discharge 系：discharge / peak / sharp_peak / 高峰 / 尖峰 / 放电(高峰) / 放电
-    flat 及其他：保留原值（平段不参与充放，由下游跳过）
-    """
-    if t is None:
-        return None
-    s = str(t).strip()
-    low = s.lower()
-    if low in ('charge', 'valley', 'deep_valley') or s in ('低谷', '深谷', '充电', '充电(低谷)'):
-        return PeriodType.CHARGE.value
-    if low in ('discharge', 'peak', 'sharp_peak') or s in ('高峰', '尖峰', '放电', '放电(高峰)'):
-        return PeriodType.DISCHARGE.value
-    return t
 
 
-def _normalize_periods(periods):
-    """v3.2fix(P-30/P-32): 时段格式与类型词汇表归一化。
-
-    格式三态（系统内并存）：
-      ① dict  [{'start':8,'end':11,'type':'flat'}, ...]   ← 核心函数原本只吃这种
-      ② 元组  [(8, 11, 'flat'), ...]
-      ③ 字符串端点 [('08:00','11:00','flat'), ...]
-
-    类型词表两套（同一个字段两种语义）：
-      A. 充放电策略词表：charge / discharge / 充电(低谷) / 放电(高峰)
-      B. 电价时段词表：valley / flat / peak / 低谷 / 高峰
-    核心函数（_segment_periods / compute_*_spaces）只认 A，而省份电价库存 B。
-    传 B 进去时充放判断恒假 → 充电空间和放电空间都是 0，不报错、静默算零。
-    这里把 B 统一翻成 A（valley→charge, peak→discharge），flat 保留原样
-    （平段既不属于充也不属于放，由下游显式跳过）。
-    """
-    if not periods:
-        return []
-    # v3.2.10: 分层季节格式 [((1,2,3), [(0,8,'valley'), ...]), ...] 是电价库的数据
-    # 结构，本函数吃不了（原实现会静默 return [] → 静默算零）。现在明确报错。
-    if (isinstance(periods, (tuple, list))
-            and isinstance(periods[0], (tuple, list)) and len(periods[0]) >= 2
-            and isinstance(periods[0][0], (tuple, list))
-            and isinstance(periods[0][1], list)):
-        raise ValueError(
-            "分层(按月份分组)的时段格式不能直接传给算法层；"
-            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
-    out = []
-    for p in periods:
-        if isinstance(p, dict):
-            s, e, t = p.get('start'), p.get('end'), p.get('type')
-        elif isinstance(p, (list, tuple)) and len(p) >= 3:
-            s, e, t = p[0], p[1], p[2]
-        else:
-            continue
-        if t is None:
-            continue
-        out.append({'start': _to_hour(s), 'end': _to_hour(e), 'type': _canon_period_type(t)})
-    return out
 
 
-def _expand_overnight(periods):
-    periods = _normalize_periods(periods)
-    res = []
-    for p in periods:
-        s, e, t = p["start"], p["end"], p["type"]
-        if e < s:
-            res.append({"start":s, "end":24.0, "type":t})
-            res.append({"start":0.0, "end":e, "type":t})
-        else:
-            res.append({"start":s, "end":e, "type":t})
-    return res
 
 
 def _segment_periods(periods):
@@ -272,8 +151,12 @@ def periods_to_price_series(
     n_labels = len(time_labels)  # v2.28fix: 原为独立表达式,未赋值
     timestamps = [pd.Timestamp(f"{date_str} {t}") for t in time_labels]
 
-    buy_price = pd.Series(default_price, index=timestamps, dtype=float)
-    price_type = pd.Series("flat", index=timestamps)
+    # v3.2.11: 向量化 —— 原实现是 O(点数 × 时段数) 的 Python 双层循环
+    # （8760 个标签 × 6 段 ≈ 11 万次 _parse_time_min，实测 ~111 ms）。
+    # 现在分钟数只算一次，时段命中用布尔掩码；语义（后写的覆盖先写的）不变。
+    cur_mins = np.array([_parse_time_min(t) for t in time_labels], dtype=int)
+    price_arr = np.full(n_labels, default_price, dtype=float)
+    type_arr = np.full(n_labels, "flat", dtype=object)
 
     # 对每个时段的每个区间,设置价格
     for ptype, intervals in periods.items():
@@ -281,15 +164,40 @@ def periods_to_price_series(
         for start_str, end_str in intervals:
             start_min = _parse_time_min(start_str)
             end_min = _parse_time_min(end_str)
-            for i, t in enumerate(time_labels):
-                cur_min = _parse_time_min(t)
-                # 处理跨午夜时段
-                if start_min <= end_min:
-                    in_range = start_min <= cur_min < end_min
-                else:
-                    in_range = cur_min >= start_min or cur_min < end_min
-                if in_range:
-                    buy_price.iloc[i] = p_price
-                    price_type.iloc[i] = ptype
+            # 处理跨午夜时段
+            if start_min <= end_min:
+                in_range = (cur_mins >= start_min) & (cur_mins < end_min)
+            else:
+                in_range = (cur_mins >= start_min) | (cur_mins < end_min)
+            if in_range.any():
+                price_arr[in_range] = p_price
+                type_arr[in_range] = ptype
 
+    buy_price = pd.Series(price_arr, index=timestamps, dtype=float)
+    price_type = pd.Series(type_arr, index=timestamps)
     return buy_price, price_type
+
+
+def expand_month_periods(seasonal_periods, month: int) -> list:
+    """v3.2.11: 把「按月/季分组」的时段表展开成当月平铺的 [(start, end, type), ...]。
+
+    PROVINCE_TARIFF_DB 里那种格式：
+        [((2,3,4,5,6,9,10,11), [(0,8,'valley'), ...]), ((1,7,8,12), [...])]
+    给定月份（1-12）→ 选出包含它的那一套返回（可直接喂 _normalize_periods）。
+    若传入的本来就是平铺格式 → 原样返回。找不到该月份 → ValueError。
+    """
+    if not seasonal_periods:
+        return []
+    first = seasonal_periods[0]
+    layered = (isinstance(first, (tuple, list)) and len(first) >= 2
+               and isinstance(first[0], (tuple, list))
+               and isinstance(first[1], list))
+    if not layered:
+        return list(seasonal_periods)
+    for months, items in seasonal_periods:
+        try:
+            if int(month) in tuple(int(x) for x in months):
+                return list(items)
+        except (TypeError, ValueError):
+            continue
+    raise ValueError(f"月份 {month} 不在任何一套季节时段里")

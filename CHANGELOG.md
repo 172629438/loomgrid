@@ -4,6 +4,50 @@
 
 ---
 
+## v3.2.11 — 2026-12-15（算法层优化：向量化 / 去重 / 月度需量 / 衰减进调度 / 特征打分 / 行业目录）
+
+algorithms 包的一轮工程 + 建模优化。默认行为不变（旧测试全绿）；Ultra 同源函数同步改。
+
+### 一、工程级
+
+- **periods_to_price_series 向量化**：O(点数×时段数) Python 双层循环 → 一次分钟数 + 布尔掩码。
+  8760 标签：132.7 ms → 17.4 ms（7.6×，旧/新结果 `Series.equals=True`）。Ultra 同步。
+- **simulate_daily_dispatch 去内层搜索**：预计算每时刻时段类型（原来「天×点×段」≈21 万次判断）。
+  365×96：62.5 → 48.2 ms；30 组随机输入 old/new 最大差 0.0。Ultra 同步。
+  （复核：compute_segmented_spaces 本来就已经按天向量化，0.7 ms/365×96 —— 原计划里的
+  「spaces 向量化」说法撤回。）
+- **抽 algorithms/_common.py**（414 行）：PeriodType / LRUCache / _parse_min / _to_hour（扩展版）/
+  _canon_period_type / _normalize_periods / _expand_overnight / _normalize_time_column_name
+  在 spaces / dispatch / diagnostics 各抄了 3 份 → 合并成 1 份（try 相对 import，失败回退绝对）。
+  各模块 58 条 import 的未用前导（40+ 条从未用）→ AST 清理。7 模块 3292 → 2824 行（含 _common）。
+- **type hints**：公共 API（spaces / dispatch / loadgen / diagnostics）补注解；Ultra 同步。
+- **tests/verify_properties.py**（新增）：固定种子的随机属性测试（15 项）——periods 幂等/暴力一致、
+  spaces 非负/daily==分段/容量线单调、LP 界/互斥/守恒/闭合/收益非负、NPV@IRR≈0、primary_key。
+- **tools/bench_algorithms.py**（新增）：8 项基准（8760 价序列 / 365×96 空间与仿真 / 9604 LP / …）。
+
+### 二、建模级
+
+- **optimal_dispatch_lp 月度需量**：新增 `month_index` 参数。给定时按月各一个 peak 变量
+  （需量电费 = demand_rate×Σpeaks；demand_limit 逐月）；返回新增 `peak_demands` dict。
+  None → 与旧行为逐值一致。verify_invariants §8 4 项回归。
+- **衰减接进调度**：新增 `dispatch.multi_year_dispatch(...)` —— 用 diagnostics._estimate_degradation
+  的 SOH 曲线，逐年以「容量×SOH」重跑 optimal_dispatch_lp → 逐年收益 + total + npv。
+- **DispatchParams**（dataclass）：三引擎共用一份默认（eta_c/eta_d/soc_min/soc_max/soc_init/
+  dt_hours；eta_roundtrip 派生；lp_kwargs / greedy_kwargs / simulate_kwargs）。
+- **行业匹配真打分**：analyze_load_fingerprint 增 `features`{peak_valley_ratio, load_factor,
+  cv, night_share}；match_fingerprint_to_industry 有 features 时按加权特征距离打分
+  （0.35/0.25/0.20/0.20，score=100/(1+d)）；无 features 回退旧标签映射。
+- **统一行业目录**：loadgen 增 `INDUSTRY_DIRECTORY`（25 条，来自 services/loadsim 模板 +
+  loadgen 的 10 个 par/lf/cv/base_load）、`INDUSTRY_ALIASES`（7 个别名）、`list_industries()`。
+- **分层时段展开**：`periods.expand_month_periods(seasonal, month)` —— 季节分层时段 → 当月平铺。
+
+### 验证
+
+verify_invariants 23 / verify_algorithms_math 12 / verify_alg_parity 15 (WARN 1) /
+verify_algos_package 76 / verify_properties 15 全 PASS；doc_numbers --check 一致。
+
+---
+
 ## 未发版 · 2026-12-15（Ultra 源码 + algorithms 3.2.3：开源审查修复）
 
 对 2026-12-15 开源仓库审查出的缺陷做的一轮修复。改了 `algorithms/`（loomgrid-algos 3.2.3）与 Ultra 的同源函数

@@ -14,46 +14,9 @@ NPV / IRR / 静态与动态回收期 / LCOE。
 from __future__ import annotations
 import math
 import numpy as np
-import sys
-import os
-import re
-import json
-import copy
-import time
-import io
 import logging
-import atexit
-import subprocess
-import traceback
-import gc
-import random
-import ctypes
-from typing import List, Any
-import urllib.request
-import urllib.parse
-import calendar
 import logging.handlers
-import multiprocessing as mp
-import threading
-import shutil
-import tempfile
-import csv
-from datetime import datetime, time as dt_time, date, timedelta
-from collections import OrderedDict, defaultdict, deque
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, field
-import threading as _threading
-import hashlib, functools, threading
-import json as _json
-from contextlib import contextmanager, suppress
-from enum import Enum
 from loguru import logger as log
-from functools import lru_cache
-import types as _types
-import sys as _sys
-from dataclasses import dataclass
-import pandas as pd
-import sys as __sys
 import logging
 
 log = logging.getLogger(__name__)
@@ -220,7 +183,7 @@ def calc_simple_payback(investment: float, annual_savings: float) -> float:
     return investment / annual_savings
 
 
-def calc_lcoe(total_cost: float, total_energy_kwh: float):
+def calc_lcoe(total_cost: float, total_energy_kwh: float) -> float | None:
     """平准化度电成本（LCOE / LCOS）= 全生命周期总成本 / 全生命周期总放电量。
 
     v3.2.10: README 列了 LCOE 但全仓库没有实现，这里补上。

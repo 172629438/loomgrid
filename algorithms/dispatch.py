@@ -12,63 +12,32 @@ Dispatch Engines
 """
 
 from __future__ import annotations
-import math
+try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
+    from ._common import (  # noqa: F401
+        PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
+        TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
+        _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
+        _normalize_time_key, _parse_min, _to_hour, _canon_period_type, _normalize_periods,
+        _expand_overnight, _normalize_time_column_name,
+    )
+except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
+    from _common import (  # noqa: F401
+        PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
+        TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
+        _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
+        _normalize_time_key, _parse_min, _to_hour, _canon_period_type, _normalize_periods,
+        _expand_overnight, _normalize_time_column_name,
+    )
 import numpy as np
-import sys
-import os
-import re
-import json
-import copy
-import time
-import io
-import logging
-import atexit
-import subprocess
-import traceback
-import gc
-import random
-import ctypes
-from typing import List, Any
-import urllib.request
-import urllib.parse
-import calendar
-import logging.handlers
-import multiprocessing as mp
-import threading
-import shutil
-import tempfile
-import csv
-from datetime import datetime, time as dt_time, date, timedelta
-from collections import OrderedDict, defaultdict, deque
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, field
-import threading as _threading
-import hashlib, functools, threading
-import json as _json
-from contextlib import contextmanager, suppress
-from enum import Enum
-from loguru import logger as log
-from functools import lru_cache
-import types as _types
-import sys as _sys
 from dataclasses import dataclass
-import pandas as pd
-import sys as __sys
-from enum import Enum
-from collections import OrderedDict
-import datetime
 
 
-INVALID_MINUTES = 9999
 
 
-MINUTES_PER_HOUR = 60
 
 
-MINUTES_PER_DAY = 1440
 
 
-TIME_CACHE_MAXSIZE = 20000
 
 
 BESS_SOC_MIN = 0.05
@@ -78,351 +47,47 @@ BESS_SOC_MAX = 0.95
 BESS_DOD_DEFAULT = 0.90   # 可用 DOD = SOC_MAX - SOC_MIN，与主程序 BESS_DOD_DEFAULT 保持一致
 
 
-class PeriodType(str, Enum):
-    CHARGE = 'charge'
-    DISCHARGE = 'discharge'
-    CHARGE_LABEL = '充电(低谷)'
-    DISCHARGE_LABEL = '放电(高峰)'
 
 
-class LRUCache:
-    """线程安全 LRU 缓存,含命中率统计"""
-    __slots__ = ('cache', 'maxsize', '_lock', 'hits', 'misses', 'evictions')
-    def __init__(self, maxsize=20000):
-        self.cache = OrderedDict()
-        self.maxsize = maxsize
-        self._lock = threading.RLock()
-        self.hits = 0
-        self.misses = 0
-        self.evictions = 0
-    def get(self, key):
-        with self._lock:
-            if key in self.cache:
-                self.cache.move_to_end(key)
-                self.hits += 1
-                return self.cache[key]
-            self.misses += 1
-            return None
-    def put(self, key, value):
-        with self._lock:
-            # v2.23: 重复key先更新热key顺序,防止高频热key被误驱逐
-            if key in self.cache:
-                self.cache.move_to_end(key)
-            self.cache[key] = value
-            while len(self.cache) > self.maxsize:
-                self.cache.popitem(last=False)
-                self.evictions += 1
-    def clear(self):
-        with self._lock:
-            self.cache.clear()
-    @property
-    def hit_rate(self):
-        total = self.hits + self.misses
-        return self.hits / total if total else 0.0
-    def stats(self):
-        return {'size': len(self.cache), 'maxsize': self.maxsize,
-                'hits': self.hits, 'misses': self.misses, 'evictions': self.evictions,
-                'hit_rate': f'{self.hit_rate:.1%}'}
 
 
-TIME_CACHE = LRUCache(maxsize=TIME_CACHE_MAXSIZE)
 
 
-_TIME_HHMM_RE = re.compile(r'(\d{1,2}:\d{2})')
 
 
-_TIME_T_SLOT_RE = re.compile(r'[TtPp](\d{1,2})')
 
 
-_FULLWIDTH_TRANS_TABLE = str.maketrans(
-    '０１２３４５６７８９：，　',
-    '0123456789:, '
-)
 
 
-_RE_TIME_CN_COLON = re.compile(r'^(\d{1,2})\s*[时点](?:钟)?$')
 
 
-_RE_TIME_CN_HM = re.compile(r'^(\d{1,2})\s*时\s*(\d{1,2})\s*分$')
 
 
-_RE_TIME_COLON_SUFFIX = re.compile(r'^(\d{1,2})[:：](\d{2})(?:\s*[时分秒])?$')
 
 
-def _normalize_time_key(key: str) -> str:
-    """合并全角转换+时间列规范化,一次字符串遍历 (OPT: 1.2 times faster than two-pass)"""
-    k = key.strip()
-    k = k.translate(_FULLWIDTH_TRANS_TABLE)
-    m = _RE_TIME_CN_COLON.match(k)
-    if m:
-        return f"{int(m.group(1))}:00"
-    m = _RE_TIME_CN_HM.match(k)
-    if m:
-        return f"{int(m.group(1))}:{int(m.group(2)):02d}"
-    # v2.23: 补充"X点Y分"格式匹配
-    _pt_match = re.match(r'^(\d{1,2})\s*点\s*(\d{1,2})\s*分$', k)
-    if _pt_match:
-        return f"{int(_pt_match.group(1))}:{int(_pt_match.group(2)):02d}"
-    m = _RE_TIME_COLON_SUFFIX.match(k)
-    if m:
-        return f"{m.group(1)}:{m.group(2)}"
-    return k
 
 
-_HHMM_RE_CACHED = re.compile(r'^(\d{1,2}):(\d{2})$')
 
 
-_RE_AMPM = re.compile(r'(\d{1,2}):(\d{2})(?:\s*)(AM|PM|am|pm)', re.IGNORECASE)
 
 
-def _parse_min(t) -> int:
-    """解析时间点为分钟数。
-    解析优先级(6条路径,由上至下):
-      PATH-1 datetime.time 对象 → 直接取 hour*60+minute
-      PATH-2 ASCII HH:MM → str.split(':') 快速路径(覆盖95%+)
-      PATH-3 全角/中文格式 → _normalize_time_key 归一化后 regex
-      PATH-4 浮点数(0~24) → 小数转分钟
-      PATH-5 AM/PM 格式 → 正则+12h制转换
-      PATH-6 T/P 槽位格式 → T1=00:00, T96=23:45
-    
-    注意: Settlement模块有独立的 _parse_min_stl() 简化版,仅支持 HH:MM.
-    如需修改时间解析逻辑,请确保两处保持行为一致."""
-    # ═══ PATH-1: datetime.time 对象 ═══
-    if isinstance(t, dt_time):
-        minutes = t.hour * MINUTES_PER_HOUR + t.minute
-        TIME_CACHE.put(str(t), (minutes, f"{t.hour:02d}:{t.minute:02d}"))
-        return minutes
-    key = str(t).strip()
-    # ═══ PATH-2: ASCII HH:MM 纯 Python str.split(覆盖95%+调用) ═══
-    if key.isascii():
-        parts = key.split(':')
-        if len(parts) == 2:
-            try:
-                h, minute = int(parts[0]), int(parts[1])
-                if h == 24 and minute == 0:
-                    return MINUTES_PER_DAY
-                if 0 <= h < 24 and 0 <= minute < 60:
-                    return h * MINUTES_PER_HOUR + minute
-            except ValueError:
-                pass
-    # ═══ PATH-3: SLOW PATH 全角转半角+时间列规范化 ═══
-    key = _normalize_time_key(key)
-    # 快速路径:标准 HH:MM 格式直接解析
-    m = _HHMM_RE_CACHED.match(key)
-    if m:
-        h, minute = int(m.group(1)), int(m.group(2))
-        if h == 24 and minute == 0:
-            minutes, lbl = MINUTES_PER_DAY, '24:00'
-        elif 0 <= h < 24 and 0 <= minute < 60:
-            minutes, lbl = h * MINUTES_PER_HOUR + minute, key
-        else:
-            minutes, lbl = INVALID_MINUTES, key
-        TIME_CACHE.put(key, (minutes, lbl))
-        return minutes
-    # 缓存查询
-    cached = TIME_CACHE.get(key)
-    if cached is not None:
-        return cached[0]
-    if key == '24:00':
-        TIME_CACHE.put(key, (MINUTES_PER_DAY, '24:00'))
-        return MINUTES_PER_DAY
-    # ═══ PATH-4: 浮点数格式(如14.5=14:30) ═══
-    try:
-        val = float(key)
-        if 0 <= val <= 24:
-            h = int(val)
-            m = int(round((val - h) * 60))
-            if h == 24:
-                minutes, lbl = MINUTES_PER_DAY, '24:00'
-            else:
-                minutes, lbl = h * MINUTES_PER_HOUR + m, f"{h:02d}:{m:02d}"
-            TIME_CACHE.put(key, (minutes, lbl))
-            return minutes
-        TIME_CACHE.put(key, (INVALID_MINUTES, key))
-        return INVALID_MINUTES
-    except ValueError:
-        pass
-    # ═══ PATH-5: AM/PM 格式 ═══
-    amp_match = _RE_AMPM.search(key)
-    if amp_match:
-        h = int(amp_match.group(1))
-        m_val = int(amp_match.group(2))
-        is_pm = amp_match.group(3).upper() == 'PM'
-        if is_pm and h != 12:
-            h += 12
-        elif not is_pm and h == 12:
-            h = 0
-        if 0 <= h < 24 and 0 <= m_val < 60:
-            minutes = h * MINUTES_PER_HOUR + m_val
-            TIME_CACHE.put(key, (minutes, f"{h:02d}:{m_val:02d}"))
-            return minutes
-    # v2.28fix: 负号前缀保护——防止"-1:00"被_TiME_HHMM_RE误匹配为"1:00"
-    if key.startswith('-'):
-        TIME_CACHE.put(key, (INVALID_MINUTES, key))
-        return INVALID_MINUTES
-    # HH:MM 含其他字符
-    time_match = _TIME_HHMM_RE.search(key)
-    if time_match:
-        parts = time_match.group(1).split(':')
-        try:
-            h, m_val = int(parts[0]), int(parts[1])
-            if h == 24:
-                minutes, lbl = MINUTES_PER_DAY, '24:00'
-            else:
-                minutes, lbl = h * MINUTES_PER_HOUR + m_val, f"{h:02d}:{m_val:02d}"
-            TIME_CACHE.put(key, (minutes, lbl))
-            return minutes
-        except (ValueError, IndexError):
-            pass
-    # T/P 槽位格式
-    # ═══ PATH-6: T/P 槽位格式(T1=00:00..T96=23:45) ═══
-    slot_match = _TIME_T_SLOT_RE.fullmatch(key)
-    if slot_match:
-        try:
-            slot = int(slot_match.group(1))
-            if 1 <= slot <= 96:
-                minutes = (slot - 1) * 15
-                lbl = f"{minutes // MINUTES_PER_HOUR:02d}:{minutes % MINUTES_PER_HOUR:02d}"
-                TIME_CACHE.put(key, (minutes, lbl))
-                return minutes
-        except ValueError:
-            pass
-    TIME_CACHE.put(key, (INVALID_MINUTES, key))
-    return INVALID_MINUTES
 
 
-def _to_hour(v):
-    """v3.2fix(P-30): 将时段端点统一转为小时数(float)。
-    支持 float/int、"HH:MM"、"HH:MM:SS"、datetime.time。"""
-    if isinstance(v, bool):
-        return 0.0
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        s = v.strip()
-        if ':' in s:
-            parts = s.split(':')
-            try:
-                hh = float(parts[0])
-                mm = float(parts[1]) if len(parts) > 1 else 0.0
-                return hh + mm / 60.0
-            except (ValueError, IndexError):
-                return 0.0
-        try:
-            return float(s)
-        except ValueError:
-            return 0.0
-    if hasattr(v, 'hour'):
-        return float(v.hour) + float(getattr(v, 'minute', 0) or 0) / 60.0
-    return 0.0
 
 
-def _canon_period_type(t):
-    """v3.2fix(P-32): 把一个时段类型词归一化到 PeriodType 词汇表。
-
-    charge 系：charge / valley / deep_valley / 低谷 / 深谷 / 充电(低谷) / 充电
-    discharge 系：discharge / peak / sharp_peak / 高峰 / 尖峰 / 放电(高峰) / 放电
-    flat 及其他：保留原值（平段不参与充放，由下游跳过）
-    """
-    if t is None:
-        return None
-    s = str(t).strip()
-    low = s.lower()
-    if low in ('charge', 'valley', 'deep_valley') or s in ('低谷', '深谷', '充电', '充电(低谷)'):
-        return PeriodType.CHARGE.value
-    if low in ('discharge', 'peak', 'sharp_peak') or s in ('高峰', '尖峰', '放电', '放电(高峰)'):
-        return PeriodType.DISCHARGE.value
-    return t
 
 
-def _normalize_periods(periods):
-    """v3.2fix(P-30/P-32): 时段格式与类型词汇表归一化。
-
-    格式三态（系统内并存）：
-      ① dict  [{'start':8,'end':11,'type':'flat'}, ...]   ← 核心函数原本只吃这种
-      ② 元组  [(8, 11, 'flat'), ...]
-      ③ 字符串端点 [('08:00','11:00','flat'), ...]
-
-    类型词表两套（同一个字段两种语义）：
-      A. 充放电策略词表：charge / discharge / 充电(低谷) / 放电(高峰)
-      B. 电价时段词表：valley / flat / peak / 低谷 / 高峰
-    核心函数（_segment_periods / compute_*_spaces）只认 A，而省份电价库存 B。
-    传 B 进去时充放判断恒假 → 充电空间和放电空间都是 0，不报错、静默算零。
-    这里把 B 统一翻成 A（valley→charge, peak→discharge），flat 保留原样
-    （平段既不属于充也不属于放，由下游显式跳过）。
-    """
-    if not periods:
-        return []
-    # v3.2.10: 分层季节格式 [((1,2,3), [(0,8,'valley'), ...]), ...] 是电价库的数据
-    # 结构，本函数吃不了（原实现会静默 return [] → 静默算零）。现在明确报错。
-    if (isinstance(periods, (tuple, list))
-            and isinstance(periods[0], (tuple, list)) and len(periods[0]) >= 2
-            and isinstance(periods[0][0], (tuple, list))
-            and isinstance(periods[0][1], list)):
-        raise ValueError(
-            "分层(按月份分组)的时段格式不能直接传给算法层；"
-            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
-    out = []
-    for p in periods:
-        if isinstance(p, dict):
-            s, e, t = p.get('start'), p.get('end'), p.get('type')
-        elif isinstance(p, (list, tuple)) and len(p) >= 3:
-            s, e, t = p[0], p[1], p[2]
-        else:
-            continue
-        if t is None:
-            continue
-        out.append({'start': _to_hour(s), 'end': _to_hour(e), 'type': _canon_period_type(t)})
-    return out
 
 
-def _expand_overnight(periods):
-    periods = _normalize_periods(periods)
-    res = []
-    for p in periods:
-        s, e, t = p["start"], p["end"], p["type"]
-        if e < s:
-            res.append({"start":s, "end":24.0, "type":t})
-            res.append({"start":0.0, "end":e, "type":t})
-        else:
-            res.append({"start":s, "end":e, "type":t})
-    return res
 
 
-def _normalize_time_column_name(col_name: str) -> str:
-    """v2.23: 增强列名识别------补全X点Y分/HH:MM:SS/T槽位等格式"""
-    m = _RE_TIME_CN_COLON.match(col_name)
-    if m:
-        hour = int(m.group(1))
-        return f"{hour}:00"
-    m = _RE_TIME_CN_HM.match(col_name)
-    if m:
-        hour, minute = int(m.group(1)), int(m.group(2))
-        return f"{hour}:{minute:02d}"
-    # v2.23: X点Y分格式
-    _pt = re.match(r'^(\d{1,2})\s*点\s*(\d{1,2})\s*分$', col_name)
-    if _pt:
-        return f"{int(_pt.group(1))}:{int(_pt.group(2)):02d}"
-    # v2.23: HH:MM:SS -> 取前两部分
-    _hms = re.match(r'^(\d{1,2})[::](\d{2}):\d{2}$', col_name)
-    if _hms:
-        return f"{_hms.group(1)}:{_hms.group(2)}"
-    m = _RE_TIME_COLON_SUFFIX.match(col_name)
-    if m:
-        return f"{m.group(1)}:{m.group(2)}"
-    # v2.23: T/P槽位格式 (T0->00:00, T1->00:15, P48->12:00等)
-    _slot = re.match(r'^[TtPp](\d{1,2})$', col_name)
-    if _slot:
-        slot = int(_slot.group(1))
-        if 1 <= slot <= 96:
-            minutes = (slot - 1) * 15
-            return f"{minutes // 60}:{minutes % 60:02d}"
-    return col_name
 
 
-def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, power_kw,
-                             efficiency=0.9, initial_soc=0.2, soc_min=BESS_SOC_MIN, soc_max=BESS_SOC_MAX,
-                             transformer_capacity=None):
+def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: list,
+                             capacity_kwh: float, power_kw: float,
+                             efficiency: float = 0.9, initial_soc: float = 0.2,
+                             soc_min: float = BESS_SOC_MIN, soc_max: float = BESS_SOC_MAX,
+                             transformer_capacity: float | None = None) -> dict:
     """v2.16: 逐日充放电调度仿真 - 含 SOC 上下限保护 + 变压器负载校验.
     默认 SOC 范围 5%~95% (BESS_SOC_MIN / BESS_SOC_MAX), 初始 SOC=20%.
     v2.16: 新增 transformer_capacity 参数,充电时校验 当前负荷+充电功率 <= 变压器容量x0.9,
@@ -450,21 +115,30 @@ def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, powe
     xfmr_events = 0
 
     expanded = _expand_overnight(periods) if periods else []
+    # v3.2.11: 预计算每时刻的时段类型（原实现在「天 × 点」双重循环里对每个点
+    # 遍历 expanded 找命中段 —— 365 天×96 点×6 段 ≈ 21 万次 Python 判断）。
+    # 语义保持「第一个命中的段生效」（与原 for ... break 相同）。
+    seg_code = np.zeros(n_points, dtype=np.int8)   # 0=无/其他, 1=charge, 2=discharge
+    if expanded:
+        assigned = np.zeros(n_points, dtype=bool)
+        for p in expanded:
+            hit = (hours >= p['start']) & (hours < p['end']) & ~assigned
+            if not hit.any():
+                continue
+            assigned |= hit
+            if p['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
+                seg_code[hit] = 1
+            elif p['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
+                seg_code[hit] = 2
+    dt = 1.0 / n_points * 24  # 时间步长(小时)
     for d in range(n_days):
         soc_trajectory[d, 0] = soc / capacity_kwh * 100
         for t in range(n_points):
-            # 判断当前时刻的充放电类型
-            hour = hours[t]
-            seg_type = None
-            for p in expanded:
-                if p['start'] <= hour < p['end'] or (p['start'] > p['end'] and (hour >= p['start'] or hour < p['end'])):
-                    seg_type = p['type']
-                    break
+            seg_code_t = seg_code[t]
             load = load_array[d, t]
             if np.isnan(load): continue
-            dt = 1.0 / n_points * 24  # 时间步长(小时)
-            if seg_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                charge_power = min(power_kw, (soc_high - soc) / dt) if dt > 0 and soc < soc_high else 0
+            if seg_code_t == 1:
+                charge_power = min(power_kw, (soc_high - soc) / dt) if soc < soc_high else 0
                 # v2.16: 变压器负载校验 - 当前负荷+充电功率不得超过变压器安全上限
                 if xfmr_limit is not None and charge_power > 0:
                     available_headroom = max(0, xfmr_limit - load)
@@ -473,8 +147,8 @@ def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, powe
                         xfmr_events += 1
                 soc += charge_power * dt * efficiency
                 charge_kwh[d] += charge_power * dt
-            elif seg_type in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
-                discharge_power = min(power_kw, (soc - soc_low) / dt) if dt > 0 and soc > soc_low else 0
+            elif seg_code_t == 2:
+                discharge_power = min(power_kw, (soc - soc_low) / dt) if soc > soc_low else 0
                 soc -= discharge_power * dt / efficiency
                 discharge_kwh[d] += discharge_power * dt
             soc = max(soc_low, min(soc_high, soc))
@@ -621,7 +295,8 @@ def greedy_dispatch_annual(
 
 def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
-                         soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0):
+                         soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
+                         month_index=None) -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -658,6 +333,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         dt: 时间步长(h)
         demand_limit: 需量上限(kW), None=不约束
         demand_rate: 需量费率(元/kW/周期)
+        month_index: 可选，长度 T 的月份标识（1..12）。给定时「按月」各一个 peak
+            （需量电费 = demand_rate×Σ每月峰）；None → 沿用整段一个 peak 的旧行为
 
     Returns:
         {ch, dis, soc, revenue, peak_demand, feasible, message}
@@ -671,9 +348,22 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
 
     T = len(load_kw)
     E = batt_kwh
-    n_demand = 1 if demand_limit is not None else 0
-    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T, 可选)
-    n_vars = 4 * T + n_demand
+    # v3.2.11: 月度需量。month_index 给定时按月各一个 peak（需量电费 = demand_rate×Σpeaks）；
+    # None → 沿用「整段一个 peak」的旧行为（仅 demand_limit 给定时才有 peak 变量）。
+    months = None
+    _midx = None
+    if month_index is not None:
+        _mi = list(month_index)
+        if len(_mi) != T:
+            raise ValueError(f"month_index 长度 {len(_mi)} != T {T}")
+        months = list(dict.fromkeys(_mi))               # 保持首次出现顺序
+        _mpos = {m: j for j, m in enumerate(months)}
+        _midx = np.asarray([_mpos[m] for m in _mi], dtype=int)
+        n_peak = len(months)
+    else:
+        n_peak = 1 if demand_limit is not None else 0
+    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T..4T+n_peak-1)
+    n_vars = 4 * T + n_peak
     peak_idx = 4 * T
 
     # 目标系数 (milp 最小化 -> 取负最大化收益)
@@ -687,8 +377,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     for t in range(T):
         c[t] = buy[t] * dt                    # ch 成本
         c[T + t] = -benefit[t] * dt           # dis 收益（负=最大化）
-    if n_demand:
-        c[peak_idx] = demand_rate
+    if n_peak:
+        c[peak_idx:peak_idx + n_peak] = demand_rate
 
     # 变量上下界
     lb = np.zeros(n_vars)
@@ -697,15 +387,16 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     lb[T:2 * T] = 0.0; ub[T:2 * T] = Pmax
     lb[2 * T:3 * T] = soc_min * E; ub[2 * T:3 * T] = soc_max * E
     lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
-    if n_demand:
-        lb[peak_idx] = 0.0; ub[peak_idx] = float(demand_limit)
+    if n_peak:
+        lb[peak_idx:peak_idx + n_peak] = 0.0
+        ub[peak_idx:peak_idx + n_peak] = float(demand_limit) if demand_limit is not None else np.inf
 
     # 整型: y[t] 是二值
     integrality = np.zeros(n_vars)
     integrality[3 * T:4 * T] = 1
 
     # 约束行数: T(递推) + 1(终值) + 2T(互斥) + T(需量, 若带)
-    n_rows = 3 * T + 1 + (T if n_demand else 0)
+    n_rows = 3 * T + 1 + (T if n_peak else 0)
     A = lil_matrix((n_rows, n_vars))
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
@@ -739,13 +430,13 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         A[r, 3 * T + t] = Pmax
         con_ub[r] = Pmax
         r += 1
-    if n_demand:
-        # load[t] - dis[t] + ch[t] <= peak
+    if n_peak:
+        # load[t] - dis[t] + ch[t] <= peak_month(t)
         load_arr = np.asarray(load_kw, dtype=float)
         for t in range(T):
             A[r, t] = 1.0
             A[r, T + t] = -1.0
-            A[r, peak_idx] = -1.0
+            A[r, peak_idx + (int(_midx[t]) if _midx is not None else 0)] = -1.0
             con_ub[r] = -load_arr[t]
             r += 1
 
@@ -758,8 +449,105 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         x = res.x
         ch = x[:T]; dis = x[T:2 * T]; soc = x[2 * T:3 * T]
         revenue = float(-res.fun)
-        peak = x[peak_idx] if n_demand else float(max(load_kw))
-        return {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
-                'peak_demand': round(peak, 1), 'feasible': True,
-                'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+        if n_peak:
+            peaks = np.asarray(x[peak_idx:peak_idx + n_peak], dtype=float)
+            peak = float(peaks.max())
+            extra = ({'peak_demands': {str(months[j]): round(float(peaks[j]), 1)
+                                       for j in range(n_peak)}} if months is not None else {})
+        else:
+            peak = float(max(load_kw))
+            extra = {}
+        out = {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
+               'peak_demand': round(peak, 1), 'feasible': True,
+               'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+        out.update(extra)
+        return out
     return {'feasible': False, 'message': res.message}
+
+
+def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, Pmax: float = 500,
+                        years: int = 10, days_per_year: int = 330,
+                        cycles_per_year: float | None = None, chemistry: str = "LFP",
+                        ambient_temp_c: float = 25, eta_c: float = 0.95, eta_d: float = 0.95,
+                        soc_min: float = 0.05, soc_max: float = 0.95, soc_init: float = 0.5,
+                        dt: float = 0.25, discount_rate: float = 0.06) -> dict:
+    """v3.2.11: SOH 衰减接进调度 —— 逐年用「容量 × SOH」重跑 optimal_dispatch_lp。
+
+    此前 `diagnostics._estimate_degradation` 算出 SOH 曲线后没有下文（dispatch/milp
+    里的电池容量是常数）。这个 helper 把那条曲线接上：第 y 年可用容量 = batt_kwh×SOH_y，
+    其余参数不变重解一次日调度，得到逐年收益与折现 NPV。
+
+    Args:
+        load_kw / buy_price / sell_price: 同 optimal_dispatch_lp（一条典型日）
+        batt_kwh, Pmax: 第 1 年（全新）的容量与功率
+        years: 年数；days_per_year: 每年等效运行天数（年收益 = 日收益 × 该值）
+        cycles_per_year: 年均等效全循环数（默认 = days_per_year）
+        chemistry / ambient_temp_c: 传给 _estimate_degradation
+        discount_rate: 折现率（NPV 用）
+
+    Returns:
+        {years: [{year, soh_pct, capacity_kwh, daily_revenue, annual_revenue}, ...],
+         total_revenue, npv, replacement_year}
+    """
+    try:
+        from .diagnostics import _estimate_degradation
+    except ImportError:
+        from diagnostics import _estimate_degradation
+
+    cyc = float(cycles_per_year) if cycles_per_year is not None else float(days_per_year)
+    deg = _estimate_degradation(cyc, chemistry=chemistry, ambient_temp_c=ambient_temp_c,
+                                project_life_years=years)
+    soh = deg.get("yearly_soh_pct") or []
+    rows = []
+    total = 0.0
+    npv = 0.0
+    for y in range(1, years + 1):
+        s = float(soh[y - 1]) if y - 1 < len(soh) else float(soh[-1] if soh else 100.0)
+        cap = batt_kwh * s / 100.0
+        r = optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=cap, Pmax=Pmax,
+                                eta_c=eta_c, eta_d=eta_d, soc_min=soc_min, soc_max=soc_max,
+                                soc_init=soc_init, dt=dt)
+        daily = float(r.get("revenue", 0.0)) if r.get("feasible") else 0.0
+        annual = daily * days_per_year
+        total += annual
+        npv += annual / ((1 + discount_rate) ** y)
+        rows.append({"year": y, "soh_pct": s, "capacity_kwh": round(cap, 1),
+                     "daily_revenue": round(daily, 2), "annual_revenue": round(annual, 2)})
+    return {"years": rows, "total_revenue": round(total, 2), "npv": round(npv, 2),
+            "replacement_year": deg.get("replacement_year")}
+
+
+@dataclass
+class DispatchParams:
+    """三引擎共用的调度参数（v3.2.11 统一默认）。
+
+    之前「效率」有三套默认在打架：spaces 的 0.93 单向、optimal_dispatch_lp 的 0.95/0.95、
+    greedy 的 0.90 往返；SOC 窗口 / 初始 SOC 也各写各的。这里给一份规范默认，
+    引擎按自己的参数名取（lp_kwargs / greedy_kwargs / simulate_kwargs）：
+        optimal_dispatch_lp(load, buy, sell, batt_kwh=..., Pmax=..., **p.lp_kwargs())
+        greedy_dispatch_annual(load, pv, **p.greedy_kwargs())
+        simulate_daily_dispatch(arr, labels, periods, cap, power, **p.simulate_kwargs())
+    """
+    eta_c: float = 0.95
+    eta_d: float = 0.95
+    soc_min: float = 0.05
+    soc_max: float = 0.95
+    soc_init: float = 0.5
+    dt_hours: float = 0.25
+
+    @property
+    def eta_roundtrip(self) -> float:
+        return self.eta_c * self.eta_d
+
+    def lp_kwargs(self) -> dict:
+        return dict(eta_c=self.eta_c, eta_d=self.eta_d, soc_min=self.soc_min,
+                    soc_max=self.soc_max, soc_init=self.soc_init, dt=self.dt_hours)
+
+    def greedy_kwargs(self) -> dict:
+        return dict(eta_roundtrip=self.eta_roundtrip, soc_init_frac=self.soc_init,
+                    soc_min_frac=self.soc_min, soc_max_frac=self.soc_max,
+                    dt_hours=self.dt_hours)
+
+    def simulate_kwargs(self) -> dict:
+        return dict(efficiency=self.eta_roundtrip ** 0.5, initial_soc=self.soc_init,
+                    soc_min=self.soc_min, soc_max=self.soc_max)

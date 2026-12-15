@@ -5969,7 +5969,8 @@ def _detect_accumulated_pattern_basic(df, load_col, date_col=None, time_col=None
 # endregion
 
 # region 负荷指纹自动标签 (v2.28)
-def analyze_load_fingerprint(load_array, date_labels, time_labels):
+def analyze_load_fingerprint(load_array: np.ndarray, date_labels: list,
+                             time_labels: list) -> dict:
     """v2.28: 分析负荷曲线的运行模式指纹.
     
     Args:
@@ -6007,17 +6008,29 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     evening_mask = (hours >= 17) & (hours < 18)  # 晚17-18点
     prev_mask = (hours >= 7) & (hours < 8)  # 7-8点(对比基线)
     post_mask = (hours >= 18) & (hours < 19)  # 18-19点(对比基线)
+    # v3.2.11: 指纹特征（峰谷比/负荷率/日间变异/夜间基荷占比）—— 供 match 做距离打分，
+    # 不再只靠 primary_tag 的映射表。与 loadgen.INDUSTRY_PARAMS 的 par/lf/cv/base_load 同口径。
+    _f_mean = float(np.nanmean(arr))
+    _f_p95 = float(np.nanpercentile(arr, 95))
+    _f_p05 = float(np.nanpercentile(arr, 5))
+    _features = {
+        'peak_valley_ratio': round(float(_f_p95 / _f_p05), 3) if (_f_p05 > 0 and _f_p95 > 0) else 0.0,
+        'load_factor': round(float(_f_mean / peak_all), 3) if peak_all > 0 else 0.0,
+        'cv': round(float(np.std(daily_avg) / max(np.mean(daily_avg), 1e-9)), 4),
+        'night_share': round(float(np.nanmean(arr[:, night_mask]) / peak_all), 3)
+        if (peak_all > 0 and night_mask.sum() > 0) else 0.0,
+    }
     # ── 检测1: 光伏主导 ──
     zero_rate = np.sum(arr < peak_all * 0.005) / arr.size
     if zero_rate > 0.40:
         return {'primary_tag': '☀️ 光伏主导', 'primary_key': 'pv_dominant', 'secondary_tags': [], 'confidence': min(zero_rate * 100, 95),
-                'zero_rate': zero_rate * 100}
+                'zero_rate': zero_rate * 100, 'features': _features}
     # ── 检测2: 连续生产 ──
     if night_mask.sum() >= 2:
         night_load = np.nanmean(arr[:, night_mask])
         if peak_all > 0 and night_load / peak_all > 0.60:
             return {'primary_tag': '🏭 连续生产', 'primary_key': 'continuous_process', 'secondary_tags': [],
-                    'confidence': min(night_load / peak_all * 100, 95)}
+                    'confidence': min(night_load / peak_all * 100, 95), 'features': _features}
     # ── 检测3: 白班制 ──
     if morning_mask.sum() >= 1 and prev_mask.sum() >= 1:
         morning_avg = np.nanmean(arr[:, morning_mask])
@@ -6031,7 +6044,8 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
                     evening_jump = (eve_avg - post_avg) / eve_avg if post_avg >= 0 else 0
             if evening_jump < 0 or (evening_mask.sum() == 0):
                 return {'primary_tag': '🌅 白班制', 'primary_key': 'one_shift', 'secondary_tags': [],
-                        'confidence': 80, 'morning_jump_pct': (morning_avg - prev_avg) / prev_avg * 100}
+                        'confidence': 80, 'morning_jump_pct': (morning_avg - prev_avg) / prev_avg * 100,
+                        'features': _features}
     # ── 检测4: 周末模式 ──
     tags = []
     conf = 0
@@ -6072,7 +6086,7 @@ def analyze_load_fingerprint(load_array, date_labels, time_labels):
     _TAG_KEYS = {'🗓 双休': 'two_shift', '📅 单休': 'two_shift', '🔄 无休': 'three_shift',
                  '🍂 季节性波动': 'seasonal', '⚙️ 常规模式': 'commercial'}
     return {'primary_tag': tags[0], 'primary_key': _TAG_KEYS.get(tags[0], ''),
-            'secondary_tags': tags[1:], 'confidence': round(conf, 1)}
+            'secondary_tags': tags[1:], 'confidence': round(conf, 1), 'features': _features}
 # endregion
 
 # region 长表解析(含累计示数差分转换、丢弃数据审计)
@@ -9680,8 +9694,10 @@ def calc_days_for_capacity(capacity, charge_kwh, discharge_kwh):
     return np.sum(satisfied)
 
 
-def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mode='A',
-                             rated_power=None, ignore_negative=False):
+def compute_segmented_spaces(load_array: np.ndarray, time_labels: list, segments: list,
+                             billing: dict | None = None, mode: str = 'A',
+                             rated_power: float | None = None,
+                             ignore_negative: bool = False) -> tuple[list, list, list, list]:
     """v2.27fix: 分充放时段计算每日能量空间. 从备份恢复.
     ⚠️ v3.2: 本函数 Ultra(200行) 与 Pro(95行) 独立实现, 修改任一侧需同步更新."""
     n_days, n_points = load_array.shape
@@ -23122,12 +23138,14 @@ INDUSTRY_TEMPLATES = {
 # v3.2fix: 25行业参数库——从参考程序注入
 
 
-def _generate_load_profile(industry, daily_kwh, peak_kw, n_days, n_points,
-                           shift_start_h=8, shift_end_h=17,
-                           lunch_start_h=12, lunch_end_h=13,
-                           weekend_atten=0.40, cv=0.12,
-                           equipment=None, seed=None,
-                           province=None, use_season=True):
+def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_days: int,
+                           n_points: int,
+                           shift_start_h: int = 8, shift_end_h: int = 17,
+                           lunch_start_h: int = 12, lunch_end_h: int = 13,
+                           weekend_atten: float = 0.40, cv: float = 0.12,
+                           equipment: list | None = None, seed: int | None = None,
+                           province: str | None = None, use_season: bool = True
+                           ) -> tuple[np.ndarray, list, list]:
     """v3.0: 三层叠加负荷模拟引擎（从备份程序 v2.29+ 回填，修复 v3.2 的特性丢失）。
 
     Args:
@@ -30268,9 +30286,11 @@ def run_monte_carlo(base_econ_fn, param_uncertainties, n_simulations=1000, seed=
     return result
 
 
-def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, power_kw,
-                             efficiency=0.9, initial_soc=0.2, soc_min=BESS_SOC_MIN, soc_max=BESS_SOC_MAX,
-                             transformer_capacity=None):
+def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: list,
+                             capacity_kwh: float, power_kw: float,
+                             efficiency: float = 0.9, initial_soc: float = 0.2,
+                             soc_min: float = BESS_SOC_MIN, soc_max: float = BESS_SOC_MAX,
+                             transformer_capacity: float | None = None) -> dict:
     """v2.16: 逐日充放电调度仿真 - 含 SOC 上下限保护 + 变压器负载校验.
     默认 DOD=90%, SOC范围10%~90%, 初始SOC=20%.
     v2.16: 新增 transformer_capacity 参数,充电时校验 当前负荷+充电功率 <= 变压器容量x0.9,
@@ -30298,21 +30318,30 @@ def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, powe
     xfmr_events = 0
 
     expanded = _expand_overnight(periods) if periods else []
+    # v3.2.11: 预计算每时刻的时段类型（原实现在「天 × 点」双重循环里对每个点
+    # 遍历 expanded 找命中段 —— 365 天×96 点×6 段 ≈ 21 万次 Python 判断）。
+    # 语义保持「第一个命中的段生效」（与原 for ... break 相同）。
+    seg_code = np.zeros(n_points, dtype=np.int8)   # 0=无/其他, 1=charge, 2=discharge
+    if expanded:
+        assigned = np.zeros(n_points, dtype=bool)
+        for p in expanded:
+            hit = (hours >= p['start']) & (hours < p['end']) & ~assigned
+            if not hit.any():
+                continue
+            assigned |= hit
+            if p['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
+                seg_code[hit] = 1
+            elif p['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
+                seg_code[hit] = 2
+    dt = 1.0 / n_points * 24  # 时间步长(小时)
     for d in range(n_days):
         soc_trajectory[d, 0] = soc / capacity_kwh * 100
         for t in range(n_points):
-            # 判断当前时刻的充放电类型
-            hour = hours[t]
-            seg_type = None
-            for p in expanded:
-                if p['start'] <= hour < p['end'] or (p['start'] > p['end'] and (hour >= p['start'] or hour < p['end'])):
-                    seg_type = p['type']
-                    break
+            seg_code_t = seg_code[t]
             load = load_array[d, t]
             if np.isnan(load): continue
-            dt = 1.0 / n_points * 24  # 时间步长(小时)
-            if seg_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
-                charge_power = min(power_kw, (soc_high - soc) / dt) if dt > 0 and soc < soc_high else 0
+            if seg_code_t == 1:
+                charge_power = min(power_kw, (soc_high - soc) / dt) if soc < soc_high else 0
                 # v2.16: 变压器负载校验 - 当前负荷+充电功率不得超过变压器安全上限
                 if xfmr_limit is not None and charge_power > 0:
                     available_headroom = max(0, xfmr_limit - load)
@@ -30321,8 +30350,8 @@ def simulate_daily_dispatch(load_array, time_labels, periods, capacity_kwh, powe
                         xfmr_events += 1
                 soc += charge_power * dt * efficiency
                 charge_kwh[d] += charge_power * dt
-            elif seg_type in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
-                discharge_power = min(power_kw, (soc - soc_low) / dt) if dt > 0 and soc > soc_low else 0
+            elif seg_code_t == 2:
+                discharge_power = min(power_kw, (soc - soc_low) / dt) if soc > soc_low else 0
                 soc -= discharge_power * dt / efficiency
                 discharge_kwh[d] += discharge_power * dt
             soc = max(soc_low, min(soc_high, soc))
@@ -32630,10 +32659,32 @@ _FULLWIDTH_TRANS_TABLE = str.maketrans(
     '0123456789:, '
 )
 
-def match_fingerprint_to_industry(fp_result):
+def match_fingerprint_to_industry(fp_result: dict | None) -> tuple[str, float]:
     """v2.32: 从指纹标签匹配最可能的行业模板。返回(industry_name, confidence)。"""
     if not fp_result:
         return '电子制造', 50
+    # v3.2.11: 有 features 时按特征距离打分（与 loadgen.INDUSTRY_PARAMS 的
+    # par/lf/cv/base_load 同口径）；没有则回退旧标签映射（兼容旧结果）。
+    _feats = fp_result.get('features') or {}
+    if _feats:
+        try:
+            try:
+                from .loadgen import INDUSTRY_PARAMS as _IP
+            except ImportError:
+                from loadgen import INDUSTRY_PARAMS as _IP
+            _best, _bd = None, 1e9
+            for _name, _tpl in _IP.items():
+                _d = (0.35 * min(abs(_feats.get('peak_valley_ratio', 0) - _tpl.get('par', 0))
+                                 / max(float(_tpl.get('par', 1)), 1e-6), 3.0)
+                      + 0.25 * abs(_feats.get('load_factor', 0) - _tpl.get('lf', 0))
+                      + 0.20 * abs(_feats.get('cv', 0) - _tpl.get('cv', 0))
+                      + 0.20 * abs(_feats.get('night_share', 0) - _tpl.get('base_load', 0)))
+                if _d < _bd:
+                    _bd, _best = _d, _name
+            if _best is not None:
+                return _best, round(float(100.0 / (1.0 + _bd)), 1)
+        except Exception:
+            pass
     # v3.2fix: 指纹→行业映射表
     _FINGERPRINT_TO_INDUSTRY = {
         'continuous_process': ['电解铝', '铁合金', '钢铁(电炉)', '化工(连续)', '造纸'],
@@ -33189,8 +33240,12 @@ def periods_to_price_series(
     n_labels = len(time_labels)  # v2.28fix: 原为独立表达式,未赋值
     timestamps = [pd.Timestamp(f"{date_str} {t}") for t in time_labels]
 
-    buy_price = pd.Series(default_price, index=timestamps, dtype=float)
-    price_type = pd.Series("flat", index=timestamps)
+    # v3.2.11: 向量化 —— 原实现是 O(点数 × 时段数) 的 Python 双层循环
+    # （8760 个标签 × 6 段 ≈ 11 万次 _parse_time_min，实测 ~111 ms）。
+    # 现在分钟数只算一次，时段命中用布尔掩码；语义（后写的覆盖先写的）不变。
+    cur_mins = np.array([_parse_time_min(t) for t in time_labels], dtype=int)
+    price_arr = np.full(n_labels, default_price, dtype=float)
+    type_arr = np.full(n_labels, "flat", dtype=object)
 
     # 对每个时段的每个区间,设置价格
     for ptype, intervals in periods.items():
@@ -33198,18 +33253,19 @@ def periods_to_price_series(
         for start_str, end_str in intervals:
             start_min = _parse_time_min(start_str)
             end_min = _parse_time_min(end_str)
-            for i, t in enumerate(time_labels):
-                cur_min = _parse_time_min(t)
-                # 处理跨午夜时段
-                if start_min <= end_min:
-                    in_range = start_min <= cur_min < end_min
-                else:
-                    in_range = cur_min >= start_min or cur_min < end_min
-                if in_range:
-                    buy_price.iloc[i] = p_price
-                    price_type.iloc[i] = ptype
+            # 处理跨午夜时段
+            if start_min <= end_min:
+                in_range = (cur_mins >= start_min) & (cur_mins < end_min)
+            else:
+                in_range = (cur_mins >= start_min) | (cur_mins < end_min)
+            if in_range.any():
+                price_arr[in_range] = p_price
+                type_arr[in_range] = ptype
 
+    buy_price = pd.Series(price_arr, index=timestamps, dtype=float)
+    price_type = pd.Series(type_arr, index=timestamps)
     return buy_price, price_type
+
 
 
 # ── 输出转换:扩展 -> 用户工具 ────────────────────────────────────
@@ -34267,7 +34323,8 @@ def greedy_dispatch_annual(
 # v2.19 SSS: MILP全局最优调度引擎 - 线性规划求解充放电策略
 def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
-                         soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0):
+                         soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
+                         month_index=None) -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -34304,6 +34361,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         dt: 时间步长(h)
         demand_limit: 需量上限(kW), None=不约束
         demand_rate: 需量费率(元/kW/周期)
+        month_index: 可选，长度 T 的月份标识（1..12）。给定时「按月」各一个 peak
+            （需量电费 = demand_rate×Σ每月峰）；None → 沿用整段一个 peak 的旧行为
 
     Returns:
         {ch, dis, soc, revenue, peak_demand, feasible, message}
@@ -34317,9 +34376,22 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
 
     T = len(load_kw)
     E = batt_kwh
-    n_demand = 1 if demand_limit is not None else 0
-    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T, 可选)
-    n_vars = 4 * T + n_demand
+    # v3.2.11: 月度需量。month_index 给定时按月各一个 peak（需量电费 = demand_rate×Σpeaks）；
+    # None → 沿用「整段一个 peak」的旧行为（仅 demand_limit 给定时才有 peak 变量）。
+    months = None
+    _midx = None
+    if month_index is not None:
+        _mi = list(month_index)
+        if len(_mi) != T:
+            raise ValueError(f"month_index 长度 {len(_mi)} != T {T}")
+        months = list(dict.fromkeys(_mi))               # 保持首次出现顺序
+        _mpos = {m: j for j, m in enumerate(months)}
+        _midx = np.asarray([_mpos[m] for m in _mi], dtype=int)
+        n_peak = len(months)
+    else:
+        n_peak = 1 if demand_limit is not None else 0
+    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T..4T+n_peak-1)
+    n_vars = 4 * T + n_peak
     peak_idx = 4 * T
 
     # 目标系数 (milp 最小化 -> 取负最大化收益)
@@ -34333,8 +34405,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     for t in range(T):
         c[t] = buy[t] * dt                    # ch 成本
         c[T + t] = -benefit[t] * dt           # dis 收益（负=最大化）
-    if n_demand:
-        c[peak_idx] = demand_rate
+    if n_peak:
+        c[peak_idx:peak_idx + n_peak] = demand_rate
 
     # 变量上下界
     lb = np.zeros(n_vars)
@@ -34343,15 +34415,16 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     lb[T:2 * T] = 0.0; ub[T:2 * T] = Pmax
     lb[2 * T:3 * T] = soc_min * E; ub[2 * T:3 * T] = soc_max * E
     lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
-    if n_demand:
-        lb[peak_idx] = 0.0; ub[peak_idx] = float(demand_limit)
+    if n_peak:
+        lb[peak_idx:peak_idx + n_peak] = 0.0
+        ub[peak_idx:peak_idx + n_peak] = float(demand_limit) if demand_limit is not None else np.inf
 
     # 整型: y[t] 是二值
     integrality = np.zeros(n_vars)
     integrality[3 * T:4 * T] = 1
 
     # 约束行数: T(递推) + 1(终值) + 2T(互斥) + T(需量, 若带)
-    n_rows = 3 * T + 1 + (T if n_demand else 0)
+    n_rows = 3 * T + 1 + (T if n_peak else 0)
     A = lil_matrix((n_rows, n_vars))
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
@@ -34385,13 +34458,13 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         A[r, 3 * T + t] = Pmax
         con_ub[r] = Pmax
         r += 1
-    if n_demand:
-        # load[t] - dis[t] + ch[t] <= peak
+    if n_peak:
+        # load[t] - dis[t] + ch[t] <= peak_month(t)
         load_arr = np.asarray(load_kw, dtype=float)
         for t in range(T):
             A[r, t] = 1.0
             A[r, T + t] = -1.0
-            A[r, peak_idx] = -1.0
+            A[r, peak_idx + (int(_midx[t]) if _midx is not None else 0)] = -1.0
             con_ub[r] = -load_arr[t]
             r += 1
 
@@ -34404,10 +34477,19 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         x = res.x
         ch = x[:T]; dis = x[T:2 * T]; soc = x[2 * T:3 * T]
         revenue = float(-res.fun)
-        peak = x[peak_idx] if n_demand else float(max(load_kw))
-        return {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
-                'peak_demand': round(peak, 1), 'feasible': True,
-                'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+        if n_peak:
+            peaks = np.asarray(x[peak_idx:peak_idx + n_peak], dtype=float)
+            peak = float(peaks.max())
+            extra = ({'peak_demands': {str(months[j]): round(float(peaks[j]), 1)
+                                       for j in range(n_peak)}} if months is not None else {})
+        else:
+            peak = float(max(load_kw))
+            extra = {}
+        out = {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
+               'peak_demand': round(peak, 1), 'feasible': True,
+               'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+        out.update(extra)
+        return out
     return {'feasible': False, 'message': res.message}
 
 
@@ -35884,8 +35966,8 @@ def _joint_optimize_lp(load_array, time_labels, periods, tariff_info,
 
 # ── 扩展4: 电池退化预估 ──────────────────────────────────────
 
-def _estimate_degradation(equiv_full_cycles_per_year, chemistry='LFP',
-                           ambient_temp_c=25, project_life_years=15):
+def _estimate_degradation(equiv_full_cycles_per_year: float, chemistry: str = 'LFP',
+                           ambient_temp_c: float = 25, project_life_years: int = 15) -> dict:
     """电池退化预估模型(日历老化 + 循环老化混合模型).
 
     模型: Q_loss = k_cal(T) x t + k_cyc(T) x N

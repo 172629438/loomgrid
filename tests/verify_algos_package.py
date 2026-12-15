@@ -216,6 +216,17 @@ try:
     check("白班制 → 机械加工(单班)", m2[0] == "机械加工(单班)", str(m2))
     check("analyze 产出 primary_key 字段", isinstance(fp, dict) and "primary_key" in fp,
           str(list(fp.keys())[:8]))
+    # v3.2.11: features + 特征距离打分
+    _arr6 = np.tile(np.concatenate([np.full(32, 300.0), np.full(32, 900.0), np.full(32, 400.0)]), (6, 1))
+    _dates6 = [f"2026-01-0{i}" for i in range(1, 7)]
+    _fp3 = analyze_load_fingerprint(_arr6, _dates6, TIMES)
+    _ft = _fp3.get("features") if isinstance(_fp3, dict) else None
+    check("analyze 产出 features 四特征",
+          isinstance(_ft, dict) and set(_ft) == {"peak_valley_ratio", "load_factor", "cv", "night_share"},
+          str(_ft))
+    _m3 = match_fingerprint_to_industry(_fp3)
+    check("match 按特征距离打分（非固定 50/95）",
+          isinstance(_m3[1], float) and _m3[1] not in (50, 95), str(_m3))
 except Exception as e:
     check("指纹分析 + 行业匹配能跑通", False, f"{type(e).__name__}: {e}")
 
@@ -275,6 +286,101 @@ try:
           _prices == {0.3, 0.7, 1.2}, str(sorted(_prices)))
 except Exception as e:
     check("bridge 识别 HH:MM 字符串 + 中文高峰/低谷", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑨ multi_year_dispatch：SOH 衰减接进调度（v3.2.11）")
+print("=" * 74)
+try:
+    from algorithms.dispatch import multi_year_dispatch as _myd
+    _d96 = np.full(96, 500.0)
+    _h = np.arange(96) * 0.25
+    _buy = np.where((_h < 8) | (_h >= 22), 0.30,
+                    np.where(((_h >= 11) & (_h < 13)) | ((_h >= 17) & (_h < 22)), 1.10, 0.65))
+    _r = _myd(_d96, _buy, np.zeros(96), batt_kwh=1000, Pmax=500, years=5)
+    _ys = _r["years"]
+    check("multi_year_dispatch 返回 5 年", len(_ys) == 5, str(len(_ys)))
+    check("SOH 逐年下降（soh[0] >= soh[-1]）", _ys[0]["soh_pct"] >= _ys[-1]["soh_pct"],
+          f"{_ys[0]['soh_pct']} -> {_ys[-1]['soh_pct']}")
+    check("可用容量逐年收缩（cap[0] >= cap[-1]）", _ys[0]["capacity_kwh"] >= _ys[-1]["capacity_kwh"])
+    check("逐年日收益非增", all(_ys[i]["daily_revenue"] >= _ys[i + 1]["daily_revenue"] - 1e-6
+                           for i in range(4)), str([y["daily_revenue"] for y in _ys]))
+    check("total_revenue / npv 为正数", _r["total_revenue"] > 0 and _r["npv"] > 0,
+          f"{_r['total_revenue']} / {_r['npv']}")
+except Exception as e:
+    check("multi_year_dispatch 可调用", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑩ DispatchParams：三引擎共用的一份默认参数（v3.2.11）")
+print("=" * 74)
+try:
+    from algorithms.dispatch import DispatchParams as _DP
+    from algorithms.dispatch import (optimal_dispatch_lp as _odl, greedy_dispatch_annual as _gda,
+                                      simulate_daily_dispatch as _sdd)
+    _p = _DP()
+    check("DispatchParams() 可构造（eta_roundtrip = 0.95×0.95）",
+          abs(_p.eta_roundtrip - 0.9025) < 1e-12, str(_p.eta_roundtrip))
+    _d = np.full(96, 500.0)
+    _hh = np.arange(96) * 0.25
+    _bb = np.where((_hh < 8) | (_hh >= 22), 0.30,
+                   np.where(((_hh >= 11) & (_hh < 13)) | ((_hh >= 17) & (_hh < 22)), 1.10, 0.65))
+    _rlp = _odl(_d, _bb, np.zeros(96), batt_kwh=1000, Pmax=500,
+                                                 **_p.lp_kwargs())
+    _rgr = _gda(_d, pv_kw=None, **_p.greedy_kwargs())
+    _rsm = _sdd(
+        _d.reshape(1, 96), TIMES,
+        [{"start": 0, "end": 8, "type": "charge"},
+         {"start": 16, "end": 22, "type": "discharge"}],
+        capacity_kwh=500, power_kw=200, **_p.simulate_kwargs())
+    check("lp_kwargs → optimal_dispatch_lp 可解", bool(_rlp.get("feasible")),
+          str(_rlp.get("message", ""))[:60])
+    check("greedy_kwargs → greedy_dispatch_annual 可跑", isinstance(_rgr, dict) and "soc" in _rgr)
+    check("simulate_kwargs → simulate_daily_dispatch 可跑",
+          isinstance(_rsm, dict) and "soc_trajectory" in _rsm)
+except Exception as e:
+    check("DispatchParams", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑪ 统一行业目录：25 条可查（v3.2.11）")
+print("=" * 74)
+try:
+    from algorithms import loadgen as _lg
+    check("INDUSTRY_DIRECTORY 25 条", len(_lg.INDUSTRY_DIRECTORY) == 25,
+          str(len(_lg.INDUSTRY_DIRECTORY)))
+    check("list_industries() 返回 25 名",
+          len(_lg.list_industries()) == 25 and "电解铝" in _lg.list_industries())
+    check("loadgen 原 10 个 INDUSTRY_PARAMS 仍可用", len(_lg.INDUSTRY_PARAMS) == 10)
+    check("有 par/lf/cv/base_load 的条目（10 个）",
+          sum(1 for v in _lg.INDUSTRY_DIRECTORY.values() if "par" in v) == 10)
+except Exception as e:
+    check("统一行业目录", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑫ expand_month_periods：分层季节时段 → 当月平铺（v3.2.11）")
+print("=" * 74)
+try:
+    from algorithms.periods import expand_month_periods as _emp, _normalize_periods as _np2
+    _sp = [((1, 2, 3), [(0, 8, 'valley'), (8, 24, 'peak')]),
+           ((4, 5), [(0, 24, 'flat')])]
+    _w = _emp(_sp, 2)
+    check("2 月取到第一套（2 条）", len(_w) == 2 and _w[0][2] == 'valley', str(_w))
+    check("5 月取到第二套（flat）", _emp(_sp, 5)[0][2] == 'flat')
+    check("展开后可被 _normalize_periods 吃下", len(_np2(_w)) == 2)
+    try:
+        _emp(_sp, 12)
+        check("缺月份 → ValueError", False, "没抛错")
+    except ValueError:
+        check("缺月份 → ValueError", True)
+    check("平铺输入原样返回", _emp([(0, 8, 'valley')], 3) == [(0, 8, 'valley')])
+except Exception as e:
+    check("expand_month_periods", False, f"{type(e).__name__}: {e}")
 
 print()
 print("=" * 74)

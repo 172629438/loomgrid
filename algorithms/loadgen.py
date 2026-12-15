@@ -12,48 +12,9 @@ Synthetic Load Generation
 """
 
 from __future__ import annotations
-import math
 import numpy as np
-import sys
-import os
-import re
-import json
-import copy
-import time
-import io
-import logging
-import atexit
-import subprocess
-import traceback
-import gc
-import random
-import ctypes
-from typing import List, Any
-import urllib.request
-import urllib.parse
-import calendar
-import logging.handlers
-import multiprocessing as mp
-import threading
-import shutil
-import tempfile
-import csv
-from datetime import datetime, time as dt_time, date, timedelta
-from collections import OrderedDict, defaultdict, deque
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, field
-import threading as _threading
-import hashlib, functools, threading
-import json as _json
-from contextlib import contextmanager, suppress
-from enum import Enum
-from loguru import logger as log
-from functools import lru_cache
-import types as _types
-import sys as _sys
-from dataclasses import dataclass
-import pandas as pd
-import sys as __sys
+from datetime import datetime, timedelta
+from collections import deque
 from datetime import datetime, timedelta
 from collections import deque
 
@@ -130,12 +91,14 @@ PROVINCE_BASELINES = {
 }
 
 
-def _generate_load_profile(industry, daily_kwh, peak_kw, n_days, n_points,
-                           shift_start_h=8, shift_end_h=17,
-                           lunch_start_h=12, lunch_end_h=13,
-                           weekend_atten=0.40, cv=0.12,
-                           equipment=None, seed=None,
-                           province=None, use_season=True):
+def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_days: int,
+                           n_points: int,
+                           shift_start_h: int = 8, shift_end_h: int = 17,
+                           lunch_start_h: int = 12, lunch_end_h: int = 13,
+                           weekend_atten: float = 0.40, cv: float = 0.12,
+                           equipment: list | None = None, seed: int | None = None,
+                           province: str | None = None, use_season: bool = True
+                           ) -> tuple[np.ndarray, list, list]:
     """v3.0: 三层叠加负荷模拟引擎（从备份程序 v2.29+ 回填，修复 v3.2 的特性丢失）。
 
     Args:
@@ -260,3 +223,50 @@ def _generate_load_profile(industry, daily_kwh, peak_kw, n_days, n_points,
 
     time_labels = [f"{int(h):02d}:{int((h%1)*60):02d}" for h in target_hours]
     return load_array, date_labels, time_labels
+
+
+# v3.2.11: 统一行业目录（25 个）—— services/loadsim 的 25 个行业模板（名字/班制/负荷率/峰谷差率）
+# 与 loadgen 的 10 个 INDUSTRY_PARAMS（par/lf/cv/base_load）合成一份可查目录。
+# 之前两套各说各话（loadgen 10 个 / loadsim 25 个）；两边的名字有的是别名（ALIASES）。
+INDUSTRY_ALIASES = {
+    '机械加工': '机械加工(双班)',
+    '化工': '化工(连续)',
+    '纺织': '纺织/印染',
+    '食品加工': '食品加工(双班)',
+    '塑料制品': '塑料/注塑',
+    '汽车零部件': '汽车制造',
+    '居民': '居民小区',
+}
+
+INDUSTRY_DIRECTORY = {
+    '电解铝': {'schedule': 'three_shift', 'daily_load_factor': 0.96, 'peak_valley_ratio': 0.05},
+    '铁合金': {'schedule': 'three_shift', 'daily_load_factor': 0.89, 'peak_valley_ratio': 0.15},
+    '钢铁(电炉)': {'schedule': 'three_shift', 'daily_load_factor': 0.82, 'peak_valley_ratio': 0.3},
+    '化工(连续)': {'schedule': 'three_shift', 'daily_load_factor': 0.9, 'peak_valley_ratio': 0.12, 'par': 1.4, 'lf': 0.82, 'cv': 0.08, 'base_load': 0.6, 'loadgen_name': '化工'},
+    '造纸': {'schedule': 'three_shift', 'daily_load_factor': 0.85, 'peak_valley_ratio': 0.2},
+    '水泥(粉磨)': {'schedule': 'two_shift', 'daily_load_factor': 0.68, 'peak_valley_ratio': 0.45},
+    '纺织/印染': {'schedule': 'three_shift', 'daily_load_factor': 0.88, 'peak_valley_ratio': 0.18, 'par': 2.0, 'lf': 0.68, 'cv': 0.14, 'base_load': 0.25, 'loadgen_name': '纺织'},
+    '制药(原料药)': {'schedule': 'three_shift', 'daily_load_factor': 0.82, 'peak_valley_ratio': 0.25},
+    '塑料/注塑': {'schedule': 'two_shift', 'daily_load_factor': 0.75, 'peak_valley_ratio': 0.3, 'par': 2.0, 'lf': 0.58, 'cv': 0.13, 'base_load': 0.22, 'loadgen_name': '塑料制品'},
+    '半导体封装': {'schedule': 'three_shift', 'daily_load_factor': 0.92, 'peak_valley_ratio': 0.1},
+    '机械加工(单班)': {'schedule': 'one_shift', 'daily_load_factor': 0.55, 'peak_valley_ratio': 0.65},
+    '机械加工(双班)': {'schedule': 'two_shift', 'daily_load_factor': 0.72, 'peak_valley_ratio': 0.35, 'par': 2.2, 'lf': 0.5, 'cv': 0.15, 'base_load': 0.15, 'loadgen_name': '机械加工'},
+    '电子制造': {'schedule': 'two_shift', 'daily_load_factor': 0.78, 'peak_valley_ratio': 0.22, 'par': 1.8, 'lf': 0.62, 'cv': 0.12, 'base_load': 0.2, 'loadgen_name': '电子制造'},
+    '食品加工(双班)': {'schedule': 'two_shift', 'daily_load_factor': 0.7, 'peak_valley_ratio': 0.38, 'par': 1.9, 'lf': 0.55, 'cv': 0.16, 'base_load': 0.2, 'loadgen_name': '食品加工'},
+    '汽车制造': {'schedule': 'two_shift', 'daily_load_factor': 0.65, 'peak_valley_ratio': 0.42, 'par': 2.1, 'lf': 0.52, 'cv': 0.14, 'base_load': 0.18, 'loadgen_name': '汽车零部件'},
+    '矿山/选矿': {'schedule': 'three_shift', 'daily_load_factor': 0.72, 'peak_valley_ratio': 0.35},
+    '数据中心': {'schedule': 'three_shift', 'daily_load_factor': 0.95, 'peak_valley_ratio': 0.06, 'par': 1.1, 'lf': 0.92, 'cv': 0.05, 'base_load': 0.85, 'loadgen_name': '数据中心'},
+    '商业楼宇': {'schedule': 'commercial', 'daily_load_factor': 0.58, 'peak_valley_ratio': 0.55, 'par': 2.5, 'lf': 0.4, 'cv': 0.18, 'base_load': 0.08, 'loadgen_name': '商业楼宇'},
+    '办公楼宇': {'schedule': 'commercial', 'daily_load_factor': 0.5, 'peak_valley_ratio': 0.6},
+    '医院': {'schedule': 'commercial', 'daily_load_factor': 0.7, 'peak_valley_ratio': 0.35},
+    '酒店': {'schedule': 'commercial', 'daily_load_factor': 0.55, 'peak_valley_ratio': 0.5},
+    '居民小区': {'schedule': 'commercial', 'daily_load_factor': 0.45, 'peak_valley_ratio': 0.5, 'par': 3.0, 'lf': 0.35, 'cv': 0.25, 'base_load': 0.05, 'loadgen_name': '居民'},
+    '农业排灌': {'schedule': 'one_shift', 'daily_load_factor': 0.35, 'peak_valley_ratio': 0.85},
+    '污水处理': {'schedule': 'three_shift', 'daily_load_factor': 0.78, 'peak_valley_ratio': 0.28},
+    '冷链物流': {'schedule': 'three_shift', 'daily_load_factor': 0.85, 'peak_valley_ratio': 0.2},
+}
+
+
+def list_industries() -> list:
+    """统一行业目录的 25 个行业名（v3.2.11）。"""
+    return list(INDUSTRY_DIRECTORY)

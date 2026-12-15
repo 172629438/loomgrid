@@ -1,6 +1,6 @@
 # 验证脚本
 
-**117 个脚本**，全部是**独立可运行**的：`python tests/<脚本名>.py`，不依赖 pytest，
+**118 个脚本**，全部是**独立可运行**的：`python tests/<脚本名>.py`，不依赖 pytest，
 不需要先安装这个项目。脚本自己会把仓库根加进 `sys.path`。
 
 每个脚本末尾打印 `PASS n / FAIL m`，**退出码 0 = 全过**。
@@ -48,11 +48,11 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 
 | 脚本 | 断言 | 验什么 |
 |---|---:|---|
-| `verify_invariants.py` | 19 | 物理不变量：能量守恒、SOC 边界、NPV↔IRR 自洽、空间口径交叉 |
+| `verify_invariants.py` | 23 | 物理不变量：能量守恒、SOC 边界、NPV↔IRR 自洽、空间口径交叉 |
 | `verify_algorithms_math.py` | 12 | 数理公式：手算对拍，每个公式有推导对照 |
 | `verify_alg_parity.py` | 15 | 三个调度引擎在同一组数据下的行为差异是否在预期内 |
 
-合计 46 项断言，每个脚本退出码 0 才叫过。
+合计 50 项断言，每个脚本退出码 0 才叫过。
 
 这三个的共同点是：**从不 import 主程序**。前两个直接 `import`
 `algorithms/` 下的模块，`alg_parity` 只对源码做 `ast.parse`。

@@ -260,3 +260,17 @@ _generate_load_profile(
 - 剥离过程是自动的（AST 提取 + 依赖闭包），所以你可能看到一些只在特定分支用到的 import，或者注释里提到「v3.2fix」这类版本标记——那些是真实的修复记录，保留下来便于追溯。
 - **没有独立单元测试**。目前只有两道检查：一是 `demo.py` 把七个模块各调用一遍（能跑通、输出合理）；二是主程序侧的 85 项巡检断言（检查的是原程序，间接覆盖这些函数）。真要做单元测试，这里是现成的入口。
 - 如果你发现某个算法实现和你理解的不一样，**很可能是我错了**。提个 Issue，我们一起对。
+
+
+---
+
+## v3.2.11 增补（2026-12-15）
+
+- `_common.py`：共用 helper（时间/时段解析）已合并到这里，7 个模块不再各背一份。
+- `optimal_dispatch_lp(..., month_index=[...])`：月度需量（每月一个 peak；返回 `peak_demands`）。
+- `dispatch.multi_year_dispatch(...)`：用 `_estimate_degradation` 的 SOH 逐年缩容量重跑调度。
+- `dispatch.DispatchParams`：三引擎共用默认参数（`lp_kwargs()` / `greedy_kwargs()` / `simulate_kwargs()`）。
+- `analyze_load_fingerprint` 多返回 `features`；`match_fingerprint_to_industry` 按特征距离打分。
+- `loadgen.INDUSTRY_DIRECTORY` / `list_industries()`：25 个统一行业目录。
+- `periods.expand_month_periods(seasonal, month)`：季节分层时段 → 当月平铺。
+- `tests/verify_properties.py`（随机属性）、`tools/bench_algorithms.py`（基准）。

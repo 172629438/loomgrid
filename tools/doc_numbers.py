@@ -52,7 +52,7 @@ def actual() -> dict:
 
     alg = os.path.join(ROOT, "algorithms")
     py = sorted(f for f in os.listdir(alg) if f.endswith(".py"))
-    mods = [f for f in py if f != "__init__.py"]
+    mods = [f for f in py if f not in ("__init__.py", "_common.py")]  # v3.2.11: _common 是内部 helper
     d["algo_modules"] = len(mods)
     d["algo_files"] = len(py)
     d["algo_lines"] = sum(count_lines(os.path.join(alg, f))[0] for f in py)
