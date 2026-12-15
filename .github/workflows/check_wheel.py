@@ -9,6 +9,7 @@ import zipfile
 
 EXPECTED = {
     "loomgrid_algos/__init__.py",
+    "loomgrid_algos/_common.py",
     "loomgrid_algos/periods.py",
     "loomgrid_algos/spaces.py",
     "loomgrid_algos/dispatch.py",
@@ -16,6 +17,11 @@ EXPECTED = {
     "loomgrid_algos/finance.py",
     "loomgrid_algos/loadgen.py",
     "loomgrid_algos/diagnostics.py",
+    "loomgrid_algos/battery.py",
+    "loomgrid_algos/sensitivity.py",
+    "loomgrid_algos/trace.py",
+    "loomgrid_algos/pareto.py",
+    "loomgrid_algos/casefile.py",
     # package-data: 标记该包带类型信息，让 mypy/pyright 认它
     "loomgrid_algos/py.typed",
 }
