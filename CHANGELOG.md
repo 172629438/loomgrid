@@ -4,6 +4,16 @@
 
 ---
 
+## v3.2.14 — 2026-12-15（optimal 标志 + 8760 复测最优 + ci_local 门禁）
+
+- `optimal_dispatch_lp` 返回新增 `optimal: bool`（True=求解器最优；False=time_limit 下的可行解）；
+  message 也区分「MILP最优解」/「MILP可行解·时限」。verify_invariants 增 1 项（27 PASS）。
+- 8760 月度需量复测：**82.2 s，optimal=True**（上次 82.7 s 也求解到最优）。
+- `tools/ci_local.py`：本地一键门禁（7 套 verify + doc_numbers --check + ruff + mypy）。
+- 数字对账：Ultra 36,423 / 3,290 行 / 109,964 / 54 断言。
+
+---
+
 ## v3.2.13 — 2026-12-15（ROADMAP 续推：rainflow 4 点法 / LP 变压器约束 / 8760 耗时实测 / 英文方法论）
 
 - **battery.rainflow_count_4point**（ASTM E1049-85 4 点法）：与 3 点法 `rainflow_count` 并存；

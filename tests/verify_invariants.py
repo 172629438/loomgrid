@@ -140,6 +140,7 @@ r_hi = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
 r_lo = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=1000, Pmax=500,
                                      eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
                                      soc_init=0.05, dt=0.25)
+check("MILP 返回 optimal 字段且为 True（96 点）", r_hi.get("optimal") is True, str(r_hi.get("optimal")))
 both_hi = int(np.sum((np.asarray(r_hi["ch"]) > 1e-6) & (np.asarray(r_hi["dis"]) > 1e-6)))
 check("正常价差（sell=0.35buy）互斥", both_hi == 0, f"同时充放时段数 = {both_hi}")
 

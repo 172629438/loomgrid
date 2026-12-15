@@ -34367,7 +34367,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
             None → 不加（旧行为）
 
     Returns:
-        {ch, dis, soc, revenue, peak_demand, feasible, message}
+        {ch, dis, soc, revenue, peak_demand, feasible, optimal, message}
+        optimal=True 表示求解器给的是最优解；False 表示达到 time_limit 时拿到的可行解
         若 scipy 不可用或无可行解, 返回 feasible=False
     """
     try:
@@ -34496,9 +34497,11 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         else:
             peak = float(max(load_kw))
             extra = {}
+        _opt = (res.status == 0)
         out = {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
-               'peak_demand': round(peak, 1), 'feasible': True,
-               'message': f'MILP最优解 (收益: {revenue:.2f}元)'}
+               'peak_demand': round(peak, 1), 'feasible': True, 'optimal': _opt,
+               'message': (f'MILP最优解 (收益: {revenue:.2f}元)' if _opt
+                           else f'MILP可行解·时限 (收益: {revenue:.2f}元)')}
         out.update(extra)
         return out
     return {'feasible': False, 'message': res.message}

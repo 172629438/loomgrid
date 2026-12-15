@@ -13,6 +13,7 @@
 - ✅ `algorithms/pareto.py` —— 效率曲线 + 容量 Pareto 扫描
 - ✅ `algorithms/casefile.py` + `tools/loomgrid_cli.py` —— case JSON 存/读/跑
 - ✅ `services/tariff_ledger.py` —— 33 省电价政策台账（source/checked/usable/stale）
+- ✅ `tools/ci_local.py` —— 本地一键门禁（7 套 verify + doc_numbers + ruff + mypy）
 - ✅ 月度需量（`optimal_dispatch_lp(month_index=...)`）、多年度衰减调度（`multi_year_dispatch(soh_curve=...)`）
 - ✅ ruff / mypy 配置（`pyproject.toml`）
 
@@ -21,7 +22,7 @@
 - ⬜ **外部对拍**：与 NREL SAM（`pvsamv1`/grid）、HOMER Grid 的同一 case 输出逐项比对。
   需要：这些软件的输出样本（授权/公开报告）。—— 最高优先。
 - ⬜ **不确定性进报告**：tornado/MC 接进 GUI 与报告模板（现在是算法层能力）。
-- ✅ **8760 点月度需量耗时**（v3.2.13 实测）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.7 s 可行**（在 120 s 时限内）。
+- ✅ **8760 点月度需量耗时**（v3.2.13 实测）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.2–82.7 s，optimal=True**（两次实测都是求解器最优，非时限可行）。
   若未来更慢 → 按日分块 + 日间 SOC 边界衔接。
 
 ## P2 · 数据护城河（电价）

@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+"""本地一键门禁（v3.2.14）—— 交 PR / 改动前跑这一条。
+
+    python tools/ci_local.py
+
+依次跑：
+  1. 7 套 verify 脚本（invariants / algorithms_math / alg_parity / algos_package /
+     properties / accuracy / tariff_ledger）
+  2. doc_numbers --check（README/站点的数字与实算一致）
+  3. ruff check algorithms
+  4. mypy（5 个新模块）
+
+CI 只跑 3 个 verify（无头 runner 的限制）+ wheel 构建；这一条是本地全量门。
+"""
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+STEPS = [
+    ("verify_invariants", [sys.executable, os.path.join("tests", "verify_invariants.py")]),
+    ("verify_algorithms_math", [sys.executable, os.path.join("tests", "verify_algorithms_math.py")]),
+    ("verify_alg_parity", [sys.executable, os.path.join("tests", "verify_alg_parity.py")]),
+    ("verify_algos_package", [sys.executable, os.path.join("tests", "verify_algos_package.py")]),
+    ("verify_properties", [sys.executable, os.path.join("tests", "verify_properties.py")]),
+    ("verify_accuracy", [sys.executable, os.path.join("tests", "verify_accuracy.py")]),
+    ("verify_tariff_ledger", [sys.executable, os.path.join("tests", "verify_tariff_ledger.py")]),
+    ("doc_numbers --check", [sys.executable, os.path.join("tools", "doc_numbers.py"), "--check"]),
+    ("ruff", [sys.executable, "-m", "ruff", "check", "algorithms"]),
+    ("mypy", [sys.executable, "-m", "mypy"]),
+]
+
+
+def main():
+    bad = []
+    t_all = time.time()
+    for name, cmd in STEPS:
+        t0 = time.time()
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        sec = time.time() - t0
+        status = "PASS" if p.returncode == 0 else "FAIL"
+        if p.returncode != 0:
+            bad.append(name)
+            tail = (p.stdout or p.stderr or "").strip().splitlines()[-3:]
+            print(f"[{status}] {name:<24} {sec:5.1f}s   {(' | '.join(tail))[:200]}")
+        else:
+            print(f"[{status}] {name:<24} {sec:5.1f}s")
+    print(f"\n{len(STEPS) - len(bad)}/{len(STEPS)} passed  ({time.time() - t_all:.0f}s)")
+    if bad:
+        print("FAILED:", ", ".join(bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
