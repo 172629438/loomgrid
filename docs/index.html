@@ -21,6 +21,27 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/fonts.css">
+<script>
+(function(){
+  var d = document.documentElement;
+  try{
+    d.classList.add('js');
+    var q = location.search || '';
+    if(/[?&]pre=0/.test(q)){ d.classList.add('entered'); return; }
+    var seen = false;
+    try{ seen = sessionStorage.getItem('lg.pre') === '1'; }catch(e){}
+    var red = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(red || (seen && !/[?&]pre=1/.test(q))){ d.classList.add('entered', 'pre-skip'); return; }
+    d.classList.add('pre-on');
+    window.setTimeout(function(){
+      if(!d.classList.contains('pre-done')){
+        d.classList.remove('pre-on'); d.classList.add('entered');
+        var p = document.getElementById('pre'); if(p) p.style.display = 'none';
+      }
+    }, 9000);
+  }catch(e){ d.classList.add('entered'); }
+})();
+</script>
 <style>
 /* ──────────────────────────────────────────────────────────────
    LoomGrid 织样册 · 纸本 edition vol.2
@@ -71,7 +92,8 @@ main,header,footer{position:relative;z-index:2}
 /* 顶部 */
 .top{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--rule);
   background:rgba(243,239,226,.86);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:box-shadow .4s var(--ease)}
+.top.scrolled{box-shadow:0 14px 34px -26px rgba(22,20,15,.6)}
 .top-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:baseline;gap:26px;padding:13px var(--pad)}
 .brand{font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.18em;text-decoration:none;white-space:nowrap}
 .brand i{font-style:normal;color:var(--gold);margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.28em}
@@ -89,6 +111,55 @@ main,header,footer{position:relative;z-index:2}
 /* 阅读进度（一根书签红线） */
 #prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;background:var(--red);
   transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+
+/* ── 序 · 穿经（加载序） ────────────────────────────────── */
+html.pre-on,html.pre-on body{overflow:hidden}
+.pre{position:fixed;inset:0;z-index:200;display:none;color:var(--paper);overflow:hidden}
+html.pre-on .pre{display:block}
+.pre-veil{position:absolute;inset:0;background:#12110C;transition:transform .95s cubic-bezier(.76,0,.24,1);will-change:transform}
+.pre-veil::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(760px 420px at 50% 46%,rgba(176,138,46,.09),transparent 70%)}
+.pre-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,1080px)}
+.pre-loom{display:block;width:100%;height:auto;overflow:visible}
+.pre-loom .pw{stroke-dasharray:1;stroke-dashoffset:1}
+.pre-loom .pl-curve{stroke-dasharray:1;stroke-dashoffset:1}
+.pre.run .pw{animation:preWarp .5s cubic-bezier(.22,1,.36,1) var(--d,0s) forwards}
+.pre.run .pl-curve{animation:preDraw .95s cubic-bezier(.45,.05,.35,1) .3s forwards}
+@keyframes preWarp{to{stroke-dashoffset:0}}
+@keyframes preDraw{to{stroke-dashoffset:0}}
+.pre-meta{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:18px;padding-top:10px;
+  border-top:1px solid rgba(243,239,226,.16);font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
+  color:rgba(243,239,226,.5);text-transform:uppercase}
+.pre-meta b{font-weight:400;color:#E8C979;font-size:22px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.pre-word{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;
+  text-align:center;z-index:2;pointer-events:none}
+.pre-word-in{display:inline-block;clip-path:inset(0 100% 0 0);color:#F3EFE2}
+.pre.run .pre-word-in{animation:preWord .95s cubic-bezier(.65,0,.35,1) .22s forwards}
+@keyframes preWord{to{clip-path:inset(0 0 0 0)}}
+.pre-word-in b,.pre-word-in em{font-family:var(--serif);font-weight:600;font-size:clamp(46px,9vw,128px);
+  letter-spacing:.1em;line-height:1;display:inline-block}
+.pre-word-in b{color:#F3EFE2}
+.pre-word-in em{font-style:normal;color:#C9A227}
+.pre-word-in i{display:block;margin:0 0 18px;font-style:normal;font-family:var(--mono);font-size:11px;
+  letter-spacing:.5em;color:rgba(243,239,226,.55);text-indent:.5em}
+.pre-mark,.pre-foot{position:absolute;left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;
+  gap:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:rgba(243,239,226,.45);
+  text-transform:uppercase;z-index:2;opacity:0;transition:opacity .6s var(--ease) .1s}
+.pre.run .pre-mark,.pre.run .pre-foot{opacity:1}
+.pre-mark{top:calc(var(--hdr) + 8px)}
+.pre-foot{bottom:22px}
+.pre-mark span{color:#C9A227}
+.pre.out{pointer-events:none}
+.pre.out .pre-veil{transform:translateY(-102%)}
+.pre.out .pre-mark,.pre.out .pre-foot{opacity:0;transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){.pre{display:none!important}}
+
+/* 一线牵：跨章引线（滚动驱动的固定层 SVG） */
+.thread{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none;display:none}
+.thread.on{display:block}
+.thread path{fill:none;stroke:var(--red);stroke-width:1.25;stroke-linecap:round}
+.thread circle{fill:var(--red);stroke:var(--paper);stroke-width:2}
+.thread circle.ring{fill:none;stroke:var(--red);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
 
 /* 织面跟随带：滚出首屏后，顶部垂下一条缩微织面带，梭子随进度行进 */
 .ribbon{position:fixed;left:0;right:0;top:var(--hdr);height:32px;z-index:39;pointer-events:none;
@@ -110,6 +181,16 @@ main,header,footer{position:relative;z-index:2}
 .sec.seen::after{transform:scaleX(1)}
 .sec .folio{position:absolute;right:var(--pad);bottom:20px;font-family:var(--mono);font-size:10.5px;
   letter-spacing:.2em;color:var(--ink-3)}
+.sec .bignum{position:absolute;right:calc(var(--pad) - .06em);top:clamp(30px,5vw,72px);font-family:var(--serif);
+  font-weight:700;font-size:clamp(180px,23vw,330px);line-height:.82;color:rgba(22,20,15,.035);
+  -webkit-text-stroke:1px rgba(22,20,15,.13);letter-spacing:0;user-select:none;pointer-events:none;z-index:0;opacity:.92}
+.sec > *:not(.bignum):not(.marg):not(.folio){position:relative;z-index:1}
+@media (max-width:700px){.sec .bignum{display:none}}
+@supports (animation-timeline:view()){
+  .sec .bignum{animation:bigDrift linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+}
+@keyframes bigDrift{from{transform:translateY(16%)}to{transform:translateY(-12%)}}
+@media (prefers-reduced-motion:reduce){.sec .bignum{animation:none}}
 .sec .marg{position:absolute;left:calc(var(--pad) - 24px);top:clamp(70px,8vw,124px);writing-mode:vertical-rl;
   font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--ink-3);text-transform:uppercase;white-space:nowrap}
 @media (max-width:1280px){.sec .marg{display:none}}
@@ -150,11 +231,13 @@ h2.split.in .u{opacity:1;transform:none}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(36px,6.6vw,96px);line-height:1.1;margin:0 0 24px;
    letter-spacing:.004em;max-width:12.6em}
 h1 .ln{display:block;white-space:nowrap}
-h1 .w{display:inline-block;white-space:nowrap;opacity:0;transform:translateY(.34em);
-  animation:h1in 1s var(--ease) forwards;animation-delay:calc(var(--i,0)*65ms + 60ms)}
-h1 em{font-style:normal;color:var(--gold)}
+h1 .w{display:inline-block;white-space:nowrap}
+html.js h1 .w{opacity:0;transform:translateY(.34em)}
+html.js.entered h1 .w{animation:h1in 1s var(--ease) forwards;animation-delay:calc(var(--i,0)*65ms + 60ms)}
+h1 em{font-style:normal;color:var(--gold);background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 2px;padding-bottom:.03em;transition:background-size .6s var(--ease)}
+h1 em:hover{background-size:100% 2px}
 @keyframes h1in{to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){h1 .w{opacity:1;transform:none;animation:none}}
+@media (prefers-reduced-motion:reduce){html.js h1 .w,html.js.entered h1 .w{opacity:1;transform:none;animation:none}h1 em{transition:none}}
 @media (max-width:640px){h1 .ln{white-space:normal}}
 .seal{position:absolute;right:0;top:clamp(16px,3vw,44px);width:76px;height:76px;border:1.5px solid var(--red);
   display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:40px;color:var(--red);
@@ -532,7 +615,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 /* ── 打印：纸本就是给纸看的 ── */
 @media print{
-  .top,#prog,.ribbon,.tune-fab,.tune-panel,.tune-ask,.lb,#dust,.zoom,.hot,.gal-thumbs,.cta{display:none!important}
+  .top,#prog,.ribbon,.tune-fab,.tune-panel,.tune-ask,.lb,#dust,.zoom,.hot,.gal-thumbs,.cta,.pre,.thread,.bignum{display:none!important}
   body{background:#fff}
   body::before,body::after{display:none}
   .shot{display:block!important}
@@ -547,6 +630,22 @@ html.js [data-rev].in{opacity:1;transform:none}
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
+
+<!-- 序 · 穿经（加载序） -->
+<div class="pre" id="pre" aria-hidden="true">
+  <div class="pre-veil">
+    <div class="pre-core">
+      <svg class="pre-loom" id="preLoom" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div class="pre-meta"><span>经线 · 96</span><b id="prePct">0%</b><span>纬线 · 24 h</span></div>
+    </div>
+  </div>
+  <div class="pre-word"><div class="pre-word-in" id="preWordIn"><i>织样册 · VOL. I</i><b>LOOM</b><em>GRID</em></div></div>
+  <div class="pre-mark"><span>序 · 穿经</span><i>Threading the loom</i></div>
+  <div class="pre-foot"><span>LoomGrid · MMXXVI</span><i>一根线，从 00:00 织到 24:00</i></div>
+</div>
+
+<svg class="thread" id="thread" aria-hidden="true"></svg>
+
 <a class="skip" href="#main">跳到正文</a>
 <div id="prog" aria-hidden="true"></div>
 
@@ -591,7 +690,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <span><b>15 分钟粒度</b> · 96 点 / 日 · 365 天批量</span>
       <span><b>33</b> 个电网价区已内置</span>
       <span><b>MIT</b> 开源 · 纯离线</span>
-      <span><b>充 2,989 / 放 2,736 kWh</b> · 日省 <b>¥1,676</b></span>
+      <span id="heroSave"><b>充 2,989 / 放 2,736 kWh</b> · 日省 <b>¥1,676</b></span>
     </div>
   </div>
 
@@ -633,7 +732,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 <nav class="toc" aria-label="目次">
   <div class="toc-head">
     <h2 id="toc-h">目次 · CONTENTS</h2>
-    <span class="toc-note">五章 · 八幅图版 · MMXXVI</span>
+    <span class="toc-note">五章 · 八幅图版 · 一根线串到底</span>
   </div>
   <a class="toc-row" href="#why"><span class="no">一</span><span class="tt">一份方案两天，其中一天在搬数据</span><span class="dots"></span><span class="pg">01</span></a>
   <a class="toc-row" href="#work"><span class="no">二</span><span class="tt">拖进去，它认列</span><span class="dots"></span><span class="pg">02</span></a>
@@ -644,6 +743,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <section class="sec" id="why">
   <span class="marg" aria-hidden="true">CH.01 · Why</span>
+  <span class="bignum" aria-hidden="true">一</span>
   <div class="chap"><span class="cn">第一章</span><span class="en">Why</span><span class="bar"></span></div>
   <h2 class="split">一份方案两天，其中一天在搬数据。</h2>
   <div class="twocol">
@@ -666,6 +766,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <section class="sec" id="work">
   <span class="marg" aria-hidden="true">CH.02 · Workbench</span>
+  <span class="bignum" aria-hidden="true">二</span>
   <div class="chap"><span class="cn">第二章</span><span class="en">The Workbench</span><span class="bar"></span></div>
   <h2 class="split">拖进去，它认列。</h2>
   <p class="lead" data-rev>不需要先整理成模板。宽表、长表、正向有功示数表都能进——日期列、时间列、负荷列自动识别。认错了改一次，规则记住，下次不问。</p>
@@ -732,6 +833,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <section class="sec" id="engine">
   <span class="marg" aria-hidden="true">CH.03 · Engines</span>
+  <span class="bignum" aria-hidden="true">三</span>
   <div class="chap"><span class="cn">第三章</span><span class="en">Three Engines</span><span class="bar"></span></div>
   <h2 class="split">三种调度引擎跑同一天，最少那个只省到 1%。</h2>
   <p class="lead" data-rev>不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
@@ -783,6 +885,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <section class="sec" id="trust">
   <span class="marg" aria-hidden="true">CH.04 · Verification</span>
+  <span class="bignum" aria-hidden="true">四</span>
   <div class="chap"><span class="cn">第四章</span><span class="en">Verification</span><span class="bar"></span></div>
   <h2 class="split">每个测算数字都有出口。</h2>
   <p class="lead" data-rev>算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；120 个验证脚本、54 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
@@ -846,6 +949,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <section class="sec" id="get">
   <span class="marg" aria-hidden="true">CH.05 · Get It</span>
+  <span class="bignum" aria-hidden="true">五</span>
   <div class="chap"><span class="cn">第五章</span><span class="en">Get It</span><span class="bar"></span></div>
   <h2 class="split">两个版本，一个稳，一个全。</h2>
   <p class="lead" data-rev>免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。日常算量用 Fusion，出正式方案用 Ultra。</p>
@@ -946,6 +1050,99 @@ html.js [data-rev].in{opacity:1;transform:none}
   }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function pad2(v) { return (v < 10 ? '0' : '') + v; }
+
+  /* ── 00. 序 · 穿经（加载序） ─────────────────────────────── */
+  (function pre() {
+    var html = document.documentElement;
+    if (!html.classList.contains('pre-on')) return;
+    var pre = $('pre'), psvg = $('preLoom'), pct = $('prePct');
+    if (!pre || !psvg) {
+      html.classList.remove('pre-on'); html.classList.add('entered');
+      return;
+    }
+    var H = window.HERO_DATA;
+    var finished = false;
+    function finish() {
+      if (finished) return; finished = true;
+      pre.style.display = 'none';
+      html.classList.remove('pre-on'); html.classList.add('pre-done');
+      try { sessionStorage.setItem('lg.pre', '1'); } catch (e) {}
+    }
+    try {
+      var W = 1200, HH = 520, n = H ? H.hours.length : 96, wait = 1300;
+      if (H) {
+        var maxL = Math.max.apply(null, H.load) * 1.04;
+        var pmin = Math.min.apply(null, H.price), pmax = Math.max.apply(null, H.price);
+        var x = function (i) { return 40 + (i / (n - 1)) * (W - 80); };
+        var y = function (v) { return 486 - (v / maxL) * 140; };
+        var pts = [], i;
+        for (i = 0; i < n; i++) pts.push([x(i), y(H.load[i])]);
+        /* 经线 96 根：价格越浓，金线越亮 */
+        for (i = 0; i < n; i++) {
+          var tt = pmax > pmin ? (H.price[i] - pmin) / (pmax - pmin) : 0;
+          var ln = el('line', {
+            x1: x(i).toFixed(1), y1: 30, x2: x(i).toFixed(1), y2: 492,
+            stroke: 'rgba(201,162,39,' + (0.10 + tt * 0.34).toFixed(3) + ')',
+            'stroke-width': (tt > 0.85 ? 1.2 : 0.8), 'class': 'pw', pathLength: 1
+          }, psvg);
+          ln.style.setProperty('--d', (i * 3.4) + 'ms');
+        }
+        var d = '';
+        for (i = 0; i < n; i++) d += (i ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+        el('path', { d: d, 'class': 'pl-curve', pathLength: 1, fill: 'none', stroke: '#C9A227', 'stroke-width': 2, 'stroke-linejoin': 'round' }, psvg);
+        /* 梭子沿曲线走 */
+        var g = el('g', {}, psvg);
+        el('circle', { r: 11, fill: 'rgba(197,70,47,.26)' }, g);
+        el('rect', { x: -4, y: -4, width: 8, height: 8, fill: '#C5462F', transform: 'rotate(45)' }, g);
+        var T0 = 300, DUR = 950, t0 = null;
+        function pointAt(e) {
+          var fi = clamp(e, 0, 1) * (n - 1), i0 = Math.floor(fi), i1 = Math.min(n - 1, i0 + 1), f = fi - i0;
+          var a = pts[i0], b = pts[i1];
+          return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        }
+        function run(ts) {
+          if (t0 === null) t0 = ts + T0;
+          var e = Math.min(1, Math.max(0, (ts - t0) / DUR));
+          var ee = 1 - Math.pow(1 - e, 3);
+          var pt = pointAt(ee);
+          g.setAttribute('transform', 'translate(' + pt[0].toFixed(1) + ',' + pt[1].toFixed(1) + ')');
+          if (pct) pct.textContent = Math.round(ee * 100) + '%';
+          if (e < 1) requestAnimationFrame(run);
+        }
+        requestAnimationFrame(run);
+        wait = T0 + DUR + 300;
+      }
+
+      requestAnimationFrame(function () { pre.classList.add('run'); });
+
+      function exit() {
+        if (html.classList.contains('pre-done')) return;
+        pre.classList.add('out');
+        html.classList.add('entered');
+        try { document.dispatchEvent(new CustomEvent('pre:exit')); } catch (e) {}
+        /* 字标飞进页眉品牌位 */
+        var wi = $('preWordIn'), brand = document.querySelector('.brand');
+        if (!REDUCE && wi && brand && wi.animate) {
+          var wr = wi.getBoundingClientRect(), br = brand.getBoundingClientRect();
+          if (wr.width && br.width) {
+            var s = br.width / wr.width;
+            var dx = (br.left + br.width / 2) - (wr.left + wr.width / 2);
+            var dy = (br.top + br.height / 2) - (wr.top + wr.height / 2);
+            wi.animate([
+              { transform: 'translate(0,0) scale(1)', opacity: 1 },
+              { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')', opacity: 0 }
+            ], { duration: 760, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+          }
+        }
+        setTimeout(finish, 960);
+      }
+      setTimeout(exit, wait);
+      window.setTimeout(function () { exit(); }, 7000);
+    } catch (e) {
+      html.classList.remove('pre-on'); html.classList.add('entered');
+      try { finish(); } catch (e2) {}
+    }
+  })();
 
   /* ── 0. 顶栏高度 → CSS 变量（跟随带定位用） ─────────────── */
   function syncHeader() {
@@ -1053,7 +1250,9 @@ html.js [data-rev].in{opacity:1;transform:none}
         if (k < 1) requestAnimationFrame(step); else cursorG.style.display = 'none';
       });
     }
-    if ('IntersectionObserver' in window) {
+    if (document.documentElement.classList.contains('pre-on')) {
+      document.addEventListener('pre:exit', weave, { once: true });
+    } else if ('IntersectionObserver' in window) {
       var wio = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { weave(); wio.disconnect(); } });
       }, { threshold: .18 });
@@ -1064,6 +1263,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     var pl = el('line', { y1: TOPY, y2: BOTY, stroke: 'rgba(22,20,15,.40)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }, probeG);
     var dotL = el('circle', { r: 3.6, fill: '#16140F' }, probeG);
     var dotS = el('circle', { r: 3, fill: '#2C5F6B' }, probeG);
+    var ringD = el('circle', { r: 9, fill: 'none', stroke: 'rgba(166,52,39,.55)', 'stroke-width': 1, opacity: 0 }, probeG);
     var pinsG = el('g', {}, svg);
 
     var idxCur = Math.round(n * 0.36);
@@ -1080,6 +1280,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       pl.setAttribute('x1', cx); pl.setAttribute('x2', cx);
       dotL.setAttribute('cx', cx); dotL.setAttribute('cy', yL(H.load[idx]));
       dotS.setAttribute('cx', cx); dotS.setAttribute('cy', yS(H.soc[idx]));
+      ringD.setAttribute('cx', cx); ringD.setAttribute('cy', yL(H.load[idx])); ringD.setAttribute('opacity', 1);
       probeG.style.display = '';
       tip.innerHTML = '<b>' + hhmm(idx) + '</b> · 负荷 ' + Math.round(H.load[idx]) + ' kW · 电价 ' +
         H.price[idx].toFixed(2) + ' · SOC ' + Math.round(H.soc[idx] * 100) + '%';
@@ -1220,11 +1421,13 @@ html.js [data-rev].in{opacity:1;transform:none}
       if (ch && i >= 0) ch.textContent = names[i] || '';
     }
     var heroEl = $('top');
+    var topEl = document.querySelector('.top');
     function onScroll() {
       var de = document.documentElement;
       var st = de.scrollTop || document.body.scrollTop || 0;
       var sh = (de.scrollHeight - de.clientHeight) || 1;
       if (prog) prog.style.transform = 'scaleX(' + (st / sh).toFixed(5) + ')';
+      if (topEl) topEl.classList.toggle('scrolled', st > 24);
       if (bar && rbRect) {
         var hb = heroEl ? (heroEl.offsetTop + heroEl.offsetHeight) : 600;
         var start = hb * 0.78, end = sh - 4;
@@ -1253,6 +1456,92 @@ html.js [data-rev].in{opacity:1;transform:none}
       }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
       secs.forEach(function (s) { if (s) io.observe(s); });
     }
+  })();
+
+  /* ── 2.5 一线牵：线装书的装订线——上一章的一个元素，引出下一章 ── */
+  (function thread() {
+    var svg = $('thread'); if (!svg || REDUCE) return;
+    var BOUNDS = [
+      { from: '.hero-meta', to: '#why .chap' },
+      { from: '#why .steps', to: '#work h2' },
+      { from: '#work .gal', to: '#engine .fig-plate' },
+      { from: '#engine .cfg', to: '#trust .nums' },
+      { from: '#trust .cmd', to: '#get .vers' }
+    ];
+    var items = [];
+    BOUNDS.forEach(function (b) {
+      var fe = document.querySelector(b.from), te = document.querySelector(b.to);
+      if (!fe || !te) return;
+      var g = el('g', { opacity: 0 }, svg);
+      var p = el('path', { pathLength: 1 }, g);
+      var c = el('circle', { r: 3.6 }, g);
+      items.push({ fe: fe, te: te, g: g, p: p, c: c, done: false });
+    });
+    if (!items.length) return;
+    var W = 0, Hh = 0, raf = 0;
+    function size() {
+      W = window.innerWidth; Hh = window.innerHeight;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+    }
+    size();
+    addEventListener('resize', function () { size(); request(); }, { passive: true });
+
+    function burst(it, tr) {
+      var bx = tr.left, by = tr.top;
+      var ring = el('circle', { 'class': 'ring', cx: bx.toFixed(1), cy: by.toFixed(1), r: 5, opacity: 0.9 }, svg);
+      try {
+        var an = ring.animate(
+          [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(4.6)', opacity: 0 }],
+          { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)' }
+        );
+        if (an.finished && an.finished.then) an.finished.then(function () { ring.remove(); }, function () { ring.remove(); });
+        else an.onfinish = function () { ring.remove(); };
+      } catch (e) { setTimeout(function () { ring.remove(); }, 700); }
+    }
+
+    function update() {
+      raf = 0;
+      var vh = Hh || window.innerHeight;
+      var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var any = false, narrow = W < 760;
+      items.forEach(function (it) {
+        var fr = it.fe.getBoundingClientRect(), tr = it.te.getBoundingClientRect();
+        var absFrom = fr.bottom + sy, absTo = tr.top + sy;
+        var startS = absFrom - vh * 0.88;
+        var endS = absTo - vh * 0.46;
+        var span = Math.max(80, endS - startS);
+        var t = (sy - startS) / span;
+        if (t <= 0 || t >= 1 || narrow) {
+          it.g.setAttribute('opacity', 0);
+          if (t >= 1 && !it.done && !narrow) { it.done = true; burst(it, tr); }
+          if (t < -0.2) it.done = false;
+          return;
+        }
+        any = true;
+        /* 从 in 元素左下角起线，沿装订线（左页边）下行，再收进目标左上角 */
+        var ax = fr.left, ay = fr.bottom;
+        var bx = tr.left, by = tr.top;
+        if (by <= ay + 12) { it.g.setAttribute('opacity', 0); return; }
+        var gx = Math.max(16, Math.min(ax, bx) - 34);
+        var gap = by - ay;
+        var k = Math.min(110, gap * 0.26);
+        var d = 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) +
+          'C' + ax.toFixed(1) + ' ' + (ay + k).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + k).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + k * 1.7).toFixed(1) +
+          'L' + gx.toFixed(1) + ' ' + (by - k * 1.7).toFixed(1) +
+          'C' + gx.toFixed(1) + ' ' + (by - k).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + (by - k).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+        it.p.setAttribute('d', d);
+        var len = it.p.getTotalLength();
+        var pt = it.p.getPointAtLength(Math.max(0, Math.min(1, t)) * len);
+        it.c.setAttribute('cx', pt.x.toFixed(1)); it.c.setAttribute('cy', pt.y.toFixed(1));
+        it.p.style.strokeDasharray = t.toFixed(4) + ' 1';
+        var alpha = Math.min(1, t / 0.06, (1 - t) / 0.06);
+        it.g.setAttribute('opacity', alpha.toFixed(3));
+      });
+      svg.classList.toggle('on', any);
+    }
+    function request() { if (!raf) raf = requestAnimationFrame(update); }
+    addEventListener('scroll', request, { passive: true });
+    request();
   })();
 
   /* ── 3. 标题逐字浮现（两字一组，不拆词） ─────────────────── */
@@ -1494,6 +1783,10 @@ html.js [data-rev].in{opacity:1;transform:none}
       var pimg = lbFrame.querySelector('img');
       pimg.src = img.getAttribute('src');
       pimg.alt = img.alt || '';
+      pimg.draggable = false;
+      if (lbOpen && !REDUCE && pimg.animate) {
+        pimg.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+      }
       fillHold(lbFrame.querySelector('.shot-hold'), lbCur);
       lbCount.textContent = pad2(lbCur + 1) + ' / ' + pad2(shots.length);
       lbTitle.textContent = PLATES[lbCur].n + ' — ' + PLATES[lbCur].title;
@@ -1578,6 +1871,18 @@ html.js [data-rev].in{opacity:1;transform:none}
     lbBack.addEventListener('click', closeLb);
     lbPrev.addEventListener('click', function () { renderLb(lbCur - 1); });
     lbNext.addEventListener('click', function () { renderLb(lbCur + 1); });
+
+    /* 灯箱里左右划动换图 */
+    var sx0 = null, sy0 = null;
+    lbFrame.addEventListener('pointerdown', function (ev) { sx0 = ev.clientX; sy0 = ev.clientY; }, { passive: true });
+    lbFrame.addEventListener('pointerup', function (ev) {
+      if (sx0 === null) return;
+      var dx = ev.clientX - sx0, dy = ev.clientY - sy0;
+      sx0 = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) renderLb(lbCur + 1); else renderLb(lbCur - 1);
+      }
+    }, { passive: true });
   })();
 
   /* ── 7. 三引擎配置器 ─────────────────────────────────────── */
@@ -1652,14 +1957,29 @@ html.js [data-rev].in{opacity:1;transform:none}
       return row[0];
     }
     function money(v) { return '¥' + Math.round(v).toLocaleString('en-US'); }
+    function setMoney(id, v) {
+      var n = $(id); if (!n) return;
+      var from = (typeof n._v === 'number') ? n._v : v;
+      n._v = v;
+      if (n._raf) { cancelAnimationFrame(n._raf); n._raf = 0; }
+      if (REDUCE || from === v) { n.textContent = money(v); return; }
+      var t0 = null;
+      function step(ts) {
+        if (t0 === null) t0 = ts;
+        var k = Math.min(1, (ts - t0) / 240), e = 1 - Math.pow(1 - k, 2);
+        n.textContent = money(from + (v - from) * e);
+        if (k < 1) n._raf = requestAnimationFrame(step); else { n._raf = 0; n.textContent = money(v); }
+      }
+      n._raf = requestAnimationFrame(step);
+    }
     function render() {
       var sp = parseFloat(rng.value);
       $('valSpread').innerHTML = sp.toFixed(2) + '<small>元</small>';
       var lp = pick('lp', sp) || 0, sim = pick('sim', sp) || 0, gr = pick('greedy', sp) || 0;
       var maxv = Math.max(lp, sim, gr, 1);
-      $('outLp').textContent = money(lp);
-      $('outSim').textContent = money(sim);
-      $('outGr').textContent = money(gr);
+      setMoney('outLp', lp);
+      setMoney('outSim', sim);
+      setMoney('outGr', gr);
       $('barLp').style.width = (lp / maxv * 100).toFixed(1) + '%';
       $('barSim').style.width = (sim / maxv * 100).toFixed(1) + '%';
       $('barGr').style.width = (gr / maxv * 100).toFixed(1) + '%';
