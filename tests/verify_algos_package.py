@@ -382,6 +382,123 @@ try:
 except Exception as e:
     check("expand_month_periods", False, f"{type(e).__name__}: {e}")
 
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑬ sensitivity：tornado 单因子敏感 + monte_carlo 区间（v3.2.12）")
+print("=" * 74)
+try:
+    from algorithms.sensitivity import tornado as _tornado, monte_carlo as _mc
+    _base = {"a": 1.0, "b": 10.0}
+    _f = lambda kw: kw["a"] * kw["b"]
+    _t = _tornado(_base, {"a": (0.5, 1.5), "b": (5.0, 20.0)}, _f)
+    check("tornado: base=10、两行按 span 降序", abs(_t["base"] - 10) < 1e-12
+          and len(_t["rows"]) == 2 and _t["rows"][0]["span"] >= _t["rows"][1]["span"],
+          str([(r["name"], r["span"]) for r in _t["rows"]]))
+    check("tornado: 第一行是 b（span 15 vs 10）",
+          _t["rows"][0]["name"] == "b" and abs(_t["rows"][0]["span"] - 15) < 1e-9)
+    _m = _mc(_base, {"a": ("uniform", 0.5, 1.5)}, _f, n=300, seed=1)
+    check("monte_carlo: p10 ≤ p50 ≤ p90", _m["p10"] <= _m["p50"] <= _m["p90"],
+          f"{_m['p10']:.2f}/{_m['p50']:.2f}/{_m['p90']:.2f}")
+    check("monte_carlo: mean ≈ 10（uniform 0.5~1.5）", abs(_m["mean"] - 10) < 0.6, f"{_m['mean']:.3f}")
+except Exception as e:
+    check("sensitivity", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑭ trace：数字可溯源拆解（v3.2.12）")
+print("=" * 74)
+try:
+    from algorithms.trace import npv_breakdown as _nb, dispatch_breakdown as _db
+    from algorithms import finance as _fin2
+    _b = _nb(200000, 1000000, 10, 0.08, 0.0)
+    check("npv_breakdown.npv == calc_npv", abs(_b["npv"] - _fin2.calc_npv(200000, 1000000, 10, 0.08, 0.0)) < 1e-4,
+          f"{_b['npv']:.4f}")
+    check("npv_breakdown rows = 10 年", len(_b["rows"]) == 10)
+    _h = np.arange(96) * 0.25
+    _buy = np.where(_h < 8, 0.30, 1.10)
+    _r = _odl(np.full(96, 500.0), _buy, np.zeros(96), batt_kwh=500, Pmax=250,
+              soc_init=0.05, soc_min=0.05, soc_max=0.95, dt=0.25)
+    _bd = _db(_r, np.full(96, 500.0), _buy, np.zeros(96), dt=0.25)
+    check("dispatch_breakdown: 拆解合计 == revenue",
+          _bd["match"], f"{_bd['recomputed_revenue']} vs {_bd['reported_revenue']}")
+    check("dispatch_breakdown: 放电收益 > 0 且有充放电量",
+          _bd["discharge_revenue"] > 0 and _bd["charge_kwh"] > 0)
+except Exception as e:
+    check("trace", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑮ battery：rainflow + SOH 曲线 + 接入 multi_year_dispatch（v3.2.12）")
+print("=" * 74)
+try:
+    from algorithms.battery import rainflow_count as _rfc, soh_curve_from_cycles as _scfc
+    _rc = _rfc([0.0, 2.0, 0.0])
+    check("rainflow [0,2,0] → 1 个完整循环 range=2、efc=1",
+          _rc["n_full"] == 1 and _rc["cycles"][0] == 2.0 and _rc["efc"] == 1.0, str(_rc))
+    _rc2 = _rfc([0, 1, 0, 1, 0])
+    check("rainflow [0,1,0,1,0] → efc ≥ 1.5", _rc2["efc"] >= 1.5, str(_rc2["efc"]))
+    _s25 = _scfc(330, years=5, temp_c=25)
+    _s45 = _scfc(330, years=5, temp_c=45)
+    check("SOH 随年下降", _s25[0] > _s25[-1], f"{_s25[0]}→{_s25[-1]}")
+    check("温度升高 SOH 更低（Arrhenius）", _s45[-1] < _s25[-1], f"{_s25[-1]} vs {_s45[-1]}")
+    _r = _myd(_d96, _buy, np.zeros(96), batt_kwh=1000, Pmax=500, years=5, soh_curve=[100, 97, 94, 91, 88])
+    check("multi_year_dispatch(soh_curve=...) 可跑、is曲经生效",
+          _r["years"][0]["soh_pct"] == 100 and _r["years"][-1]["soh_pct"] == 88)
+except Exception as e:
+    check("battery", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑯ pareto：效率曲线 + 容量 Pareto 扫描（v3.2.12）")
+print("=" * 74)
+try:
+    from algorithms.pareto import efficiency_curve as _efc, capacity_sweep as _cs, pareto_front as _pf
+    check("efficiency_curve: 轻载低、满载高（0<f<1 单调）",
+          _efc(0.2) < _efc(0.5) < _efc(1.0) and abs(_efc(1.0) - 0.97) < 1e-12,
+          f"{_efc(0.1):.3f}/{_efc(0.5):.3f}/{_efc(1.0):.3f}")
+    _rows = _cs(_d96, _buy, np.zeros(96), [200, 500, 1000], soc_min=0.05, soc_max=0.95,
+                soc_init=0.5, dt=0.25, eta_c=0.95, eta_d=0.95)
+    check("capacity_sweep: 3 个候选都有结果",
+          len(_rows) == 3 and all("npv" in r and "payback_years" in r for r in _rows))
+    _pf_idx = _pf(_rows)
+    check("pareto_front: 返回非空且 ⊆ 下标集", len(_pf_idx) >= 1 and all(0 <= i < 3 for i in _pf_idx), str(_pf_idx))
+except Exception as e:
+    check("pareto", False, f"{type(e).__name__}: {e}")
+
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑰ casefile + CLI：存 → 读 → 算（v3.2.12）")
+print("=" * 74)
+try:
+    import tempfile as _tf
+    import subprocess as _sp
+    from algorithms.casefile import (make_demo_case as _mdc, save_case as _sc,
+                                     load_case as _lc, run_case as _rc2)
+    _c = _mdc()
+    with _tf.TemporaryDirectory() as _td:
+        _p = os.path.join(_td, "c.json")
+        _sc(_p, _c)
+        _c2 = _lc(_p)
+        check("save→load roundtrip 相等", _c2 == _c)
+        _out = _rc2(_c2)
+        check("run_case 可行且 revenue>0", bool(_out.get("feasible")) and _out["revenue"] > 0,
+              str(_out.get("revenue")))
+        _cli = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "tools", "loomgrid_cli.py")
+        _d = os.path.join(_td, "d.json")
+        _r1 = _sp.run([sys.executable, _cli, "demo", _d], capture_output=True, text=True)
+        _r2 = _sp.run([sys.executable, _cli, "run", _d], capture_output=True, text=True)
+        check("CLI demo+run 退出码 0",
+              _r1.returncode == 0 and _r2.returncode == 0,
+              (_r2.stderr or "")[-200:])
+except Exception as e:
+    check("casefile + CLI", False, f"{type(e).__name__}: {e}")
+
 print()
 print("=" * 74)
 print(f"结果：PASS {PASS}   FAIL {FAIL}")

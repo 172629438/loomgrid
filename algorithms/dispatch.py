@@ -470,7 +470,8 @@ def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, 
                         cycles_per_year: float | None = None, chemistry: str = "LFP",
                         ambient_temp_c: float = 25, eta_c: float = 0.95, eta_d: float = 0.95,
                         soc_min: float = 0.05, soc_max: float = 0.95, soc_init: float = 0.5,
-                        dt: float = 0.25, discount_rate: float = 0.06) -> dict:
+                        dt: float = 0.25, discount_rate: float = 0.06,
+                        soh_curve=None) -> dict:
     """v3.2.11: SOH 衰减接进调度 —— 逐年用「容量 × SOH」重跑 optimal_dispatch_lp。
 
     此前 `diagnostics._estimate_degradation` 算出 SOH 曲线后没有下文（dispatch/milp
@@ -484,6 +485,8 @@ def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, 
         cycles_per_year: 年均等效全循环数（默认 = days_per_year）
         chemistry / ambient_temp_c: 传给 _estimate_degradation
         discount_rate: 折现率（NPV 用）
+        soh_curve: 可选，逐年的 SOH 百分比列表（如 battery.soh_curve_from_cycles 的输出）。
+            给定时不再调用 _estimate_degradation，直接用这条曲线。
 
     Returns:
         {years: [{year, soh_pct, capacity_kwh, daily_revenue, annual_revenue}, ...],
@@ -494,10 +497,14 @@ def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, 
     except ImportError:
         from diagnostics import _estimate_degradation
 
-    cyc = float(cycles_per_year) if cycles_per_year is not None else float(days_per_year)
-    deg = _estimate_degradation(cyc, chemistry=chemistry, ambient_temp_c=ambient_temp_c,
-                                project_life_years=years)
-    soh = deg.get("yearly_soh_pct") or []
+    if soh_curve is not None:                       # v3.2.12: 外部给 SOH 曲线（如 battery.rainflow）
+        soh = [float(x) for x in list(soh_curve)[:years]]
+        deg = {"replacement_year": next((i + 1 for i, x in enumerate(soh) if x < 70), None)}
+    else:
+        cyc = float(cycles_per_year) if cycles_per_year is not None else float(days_per_year)
+        deg = _estimate_degradation(cyc, chemistry=chemistry, ambient_temp_c=ambient_temp_c,
+                                    project_life_years=years)
+        soh = deg.get("yearly_soh_pct") or []
     rows = []
     total = 0.0
     npv = 0.0

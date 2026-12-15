@@ -23,12 +23,17 @@
     finance         NPV / IRR / 回收期 / LCOE
     loadgen         三层叠加负荷生成引擎
     diagnostics     负荷指纹分析与行业匹配
+    battery         rainflow 循环计数 + SOH 曲线（v3.2.12）
+    sensitivity     tornado 单因子敏感 + Monte Carlo（v3.2.12）
+    trace           数字可溯源拆解（NPV / 调度）（v3.2.12）
+    pareto          效率曲线 + 容量 Pareto 扫描（v3.2.12）
+    casefile        case JSON 存取 / 校验 / 跑（v3.2.12）
     ==============  ====================================================
 """
 
 from importlib import import_module
 
-__version__ = "3.2.3"
+__version__ = "3.2.4"
 
 _MODULES = (
     "periods",
@@ -38,6 +43,11 @@ _MODULES = (
     "finance",
     "loadgen",
     "diagnostics",
+    "battery",
+    "sensitivity",
+    "trace",
+    "pareto",
+    "casefile",
 )
 
 __all__ = list(_MODULES)
