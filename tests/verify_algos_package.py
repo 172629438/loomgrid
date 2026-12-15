@@ -499,6 +499,29 @@ try:
 except Exception as e:
     check("casefile + CLI", False, f"{type(e).__name__}: {e}")
 
+# ══════════════════════════════════════════════════════════
+print()
+print("=" * 74)
+print("⑱ battery：rainflow 4 点法（ASTM E1049-85，v3.2.13）")
+print("=" * 74)
+try:
+    from algorithms.battery import rainflow_count_4point as _rf4
+    _q = _rf4([0, 2, 0])
+    check("4 点法 [0,2,0]：efc=1（2 个半循环）", abs(_q["efc"] - 1.0) < 1e-12 and _q["n_full"] == 0, str(_q))
+    _q2 = _rf4([0, 1, 0, 1, 0])
+    check("4 点法 [0,1,0,1,0]：efc=2", abs(_q2["efc"] - 2.0) < 1e-12 and _q2["n_full"] == 1, str(_q2))
+    # 3 点 vs 4 点：随机序列 EFC 一致
+    _rs = np.random.RandomState(5)
+    _same = True
+    for _ in range(30):
+        _sq = np.cumsum(_rs.randn(40)) * 0.1
+        _a = _rfc(_sq)["efc"]
+        _b = _rf4(_sq)["efc"]
+        _same &= abs(_a - _b) < 1e-9
+    check("3 点 vs 4 点 EFC 一致（30 组随机）", _same)
+except Exception as e:
+    check("rainflow 4-point", False, f"{type(e).__name__}: {e}")
+
 print()
 print("=" * 74)
 print(f"结果：PASS {PASS}   FAIL {FAIL}")

@@ -4,6 +4,18 @@
 
 ---
 
+## v3.2.13 — 2026-12-15（ROADMAP 续推：rainflow 4 点法 / LP 变压器约束 / 8760 耗时实测 / 英文方法论）
+
+- **battery.rainflow_count_4point**（ASTM E1049-85 4 点法）：与 3 点法 `rainflow_count` 并存；
+  30 组随机序列两法 EFC 一致（verify_algos_package ⑱ 3 项 PASS）。
+- **optimal_dispatch_lp(transformer_capacity=…)**：净购电 `load + ch − dis ≤ cap` 约束（可选，默认 None 旧行为）。
+  verify_invariants §9 3 项（600 时净购 ≤600；不传可 >600；负荷 900>600 不可行如实报）。
+- **8760 月度需量 MILP 耗时实测**：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.7 s（可行，未超 120 s 时限）**。
+- **docs/METHODOLOGY_EN.md**：英文摘要版方法论（核心公式+边界）；README 文档表加入口。
+- ROADMAP 状态更新；doc_numbers（Ultra 36,420 / 3,288 行 / 109,961 / 53 断言）一致。
+
+---
+
 ## v3.2.12 — 2026-12-15（可信层 + 模型深度 + 交付层）
 
 面向「行业顶尖」的一轮：把「算得对」做成可证明、可复算、可溯源的东西；补模型深度与交付件。

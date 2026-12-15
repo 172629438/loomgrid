@@ -296,7 +296,7 @@ def greedy_dispatch_annual(
 def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
                          soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
-                         month_index=None) -> dict:
+                         month_index=None, transformer_capacity=None) -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -335,6 +335,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         demand_rate: 需量费率(元/kW/周期)
         month_index: 可选，长度 T 的月份标识（1..12）。给定时「按月」各一个 peak
             （需量电费 = demand_rate×Σ每月峰）；None → 沿用整段一个 peak 的旧行为
+        transformer_capacity: 可选，变压器/并网容量（kW）。给定时加约束
+            load[t] + ch[t] − dis[t] ≤ transformer_capacity（净购电不超它）；
+            None → 不加（旧行为）
 
     Returns:
         {ch, dis, soc, revenue, peak_demand, feasible, message}
@@ -396,7 +399,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     integrality[3 * T:4 * T] = 1
 
     # 约束行数: T(递推) + 1(终值) + 2T(互斥) + T(需量, 若带)
-    n_rows = 3 * T + 1 + (T if n_peak else 0)
+    n_rows = 3 * T + 1 + (T if n_peak else 0) + (T if transformer_capacity is not None else 0)
     A = lil_matrix((n_rows, n_vars))
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
@@ -438,6 +441,15 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
             A[r, T + t] = -1.0
             A[r, peak_idx + (int(_midx[t]) if _midx is not None else 0)] = -1.0
             con_ub[r] = -load_arr[t]
+            r += 1
+
+    if transformer_capacity is not None:
+        # v3.2.13: 变压器/并网容量约束：净购电 load + ch − dis ≤ transformer_capacity
+        load_arr2 = np.asarray(load_kw, dtype=float)
+        for t in range(T):
+            A[r, t] = 1.0
+            A[r, T + t] = -1.0
+            con_ub[r] = float(transformer_capacity) - load_arr2[t]
             r += 1
 
     res = _milp(c=c, integrality=integrality,

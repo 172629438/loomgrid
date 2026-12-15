@@ -84,3 +84,49 @@ def soh_curve_from_cycles(efc_per_year: float, years: int = 10,
         q = k_cal * accel_cal * y + k_cyc * accel_cyc * efc_per_year * y * dod_factor
         soh.append(round(max(0.0, 1.0 - q) * 100.0, 2))
     return soh
+
+
+def _turning_points(x):
+    """去单调中点，取转折点（3 点/4 点法共用）。"""
+    tp = [x[0]]
+    for v in x[1:]:
+        if v == tp[-1]:
+            continue
+        if len(tp) == 1 or (tp[-1] - tp[-2]) * (v - tp[-1]) < 0:
+            tp.append(v)
+        else:
+            tp[-1] = v
+    return tp
+
+
+def rainflow_count_4point(series) -> dict:
+    """ASTM E1049-85 四点法 rainflow 计数。
+
+    规则（4 个相邻转折点 A-B-C-D）：若 |C−B| ≤ |B−A| 且 |C−B| ≤ |D−C|
+    （即 B-C 落在 A-D 内），则 B-C 是一个完整循环 → 计数并删掉 B、C，从头再来。
+    剩下的转折点相邻幅度算半循环。EFC = n_full + 0.5×n_half。
+
+    与 `rainflow_count`（turning-point 3 点法）是同一标准下的两种实现；
+    两者对同一序列的 EFC 应一致（测试里互相印证）。
+    """
+    x = [float(v) for v in series]
+    if len(x) < 2:
+        return {"cycles": [], "half_cycles": [], "n_full": 0, "efc": 0.0}
+    pts = _turning_points(x)
+    cycles = []
+    changed = True
+    while changed and len(pts) >= 4:
+        changed = False
+        i = 0
+        while i <= len(pts) - 4:
+            a, b, c, d = pts[i], pts[i + 1], pts[i + 2], pts[i + 3]
+            r = abs(c - b)
+            if r <= abs(b - a) and r <= abs(d - c):
+                cycles.append(r)
+                del pts[i + 1:i + 3]
+                changed = True
+                break
+            i += 1
+    half = [abs(pts[i + 1] - pts[i]) for i in range(len(pts) - 1)]
+    return {"cycles": cycles, "half_cycles": half,
+            "n_full": len(cycles), "efc": float(len(cycles) + 0.5 * len(half))}

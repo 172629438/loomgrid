@@ -210,7 +210,37 @@ check("不传 month_index → 旧行为（无 peak_demands 键）",
 
 print()
 print("=" * 78)
+print("9. optimal_dispatch_lp 变压器容量约束（transformer_capacity，v3.2.13）")
+print("=" * 78)
+_l9 = np.full(96, 500.0)
+_tc = dispatch.optimal_dispatch_lp(_l9, buy, sell, batt_kwh=1000, Pmax=500,
+                                   eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                   soc_init=0.5, dt=0.25, transformer_capacity=600.0)
+if _tc.get("feasible"):
+    _net = _l9 + np.asarray(_tc["ch"]) - np.asarray(_tc["dis"])
+    check("有 transformer_capacity=600：净购电 ≤ 600", float(_net.max()) <= 600 + 1e-4,
+          f"max={_net.max():.1f}")
+else:
+    check("有 transformer_capacity=600：求解可行", False, str(_tc.get("message")))
+_r9 = dispatch.optimal_dispatch_lp(_l9, buy, sell, batt_kwh=1000, Pmax=500,
+                                   eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                   soc_init=0.5, dt=0.25)
+check("不传 transformer_capacity：旧行为（净购电可 > 600）",
+      float((_l9 + np.asarray(_r9["ch"]) - np.asarray(_r9["dis"])).max()) > 600.0)
+_t9 = dispatch.optimal_dispatch_lp(np.full(96, 900.0), buy, sell, batt_kwh=1000, Pmax=500,
+                                   eta_c=0.95, eta_d=0.95, soc_min=0.05, soc_max=0.95,
+                                   soc_init=0.5, dt=0.25, transformer_capacity=600.0)
+check("负荷 900 > transformer 600 且放不穿 → infeasible（按事实报）",
+      (not _t9.get("feasible")) or float((np.full(96, 900.0) + np.asarray(_t9["ch"]) - np.asarray(_t9["dis"])).max()) <= 600 + 1e-4,
+      str(_t9.get("feasible")))
+
+print()
+print("=" * 78)
 print(f"结果：PASS {PASS}   FAIL {FAIL}")
+print("=" * 78)
+if FAILS:
+    print("失败：", ", ".join(FAILS))
+sys.exit(1 if FAIL else 0)
 print("=" * 78)
 if FAILS:
     print("失败：", ", ".join(FAILS))

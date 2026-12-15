@@ -21,8 +21,8 @@
 - ⬜ **外部对拍**：与 NREL SAM（`pvsamv1`/grid）、HOMER Grid 的同一 case 输出逐项比对。
   需要：这些软件的输出样本（授权/公开报告）。—— 最高优先。
 - ⬜ **不确定性进报告**：tornado/MC 接进 GUI 与报告模板（现在是算法层能力）。
-- ⬜ **8760 点月度需量求解耗时**：给 T=8760 的 MILP 做基准（每天 T=96 已 11 ms）。
-  若慢 → 按日分块 + 日间 SOC 边界衔接。
+- ✅ **8760 点月度需量耗时**（v3.2.13 实测）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.7 s 可行**（在 120 s 时限内）。
+  若未来更慢 → 按日分块 + 日间 SOC 边界衔接。
 
 ## P2 · 数据护城河（电价）
 
@@ -33,9 +33,10 @@
 
 ## P3 · 模型深度
 
-- ⬜ rainflow 升级为完整 ASTM E1049-85 4 点法（当前是 turning-point 3 点简化法）；DoD/倍率/温度交互项标定。
+- ✅ rainflow 4 点法（ASTM E1049-85）：`battery.rainflow_count_4point`（与 3 点法 EFC 一致，30 组随机）。
+- ⬜ DoD/倍率/温度交互项标定。
 - ⬜ 效率曲线：`pareto.efficiency_curve` 是 shape 假定 → 用厂家 PCS/电池曲线拟合替换。
-- ⬜ LP 的变压器容量约束（当前只有 `simulate_daily_dispatch` 有）。
+- ✅ LP 的变压器容量约束：`optimal_dispatch_lp(transformer_capacity=…)`（净购电 ≤ cap）。
 - ⬜ 多目标 Pareto 进界面（收益 / 寿命 / 需量 → 三选一决策页）。
 - ⬜ 光伏衰减 / 温度模型、需量预测。
 
@@ -51,7 +52,7 @@
 - ⬜ CI matrix：py3.10–3.13 × win/linux；coverage 门限。
 - ⬜ CI workflow 的 `check_wheel.py` EXPECTED 需同步到 15 文件
   （改 `.github/workflows/*` 需要 `workflow` scope 的 token）。
-- ⬜ 英文文档（METHODOLOGY/ACCURACY 已有英文摘要；可扩全译）。
+- 🚧 英文文档：`docs/METHODOLOGY_EN.md` 已加（摘要版）；可扩全译 / ACCURACY 英文章节。
 - ⬜ 公开 benchmark 数据集（anchors 之外），欢迎 PR 提交。
 
 ### 不做
