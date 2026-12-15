@@ -1,0 +1,62 @@
+name: 对拍 Case 提交
+description: 提交一个脱敏的测算 case（输入 + 你的手算/其他工具结果），我们回一个对拍
+title: "[对拍] "
+labels: ["accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢！对拍是「算得对」最硬的证据。
+        提交后我们会用 `tests/verify_accuracy.py` 同一套口径复算，并把差异贴回来——
+        **差异往往比一致性更有价值**：它能定位到是效率口径、SOC 窗口，还是需量算法的问题。
+
+  - type: input
+    id: name
+    attributes:
+      label: Case 名字
+      placeholder: 例如 浙江某电子厂 2026 年 7 月
+    validations:
+      required: true
+
+  - type: textarea
+    id: inputs
+    attributes:
+      label: 输入
+      description: 负荷曲线（可在附件贴 CSV：时间, 负荷 kW；或给关键统计）、分时电价（时段+价格）、变压器容量
+      placeholder: 负荷 96 点×N 天… 电价：谷 0.3（0-8），平 0.65，峰 1.1（16-22）…
+    validations:
+      required: true
+
+  - type: textarea
+    id: params
+    attributes:
+      label: 电池参数 / 口径
+      description: 容量、Pmax、效率、SOC 窗、DOD、需量电价…
+      placeholder: 1000 kWh / 500 kW / ηc=0.95 ηd=0.95 / SOC 5-95% / …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你的结果（手算 / Excel / 其他工具）
+      description: 任意一项都可以：推荐容量、日收益、年收益、回收期、NPV、调度曲线…
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: 你的结果怎么来的
+      description: 手算 / Excel / 另一款工具（写名字与版本）
+      placeholder: 手算 / Excel 公式 / HOMER Grid …
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 数据已脱敏
+      options:
+        - label: 我已去掉客户名称、地址等敏感信息
+          required: true

@@ -14,9 +14,6 @@ Synthetic Load Generation
 from __future__ import annotations
 import numpy as np
 from datetime import datetime, timedelta
-from collections import deque
-from datetime import datetime, timedelta
-from collections import deque
 
 
 INDUSTRY_PARAMS = {

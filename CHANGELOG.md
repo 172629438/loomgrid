@@ -4,6 +4,59 @@
 
 ---
 
+## v3.2.12 — 2026-12-15（可信层 + 模型深度 + 交付层）
+
+面向「行业顶尖」的一轮：把「算得对」做成可证明、可复算、可溯源的东西；补模型深度与交付件。
+algorithms 包 3.2.4（12 个模块：原 7 + battery/sensitivity/trace/pareto/casefile）。
+
+### 一、可信层
+
+- **docs/METHODOLOGY.md** —— 口径说明书：空间（几何定义/三模式/权重）、容量反推、
+  三引擎+月度需量、MILP 容量规划、衰减、财务、loadgen、电价台账、**已知边界 7 条**。
+- **docs/ACCURACY.md + tests/verify_accuracy.py** —— 18 个手算锚点（误差表、可复算）：
+  A 空间 5 / B 价格 2 / C 财务 4 / D 调度 2 / E 月度需量 2 / F 衰减 2 / G loadgen 1。
+- **algorithms/sensitivity.py** —— `tornado`（单因子敏感，按 span 降序）+ `monte_carlo`
+  （uniform/normal 抽样 → mean/std/P10/P50/P90）。
+- **algorithms/trace.py** —— `npv_breakdown`（逐年现金流/折现因子/PV，同参同值 == calc_npv）、
+  `dispatch_breakdown`（ch/dis kWh、购电成本、放电收益、需量成本，合计 == revenue）。
+
+### 二、数据护城河（电价）
+
+- **services/tariff_ledger.py** —— 33 省电价政策台账：`ledger / ledger_rows / lookup(省,年,月) /
+  stale`（source/checked/note/usable；`stale` 判 checked 超期）。tests/verify_tariff_ledger.py 12 项。
+- **市场化电价**：`buy_price/sell_price` 任意序列即现货场景；METHODOLOGY §7.4（1656 号文）；
+  examples/spot_price_demo.py。
+
+### 三、模型深度
+
+- **algorithms/battery.py** —— `rainflow_count`（turning-point 3 点法 ASTM E1049-85 简化）、
+  `soh_curve_from_cycles`（EFC × DoD^0.8 × Arrhenius）；`multi_year_dispatch(soh_curve=...)` 接入。
+- **algorithms/pareto.py** —— `efficiency_curve`（负载率→效率经验曲线）、`capacity_sweep`
+  （候选容量逐个数 NPV/回收期）、`pareto_front`（非支配集）。
+
+### 四、交付层
+
+- **algorithms/casefile.py** —— case JSON（validate / save / load / run_case / make_demo_case）。
+- **tools/loomgrid_cli.py** —— `demo` / `run` 子命令（存→读→算一条命令）。
+- PyPI-ready：wheel 3.2.4 构建通过、15 文件（check_wheel 口径）——`check_wheel.py` 的 EXPECTED
+  需同步到 15 文件（改 `.github/workflows/*` 需 workflow scope，此条待补）。
+
+### 五、工程 / 社区
+
+- **ROADMAP.md**（P1 外部对拍 → P2 政策历史台账 → P3 模型 → P4 交付 → P5 工程）；
+  新增 `.github/ISSUE_TEMPLATE/case_submission.yml`（对拍 case 提交模板）。
+- **pyproject**：`[tool.ruff]`（select E,F；ignore E701/E702/E501；per-file F811）、
+  `[tool.mypy]`（5 个新模块，follow_imports=skip）—— ruff 全清、mypy Success。
+- README 文档表增 METHODOLOGY / ACCURACY / ROADMAP 入口；数字重算（3,229 / 120 脚本 /
+  Ultra 36,408 / 109,949 / algo_modules 12）。
+
+### 验证
+
+verify_invariants 23 / math 12 / parity 15 / algos_package 95 / properties 15 / accuracy 18 /
+tariff_ledger 12 全 PASS；doc_numbers --check 一致；ruff clean；mypy clean。
+
+---
+
 ## v3.2.11 — 2026-12-15（算法层优化：向量化 / 去重 / 月度需量 / 衰减进调度 / 特征打分 / 行业目录）
 
 algorithms 包的一轮工程 + 建模优化。默认行为不变（旧测试全绿）；Ultra 同源函数同步改。

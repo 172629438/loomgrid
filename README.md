@@ -111,7 +111,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the seven algorith
 
 | 你的处境 | 这里有什么 |
 |---|---|
-| 刚接触储能测算，不知道容量怎么定 | 7 个可独立运行的算法模块，每个都能单独跑 |
+| 刚接触储能测算，不知道容量怎么定 | 12 个可独立运行的算法模块，每个都能单独跑 |
 | 想知道充放电空间到底怎么算 | `spaces.py`：给定曲线和电价时段，逐段算可充/可放 |
 | 在选调度策略 | `dispatch.py`：贪心 / 逐日仿真 / 线性规划，三份实现同文件对照 |
 | 要跟人解释「为什么是这个容量」 | `milp.py`：MILP 全局最优，含多设备选型与更换周期（Ultra 版才有） |
@@ -127,7 +127,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the seven algorith
 | 算充放空间 | 逐时段列公式，或凭经验拍 | 逐日 / 分段两种口径自动算 |
 | 试不同容量 | 改一个参数重算一遍 | 敏感性表一次出 6 个容量点 |
 | 出图 | 手调坐标轴、配色 | 深浅双主题批量出图 |
-| 结果对不对 | 靠经验 | CI 跑 3 个脚本 50 项断言，另有 118 个验证脚本 |
+| 结果对不对 | 靠经验 | CI 跑 3 个脚本 50 项断言，另有 120 个验证脚本 |
 
 **它不替你做判断。** 峰谷价差取多少、循环按几次、需量按哪个口径——这些还得你自己定。工具的价值是把搬运那七成省下来，让你有时间想这三成。
 
@@ -174,7 +174,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the seven algorith
 | | **Fusion v2.3.40** | **Ultra v3.2.9** |
 |---|---|---|
 | 定位 | **生产推荐** | 功能最全 |
-| 代码量 | 9,533 行 | 36,409 行 |
+| 代码量 | 9,533 行 | 36,408 行 |
 | 架构 | 另写一遍，流式处理 | 单文件全功能 |
 | 吞吐 | Ultra 的三成 | 基准 |
 | 内存占用 | 低 | 高 |
@@ -267,20 +267,25 @@ result = dispatch.optimal_dispatch_lp(
 # 返回 dict：{ch, dis, soc, revenue, peak_demand, feasible, message}
 ```
 
-七个模块不依赖 GUI、不依赖全局状态；`import loomgrid_algos` 本身不做任何子模块导入，用哪个加载哪个。
+全部模块不依赖 GUI、不依赖全局状态；`import loomgrid_algos` 本身不做任何子模块导入，用哪个加载哪个。
 
 | 模块 | 内容 | 行数 |
 |---|---:|---:|
 | [`periods.py`](algorithms/periods.py) | 电价时段归一化、类型词表映射、分段合并、价格序列 | 203 |
 | [`spaces.py`](algorithms/spaces.py) | 充放电空间（逐日 / 分段两种口径） | 332 |
-| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 553 |
-| [`milp.py`](algorithms/milp.py) | MILP 容量规划（多设备选型 + 更换周期 + 需量电费） | 392 |
-| [`finance.py`](algorithms/finance.py) | NPV / IRR / 回收期 / LCOE | 222 |
-| [`loadgen.py`](algorithms/loadgen.py) | 三层叠加负荷生成引擎 | 272 |
-| [`diagnostics.py`](algorithms/diagnostics.py) | 负荷指纹分析与行业匹配 | 380 |
-| [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：七个模块各调用一遍 | 285 |
+| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 560 |
+| [`milp.py`](algorithms/milp.py) | MILP 容量规划（多设备选型 + 更换周期 + 需量电费） | 391 |
+| [`finance.py`](algorithms/finance.py) | NPV / IRR / 回收期 / LCOE | 221 |
+| [`loadgen.py`](algorithms/loadgen.py) | 三层叠加负荷生成引擎 | 269 |
+| [`diagnostics.py`](algorithms/diagnostics.py) | 负荷指纹分析与行业匹配 | 379 |
+| [`battery.py`](algorithms/battery.py) | rainflow 循环计数 + SOH 曲线（v3.2.12） | 86 |
+| [`sensitivity.py`](algorithms/sensitivity.py) | tornado 单因子敏感 + Monte Carlo | 77 |
+| [`trace.py`](algorithms/trace.py) | 数字可溯源拆解（NPV / 调度） | 63 |
+| [`pareto.py`](algorithms/pareto.py) | 效率曲线 + 容量 Pareto 扫描 | 70 |
+| [`casefile.py`](algorithms/casefile.py) | case JSON 存取 / 校验 / run_case | 98 |
+| [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：全部模块各调用一遍 | 285 |
 
-想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把七个模块跑一遍，不需要准备任何外部文件，也不用先安装。
+想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把全部模块跑一遍，不需要准备任何外部文件，也不用先安装。
 
 ### 三个调度引擎同时跑同一组数据
 
@@ -566,7 +571,7 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 | 文件 | 内部版本 | 行数 | 定位 | 状态 |
 |---|---|---:|---|---|
 | `apps/负荷曲线批量生成工具 Pro 融合版 (v2.3).py` | v2.3.40 | 9,533 | **生产推荐**，要结果稳就选它 | 稳定 |
-| `apps/负荷曲线批量生成Ultra.py` | v3.2.9 | 36,409 | 功能最全（MILP / Pareto / 13 步诊断） | 稳定 |
+| `apps/负荷曲线批量生成Ultra.py` | v3.2.9 | 36,408 | 功能最全（MILP / Pareto / 13 步诊断） | 稳定 |
 
 > **为什么稳定版推荐的是行数少的那个？**
 >
@@ -615,7 +620,7 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 
 如果这个工具能帮到同类岗位的兄弟——哪怕只是把你从手工拉数据里解救出来一两个小时，让你有空去多学一点储能系统的真东西，把方案做得更透一点——那它就值了。
 
-它也希望能帮到在开发同类系统的技术人员：`algorithms/` 下那七个模块，充放空间怎么算、三种调度怎么对照、MILP 怎么建模、IRR 不收敛怎么兜底，都是实际跑出来的，不是教科书推导。
+它也希望能帮到在开发同类系统的技术人员：`algorithms/` 下那全部模块，充放空间怎么算、三种调度怎么对照、MILP 怎么建模、IRR 不收敛怎么兜底，都是实际跑出来的，不是教科书推导。
 
 但一个人的力量总是有限的。全栈开发加上深度测试，我确实快撑不住了，手上还有其他项目要做。所以选择了开源：
 
@@ -662,7 +667,7 @@ Hana 是本地运行的 AI Agent 平台：能直接读写工作目录的文件�
 
 ### Ultra：一个文件，四层
 
-36,409 行、99 个类全在一个 `.py` 里，内部按四层组织——表现（主窗口、专业分析、对话框族、图表渲染）、编排（数据加载、列型识别、分组映射、计算调度）、领域（load / tariff / space / dispatch）、底座（配置、缓存、线程、日志）。
+36,408 行、99 个类全在一个 `.py` 里，内部按四层组织——表现（主窗口、专业分析、对话框族、图表渲染）、编排（数据加载、列型识别、分组映射、计算调度）、领域（load / tariff / space / dispatch）、底座（配置、缓存、线程、日志）。
 
 层与层之间只靠函数调用，不靠 import 边界。拷一个文件到装了 Python 的机器上就能跑：不用管包结构、不用管相对导入、不用管 `__init__.py`。
 
@@ -732,8 +737,8 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 | 现役代码 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
-| **109,950** 行 | **7** 个 | **12** 个 | **31** 条 | **118** 个 |
-| Ultra 36,409 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 2,824 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>50 项断言 |
+| **109,949** 行 | **7** 个 | **12** 个 | **31** 条 | **120** 个 |
+| Ultra 36,408 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,229 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>50 项断言 |
 
 </div>
 
@@ -742,7 +747,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 已知边界
 
 - **`legacy/参考程序.py` 里有一批未实现的占位方法**。例如月度结算里的 `有储能电费 = 无储能电费 × 0.85`、快速测算里的 `投资 = 容量 × 750`。这些常数是当年为了先跑通界面拍的，不是测算结果。Ultra 里未采纳这些方法。
-- **单文件 3.6 万行**，没有单元测试框架，验证靠脚本巡检（`tests/` 下 118 个验证脚本，其中 3 个进 CI、每次 50 项断言，含 12 项手算对拍，见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)）。
+- **单文件 3.6 万行**，没有单元测试框架，验证靠脚本巡检（`tests/` 下 120 个验证脚本，其中 3 个进 CI、每次 50 项断言，含 12 项手算对拍，见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)）。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
 - **GUI 交互流程没有自动化回归测试**。核心算法有，界面点击路径靠人工。
 - **Ultra v3.2.9 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion。
@@ -783,7 +788,7 @@ python tests/verify_algorithms_math.py
 
 ### 二、改过的地方，必须有回归
 
-`tests/` 下现有 118 个验证脚本，覆盖历次修复的 31 条缺陷。其中 3 个不依赖 PySide6、进 CI，每次 50 项断言；其余 114 个按需手动跑——GUI 路径要真窗口，跑不进无头 runner。每改一处测算相关代码就跑相关的几个，改坏了当场红。
+`tests/` 下现有 120 个验证脚本，覆盖历次修复的 31 条缺陷。其中 3 个不依赖 PySide6、进 CI，每次 50 项断言；其余 114 个按需手动跑——GUI 路径要真窗口，跑不进无头 runner。每改一处测算相关代码就跑相关的几个，改坏了当场红。
 
 ### 三、算不出来的，如实写出来
 
@@ -836,10 +841,13 @@ python tests/verify_algorithms_math.py
 
 | 文档 | 内容 |
 |---|---|
+| [**docs/METHODOLOGY.md**](docs/METHODOLOGY.md) | 口径说明书：每个公式、假设与边界（空间/容量/三引擎/月度需量/衰减/财务） |
+| [**docs/ACCURACY.md**](docs/ACCURACY.md) | 公开精度页：18 个手算锚点与误差表（`tests/verify_accuracy.py` 可复算） |
+| [ROADMAP.md](ROADMAP.md) | 路线图：可信层 → 数据护城河 → 模型深度 → 交付层 → 社区 |
 | [`docs/深度理解报告.md`](docs/深度理解报告.md) | 七层架构、端到端调用链、充放电空间的物理定义、31 条风险清单 |
 | [`algorithms/README.md`](algorithms/README.md) | 七个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
-| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 50 项断言 + 118 个脚本） |
+| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 50 项断言 + 120 个脚本） |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |
 
 ---
@@ -910,7 +918,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 **为什么 Fusion 版功能比 Ultra 少？**
 
-因为它是**另写一遍**，不是裁剪。9,533 行对 36,409 行，流式处理、内存占用低、启动快，代价是吞吐只有 Ultra 三成、部分高级分析没实现。想读主流程代码的话，它比 Ultra 好读得多。
+因为它是**另写一遍**，不是裁剪。9,533 行对 36,408 行，流式处理、内存占用低、启动快，代价是吞吐只有 Ultra 三成、部分高级分析没实现。想读主流程代码的话，它比 Ultra 好读得多。
 
 **为什么有些历史版本反而是「坏」的？**
 

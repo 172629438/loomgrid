@@ -72,3 +72,26 @@ package-dir = { loomgrid_algos = "algorithms" }
 
 [tool.setuptools.package-data]
 "*" = ["*.pyi", "py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E701", "E702", "E501"]  # 多语句一行 / 长行：3.6 万行单文件时期的历史风格
+
+[tool.ruff.lint.per-file-ignores]
+"algorithms/*.py" = ["F811"]        # try/except 双向 import 的同名定义
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+follow_imports = "skip"
+files = [
+  "algorithms/sensitivity.py",
+  "algorithms/trace.py",
+  "algorithms/battery.py",
+  "algorithms/pareto.py",
+  "algorithms/casefile.py",
+]

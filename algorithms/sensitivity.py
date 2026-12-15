@@ -57,7 +57,7 @@ def monte_carlo(base_kwargs: dict, dists: dict, evaluate, n: int = 1000,
         {'n', 'mean', 'std', 'p10'/'p50'/'p90'（按 percentiles）, 'samples': ndarray}
     """
     rng = np.random.RandomState(seed)
-    outs = np.empty(n, dtype=float)
+    outs: np.ndarray = np.empty(n, dtype=float)
     for i in range(n):
         kw = dict(base_kwargs)
         for k, spec in dists.items():

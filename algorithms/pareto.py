@@ -11,8 +11,6 @@
 """
 from __future__ import annotations
 
-import numpy as np
-
 try:
     from . import dispatch as _dispatch
 except ImportError:                     # 顶层 import（examples 的 sys.path 用法）

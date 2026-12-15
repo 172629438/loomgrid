@@ -152,7 +152,6 @@ def analyze_load_fingerprint(load_array: np.ndarray, date_labels: list,
     # ── 日均负荷 ──
     daily_avg = np.nanmean(arr, axis=1)
     peak_all = np.nanmax(arr)
-    daily_peak = np.nanmax(arr, axis=1)
     # ── 时间索引(用于凌晨/早晚检测) ──
     hours = np.array([_parse_min(_normalize_time_column_name(t)) / 60.0 for t in time_labels])
     night_mask = (hours >= 2) & (hours < 5)  # 凌晨2-5点

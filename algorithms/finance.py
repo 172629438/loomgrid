@@ -91,7 +91,6 @@ class FinanceEngine:
             cf = annual_cashflow * max(0, (1 - degradation) ** (y - 1))
             cum += cf / ((1 + discount_rate) ** y)
             if cum >= 0:
-                prev_cf = annual_cashflow * max(0, (1 - degradation) ** (y - 2)) if y > 1 else 0
                 prev_cum = cum - cf / ((1 + discount_rate) ** y)
                 return round(y - 1 + (-prev_cum) / (cf / ((1 + discount_rate) ** y)), 1)
         return 99.0
