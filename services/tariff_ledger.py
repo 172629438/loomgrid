@@ -22,8 +22,8 @@ import datetime as _dt
 
 try:
     from .tou import PROVINCE_TOU, periods_for
-except ImportError:                     # 顶层 import（scripts 用法）
-    from tou import PROVINCE_TOU, periods_for
+except ImportError:                     # 仓库根在 sys.path 时的用法（tests 的 sys.path.insert(0, ROOT)）
+    from services.tou import PROVINCE_TOU, periods_for
 
 
 def _as_date(s):
