@@ -4,6 +4,21 @@
 
 ---
 
+## v3.2.16 — 2026-12-15（落地页「纸本 · 织样册」第二版：更高级）
+
+- docs/index.html 再次重设计：**纸本 edition**（象牙纸 #F3EFE2 · 墨 #16140F · 金 #8C6A20 · 朱 #A63427 · 靛 #2C5F6B）
+  —— 宋体大标题（嵌 Noto Serif SC 子集 woff2，400/600/700，约 144KB×3，OFL）；
+  朱砂「织」印、竖排边注、运行页眉/页脚、目次（CONTENTS）带点线引导、首字下沉、图版编号、
+  双线/单线印刷规则、章节「第 N 章 · 英文小标」、纸纹噪点（去 mix-blend 保截图性能）、
+  plate 式图版框与 captions、表格改 ledger 风、下载卡「推荐」朱印。
+- 交互/动画：标题逐行 mask 上升（h1 .ln span rise 1.1s）、滚动 reveal、阅读进度红线（朱）、
+  导航下划线滑入、图版 hover 金边浮起、步序 hover 缩进、hero SVG 织图（探针 + clip 织入）、
+  配置器、reduced-motion 降级、skip-link、focus-visible。
+- 标题字号调 clamp(36px,6.6vw,96px) + nowrap 修掉「方案。」折行。
+- docs/assets/fonts/：NotoSerifSC-{400,600,700}.woff2 + fonts.css；LICENSE-OFL 随行。
+
+---
+
 ## v3.2.15 — 2026-12-15（落地页「织机 Loom」重设计 + README 导读重排）
 
 - **docs/index.html 全面重写**（138.9 KB → 约 40 KB，单文件）：「织机」方向——黑底 + 宋体 editorial

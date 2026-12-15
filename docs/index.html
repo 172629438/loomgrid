@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoomGrid · 工商业储能测算工作台</title>
+<title>LoomGrid · 把一条负荷曲线，织成一份能签的方案</title>
 <meta name="description" content="读进客户的电表数据和当地分时电价，算清楚装多大、怎么充放、几年回本。算法可单独运行，120 个验证脚本守着每一个数字。">
 <link rel="icon" href="assets/app.png" sizes="256x256">
 <link rel="apple-touch-icon" href="assets/app.png">
-<meta name="theme-color" content="#0A0A0C">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#F2EDDF">
 <link rel="canonical" href="https://172629438.github.io/loomgrid/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LoomGrid">
@@ -20,193 +19,241 @@
 <meta property="og:url" content="https://172629438.github.io/loomgrid/">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/fonts.css">
 <style>
+/* ──────────────────────────────────────────────────────────────
+   LoomGrid 织样册 · 纸本 edition
+   纸（#F3EFE2）· 墨（#16140F）· 金（#8C6A20）· 朱（#A63427）· 靛（#2C5F6B）
+   ────────────────────────────────────────────────────────────── */
 :root{
-  --bg:#0A0A0C;
-  --bg2:#0F1013;
-  --paper:#ECE6D6;
-  --dim:rgba(236,230,214,.64);
-  --dim2:rgba(236,230,214,.42);
-  --gold:#D7B25A;
-  --gold-hi:#EBCE86;
-  --ice:#9ED7E6;
-  --line:rgba(236,230,214,.13);
-  --line-soft:rgba(236,230,214,.07);
-  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --paper:#F3EFE2;
+  --paper-2:#EAE4D2;
+  --ink:#16140F;
+  --ink-2:rgba(22,20,15,.68);
+  --ink-3:rgba(22,20,15,.40);
+  --rule:rgba(22,20,15,.20);
+  --rule-2:rgba(22,20,15,.09);
+  --gold:#8C6A20;
+  --gold-2:#B08A2E;
+  --red:#A63427;
+  --blue:#2C5F6B;
+  --serif:"Noto Serif SC","Songti SC","STSong","Source Han Serif SC","SimSun",serif;
   --sans:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
-  --maxw:1240px;
-  --pad:clamp(20px,4vw,56px);
+  --maxw:1180px;
+  --pad:clamp(20px,4.4vw,64px);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
-body{
-  margin:0;background:var(--bg);color:var(--paper);
-  font-family:var(--sans);font-size:16px;line-height:1.7;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16px;line-height:1.78;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit}
-::selection{background:var(--gold);color:#15120a}
+::selection{background:var(--ink);color:var(--paper)}
 
-/* 顶部：织线进度 */
-#prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;background:linear-gradient(90deg,var(--gold),var(--gold-hi));transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+/* 纸纹：极轻的噪点 + 一道从上到下的暖光 */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+  opacity:.28}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(1200px 700px at 70% -8%,rgba(255,255,255,.75),transparent 60%),
+             radial-gradient(1000px 800px at -10% 110%,rgba(176,138,46,.10),transparent 55%)}
+main,header,footer{position:relative;z-index:2}
 
-/* 导航 */
-.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:28px;
-  padding:14px var(--pad);background:rgba(10,10,12,.78);
-  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
-  border-bottom:1px solid var(--line-soft)}
-.brand{font-family:var(--serif);font-size:17px;letter-spacing:.22em;text-decoration:none;color:var(--paper);font-weight:600}
-.brand em{font-style:normal;color:var(--gold)}
-.top nav{display:flex;gap:22px;margin-left:8px}
-.top nav a{font-size:13px;color:var(--dim);text-decoration:none;position:relative;padding:4px 0}
-.top nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:var(--gold);
-  transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
-.top nav a:hover{color:var(--paper)}
-.top nav a:hover::after,.top nav a.on::after{transform:scaleX(1)}
-.top nav a.on{color:var(--paper)}
-.gh{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dim);text-decoration:none;white-space:nowrap}
-.gh:hover{color:var(--gold-hi)}
-@media (max-width:820px){ .top nav{display:none} }
+/* 顶部 */
+.top{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--rule);
+  background:rgba(243,239,226,.86);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.top-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:baseline;gap:26px;padding:13px var(--pad)}
+.brand{font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.18em;text-decoration:none}
+.brand i{font-style:normal;color:var(--gold);margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.28em}
+.top nav{display:flex;gap:22px;margin-left:14px}
+.top nav a{font-size:12.5px;color:var(--ink-2);text-decoration:none;letter-spacing:.06em;position:relative;padding:4px 0}
+.top nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--red);
+  transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--ease)}
+.top nav a:hover{color:var(--ink)} .top nav a:hover::after{transform:scaleX(1)}
+.top .gh{margin-left:auto;font-family:var(--mono);font-size:11.5px;text-decoration:none;color:var(--ink-2);letter-spacing:.02em}
+.top .gh:hover{color:var(--red)}
+@media (max-width:860px){.top nav{display:none}}
 
-/* 通用 section */
-main{display:block}
-.sec{max-width:var(--maxw);margin:0 auto;padding:clamp(64px,9vw,128px) var(--pad);border-top:1px solid var(--line-soft);scroll-margin-top:56px}
-.sec-head{display:flex;flex-direction:column;gap:14px}
-.idx{font-family:var(--serif);font-size:14px;color:var(--gold);letter-spacing:.2em}
-h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.2vw,54px);line-height:1.2;margin:0;max-width:20em}
-.lead{font-size:clamp(15px,1.25vw,18px);line-height:1.95;color:var(--dim);max-width:48em;margin:0}
-.hair{height:1px;background:var(--line);border:0;margin:0}
+/* 阅读进度（一根书签红线） */
+#prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;background:var(--red);
+  transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
 
-/* hero */
-.hero{max-width:var(--maxw);margin:0 auto;padding:clamp(56px,8vw,110px) var(--pad) 40px}
-.kicker{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin:0 0 24px;letter-spacing:.04em}
-.kicker i{width:22px;height:1px;background:var(--gold);display:inline-block}
-.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,7vw,102px);line-height:1.08;margin:0 0 26px;max-width:12em}
-.hero h1 .gl{color:var(--gold)}
-.hero .sub{margin:0 0 30px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;font-size:15px;text-decoration:none;
-  border-radius:2px;transition:background .25s var(--ease),border-color .25s,color .25s,transform .25s var(--ease)}
-.btn .ar{transition:transform .3s var(--ease);font-family:var(--mono)}
+/* 通用 */
+.sec{max-width:var(--maxw);margin:0 auto;padding:clamp(64px,8vw,120px) var(--pad) clamp(48px,6vw,88px);
+  border-top:1px solid var(--rule);scroll-margin-top:58px;position:relative}
+.chap{display:flex;align-items:baseline;gap:18px;margin-bottom:8px}
+.chap .cn{font-family:var(--serif);font-size:15px;color:var(--red);letter-spacing:.24em}
+.chap .en{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.22em;text-transform:uppercase}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,56px);line-height:1.22;margin:14px 0 26px;max-width:19em;letter-spacing:.005em}
+.lead{font-size:clamp(15px,1.22vw,17.5px);line-height:2.0;color:var(--ink-2);max-width:46em;margin:0}
+.lead + .lead{margin-top:12px}
+.lead b{color:var(--ink);font-weight:600}
+.dropcap::first-letter{float:left;font-family:var(--serif);font-weight:600;font-size:3.3em;line-height:.92;margin:.08em .12em 0 0;color:var(--ink)}
+.hair{border:0;border-top:1px solid var(--rule);margin:0}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;left:-9999px;background:var(--ink);color:var(--paper);padding:8px 14px;z-index:99}
+.skip:focus{left:8px;top:8px}
+
+/* ── Hero ── */
+.hero{max-width:var(--maxw);margin:0 auto;padding:clamp(40px,6vw,86px) var(--pad) 54px;position:relative}
+.hero .runhead{display:flex;justify-content:space-between;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);
+  padding:6px 0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-2);text-transform:uppercase}
+.hero-body{position:relative;padding-top:clamp(22px,3vw,40px)}
+.kicker{font-size:12.5px;color:var(--ink-2);letter-spacing:.08em;margin:0 0 16px;display:flex;align-items:center;gap:14px}
+.kicker::before{content:"";width:36px;height:1px;background:var(--red)}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(36px,6.6vw,96px);line-height:1.1;margin:0 0 24px;
+   letter-spacing:.004em;max-width:12.5em}
+h1 .ln{display:block;overflow:hidden}
+h1 .ln > span{display:inline-block;white-space:nowrap;transform:translateY(110%);animation:rise 1.1s var(--ease) forwards}
+h1 .ln:nth-child(2) > span{animation-delay:.14s}
+h1 em{font-style:normal;color:var(--gold)}
+@keyframes rise{to{transform:none}}
+@media (prefers-reduced-motion:reduce){h1 .ln > span{transform:none;animation:none}}
+.seal{position:absolute;right:0;top:clamp(16px,3vw,44px);width:76px;height:76px;border:1.5px solid var(--red);
+  display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:40px;color:var(--red);
+  transform:rotate(3.5deg);opacity:.88;letter-spacing:0;user-select:none}
+.seal small{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.22em;color:var(--red);font-family:var(--sans);opacity:.8}
+@media (max-width:760px){.seal{display:none}}
+.vside{position:absolute;right:-34px;top:0;writing-mode:vertical-rl;font-family:var(--serif);font-size:12px;
+  letter-spacing:.34em;color:var(--ink-3);white-space:nowrap}
+@media (max-width:1280px){.vside{display:none}}
+.hero .sub{max-width:40em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;font-size:14.5px;text-decoration:none;
+  letter-spacing:.01em;transition:background .25s var(--ease),color .25s,border-color .25s,transform .25s var(--ease)}
+.btn .ar{font-family:var(--mono);transition:transform .3s var(--ease)}
 .btn:hover .ar{transform:translateX(4px)}
-.btn.gold{background:var(--gold);color:#17130a;font-weight:600}
-.btn.gold:hover{background:var(--gold-hi)}
-.btn.ghost{border:1px solid var(--line);color:var(--paper)}
-.btn.ghost:hover{border-color:var(--gold);color:var(--gold-hi)}
-:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.btn.ink{background:var(--ink);color:var(--paper);font-weight:600}
+.btn.ink:hover{background:var(--red)}
+.btn.line{border:1px solid var(--rule);color:var(--ink)}
+.btn.line:hover{border-color:var(--ink)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:6px 34px;margin-top:26px;border-top:1px solid var(--rule);padding-top:12px;
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-2);letter-spacing:.02em}
+.hero-meta b{color:var(--ink);font-weight:500}
 
-/* hero 织图 */
-.loom{margin:52px 0 0;border:1px solid var(--line);background:
-  linear-gradient(180deg,rgba(236,230,214,.03),rgba(236,230,214,0)),var(--bg2);
-  padding:clamp(14px,2vw,28px) clamp(14px,2vw,28px) 14px;position:relative}
+/* 图版（plate） */
+.plate{margin:clamp(32px,5vw,58px) 0 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 0 10px;position:relative}
+.plate-hat{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+  color:var(--ink-2);text-transform:uppercase;margin-bottom:8px}
+.loom{position:relative}
 .loom svg{display:block;width:100%;height:auto;overflow:visible}
 .loom-tip{position:absolute;left:0;top:0;pointer-events:none;transform:translate(-50%,-112%);
-  background:#14131a;border:1px solid var(--line);padding:9px 12px;font-family:var(--mono);font-size:12px;
-  color:var(--paper);white-space:nowrap;opacity:0;transition:opacity .15s;z-index:5}
-.loom-tip b{color:var(--gold-hi);font-weight:500}
-.loom-cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-top:6px;color:var(--dim);font-size:13px}
-.loom-cap .lg{display:inline-flex;align-items:center;gap:7px}
-.loom-cap .sw{display:inline-block;width:18px;height:2px;background:var(--gold)}
-.loom-cap .sw.ice{background:var(--ice)}
-.loom-cap .sw.band{height:10px;width:12px;background:rgba(215,178,90,.16);border-left:1px solid rgba(215,178,90,.4)}
-.loom-cap .src{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim2)}
+  background:var(--ink);color:var(--paper);padding:8px 12px;font-family:var(--mono);font-size:11.5px;
+  white-space:nowrap;opacity:0;transition:opacity .15s;z-index:5;letter-spacing:.01em}
+.loom-tip b{color:#E8C979;font-weight:500}
+.plate figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;margin-top:8px;font-size:12.5px;color:var(--ink-2)}
+.plate .lg{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+.plate .sw{display:inline-block;width:16px;height:2px;background:var(--ink)}
+.plate .sw.ice{background:var(--blue)}
+.plate .sw.gold{background:var(--gold-2)}
+.plate .src{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
 
-.hero-stats{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line-soft);
-  font-size:13px;color:var(--dim2)}
-.hero-stats b{color:var(--dim);font-weight:500}
-.hero-stats span{font-family:var(--mono);font-size:12px}
+/* ── 目次 ── */
+.toc{max-width:var(--maxw);margin:0 auto;padding:clamp(28px,4vw,52px) var(--pad) clamp(34px,5vw,64px)}
+.toc h2{font-size:13px;letter-spacing:.3em;font-family:var(--sans);font-weight:400;color:var(--ink-2);margin:0 0 12px}
+.toc-row{display:flex;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule-2);text-decoration:none;color:var(--ink)}
+.toc-row .no{font-family:var(--serif);color:var(--red);width:1.6em;font-size:15px}
+.toc-row .tt{font-family:var(--serif);font-size:clamp(17px,1.8vw,24px)}
+.toc-row .dots{flex:1;border-bottom:1px dotted var(--ink-3);transform:translateY(-4px);min-width:20px}
+.toc-row .pg{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.toc-row:hover .tt{color:var(--red)}
+.toc-row:hover .pg{color:var(--red)}
 
-/* why */
-.steps{list-style:none;margin:40px 0 0;padding:0;border-top:1px solid var(--line)}
-.steps li{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:baseline;
-  padding:18px 0;border-bottom:1px solid var(--line-soft)}
-.steps .what{font-size:clamp(16px,1.5vw,20px)}
-.steps .t{font-family:var(--mono);font-size:14px;color:var(--dim);white-space:nowrap}
-.steps li.now{border-bottom-color:transparent}
-.steps li.now .what{color:var(--gold-hi);font-family:var(--serif);font-size:clamp(22px,2.4vw,32px)}
-.steps li.now .t{color:var(--gold);font-size:20px}
-.why-copy{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;margin-top:26px}
-@media (max-width:820px){.why-copy{grid-template-columns:1fr}}
-.why-copy p{margin:0 0 14px}
+/* ── 第一章 为什么 ── */
+.twocol{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,4vw,64px);align-items:start}
+@media (max-width:860px){.twocol{grid-template-columns:1fr}}
+.steps{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--ink)}
+.steps li{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--rule-2);transition:padding-left .3s var(--ease)}
+.steps li:hover{padding-left:8px}
+.steps .what{font-size:clamp(15.5px,1.35vw,18px)}
+.steps .t{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.steps li.now{border-bottom:none;padding-top:20px}
+.steps li.now .what{font-family:var(--serif);font-size:clamp(22px,2.3vw,31px);font-weight:600}
+.steps li.now .t{color:var(--red);font-size:14px}
 
-/* gallery */
-.gal{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:40px}
-.gal figure{margin:0;grid-column:span 3;position:relative;overflow:hidden;border:1px solid var(--line);background:#0b0b0e}
+/* ── 第二章 图版墙 ── */
+.gal{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(12px,1.6vw,22px);margin-top:30px}
+.gal figure{margin:0;grid-column:span 3;position:relative;background:var(--paper-2);border:1px solid var(--rule);
+  padding:6px 6px 0;transition:border-color .35s var(--ease),box-shadow .45s var(--ease),transform .45s var(--ease)}
 .gal figure.big{grid-column:span 6}
-.gal img{display:block;width:100%;height:auto;transition:transform .8s var(--ease),filter .4s}
-.gal figure:hover img{transform:scale(1.025)}
-.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;
-  background:linear-gradient(180deg,rgba(8,8,10,0),rgba(8,8,10,.86));font-size:13px;color:var(--dim)}
-.gal figcaption b{color:var(--paper);font-weight:500}
-.gal figcaption i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--gold);margin-left:8px}
+.gal figure:hover{border-color:var(--gold);box-shadow:0 14px 34px -18px rgba(22,20,15,.35);transform:translateY(-2px)}
+.gal img{display:block;width:100%;height:auto;filter:sepia(.06) contrast(1.01);transition:filter .4s}
+.gal figure:hover img{filter:none}
+.gal figcaption{display:flex;align-items:baseline;gap:8px;padding:8px 4px 9px;font-size:12.5px;color:var(--ink-2)}
+.gal figcaption .pn{font-family:var(--mono);font-size:10px;color:var(--gold);letter-spacing:.14em;margin-right:4px}
+.gal figcaption b{color:var(--ink);font-weight:600}
+.gal figcaption i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-left:auto}
 @media (max-width:820px){.gal figure{grid-column:span 6}}
 
-/* engines */
-.eng-table{width:100%;border-collapse:collapse;margin:36px 0 0;font-size:15px}
-.eng-table th,.eng-table td{padding:16px 8px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:baseline}
-.eng-table th{font-weight:400;color:var(--dim2);font-size:12px;letter-spacing:.08em}
-.eng-table td.n{font-family:var(--mono);font-size:24px;text-align:right;white-space:nowrap}
-.eng-table tr.lp td:first-child{color:var(--gold-hi)}
-.eng-table .en{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim2);margin-top:2px}
-.eng-note{max-width:52em;margin:18px 0 0;color:var(--dim);font-size:14.5px;line-height:1.9}
-.cfg{display:flex;flex-wrap:wrap;gap:16px 28px;margin-top:30px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.cfg label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--dim2);font-family:var(--mono);letter-spacing:.02em}
-.cfg select{background:transparent;color:var(--paper);border:1px solid var(--line);padding:8px 10px;
-  font-family:var(--mono);font-size:14px;border-radius:2px}
-.cfg select:focus{outline:2px solid var(--gold-hi)}
-.cfg-out{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:16px;font-family:var(--mono);font-size:15px}
-.cfg-out b{font-size:24px;font-weight:500;display:block;line-height:1.2}
-.cfg-out span{font-size:11px;color:var(--dim2);font-family:var(--mono)}
+/* ── 第三章 三引擎 ── */
+.eng-table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+.eng-table th{font-weight:400;color:var(--ink-3);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  padding:0 8px 9px;border-bottom:1px solid var(--ink);text-align:left}
+.eng-table th:nth-child(n+2){text-align:right}
+.eng-table td{padding:16px 8px;border-bottom:1px solid var(--rule-2);vertical-align:baseline}
+.eng-table td.n{font-family:var(--mono);font-size:22px;text-align:right;white-space:nowrap}
+.eng-table td.n small{font-size:12px;color:var(--ink-3);margin-left:8px}
+.eng-table .en{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.03em;margin-top:2px}
+.eng-table tr.lp td:first-child{color:var(--gold)}
+.eng-note{max-width:50em;margin:16px 0 0;color:var(--ink-2);font-size:13.5px;line-height:1.95}
+.cfg{display:flex;flex-wrap:wrap;gap:18px 30px;margin-top:22px;padding:16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cfg label{display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
+.cfg select{background:var(--paper);color:var(--ink);border:1px solid var(--rule);padding:8px 10px;
+  font-family:var(--mono);font-size:13px;border-radius:0}
+.cfg-out{display:flex;flex-wrap:wrap;gap:10px 36px;margin-top:14px;font-family:var(--mono)}
+.cfg-out > div{min-width:120px}
+.cfg-out span{display:block;font-size:10.5px;color:var(--ink-3);letter-spacing:.1em}
+.cfg-out b{display:block;font-size:26px;font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums}
+.cfg-out b small{font-size:11px;color:var(--ink-3);margin-left:6px}
 
-/* trust */
-.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:40px;border:1px solid var(--line);
-  background:var(--line-soft)}
-.nums .cell{padding:22px 20px;background:var(--bg)}
-.nums .n{display:block;font-family:var(--mono);font-size:clamp(28px,3.6vw,48px);font-weight:500;color:var(--gold-hi);line-height:1.1}
-.nums .l{font-size:12.5px;color:var(--dim2)}
-@media (max-width:820px){.nums{grid-template-columns:repeat(2,1fr)}}
-.trust-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:14px}
-.trust-links a{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid rgba(215,178,90,.4)}
-.trust-links a:hover{border-bottom-color:var(--gold-hi)}
+/* ── 第四章 验证 ── */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:28px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.nums .cell{padding:20px 16px 16px;border-right:1px solid var(--rule-2)}
+.nums .cell:last-child{border-right:0}
+.nums .n{font-family:var(--serif);font-weight:600;font-size:clamp(34px,4vw,58px);line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.nums .l{font-size:12px;color:var(--ink-2);letter-spacing:.06em;margin-top:2px}
+@media (max-width:820px){.nums{grid-template-columns:repeat(2,1fr)}.nums .cell:nth-child(2){border-right:0}}
+.trust-links{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:20px;font-size:13px}
+.trust-links a,.getfoot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--gold);padding-bottom:1px}
+.trust-links a:hover,.getfoot a:hover{color:var(--red);border-color:var(--red)}
 
-/* get / download */
-.vers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
-.ver{display:block;text-decoration:none;border:1px solid var(--line);padding:28px 26px 24px;position:relative;background:var(--bg2);
-  transition:border-color .3s var(--ease),transform .3s var(--ease)}
-.ver:hover{border-color:var(--gold);transform:translateY(-2px)}
+/* ── 第五章 下载 ── */
+.vers{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);margin-top:26px}
+.ver{display:block;text-decoration:none;border:1px solid var(--rule);padding:26px 26px 22px;position:relative;background:var(--paper);
+  transition:border-color .3s var(--ease),box-shadow .45s var(--ease),transform .3s var(--ease)}
+.ver:hover{border-color:var(--gold);box-shadow:0 18px 40px -22px rgba(22,20,15,.4);transform:translateY(-3px)}
 .ver .vh{display:flex;align-items:baseline;gap:12px}
-.ver .vt{font-family:var(--serif);font-size:30px;font-weight:600}
-.ver .vv{font-family:var(--mono);font-size:13px;color:var(--dim2)}
-.ver .tag{font-size:12px;color:var(--gold);letter-spacing:.08em;margin:6px 0 12px}
-.ver p{margin:0 0 16px;color:var(--dim);font-size:14.5px;line-height:1.85}
-.ver .dl{font-family:var(--mono);font-size:13px;color:var(--gold-hi)}
-.ver.rec{border-color:rgba(215,178,90,.55)}
+.ver .vt{font-family:var(--serif);font-weight:600;font-size:32px}
+.ver .vv{font-family:var(--mono);font-size:12.5px;color:var(--ink-3)}
+.ver .tag{font-size:11px;color:var(--gold);letter-spacing:.2em;margin:6px 0 12px}
+.ver p{margin:0 0 16px;color:var(--ink-2);font-size:13.5px;line-height:1.9}
+.ver .dl{font-family:var(--mono);font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--gold)}
+.ver.rec{border-color:var(--ink);border-width:1px}
+.ver.rec::before{content:"推荐";position:absolute;right:20px;top:20px;font-family:var(--serif);font-size:12px;
+  color:var(--red);border:1px solid var(--red);padding:1px 7px;letter-spacing:.12em}
 @media (max-width:820px){.vers{grid-template-columns:1fr}}
-.getfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-top:26px;font-size:14px;color:var(--dim)}
-.getfoot a{color:var(--gold-hi);text-decoration:none;border-bottom:1px solid rgba(215,178,90,.4)}
+.getfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-top:20px;font-size:13px;color:var(--ink-2)}
 
-/* footer */
-.foot{border-top:1px solid var(--line);padding:44px var(--pad) 50px;max-width:var(--maxw);margin:0 auto;
-  display:flex;flex-wrap:wrap;gap:14px 30px;align-items:baseline;color:var(--dim2);font-size:13px}
-.foot .fl{display:flex;flex-wrap:wrap;gap:20px}
-.foot a{color:var(--dim);text-decoration:none}
-.foot a:hover{color:var(--gold-hi)}
-.foot .rt{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+/* 页脚 colophon */
+.foot{max-width:var(--maxw);margin:0 auto;padding:34px var(--pad) 48px;border-top:1px solid var(--rule);
+  display:flex;flex-wrap:wrap;gap:12px 30px;align-items:baseline;color:var(--ink-3);font-size:12px}
+.foot .fl{display:flex;flex-wrap:wrap;gap:18px}
+.foot a{color:var(--ink-2);text-decoration:none}
+.foot a:hover{color:var(--red)}
+.foot .rt{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em}
 
-/* reveal */
-html.js [data-rev]{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+/* 滚动 reveal */
+html.js [data-rev]{opacity:0;transform:translateY(16px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 html.js [data-rev].in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){
   html.js [data-rev]{opacity:1;transform:none;transition:none}
-  .gal img{transition:none}
-  .btn .ar{transition:none}
+  .gal img,.btn .ar,.steps li{transition:none}
 }
-.skip{position:absolute;left:-9999px;top:0;background:var(--gold);color:#15120a;padding:8px 14px;z-index:99}
-.skip:focus{left:8px;top:8px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
@@ -215,154 +262,164 @@ html.js [data-rev].in{opacity:1;transform:none}
 <div id="prog" aria-hidden="true"></div>
 
 <header class="top">
-  <a class="brand" href="#top">LOOM<em>GRID</em></a>
-  <nav aria-label="页内导航">
-    <a href="#why">为什么</a>
-    <a href="#work">界面</a>
-    <a href="#engine">算法</a>
-    <a href="#trust">怎么验</a>
-    <a href="#get">下载</a>
-  </nav>
-  <a class="gh" href="https://github.com/172629438/loomgrid">github.com/172629438/loomgrid ↗</a>
+  <div class="top-in">
+    <a class="brand" href="#top">LOOMGRID<i>织样册 · VOL. 1</i></a>
+    <nav aria-label="页内导航">
+      <a href="#why">为什么</a>
+      <a href="#work">界面</a>
+      <a href="#engine">算法</a>
+      <a href="#trust">怎么验</a>
+      <a href="#get">下载</a>
+    </nav>
+    <a class="gh" href="https://github.com/172629438/loomgrid">github.com/172629438/loomgrid ↗</a>
+  </div>
 </header>
 
 <main id="main">
 <section class="hero" id="top">
-  <p class="kicker"><i></i>工商业储能测算工作台 · C&amp;I BESS sizing studio</p>
-  <h1>把一条负荷曲线，<br>织成一份<span class="gl">能签的方案</span>。</h1>
-  <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。<br>
-  曲线下面跑的是线性规划，不是经验系数表。</p>
-  <div class="cta">
-    <a class="btn gold" href="https://github.com/172629438/loomgrid/releases">下载 · Windows 免安装 <span class="ar">→</span></a>
-    <a class="btn ghost" href="#engine">看它怎么算 <span class="ar">↓</span></a>
+  <div class="runhead"><span>工商业储能测算工作台</span><span>C&amp;I BESS sizing studio — 第 1 卷</span></div>
+  <div class="hero-body">
+    <p class="kicker">一个储能工程师，为解放自己的重复劳动写出来的桌面工具</p>
+    <h1>
+      <span class="ln"><span>把一条负荷曲线，</span></span>
+      <span class="ln"><span>织成一份<em>能签的方案</em>。</span></span>
+    </h1>
+    <div class="seal" aria-hidden="true">织<small>Looms the grid</small></div>
+    <span class="vside" aria-hidden="true">织 · 样 · 册 &nbsp; MMXXVI</span>
+    <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。曲线下面跑的是线性规划，不是经验系数表。</p>
+    <div class="cta">
+      <a class="btn ink" href="https://github.com/172629438/loomgrid/releases">下载 · Windows 免安装 <span class="ar">→</span></a>
+      <a class="btn line" href="#engine">看它怎么算 <span class="ar">↓</span></a>
+    </div>
+    <div class="hero-meta">
+      <span><b>15 分钟粒度</b> · 96 点 / 日 · 365 天批量</span>
+      <span><b>33</b> 个电网价区已内置</span>
+      <span><b>MIT</b> 开源 · 纯离线</span>
+      <span><b>充 2,989 / 放 2,736 kWh</b> · 日省 <b>¥1,676</b></span>
+    </div>
   </div>
 
-  <figure class="loom" id="loom">
-    <svg id="loomSvg" viewBox="0 0 1200 500" role="img" aria-label="负荷曲线、峰平谷电价分区与 SOC 轨迹（可交互）">
-      <defs>
-        <linearGradient id="gLoad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#D7B25A" stop-opacity=".26"/>
-          <stop offset="1" stop-color="#D7B25A" stop-opacity="0"/>
-        </linearGradient>
-        <clipPath id="weave"><rect id="weaveRect" x="0" y="0" width="0" height="500"/></clipPath>
-      </defs>
-      <g id="loomBg"></g>
-      <g id="loomData" clip-path="url(#weave)"></g>
-      <g id="loomProbe" style="display:none"></g>
-      <g id="loomAx"></g>
-    </svg>
-    <div class="loom-tip" id="loomTip" aria-hidden="true"></div>
-    <figcaption class="loom-cap">
+  <figure class="plate" id="loom">
+    <div class="plate-hat"><span>图版 1 — 负荷 · 电价 · SOC</span><span>2000 kWh 系统 · 96 点 · 同源数据</span></div>
+    <div class="loom">
+      <svg id="loomSvg" viewBox="0 0 1200 500" role="img" aria-label="负荷曲线、峰平谷电价分区与 SOC 轨迹（可交互）">
+        <defs>
+          <linearGradient id="gLoad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#16140F" stop-opacity=".14"/>
+            <stop offset="1" stop-color="#16140F" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="weave"><rect id="weaveRect" x="0" y="0" width="0" height="500"/></clipPath>
+        </defs>
+        <g id="loomBg"></g>
+        <g id="loomData" clip-path="url(#weave)"></g>
+        <g id="loomProbe" style="display:none"></g>
+        <g id="loomAx"></g>
+      </svg>
+      <div class="loom-tip" id="loomTip" aria-hidden="true"></div>
+    </div>
+    <figcaption>
       <span class="lg"><i class="sw"></i>负荷</span>
       <span class="lg"><i class="sw ice"></i>SOC</span>
-      <span class="lg"><i class="sw band"></i>峰段电价</span>
-      <span class="src">optimal_dispatch_lp · 2000 kWh 系统 · 同源数据，非示意</span>
+      <span class="lg"><i class="sw gold"></i>峰段电价</span>
+      <span class="src">optimal_dispatch_lp · 非示意</span>
     </figcaption>
   </figure>
-
-  <div class="hero-stats">
-    <span><b>15 分钟粒度</b> · 96 点 / 日 · 365 天批量</span>
-    <span><b>33</b> 个电网价区已内置</span>
-    <span><b>MIT</b> 开源 · 纯离线</span>
-    <span><b>充 2,989 / 放 2,736 kWh</b> · 日省 <b>¥1,676</b></span>
-  </div>
 </section>
 
-<hr class="hair">
+<nav class="toc" aria-label="目次">
+  <h2 id="toc-h">目次 · CONTENTS</h2>
+  <a class="toc-row" href="#why"><span class="no">一</span><span class="tt">一份方案两天，其中一天在搬数据</span><span class="dots"></span><span class="pg">01</span></a>
+  <a class="toc-row" href="#work"><span class="no">二</span><span class="tt">拖进去，它认列</span><span class="dots"></span><span class="pg">02</span></a>
+  <a class="toc-row" href="#engine"><span class="no">三</span><span class="tt">三种调度引擎跑同一天</span><span class="dots"></span><span class="pg">03</span></a>
+  <a class="toc-row" href="#trust"><span class="no">四</span><span class="tt">每个测算数字都有出口</span><span class="dots"></span><span class="pg">04</span></a>
+  <a class="toc-row" href="#get"><span class="no">五</span><span class="tt">两个版本，一个稳，一个全</span><span class="dots"></span><span class="pg">05</span></a>
+</nav>
 
 <section class="sec" id="why">
-  <div class="sec-head" data-rev>
-    <span class="idx">一</span>
-    <h2>一份方案两天，其中一天在搬数据。</h2>
-  </div>
-  <div class="why-copy">
+  <div class="chap"><span class="cn">第一章</span><span class="en">Why</span></div>
+  <h2 data-rev>一份方案两天，其中一天在搬数据。</h2>
+  <div class="twocol">
     <div data-rev>
-      <p class="lead">拉 8,760 行负荷，拆日期时间，查政策填时段，逐段列公式，试不同容量，手调图表颜色。</p>
+      <p class="lead dropcap">拉 8,760 行负荷，拆日期时间，查政策填时段，逐段列公式，试不同容量，手调图表颜色。</p>
       <p class="lead">真正需要判断力的部分只占三成；剩下的七成是机械劳动——而机械劳动最容易出错。</p>
       <p class="lead">这个工具只做一件事：把那七成接过去。</p>
     </div>
+    <ol class="steps" data-rev>
+      <li><span class="what">整理一份客户的电表数据</span><span class="t">2–4 小时</span></li>
+      <li><span class="what">查当地分时电价并填时段表</span><span class="t">30–60 分钟</span></li>
+      <li><span class="what">试 6 档容量、各算一遍回收期</span><span class="t">3–5 小时</span></li>
+      <li><span class="what">手工核对数字有没有串行</span><span class="t">不可控</span></li>
+      <li class="now"><span class="what">现在：拖进去，输出</span><span class="t">分钟级</span></li>
+    </ol>
   </div>
-  <ol class="steps" data-rev>
-    <li><span class="what">整理一份客户的电表数据</span><span class="t">2–4 小时</span></li>
-    <li><span class="what">查当地分时电价并填时段表</span><span class="t">30–60 分钟</span></li>
-    <li><span class="what">试 6 档容量、各算一遍回收期</span><span class="t">3–5 小时</span></li>
-    <li><span class="what">手工核对数字有没有串行</span><span class="t">不可控</span></li>
-    <li class="now"><span class="what">现在：拖进去，输出</span><span class="t">分钟级</span></li>
-  </ol>
 </section>
 
 <section class="sec" id="work">
-  <div class="sec-head" data-rev>
-    <span class="idx">二</span>
-    <h2>拖进去，它认列。</h2>
-    <p class="lead">不需要先整理成模板。宽表、长表、正向有功示数表都能进——日期列、时间列、负荷列自动识别。认错了改一次，规则记住，下次不问。</p>
-  </div>
+  <div class="chap"><span class="cn">第二章</span><span class="en">The Workbench</span></div>
+  <h2 data-rev>拖进去，它认列。</h2>
+  <p class="lead" data-rev>不需要先整理成模板。宽表、长表、正向有功示数表都能进——日期列、时间列、负荷列自动识别。认错了改一次，规则记住，下次不问。</p>
   <div class="gal">
     <figure class="big" data-rev>
       <img src="assets/ultra-main-imported.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" loading="lazy">
-      <figcaption><b>主工作台</b> · 拖入文件 → 自动识别列 → 批量生成 <i>Ultra</i></figcaption>
+      <figcaption><span class="pn">图版 02</span><b>主工作台</b> · 拖入文件 → 自动识别列 → 批量生成<i>Ultra</i></figcaption>
     </figure>
     <figure data-rev>
       <img src="assets/ultra-data-preview.png" alt="数据预览：288 行 × 6 列，三列自动识别" loading="lazy">
-      <figcaption><b>数据预览</b> · 288 行 × 6 列，三列自动识别 <i>Ultra</i></figcaption>
+      <figcaption><span class="pn">03</span><b>数据预览</b> · 288 行 × 6 列<i>Ultra</i></figcaption>
     </figure>
     <figure data-rev>
       <img src="assets/ultra-sensitivity.png" alt="敏感性：五项参数各带 IRR / NPV" loading="lazy">
-      <figcaption><b>敏感性</b> · 五项参数各带 IRR / NPV <i>Ultra</i></figcaption>
+      <figcaption><span class="pn">04</span><b>敏感性</b> · 五项参数各带 IRR / NPV<i>Ultra</i></figcaption>
     </figure>
     <figure data-rev>
       <img src="assets/ultra-load-sim.png" alt="负荷模拟器：25 个行业模板" loading="lazy">
-      <figcaption><b>负荷模拟器</b> · 25 个行业模板 <i>Ultra</i></figcaption>
+      <figcaption><span class="pn">05</span><b>负荷模拟器</b> · 25 个行业模板<i>Ultra</i></figcaption>
     </figure>
     <figure data-rev>
       <img src="assets/ultra-curve-dark.png" alt="曲线渲染：负荷与 SOC 双轴" loading="lazy">
-      <figcaption><b>曲线渲染</b> · 负荷与 SOC 双轴 <i>Ultra</i></figcaption>
+      <figcaption><span class="pn">06</span><b>曲线渲染</b> · 负荷与 SOC 双轴<i>Ultra</i></figcaption>
     </figure>
   </div>
 </section>
 
 <section class="sec" id="engine">
-  <div class="sec-head" data-rev>
-    <span class="idx">三</span>
-    <h2>三种调度引擎跑同一天，最少那个只省到 1%。</h2>
-    <p class="lead">不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
-  </div>
+  <div class="chap"><span class="cn">第三章</span><span class="en">Three Engines</span></div>
+  <h2 data-rev>三种调度引擎跑同一天，最少那个只省到 1%。</h2>
+  <p class="lead" data-rev>不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
   <table class="eng-table" data-rev>
-    <thead><tr><th scope="col">引擎</th><th scope="col" style="text-align:right">日收益</th><th scope="col" style="text-align:right">相对 LP</th></tr></thead>
+    <thead><tr><th scope="col">引擎</th><th scope="col">日收益</th><th scope="col">相对 LP</th></tr></thead>
     <tbody>
-      <tr class="lp"><td>LP <span class="en">linear programming · 跨时段全局最优</span></td><td class="n">¥1,676</td><td class="n" style="font-size:15px;color:var(--dim)">基准</td></tr>
-      <tr><td>逐日仿真 <span class="en">daily simulation · 按时段规则推进</span></td><td class="n">¥1,199</td><td class="n" style="font-size:15px;color:var(--dim)">72%</td></tr>
-      <tr><td>贪心 <span class="en">greedy · 新能源消纳优先</span></td><td class="n">¥11</td><td class="n" style="font-size:15px;color:var(--dim)">1%</td></tr>
+      <tr class="lp"><td>LP<span class="en">linear programming · 跨时段全局最优</span></td><td class="n">¥1,676</td><td class="n" style="font-size:14px;color:var(--ink-3)">基准</td></tr>
+      <tr><td>逐日仿真<span class="en">daily simulation · 按时段规则推进</span></td><td class="n">¥1,199</td><td class="n" style="font-size:14px;color:var(--ink-3)">72%</td></tr>
+      <tr><td>贪心<span class="en">greedy · 新能源消纳优先</span></td><td class="n">¥11</td><td class="n" style="font-size:14px;color:var(--ink-3)">1%</td></tr>
     </tbody>
   </table>
   <p class="eng-note">贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，纯套利场景下不会主动从电网买电充。用错场景，比用错算法更危险。</p>
 
   <div data-rev>
-    <h3 style="font-family:var(--serif);font-weight:600;font-size:22px;margin:36px 0 0">自己调一套配置</h3>
+    <h3 style="font-family:var(--serif);font-weight:600;font-size:21px;margin:34px 0 0">自己调一套配置</h3>
     <div class="cfg" id="cfg">
       <label>容量 kWh<select id="cfCap"></select></label>
       <label>功率 kW<select id="cfPm"></select></label>
       <label>峰谷价差 元<select id="cfSp"></select></label>
       <div class="cfg-out" id="cfOut" aria-live="polite"></div>
     </div>
-    <p class="eng-note" style="font-size:12.5px;color:var(--dim2)">数据由 <code>tools/demo_anim/compare_data.py</code> 在 6×4×5 网格上真跑出来（120 格 × 3 引擎）。口径：基准购电成本 − 实际购电成本，含充放效率，逐点计价。</p>
+    <p class="eng-note" style="font-size:11.5px;color:var(--ink-3)">数据由 <code>tools/demo_anim/compare_data.py</code> 在 6×4×5 网格上真跑出来（120 格 × 3 引擎）。口径：基准购电成本 − 实际购电成本，含充放效率，逐点计价。</p>
   </div>
 </section>
 
 <section class="sec" id="trust">
-  <div class="sec-head" data-rev>
-    <span class="idx">四</span>
-    <h2>每个测算数字都有出口。</h2>
-    <p class="lead">算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；120 个验证脚本、54 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
-  </div>
+  <div class="chap"><span class="cn">第四章</span><span class="en">Verification</span></div>
+  <h2 data-rev>每个测算数字都有出口。</h2>
+  <p class="lead" data-rev>算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；120 个验证脚本、54 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
   <div class="nums" data-rev>
     <div class="cell"><div class="n">120</div><div class="l">个验证脚本</div></div>
     <div class="cell"><div class="n">54</div><div class="l">项 CI 断言</div></div>
     <div class="cell"><div class="n">18</div><div class="l">个手算锚点</div></div>
     <div class="cell"><div class="n">110k</div><div class="l">行源码</div></div>
   </div>
-  <p class="lead" style="margin-top:22px">依赖只向下，领域层不 import 任何 Qt 组件。</p>
-  <p class="lead" style="font-family:var(--mono);font-size:12.5px;color:var(--dim2)">Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT</p>
+  <p class="lead" style="margin-top:18px">依赖只向下，领域层不 import 任何 Qt 组件。</p>
+  <p class="lead" style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3)">Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT</p>
   <div class="trust-links">
     <a href="https://github.com/172629438/loomgrid/blob/main/docs/METHODOLOGY.md">口径说明书 METHODOLOGY</a>
     <a href="https://github.com/172629438/loomgrid/blob/main/docs/ACCURACY.md">精度锚点 ACCURACY</a>
@@ -372,11 +429,9 @@ html.js [data-rev].in{opacity:1;transform:none}
 </section>
 
 <section class="sec" id="get">
-  <div class="sec-head" data-rev>
-    <span class="idx">五</span>
-    <h2>两个版本，一个稳，一个全。</h2>
-    <p class="lead">免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。日常算量用 Fusion，出正式方案用 Ultra。</p>
-  </div>
+  <div class="chap"><span class="cn">第五章</span><span class="en">Get It</span></div>
+  <h2 data-rev>两个版本，一个稳，一个全。</h2>
+  <p class="lead" data-rev>免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。日常算量用 Fusion，出正式方案用 Ultra。</p>
   <div class="vers">
     <a class="ver rec" data-rev href="https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40">
       <div class="vh"><span class="vt">Fusion</span><span class="vv">v2.3.40</span></div>
@@ -405,7 +460,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     <a href="https://github.com/172629438/loomgrid/blob/main/CHANGELOG.md">更新记录</a>
     <a href="https://github.com/172629438/loomgrid/releases">全部版本</a>
   </span>
-  <span class="rt">LOOMGRID · MIT</span>
+  <span class="rt">LOOMGRID · MIT · MMXXVI</span>
 </footer>
 
 <script src="assets/hero_data.js"></script>
@@ -443,46 +498,46 @@ html.js [data-rev].in{opacity:1;transform:none}
     prices.sort(function (a, b) { return a - b; });
     var pMin = prices[0], pMax = prices[prices.length - 1];
 
-    /* 电价带：峰段金、谷段冰、平段无 */
+    /* 电价带：峰段淡金、谷段淡靛、平段留白 */
     var step = W / (n - 1);
     for (var i = 0; i < n; i++) {
       var p = H.price[i], fill = null;
-      if (p >= pMax - 1e-9) fill = 'rgba(215,178,90,.115)';
-      else if (p <= pMin + 1e-9) fill = 'rgba(158,215,230,.05)';
+      if (p >= pMax - 1e-9) fill = 'rgba(176,138,46,.20)';
+      else if (p <= pMin + 1e-9) fill = 'rgba(44,95,107,.09)';
       if (fill) el('rect', { x: x(i) - step / 2, y: TOPY, width: step + .5, height: BOTY - TOPY, fill: fill }, bg);
     }
-    /* 经线（warp）：24 小时 */
+    /* 经线（warp）：每两小时一根 */
     for (var h = 0; h <= 24; h += 2) {
       var xx = W * h / 24;
-      el('line', { x1: xx, y1: TOPY - 12, x2: xx, y2: BOTY + 6, stroke: 'rgba(236,230,214,.07)', 'stroke-width': h % 6 === 0 ? 1 : .5 }, bg);
+      el('line', { x1: xx, y1: TOPY - 12, x2: xx, y2: BOTY + 6, stroke: 'rgba(22,20,15,.10)', 'stroke-width': h % 6 === 0 ? 1 : .5 }, bg);
     }
     /* 负荷面积 + 线 */
     var dL = '', i;
     for (i = 0; i < n; i++) dL += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yL(H.load[i]).toFixed(1);
     el('path', { d: dL + 'L' + W + ' ' + BOTY + 'L0 ' + BOTY + 'Z', fill: 'url(#gLoad)' }, data);
-    el('path', { d: dL, fill: 'none', stroke: '#D7B25A', 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, data);
+    el('path', { d: dL, fill: 'none', stroke: '#16140F', 'stroke-width': 1.7, 'stroke-linejoin': 'round' }, data);
     /* SOC 线 */
     var dS = '';
     for (i = 0; i < n; i++) dS += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yS(H.soc[i]).toFixed(1);
-    el('path', { d: dS, fill: 'none', stroke: '#9ED7E6', 'stroke-width': 1.4, 'stroke-dasharray': '1 3', 'stroke-linecap': 'round', opacity: .9 }, data);
+    el('path', { d: dS, fill: 'none', stroke: '#2C5F6B', 'stroke-width': 1.4, 'stroke-dasharray': '1 3', 'stroke-linecap': 'round', opacity: .92 }, data);
 
     /* 轴标签 */
     [0, 6, 12, 18, 24].forEach(function (h) {
-      var t = el('text', { x: W * h / 24, y: BOTY + 24, fill: 'rgba(236,230,214,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+      var t = el('text', { x: W * h / 24, y: BOTY + 24, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
       t.textContent = (h < 10 ? '0' : '') + h + ':00';
       if (h === 24) t.setAttribute('text-anchor', 'end');
     });
-    var tmax = el('text', { x: 0, y: TOPY - 14, fill: 'rgba(236,230,214,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+    var tmax = el('text', { x: 0, y: TOPY - 14, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
     tmax.textContent = '负荷 1,161 kW 峰值 · 电价 0.30 → 1.20 元/kWh';
-    var tsoc = el('text', { x: W, y: TOPY - 14, fill: 'rgba(158,215,230,.7)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'text-anchor': 'end' }, ax);
+    var tsoc = el('text', { x: W, y: TOPY - 14, fill: 'rgba(44,95,107,.8)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'text-anchor': 'end' }, ax);
     tsoc.textContent = 'SOC 8–95%';
 
-    /* 织入动画：clip rect 从 0 到 W */
+    /* 织入动画：clip 从 0 到 W */
     var rect = document.getElementById('weaveRect');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { rect.setAttribute('width', W); }
     else {
-      var t0 = null, DUR = 1500;
+      var t0 = null, DUR = 1600;
       requestAnimationFrame(function step(ts) {
         if (t0 === null) t0 = ts;
         var k = Math.min(1, (ts - t0) / DUR);
@@ -493,9 +548,9 @@ html.js [data-rev].in{opacity:1;transform:none}
     }
 
     /* 探针 */
-    var pl = el('line', { y1: TOPY, y2: BOTY, stroke: 'rgba(236,230,214,.35)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }, probe);
-    var dotL = el('circle', { r: 3.5, fill: '#D7B25A' }, probe);
-    var dotS = el('circle', { r: 3, fill: '#9ED7E6' }, probe);
+    var pl = el('line', { y1: TOPY, y2: BOTY, stroke: 'rgba(22,20,15,.4)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }, probe);
+    var dotL = el('circle', { r: 3.5, fill: '#16140F' }, probe);
+    var dotS = el('circle', { r: 3, fill: '#2C5F6B' }, probe);
     function move(e) {
       var r = svg.getBoundingClientRect();
       var px = (e.clientX - r.left) / r.width * W;
@@ -539,37 +594,35 @@ html.js [data-rev].in{opacity:1;transform:none}
       var lp = CD.data.lp[c][p][s], sim = CD.data.sim[c][p][s], gr = CD.data.greedy[c][p][s];
       var pc = function (v) { return lp > 0 ? Math.round(v / lp * 100) + '%' : '–'; };
       cfOut.innerHTML =
-        '<div><span>LP · 全局最优</span><b style="color:var(--gold-hi)">¥' + fmt(lp) + '</b></div>' +
-        '<div><span>逐日仿真</span><b>¥' + fmt(sim) + '</b><span>' + pc(sim) + '</span></div>' +
-        '<div><span>贪心 · 新能源消纳优先</span><b>¥' + fmt(gr) + '</b><span>' + pc(gr) + '</span></div>';
+        '<div><span>LP · 全局最优</span><b>¥' + fmt(lp) + '</b></div>' +
+        '<div><span>逐日仿真</span><b>¥' + fmt(sim) + '<small>' + pc(sim) + '</small></b></div>' +
+        '<div><span>贪心 · 消纳优先</span><b>¥' + fmt(gr) + '<small>' + pc(gr) + '</small></b></div>';
     }
     cfCap.onchange = cfPm.onchange = cfSp.onchange = draw;
     draw();
   }
 
-  /* ── 3. reveal + 导航高亮 + 进度线 ────────────────────────── */
+  /* ── 3. reveal + 进度线 + 导航高亮 ────────────────────────── */
   var revs = [].slice.call(document.querySelectorAll('[data-rev]'));
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    }, { threshold: .12, rootMargin: '0px 0px -8% 0px' });
-    revs.forEach(function (r, i) { r.style.transitionDelay = (i % 6) * 60 + 'ms'; io.observe(r); });
+    }, { threshold: .1, rootMargin: '0px 0px -6% 0px' });
+    revs.forEach(function (r, i) { r.style.transitionDelay = (i % 6) * 70 + 'ms'; io.observe(r); });
   } else { revs.forEach(function (r) { r.classList.add('in'); }); }
 
   var prog = document.getElementById('prog');
+  var links = [].slice.call(document.querySelectorAll('.top nav a'));
   function onScroll() {
     var h = document.documentElement, st = h.scrollTop || document.body.scrollTop;
     var sh = (h.scrollHeight - h.clientHeight) || 1;
     prog.style.transform = 'scaleX(' + (st / sh) + ')';
-    if (st < 160 && typeof links !== 'undefined' && links.length) {
-      links.forEach(function (a) { a.classList.remove('on'); });
-    }
+    if (st < 160) links.forEach(function (a) { a.classList.remove('on'); });
   }
   document.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  var links = [].slice.call(document.querySelectorAll('.top nav a'));
   var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   if ('IntersectionObserver' in window) {
     var io2 = new IntersectionObserver(function (ents) {
