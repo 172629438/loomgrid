@@ -1,0 +1,28 @@
+/* LoomGrid README 纸本画册 · 公共样式 */
+@font-face{font-family:"NotoSerifSC";src:url("_fonts/NotoSerifCJKsc-Regular.otf") format("opentype");font-weight:400;font-style:normal}
+@font-face{font-family:"NotoSerifSC";src:url("_fonts/NotoSerifCJKsc-SemiBold.otf") format("opentype");font-weight:600;font-style:normal}
+:root{
+  --paper:#F3EFE2; --paper2:#EAE4D2; --paper3:#F8F5EA;
+  --ink:#16140F; --ink2:rgba(22,20,15,.68); --ink3:rgba(22,20,15,.42);
+  --rule:rgba(22,20,15,.20); --rule2:rgba(22,20,15,.09);
+  --gold:#8C6A20; --gold2:#B08A2E; --gold3:#C9A227; --red:#A63427; --blue:#2C5F6B;
+  --serif:"NotoSerifSC","Songti SC","STSong","SimSun",serif;
+  --sans:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+  --mono:"Cascadia Mono","Consolas",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.page{position:relative;overflow:hidden;background:var(--paper);width:2400px}
+.grain{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.30;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+.glow{position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(1500px 800px at 86% -8%,rgba(255,255,255,.62),transparent 60%),
+             radial-gradient(1300px 900px at -8% 108%,rgba(176,138,46,.10),transparent 55%)}
+.content{position:relative;z-index:2;padding:0 100px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:30px;border-bottom:1px solid var(--rule);
+  padding:46px 0 18px;font-family:var(--mono);font-size:23px;letter-spacing:.15em;color:var(--ink2);text-transform:uppercase}
+.ph .l span{color:var(--red)}
+.ph .r{color:var(--ink3);letter-spacing:.1em}
+.seal-sq{display:inline-grid;place-items:center;border:3px solid var(--red);color:var(--red);
+  font-family:var(--serif);font-weight:600;transform:rotate(3deg);line-height:1}

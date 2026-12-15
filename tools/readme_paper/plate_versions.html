@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 06</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:600px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:40px}
+.card{border:1px solid var(--rule);padding:38px 44px 34px;position:relative;background:rgba(248,245,234,.5)}
+.card.rec{border-color:var(--ink)}
+.card .tag{font-family:var(--mono);font-size:20px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
+.card h3{font-family:var(--serif);font-weight:600;font-size:92px;line-height:1.05;margin-top:8px;display:flex;align-items:baseline;gap:20px}
+.card h3 small{font-family:var(--mono);font-weight:400;font-size:25px;color:var(--ink3);letter-spacing:.05em}
+.card .spec{display:flex;gap:36px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule2);font-family:var(--mono);font-size:22px;color:var(--ink2)}
+.card .spec b{font-family:var(--serif);font-weight:600;font-size:31px;color:var(--ink);margin-right:6px}
+.card p{margin-top:16px;font-size:23px;color:var(--ink2);line-height:1.8}
+.card .stamp{position:absolute;right:34px;top:26px;border:2px solid var(--red);color:var(--red);font-family:var(--serif);
+  font-weight:600;font-size:26px;padding:4px 14px;transform:rotate(-5deg);letter-spacing:.12em}
+.card .foot{margin-top:18px;font-family:var(--mono);font-size:20px;color:var(--ink3);letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 06</span> — 两条路线：一条求稳，一条求全</span>
+      <span class="r">现役 Fusion v2.3.40 · Ultra v3.2.9</span>
+    </div>
+    <div class="cards">
+      <div class="card rec">
+        <div class="stamp">推荐</div>
+        <div class="tag">生产推荐 · Stable</div>
+        <h3>Fusion<small>v2.3.40</small></h3>
+        <div class="spec"><span><b>9,533</b>行</span><span><b>143</b>MB</span><span>贪心 · 逐日仿真</span></div>
+        <p>另写一遍的轻量路线：流式处理、内存低、跑得久。<br>要「明天交方案，要稳」，选它。</p>
+        <div class="foot">另写一遍，不是裁剪 · 吞吐是 Ultra 的三成</div>
+      </div>
+      <div class="card">
+        <div class="tag">功能最全 · Full</div>
+        <h3>Ultra<small>v3.2.9</small></h3>
+        <div class="spec"><span><b>36,423</b>行</span><span><b>273</b>MB</span><span>LP · MILP · 贪心 · 仿真</span></div>
+        <p>单文件全功能：MILP 容量规划、四目标 Pareto、13 步诊断。<br>要「功能全、上限高」，选它。</p>
+        <div class="foot">单文件 · 36.4k 行 · 功能密度高，路径也多</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

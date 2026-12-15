@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 04</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:720px}
+.gates{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:70px;margin-top:52px}
+.gates::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:rgba(166,52,39,.5)}
+.gate{position:relative;padding-top:44px}
+.gate::before{content:"";position:absolute;left:0;top:0;width:13px;height:13px;background:var(--red);transform:rotate(45deg)}
+.gate .idx{font-family:var(--serif);font-weight:600;font-size:124px;line-height:1;color:transparent;-webkit-text-stroke:1.6px rgba(140,106,32,.55)}
+.gate .tt{font-family:var(--serif);font-weight:600;font-size:44px;margin-top:10px}
+.gate .stat{font-family:var(--mono);font-size:20px;letter-spacing:.08em;color:var(--gold);margin-top:10px}
+.gate p{font-size:22px;line-height:1.8;color:var(--ink2);margin-top:14px}
+.gate p b{color:var(--ink);font-weight:600}
+.quote{margin-top:54px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:22px 0;
+  display:flex;justify-content:space-between;align-items:baseline;gap:40px}
+.quote .q{font-family:var(--serif);font-size:34px}
+.quote .q em{font-style:normal;color:var(--red)}
+.quote .r{font-family:var(--mono);font-size:19px;color:var(--ink3);letter-spacing:.08em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 04</span> — 怎么保证算得对：四道闸门</span>
+      <span class="r">18 手算锚点 · 120 验证脚本 · 54 项 CI 断言 · 31 条已修缺陷</span>
+    </div>
+    <div class="gates">
+      <div class="gate">
+        <div class="idx">01</div>
+        <div class="tt">手算对拍</div>
+        <div class="stat">18 个手算锚点</div>
+        <p>同一组数据用笔算一遍，和程序跑出来的结果比。<b>差一分钱就算失败。</b></p>
+      </div>
+      <div class="gate">
+        <div class="idx">02</div>
+        <div class="tt">回归巡检</div>
+        <div class="stat">120 个脚本 · 54 项 CI 断言</div>
+        <p>覆盖 31 条已修缺陷；其中 3 个脚本不依赖 GUI，<b>每一次提交都跑。</b></p>
+      </div>
+      <div class="gate">
+        <div class="idx">03</div>
+        <div class="tt">如实写未知</div>
+        <div class="stat">未验证的部分 · 单列</div>
+        <p>GUI 点击路径、模态对话框、非 Windows —— <b>没验的就是没验</b>，不假装验过。</p>
+      </div>
+      <div class="gate">
+        <div class="idx">04</div>
+        <div class="tt">导出自查</div>
+        <div class="stat">中间宽表 · Excel 里画折线</div>
+        <p>把程序内部真正在用的那份数据导出来，<b>画一条折线图</b>，就能抓出读错的列。</p>
+      </div>
+    </div>
+    <div class="quote">
+      <div class="q">工具类软件最怕的不是功能少，是<em>算错了还看起来像对的</em>。</div>
+      <div class="r">docs/ACCURACY.md · docs/METHODOLOGY.md</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

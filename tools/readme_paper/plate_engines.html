@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 02</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:1052px}
+.main{display:flex;gap:96px;margin-top:34px}
+.chartbox{width:1250px;flex:0 0 auto}
+.chartbox .cap{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:20px;color:var(--ink3);letter-spacing:.08em;margin-bottom:6px}
+#chart{display:block;width:1250px;height:700px}
+.ledger{flex:1;min-width:0;padding-top:34px}
+.item{border-top:1px solid var(--rule);padding:26px 0 22px}
+.item:last-child{border-bottom:1px solid var(--rule)}
+.item .row{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
+.item .nm{font-family:var(--serif);font-weight:600;font-size:54px;line-height:1.1}
+.item .nm small{font-family:var(--mono);font-weight:400;font-size:20px;color:var(--ink3);margin-left:16px;letter-spacing:.08em}
+.item .val{font-family:var(--serif);font-weight:600;font-size:74px;line-height:1;white-space:nowrap}
+.item .val small{font-family:var(--mono);font-weight:400;font-size:22px;color:var(--ink3);margin-left:14px}
+.bar{position:relative;height:9px;background:var(--rule2);margin:18px 0 12px}
+.bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+.item.lp .bar i{background:var(--gold)}
+.item.sim .bar i{background:var(--blue)}
+.item.gr .bar i{background:var(--ink)}
+.item .note{font-size:22px;color:var(--ink2);letter-spacing:.02em}
+.foot{margin-top:44px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:18px 0;display:flex;justify-content:space-between;gap:40px;align-items:baseline}
+.foot .q{font-family:var(--serif);font-size:27px;font-weight:400}
+.foot .q b{font-weight:600}
+.foot .r{font-family:var(--mono);font-size:19px;color:var(--ink3);letter-spacing:.08em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 02</span> — 三引擎对拍：同一条负荷，同一套电价</span>
+      <span class="r">2000 kWh · 400 kW · 价差 0.90 元 · 96 点</span>
+    </div>
+    <div class="main">
+      <div class="chartbox">
+        <div class="cap"><span>SOC 轨迹 · 0–100%</span><span>同一天 · 同一组数据</span></div>
+        <svg id="chart" viewBox="0 0 1250 700"></svg>
+      </div>
+      <div class="ledger">
+        <div class="item lp">
+          <div class="row"><div class="nm">LP<small>linear programming</small></div><div class="val">¥1,676<small>100%</small></div></div>
+          <div class="bar"><i style="width:100%"></i></div>
+          <div class="note">跨时段全局最优 · 充 2,989 / 放 2,736 kWh</div>
+        </div>
+        <div class="item sim">
+          <div class="row"><div class="nm">逐日仿真<small>daily simulation</small></div><div class="val">¥1,199<small>72%</small></div></div>
+          <div class="bar"><i style="width:72%"></i></div>
+          <div class="note">按时段规则推进 · 带 SOC 上下限保护</div>
+        </div>
+        <div class="item gr">
+          <div class="row"><div class="nm">贪心<small>greedy</small></div><div class="val">¥11<small>1%</small></div></div>
+          <div class="bar"><i style="width:1%"></i></div>
+          <div class="note">新能源消纳优先 · 无光伏/风电时不主动买电</div>
+        </div>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="q">不是三种实现，是<b>三种场景</b> —— 把它们放在同一张图上对拍，是这套工具敢说算得准的办法。</div>
+      <div class="r">tools/demo_anim/engines_data.py<br>同源 · 非示意</div>
+    </div>
+  </div>
+</div>
+<script src="engines_data.js"></script>
+<script>
+(function(){
+  var E = window.ENGINES, svg = document.getElementById('chart');
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n;}
+  function txt(x,y,s,a){var t=el('text',Object.assign({x:x,y:y,'font-size':19,'font-family':'Cascadia Mono, Consolas, monospace','fill':'rgba(22,20,15,.45)'},a||{}));t.textContent=s;return t;}
+  if(!E || !E.engines) return;
+  var xL=70, xR=1190, yT=26, yB=636, n=E.hours.length;
+  var X=function(i){return xL+i/(n-1)*(xR-xL);};
+  var Y=function(v){return yB - v*(yB-yT);};
+  [0,.25,.5,.75,1].forEach(function(v){
+    var yy=Y(v);
+    el('line',{x1:xL,y1:yy,x2:xR,y2:yy,stroke:'rgba(22,20,15,'+(v===0||v===1?'.22':'.08')+')','stroke-width':1});
+    txt(xL-14, yy+6, Math.round(v*100)+'%', {'text-anchor':'end','font-size':18});
+  });
+  [0,6,12,18,24].forEach(function(h){
+    var xx=xL+h/24*(xR-xL);
+    el('line',{x1:xx,y1:yT,x2:xx,y2:yB,stroke:'rgba(22,20,15,.06)','stroke-width':1});
+    txt(xx, 672, (h<10?'0':'')+h+':00', {'text-anchor':h===24?'end':(h===0?'start':'middle'),'font-size':18});
+  });
+  /* SOC upper/lower protective band hints */
+  [0.08,0.95].forEach(function(v){ el('line',{x1:xL,y1:Y(v),x2:xR,y2:Y(v),stroke:'rgba(166,52,39,.32)','stroke-width':1,'stroke-dasharray':'3 6'}); });
+
+  var styles = [
+    {color:'#8C6A20', width:3.4, dash:'', op:.95},   /* LP */
+    {color:'#2C5F6B', width:2.8, dash:'', op:.9},    /* sim */
+    {color:'#16140F', width:2.2, dash:'7 5', op:.8}  /* greedy */
+  ];
+  E.engines.forEach(function(en, k){
+    var st = styles[k] || styles[2], d='';
+    for(var i=0;i<n;i++) d += (i?'L':'M')+X(i).toFixed(1)+' '+Y(en.soc[i]).toFixed(1);
+    el('path',{d:d,fill:'none',stroke:st.color,'stroke-width':st.width,'stroke-dasharray':st.dash,'opacity':st.op,'stroke-linejoin':'round'});
+  });
+  /* legend top-left, inline */
+  var lg=[['LP','#8C6A20'],['逐日仿真','#2C5F6B'],['贪心','#16140F']];
+  var lx = 500;
+  lg.forEach(function(o){
+    el('line',{x1:lx,y1:16,x2:lx+34,y2:16,stroke:o[1],'stroke-width':3});
+    var t=txt(lx+44, 22, o[0], {'font-size':19,'fill':'rgba(22,20,15,.7)','font-family':'Consolas, monospace'});
+    lx += 140;
+  });
+})();
+</script>
+</body>
+</html>

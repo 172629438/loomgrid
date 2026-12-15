@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid seal</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+html,body{background:transparent}
+.page{width:512px;height:512px;background:transparent}
+.sq{position:absolute;left:62px;top:62px;width:388px;height:388px;border:13px solid #A63427;display:grid;place-items:center;
+  font-family:var(--serif);font-weight:600;font-size:286px;color:#A63427;transform:rotate(-3deg);line-height:1}
+.sq::after{content:"";position:absolute;left:16px;right:16px;top:16px;bottom:16px;border:2.5px solid rgba(166,52,39,.55)}
+.sq span{position:relative;z-index:1;margin-top:-8px}
+</style>
+</head>
+<body>
+<div class="page"><div class="sq"><span>织</span></div></div>
+</body>
+</html>

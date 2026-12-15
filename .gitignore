@@ -106,3 +106,10 @@ publish/
 # CurveSpike 能力回归验证器的产物
 tools/CurveSpike/out/
 
+
+# README 纸本画册（tools/readme_paper 生成；png/html 白名单，字体缓存不入库）
+!assets/readme/*.png
+!tools/readme_paper/*.html
+tools/readme_paper/_fonts/
+tools/readme_paper/_frames/
+tools/readme_paper/demo_paper_data.js

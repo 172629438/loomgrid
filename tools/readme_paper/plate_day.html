@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 01</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:1084px}
+.stats{display:flex;gap:90px;margin-top:18px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.stats span{display:block;font-family:var(--mono);font-size:19px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase}
+.stats b{display:block;font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.3}
+.stats b i{font-style:normal;font-size:21px;color:var(--ink3);margin-left:5px;font-family:var(--mono)}
+.stats .r{margin-left:auto;text-align:right}
+#chart{display:block;width:2200px;height:760px;margin-top:6px}
+.legend{display:flex;align-items:center;gap:44px;padding-top:14px;font-family:var(--mono);font-size:20px;color:var(--ink2);letter-spacing:.04em}
+.legend span{display:inline-flex;align-items:center;gap:12px}
+.legend i.sw{display:inline-block;width:34px;height:3px;background:var(--ink)}
+.legend i.sw.blue{background:var(--blue)} .legend i.sw.gold{background:rgba(176,138,46,.55);height:16px;width:22px}
+.legend i.sw.blueband{background:var(--blue);height:16px;width:22px;opacity:.6}
+.legend i.sw.red{background:var(--red);height:16px;width:22px;opacity:.75}
+.legend .r{margin-left:auto;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 01</span> — 一日：负荷 · 电价 · 充放 · SOC</span>
+      <span class="r">2000 kWh · 400 kW · 96 点 · 同源数据</span>
+    </div>
+    <div class="stats">
+      <div><span>负荷峰值</span><b>1,161<i>kW</i></b></div>
+      <div><span>日充 / 日放</span><b>2,989 / 2,736<i>kWh</i></b></div>
+      <div><span>日省</span><b>¥1,676</b></div>
+      <div><span>SOC 区间</span><b>8–95<i>%</i></b></div>
+      <div class="r"><span>求解</span><b style="font-family:var(--mono);font-size:26px;font-weight:400">optimal_dispatch_lp</b></div>
+    </div>
+    <svg id="chart" viewBox="0 0 2200 760"></svg>
+    <div class="legend">
+      <span><i class="sw"></i>负荷</span>
+      <span><i class="sw blue"></i>SOC</span>
+      <span><i class="sw gold"></i>峰段电价</span>
+      <span><i class="sw blueband"></i>充电</span>
+      <span><i class="sw red"></i>放电</span>
+      <span class="r">非示意 —— 由 tools/demo_anim/hero_data.py 真跑出来</span>
+    </div>
+  </div>
+</div>
+<script src="hero_data.js"></script>
+<script>
+(function(){
+  var H = window.HERO_DATA, svg = document.getElementById('chart');
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n;}
+  function txt(x,y,s,a){var t=el('text',Object.assign({x:x,y:y,'font-size':20,'font-family':'Cascadia Mono, Consolas, monospace','fill':'rgba(22,20,15,.45)'},a||{}));t.textContent=s;return t;}
+  if(!H) return;
+  var n = H.hours.length, W = 2200, xL = 116, xR = 2166;
+  var X = function(i){ return xL + i/(n-1)*(xR-xL); };
+  var pmin = Math.min.apply(null,H.price), pmax = Math.max.apply(null,H.price);
+
+  /* vertical hour lines */
+  [0,6,12,18,24].forEach(function(h){
+    var xx = xL + h/24*(xR-xL);
+    el('line',{x1:xx,y1:16,x2:xx,y2:716,stroke:'rgba(22,20,15,.07)','stroke-width':1});
+  });
+  /* price bands over full plot */
+  var step = (xR-xL)/(n-1);
+  for(var i=0;i<n;i++){
+    var p = H.price[i], f=null;
+    if(p >= pmax-1e-9) f='rgba(176,138,46,.15)';
+    else if(p <= pmin+1e-9) f='rgba(44,95,107,.065)';
+    if(f) el('rect',{x:(X(i)-step/2).toFixed(1),y:16,width:(step+.4).toFixed(1),height:700,fill:f});
+  }
+
+  /* lane captions */
+  txt(0, 44, '负荷 kW', {'font-size':19,'letter-spacing':'.14em'});
+  txt(0, 400, '充放 kW', {'font-size':19,'letter-spacing':'.14em'});
+  txt(0, 590, 'SOC %', {'font-size':19,'letter-spacing':'.14em'});
+  el('line',{x1:xL,y1:346,x2:xR,y2:346,stroke:'rgba(22,20,15,.12)','stroke-width':1});
+  el('line',{x1:xL,y1:556,x2:xR,y2:556,stroke:'rgba(22,20,15,.12)','stroke-width':1});
+
+  /* lane A: load */
+  var TOP_A = 28, BOT_A = 326;
+  var maxL = Math.max.apply(null,H.load)*1.08;
+  var YL = function(v){ return BOT_A - (v/maxL)*(BOT_A-TOP_A); };
+  var dL='';
+  for(i=0;i<n;i++) dL += (i?'L':'M')+X(i).toFixed(1)+' '+YL(H.load[i]).toFixed(1);
+  var defs = el('defs',{});
+  var lg = el('linearGradient',{id:'la',x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:'0','stop-color':'#16140F','stop-opacity':'.12'},lg);
+  el('stop',{offset:'1','stop-color':'#16140F','stop-opacity':'0'},lg);
+  el('path',{d:dL+'L'+xR+' '+BOT_A+'L'+xL+' '+BOT_A+'Z',fill:'url(#la)'});
+  el('path',{d:dL,fill:'none',stroke:'#16140F','stroke-width':2.6,'stroke-linejoin':'round'});
+  /* peak marker */
+  var pi=0; for(i=0;i<n;i++) if(H.load[i]>H.load[pi]) pi=i;
+  el('circle',{cx:X(pi).toFixed(1),cy:YL(H.load[pi]).toFixed(1),r:5,fill:'#16140F'});
+  el('line',{x1:X(pi).toFixed(1),y1:(YL(H.load[pi])-10).toFixed(1),x2:X(pi).toFixed(1),y2:YL(H.load[pi]).toFixed(1),stroke:'rgba(22,20,15,.4)','stroke-width':1});
+  var pk = txt(X(pi)-10, YL(H.load[pi])-18, '峰值 1,161 kW', {'text-anchor':'end','fill':'rgba(22,20,15,.75)','font-size':21});
+
+  /* lane B: charge / discharge */
+  var ZERO = 448, HALF = 80;
+  var maxP = Math.max(Math.max.apply(null,H.charge), Math.max.apply(null,H.discharge))*1.25 || 1;
+  el('line',{x1:xL,y1:ZERO,x2:xR,y2:ZERO,stroke:'rgba(22,20,15,.22)','stroke-width':1});
+  var bw = Math.max(4, step*0.56);
+  for(i=0;i<n;i++){
+    if(H.charge[i]>0.01){
+      var hh = H.charge[i]/maxP*HALF;
+      el('rect',{x:(X(i)-bw/2).toFixed(1),y:ZERO,width:bw.toFixed(1),height:hh.toFixed(1),fill:'rgba(44,95,107,.62)'});
+    }
+    if(H.discharge[i]>0.01){
+      var hh2 = H.discharge[i]/maxP*HALF;
+      el('rect',{x:(X(i)-bw/2).toFixed(1),y:(ZERO-hh2).toFixed(1),width:bw.toFixed(1),height:hh2.toFixed(1),fill:'rgba(166,52,39,.68)'});
+    }
+  }
+
+  /* lane C: SOC */
+  var TOP_C = 574, BOT_C = 706;
+  var YS = function(v){ return BOT_C - v*(BOT_C-TOP_C); };
+  var y8 = YS(0.08), y95 = YS(0.95);
+  el('line',{x1:xL,y1:y8,x2:xR,y2:y8,stroke:'rgba(166,52,39,.45)','stroke-width':1,'stroke-dasharray':'3 6'});
+  el('line',{x1:xL,y1:y95,x2:xR,y2:y95,stroke:'rgba(44,95,107,.5)','stroke-width':1,'stroke-dasharray':'3 6'});
+  txt(xR+8, y8+5, '8%', {'font-size':17,'fill':'rgba(166,52,39,.75)','text-anchor':'start'});
+  txt(xR+8, y95+5, '95%', {'font-size':17,'fill':'rgba(44,95,107,.8)','text-anchor':'start'});
+  var dS='';
+  for(i=0;i<n;i++) dS += (i?'L':'M')+X(i).toFixed(1)+' '+YS(H.soc[i]).toFixed(1);
+  var sg = el('linearGradient',{id:'sa',x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:'0','stop-color':'#2C5F6B','stop-opacity':'.16'},sg);
+  el('stop',{offset:'1','stop-color':'#2C5F6B','stop-opacity':'0'},sg);
+  el('path',{d:dS+'L'+xR+' '+BOT_C+'L'+xL+' '+BOT_C+'Z',fill:'url(#sa)'});
+  el('path',{d:dS,fill:'none',stroke:'#2C5F6B','stroke-width':2.8,'stroke-linejoin':'round'});
+
+  /* x-axis */
+  [['00:00',0],['06:00',6],['12:00',12],['18:00',18],['24:00',24]].forEach(function(o){
+    var xx = xL + o[1]/24*(xR-xL);
+    txt(xx, 748, o[0], {'text-anchor':o[1]===24?'end':(o[1]===0?'start':'middle'),'font-size':19});
+  });
+})();
+</script>
+</body>
+</html>

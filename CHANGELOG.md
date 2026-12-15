@@ -4,6 +4,23 @@
 
 ---
 
+## v3.2.20 — 2026-12-16（README 纸本画册版：版面重排 + 七张新图版 + 充放动画重绘）
+
+- README 版面重排：朱印「织」+ 题头 → 深墨卷首 banner（可点进在线版）→ 四行速览 → 图版 01 一日 →
+  图版 01·织入（新纸本动画）→ 目录 → 正文。
+- 新增纸本画册图版（由 `tools/readme_paper/` 的 HTML → Playwright 2× 光栅化 → `assets/readme/`）：
+  `banner.png` / `seal.png` / `plate-01-day.png` / `plate-02-engines.png` / `plate-03-architecture.png` /
+  `plate-04-trust.png` / `plate-05-flow.png` / `plate-06-versions.png`；与落地页同一套纸本视觉语言。
+- `assets/demo.webp` 重绘为纸本版（仍然复用 `optimal_dispatch_lp` 真解；旧深色 dashboard 版不再引用）。
+- 界面实拍改为两栏图版表：数据接入 / 负荷构造 / 分析与出图 / Fusion 四组。
+- 正文补入图版：新增「从电表到方案」一节（图版 05）、三引擎（02）、四层架构（03）、四道闸门（04）、
+  两条路线（06）；架构图数字取实算（36,423 行 · 99 个类 · 12 个算法模块）。
+- 清掉陈数：核心算法「八个文件」→「十二个模块」；架构「7 个模块」→ 12；English summary `seven` → `twelve`。
+- 新增 `tools/readme_paper/`（HTML 模板 + `render_readme.py` + `render_demo.py` + README）；
+  `.gitignore` 放行 `assets/readme/*.png` 与 `tools/readme_paper/*.html`，忽略字体/帧缓存。
+
+---
+
 ## v3.2.19 — 2026-12-16（落地页第五版：深度打磨——入场编排 / 可跳过加载序 / 移动端重排）
 
 - **首屏入场编排**：runhead / kicker / 朱印 / 竖排边注 / 副标 / CTA / hero-meta 在 `entered` 后按

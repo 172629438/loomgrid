@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 03</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:905px}
+.layers{margin-top:34px}
+.layer{display:grid;grid-template-columns:310px 1fr;gap:26px;padding:22px 0;border-bottom:1px solid var(--rule2)}
+.layer:first-child{border-top:1px solid var(--rule2)}
+.lname{display:flex;flex-direction:column;justify-content:center;gap:4px;border-left:5px solid var(--ink3);padding-left:22px}
+.lname b{font-family:var(--serif);font-weight:600;font-size:42px;line-height:1.2}
+.lname i{font-family:var(--mono);font-size:18px;letter-spacing:.16em;color:var(--ink3);font-style:normal}
+.l1 .lname{border-color:var(--blue)} .l2 .lname{border-color:#4F7F8C} .l3 .lname{border-color:var(--gold)} .l4 .lname{border-color:var(--ink3)}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule2);border:1px solid var(--rule2)}
+.cells span{background:var(--paper);padding:18px 22px;font-size:31px;font-weight:600;line-height:1.3}
+.cells em{display:block;font-style:normal;font-family:var(--mono);font-size:19px;color:var(--ink3);font-weight:400;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l3 .cells span{background:var(--paper3)}
+.note{margin-top:24px;font-family:var(--serif);font-size:27px;color:var(--ink2);line-height:1.85}
+.note b{color:var(--ink);font-weight:600}
+.algos{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.algos .lbl{font-family:var(--mono);font-size:19px;color:var(--ink3);letter-spacing:.06em;margin-right:6px}
+.algos code{font-family:var(--mono);font-size:19px;color:var(--ink2);border:1px solid var(--rule);padding:4px 12px;background:var(--paper3)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 03</span> — Ultra 四层结构：36,423 行 · 99 个类</span>
+      <span class="r">依赖只向下 · 领域层不认 GUI</span>
+    </div>
+    <div class="layers">
+      <div class="layer l1">
+        <div class="lname"><b>表现层</b><i>PRESENTATION</i></div>
+        <div class="cells">
+          <span>主工作台<em>MainWindow</em></span><span>专业分析<em>ProfessionalWindow</em></span>
+          <span>对话框族<em>23 Dialogs</em></span><span>图表渲染<em>RenderScheduler</em></span>
+        </div>
+      </div>
+      <div class="layer l2">
+        <div class="lname"><b>编排层</b><i>ORCHESTRATION</i></div>
+        <div class="cells">
+          <span>数据加载<em>DataProvider</em></span><span>列类型识别<em>classify_column</em></span>
+          <span>分组与映射<em>GroupSummary</em></span><span>计算调度<em>QThread + Signal</em></span>
+        </div>
+      </div>
+      <div class="layer l3">
+        <div class="lname"><b>领域层</b><i>DOMAIN</i></div>
+        <div class="cells">
+          <span>Load<em>load.py · loadgen.py</em></span><span>Tariff<em>periods.py</em></span>
+          <span>Space<em>spaces.py</em></span><span>Dispatch<em>dispatch.py · milp.py</em></span>
+        </div>
+      </div>
+      <div class="layer l4">
+        <div class="lname"><b>底座层</b><i>FOUNDATION</i></div>
+        <div class="cells">
+          <span>Config<em>column_mapping_config</em></span><span>Cache<em>MemoryLimitedCache</em></span>
+          <span>Threading<em>QThread · Lock</em></span><span>Logging<em>loguru · logs/</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="algos">
+      <span class="lbl">algorithms/ · 12 个模块 · 3,290 行 · 不依赖 GUI</span>
+      <code>periods</code><code>spaces</code><code>dispatch</code><code>milp</code><code>finance</code><code>loadgen</code><code>diagnostics</code><code>battery</code><code>sensitivity</code><code>trace</code><code>pareto</code><code>casefile</code>
+    </div>
+    <div class="note"><b>领域层不 import 任何 Qt 组件</b> —— <code style="font-family:var(--mono);font-size:24px">algorithms/</code> 的 12 个模块可以脱离界面单独跑；这是 LP 与 MILP 敢放在一起对拍的前提。</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid plate 05</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{height:478px}
+.flow{position:relative;margin-top:46px;padding:0 6px}
+.line{position:absolute;left:14px;right:14px;top:22px;height:1.5px;background:rgba(166,52,39,.5)}
+.grid{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:34px}
+.node{position:relative;padding-top:62px}
+.node::before{content:"";position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;
+  border:2.5px solid var(--red);background:var(--paper);box-shadow:inset 0 0 0 6px var(--paper)}
+.node .no{font-family:var(--mono);font-size:19px;color:var(--gold);letter-spacing:.16em}
+.node .nm{font-family:var(--serif);font-weight:600;font-size:42px;margin-top:6px;line-height:1.25}
+.node .ds{font-family:var(--mono);font-size:19px;color:var(--ink3);line-height:1.75;margin-top:10px}
+.foot{margin-top:40px;border-top:1px solid var(--rule);padding-top:16px;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:19px;color:var(--ink3);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="content">
+    <div class="ph">
+      <span class="l"><span>图版 05</span> — 一条流水线：从电表到方案</span>
+      <span class="r">15 分钟粒度 · 96 点 / 日 · 365 天批量</span>
+    </div>
+    <div class="flow">
+      <div class="line"></div>
+      <div class="grid">
+        <div class="node"><div class="no">01</div><div class="nm">电表数据</div><div class="ds">Excel / CSV<br>宽表 · 长表 · 示数表</div></div>
+        <div class="node"><div class="no">02</div><div class="nm">认列</div><div class="ds">日期 / 时间 / 负荷<br>规则记住，下次不问</div></div>
+        <div class="node"><div class="no">03</div><div class="nm">充放空间</div><div class="ds">按容量 / 按需量<br>两种电费模式</div></div>
+        <div class="node"><div class="no">04</div><div class="nm">调度</div><div class="ds">贪心 · 逐日仿真<br>LP · MILP</div></div>
+        <div class="node"><div class="no">05</div><div class="nm">经济性</div><div class="ds">NPV · IRR<br>回收期 · LCOE</div></div>
+        <div class="node"><div class="no">06</div><div class="nm">交付</div><div class="ds">图表（深浅双主题）<br>Excel · 报告 · 偏差表</div></div>
+      </div>
+    </div>
+    <div class="foot"><span>每一步都能停下来看 —— 中间结果可导出，图与表同源</span><span>一个储能工程师，为解放自己的重复劳动写出来的桌面工具</span></div>
+  </div>
+</div>
+</body>
+</html>

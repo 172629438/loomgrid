@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/app.png" width="88" alt="LoomGrid">
+<img src="assets/readme/seal.png" width="60" alt="LoomGrid 织">
 
 # LoomGrid
 
 **工商业储能测算工作台**
-<sub><i>C&I Energy Storage Sizing Studio</i></sub>
+<sub><i>C&amp;I Energy Storage Sizing Studio</i></sub>
 
-<sub>把一条负荷曲线，织成一份可交付的储能方案</sub>
+<sub>把一条负荷曲线，织成一份能签的方案</sub>
 
 <br>
 
@@ -21,7 +21,7 @@
 
 <br>
 
-**[在线完整介绍 ▸](https://172629438.github.io/loomgrid/)** · **[快速开始](#快速开始)** · **[该用哪个版本](#该用哪个版本)** · **[核心算法](#核心算法)** · **[怎么保证算得对](#怎么保证算得对)** · **[文档](#文档)** · **[参与贡献](CONTRIBUTING.md)**
+**[在线完整介绍 ▸](https://172629438.github.io/loomgrid/)**　·　**[快速开始](#快速开始)**　·　**[该用哪个版本](#该用哪个版本)**　·　**[核心算法](#核心算法)**　·　**[怎么保证算得对](#怎么保证算得对)**　·　**[文档](#文档)**　·　**[参与贡献](CONTRIBUTING.md)**
 
 <br>
 
@@ -30,11 +30,9 @@
 
 </div>
 
-<a href="https://172629438.github.io/loomgrid/"><img src="assets/hero.png" alt="LoomGrid — 负荷曲线 × 电价分层 × LP 调度 × SOC（点图进在线版）"></a>
+<a href="https://172629438.github.io/loomgrid/"><img src="assets/readme/banner.png" alt="LoomGrid — 把一条负荷曲线，织成一份能签的方案（点图进在线版）"></a>
 
-> **[▸ 打开在线版](https://172629438.github.io/loomgrid/)** —— 那份页面上这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价。另外还有三引擎对拍、五组界面实拍、四层架构图，比这份 README 好读得多。
-
-<div align="center"><sub>上：负荷曲线 × 峰平谷电价分区 × 充放功率　下：SOC 轨迹　—— 这一天五段充放、充 2989 kWh / 放 2736 kWh、日省 ¥1676，全部是 <code>optimal_dispatch_lp</code> 对 2000 kWh 系统求解的结果，不是手画的示意图</sub></div>
+<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、五组界面实拍、四层架构图，比这份 README 好读得多</sub></div>
 
 ---
 
@@ -57,9 +55,13 @@
 </tr>
 </table>
 
-![充放策略演示](assets/demo.webp)
+<img src="assets/readme/plate-01-day.png" alt="图版 01 — 一日：负荷 × 峰平谷电价 × 充放功率 × SOC（optimal_dispatch_lp 真解）">
 
-<div align="center"><sub>一天五段充放，SOC 全程在 8–95% 保护区间内 —— 这条动画的每一个点，都是 <code>algorithms/dispatch.py</code> 的 <code>optimal_dispatch_lp</code> 真跑出来的 LP 最优解，不是手画的示意</sub></div>
+<div align="center"><sub><code>图版 01</code>　一日 —— 2000 kWh / 400 kW 系统、<code>optimal_dispatch_lp</code> 对 96 点负荷的真实求解：充 2,989 kWh / 放 2,736 kWh，日省 ¥1,676，SOC 全程 8–95%。<b>不是手画的示意图。</b></sub></div>
+
+<img src="assets/demo.webp" alt="充放策略演示（optimal_dispatch_lp 真解）">
+
+<div align="center"><sub><code>图版 01 · 织入</code>　一天五段充放，SOC 全程在 8–95% 保护区间内 —— 每一帧都是 <code>algorithms/dispatch.py</code> 的 <code>optimal_dispatch_lp</code> 真跑出来的，不是手画的示意</sub></div>
 
 ---
 
@@ -72,6 +74,7 @@
 - [和同类工具怎么选](#和同类工具怎么选)
 - [该用哪个版本](#该用哪个版本)
 - [快速开始](#快速开始)
+- [从电表到方案](#从电表到方案)
 
 **技术细节**
 - [核心算法](#核心算法)
@@ -116,7 +119,7 @@ LoomGrid ships **33 grid pricing zones built in**, and does the rest of the chai
 No installer, no Python required: download a release archive, unzip, double-click. MIT licensed. Fully offline — no account, no telemetry, no cloud.
 
 ```text
-pip install git+https://github.com/172629438/loomgrid.git   # the seven algorithm modules alone, no GUI
+pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorithm modules alone, no GUI
 ```
 
 > **When you should use something else:** if your project needs multi-energy microgrid optimisation, off-grid architecture search, or hybrid PV+wind+diesel dispatch, HOMER is built for exactly that and does it better. If you need detailed PV performance modelling with weather files and module databases, NREL SAM covers far more ground. LoomGrid is deliberately narrow: one country, one application, done in full depth.
@@ -193,6 +196,10 @@ pip install git+https://github.com/172629438/loomgrid.git   # the seven algorith
 
 两个现役版本不是「新旧」，是**两条路线**：
 
+<img src="assets/readme/plate-06-versions.png" alt="图版 06 — 两条路线：Fusion 求稳 / Ultra 求全">
+
+<div align="center"><sub><code>图版 06</code>　两条路线 —— 一条求「稳」，一条求「全」；不是新旧，是取舍</sub></div>
+
 | | **Fusion v2.3.40** | **Ultra v3.2.9** |
 |---|---|---|
 | 定位 | **生产推荐** | 功能最全 |
@@ -264,7 +271,7 @@ python examples/quickstart.py
 
 ## 核心算法
 
-八个文件从 3.6 万行主程序里剥离，标准是：不依赖 GUI、不依赖全局状态、能单独 import 就跑。
+十二个模块从 3.6 万行主程序里剥离，标准是：不依赖 GUI、不依赖全局状态、能单独 import 就跑。
 
 **不想下载 GUI 的话，算法层可以单独装：**
 
@@ -311,7 +318,9 @@ result = dispatch.optimal_dispatch_lp(
 
 ### 三个调度引擎同时跑同一组数据
 
-![三引擎对拍](assets/engines.png)
+<img src="assets/readme/plate-02-engines.png" alt="图版 02 — 三引擎对拍：LP / 逐日仿真 / 贪心">
+
+<div align="center"><sub><code>图版 02</code>　三引擎对拍 —— 同一条负荷、同一套电价（0.90 元价差）、同一个 2000 kWh 系统，三种调度各跑一遍</sub></div>
 
 同一条负荷、同一套电价（0.90 元价差）、同一个 2000 kWh 系统，三个引擎各跑一遍：
 
@@ -345,6 +354,16 @@ result = dispatch.optimal_dispatch_lp(
 装得再大也只能闲置。真实项目把峰谷价差、投资单价、利用天数换成实测值后，拐点位置会变。
 
 每个模块的**问题、输入输出、核心逻辑、参数含义、踩过的坑** → [`algorithms/README.md`](algorithms/README.md)
+
+---
+
+## 从电表到方案
+
+一条电表曲线要走过的六段路。每一段都能停下来看 —— 中间结果可导出，图与表同源。
+
+<img src="assets/readme/plate-05-flow.png" alt="图版 05 — 一条流水线：从电表到方案">
+
+<div align="center"><sub><code>图版 05</code>　一条流水线 —— 从电表数据到一份能交的方案，六段路：认列 → 充放空间 → 调度 → 经济性 → 交付</sub></div>
 
 ---
 
@@ -471,61 +490,51 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 #### 数据接入
 
-**主工作台 · 导入后**——左侧文件列表、右侧日志与环形进度、底部快捷模式
-
-![Ultra 主界面](assets/screenshots/ultra-main-imported.png)
-
-**数据预览与列映射**——自动识别「表号 / 日期 / 时间 / 正向有功功率」等列，底部实时统计行数列数
-
-![数据预览](assets/screenshots/ultra-data-preview.png)
-
-**光伏月份匹配**——负荷月份与光伏发电月份按表逐一对应
-
-![光伏月份匹配](assets/screenshots/ultra-pv-match.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/screenshots/ultra-main-imported.png" alt="Ultra 主界面"><br><sub><b>主工作台 · 导入后</b> —— 左侧文件列表、右侧日志与环形进度、底部快捷模式</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/ultra-data-preview.png" alt="数据预览"><br><sub><b>数据预览与列映射</b> —— 自动识别「表号 / 日期 / 时间 / 正向有功功率」等列，底部实时统计行数列数</sub></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="assets/screenshots/ultra-pv-match.png" alt="光伏月份匹配" width="58%"><br><sub><b>光伏月份匹配</b> —— 负荷月份与光伏发电月份按表逐一对应</sub></td>
+</tr>
+</table>
 
 #### 负荷构造
 
-**负荷曲线模拟器**——行业模板（电子制造 / 化工 / 数据中心等）、五项形态参数实时滑块、左侧调右图即时更新，附储能快速测算
-
-![负荷模拟器](assets/screenshots/ultra-load-sim.png)
-
-**园区负荷叠加**——多个用能资产按行业与功率叠加成一条总负荷
-
-![园区模拟](assets/screenshots/ultra-park-sim.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/screenshots/ultra-load-sim.png" alt="负荷模拟器"><br><sub><b>负荷曲线模拟器</b> —— 行业模板（电子制造 / 化工 / 数据中心等）、五项形态参数实时滑块、左侧调右图即时更新，附储能快速测算</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/ultra-park-sim.png" alt="园区负荷叠加"><br><sub><b>园区负荷叠加</b> —— 多个用能资产按行业与功率叠加成一条总负荷</sub></td>
+</tr>
+</table>
 
 #### 分析与出图
 
-**敏感性分析**——电价、系统单价、效率、衰减率逐项拖动，右侧实时给出 IRR 与 NPV 变化
-
-![敏感性分析](assets/screenshots/ultra-sensitivity.png)
-
-**负荷曲线出图**（深色）——连续三日叠加、虚线为日均
-
-![负荷曲线-深色](assets/screenshots/ultra-curve-dark.png)
-
-**负荷曲线出图**（浅色，带均值线）
-
-![负荷曲线-浅色](assets/screenshots/ultra-curve-light.png)
+<table>
+<tr>
+<td width="38%" valign="top"><img src="assets/screenshots/ultra-sensitivity.png" alt="敏感性分析"><br><sub><b>敏感性分析</b> —— 电价、系统单价、效率、衰减率逐项拖动，右侧实时给出 IRR 与 NPV 变化</sub></td>
+<td width="62%" valign="top"><img src="assets/screenshots/ultra-curve-dark.png" alt="负荷曲线-深色"><br><sub><b>负荷曲线 · 深色</b> —— 连续三日叠加、虚线为日均</sub></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="assets/screenshots/ultra-curve-light.png" alt="负荷曲线-浅色"><br><sub><b>负荷曲线 · 浅色</b> —— 带均值线；同一组数据的双主题出图</sub></td>
+</tr>
+</table>
 
 #### Fusion
 
 Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全用在读表与算账上。
 
-**主界面 · 导入后**——极简三区：文件列表 / 进度 / 日志，没有一层多余装饰
-
-![Fusion 主界面](assets/screenshots/fusion-main-imported.png)
-
-**列映射**——自动识别数据格式（长表 / 正向有功示数表 / 宽表），四列映射一次填好，可保存为下次自动推荐
-
-![Fusion 列映射](assets/screenshots/fusion-mapping.png)
-
-**专业分析模式选择**——需量管理/峰谷套利、纯光伏消纳、混合三种场景，底部实时显示当前省份与策略组数
-
-![Fusion 分析模式](assets/screenshots/fusion-pro-mode.png)
-
-**充放时段策略管理**——按省份分组、按季节建策略组，用月份互斥避免重叠
-
-![Fusion 时段策略](assets/screenshots/fusion-period-manager.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/screenshots/fusion-main-imported.png" alt="Fusion 主界面"><br><sub><b>主界面 · 导入后</b> —— 极简三区：文件列表 / 进度 / 日志，没有一层多余装饰</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/fusion-mapping.png" alt="Fusion 列映射"><br><sub><b>列映射</b> —— 自动识别数据格式（长表 / 正向有功示数表 / 宽表），四列映射一次填好，可保存为下次自动推荐</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/screenshots/fusion-pro-mode.png" alt="Fusion 分析模式"><br><sub><b>专业分析模式选择</b> —— 需量管理/峰谷套利、纯光伏消纳、混合三种场景</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/fusion-period-manager.png" alt="Fusion 时段策略"><br><sub><b>充放时段策略管理</b> —— 按省份分组、按季节建策略组，用月份互斥避免重叠</sub></td>
+</tr>
+</table>
 
 > 两处已知情况：Ultra 顶部大标题用了渐变画刷 + 扫光动效，静态帧抓下来是模糊的蓝带，真实运行时它是流动的；为了不因为截图去改产品外观，这一点没有处理。
 
@@ -693,9 +702,9 @@ Hana 是本地运行的 AI Agent 平台：能直接读写工作目录的文件�
 
 层与层之间只靠函数调用，不靠 import 边界。拷一个文件到装了 Python 的机器上就能跑：不用管包结构、不用管相对导入、不用管 `__init__.py`。
 
-![Ultra 内部四层](assets/architecture.svg)
+<img src="assets/readme/plate-03-architecture.png" alt="图版 03 — Ultra 四层结构：表现 / 编排 / 领域 / 底座">
 
-<div align="center"><sub>四层：表现 / 编排 / 领域 / 底座。领域层不 import 任何 Qt 组件，algorithms/ 那 7 个模块能脱离界面单跑就靠这一条</sub></div>
+<div align="center"><sub><code>图版 03</code>　四层：表现 / 编排 / 领域 / 底座。领域层不 import 任何 Qt 组件，<code>algorithms/</code> 那 12 个模块能脱离界面单跑就靠这一条</sub></div>
 
 ### Fusion：五个目录，依赖只向下
 
@@ -709,7 +718,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 | `api/` | 把 core 与 services 暴露成 HTTP（Web 版） | `core/` `services/` `plotting/` |
 | `apps/` | 两个主程序入口 | 以上全部 |
 
-规则只有一条：**依赖只能向下，领域层不 import 任何 Qt 组件**。`algorithms/` 那 7 个模块能脱离界面单独跑，靠的就是这条。
+规则只有一条：**依赖只能向下，领域层不 import 任何 Qt 组件**。`algorithms/` 那 12 个模块能脱离界面单独跑，靠的就是这条。
 
 代价也直接：Fusion 不能只拷一个 `.py`——`core/` `services/` `plotting/` 得整套带上。要单文件就下 Ultra 的包。
 
@@ -759,7 +768,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 | 现役代码 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
-| **109,964** 行 | **7** 个 | **12** 个 | **31** 条 | **120** 个 |
+| **109,964** 行 | **12** 个 | **12** 个 | **31** 条 | **120** 个 |
 | Ultra 36,423 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,290 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>54 项断言 |
 
 </div>
@@ -780,6 +789,10 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 怎么保证算得对
 
 工具类软件最怕的不是功能少，是**算错了还看起来像对的**。这个项目用四层办法防这件事。
+
+<img src="assets/readme/plate-04-trust.png" alt="图版 04 — 怎么保证算得对：四道闸门">
+
+<div align="center"><sub><code>图版 04</code>　四道闸门 —— 手算对拍 · 回归巡检 · 如实写未知 · 导出自查</sub></div>
 
 ### 一、能手算的，必须对得上
 
