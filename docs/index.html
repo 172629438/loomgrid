@@ -163,6 +163,7 @@ html.pre-on .pre{display:block}
 .pre-foot{bottom:22px}
 .pre-mark span{color:#C9A227}
 .pre.out{pointer-events:none}
+.pre.out .pl-curve{opacity:0}  /* 原线交给 handoff 那根，别在 veil 里重影 */
 .pre.out .pre-veil{transform:translateY(-102%)}
 .pre.out .pre-mark,.pre.out .pre-foot{opacity:0;transition:opacity var(--t-2)}
 .pre-hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);font-family:var(--mono);font-size:var(--fs-1);
@@ -172,6 +173,9 @@ html.pre-on .pre{display:block}
 .pre.out .pre-hint{opacity:0;transition:opacity var(--t-2);animation:none}
 @media (prefers-reduced-motion:reduce){.pre-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.pre{display:none!important}}
+
+/* 序 → 首屏 的交接层：一根金线从加载序落到图版 01 的负荷曲线上 */
+.handoff{position:fixed;z-index:210;pointer-events:none;overflow:visible;transform-origin:0 0;will-change:transform,opacity}
 
 /* 一线牵：跨章引线（滚动驱动的固定层 SVG） */
 .thread{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none;display:none}
@@ -184,7 +188,8 @@ html.pre-on .pre{display:block}
 .ribbon{position:fixed;left:0;right:0;top:var(--hdr);height:32px;z-index:39;pointer-events:none;
   background:rgba(243,239,226,.95);border-bottom:1px solid var(--rule);overflow:hidden;
   opacity:0;transform:translateY(-8px);transition:opacity var(--t-2),transform var(--t-2) var(--ease)}
-.ribbon.on{opacity:1;transform:none}
+.ribbon.on{opacity:.22;transform:none}
+.ribbon.on.lit{opacity:1}
 .ribbon svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ribbon .cur{position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--red);will-change:transform}
 .ribbon .cur::before{content:"";position:absolute;left:-3px;top:3px;width:7px;height:7px;background:var(--red);transform:rotate(45deg)}
@@ -1149,7 +1154,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       return;
     }
     var H = window.HERO_DATA;
-    var finished = false;
+    var finished = false, curveDone = false;
     function finish() {
       if (finished) return; finished = true;
       pre.style.display = 'none';
@@ -1195,7 +1200,7 @@ html.js [data-rev].in{opacity:1;transform:none}
           var pt = pointAt(ee);
           g.setAttribute('transform', 'translate(' + pt[0].toFixed(1) + ',' + pt[1].toFixed(1) + ')');
           if (pct) pct.textContent = Math.round(ee * 100) + '%';
-          if (e < 1) requestAnimationFrame(run);
+          if (e < 1) requestAnimationFrame(run); else curveDone = true;
         }
         requestAnimationFrame(run);
         wait = T0 + DUR + 300;
@@ -1203,12 +1208,57 @@ html.js [data-rev].in{opacity:1;transform:none}
 
       requestAnimationFrame(function () { pre.classList.add('run'); });
 
+
+      /* 交接：序里那根金线，牵到首屏图版 01 的负荷曲线上，再由织面接棒 */
+      function handoff() {
+        if (REDUCE) return;
+        var curve = psvg.querySelector('.pl-curve');
+        var target = document.querySelector('#loomData .loom-load');
+        if (!curve || !target) return;
+        var sr = psvg.getBoundingClientRect(), r0 = curve.getBoundingClientRect(), r1 = target.getBoundingClientRect();
+        if (!sr.width || !r0.width || !r1.width) return;
+        var ov = document.createElementNS(NS, 'svg');
+        ov.setAttribute('class', 'handoff');
+        ov.setAttribute('viewBox', '0 0 1200 520');
+        ov.setAttribute('aria-hidden', 'true');
+        ov.style.left = sr.left + 'px'; ov.style.top = sr.top + 'px';
+        ov.style.width = sr.width + 'px'; ov.style.height = sr.height + 'px';
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', curve.getAttribute('d'));
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', '#C9A227');
+        p.setAttribute('stroke-width', '2');
+        p.setAttribute('stroke-linejoin', 'round');
+        p.setAttribute('vector-effect', 'non-scaling-stroke');
+        ov.appendChild(p);
+        document.body.appendChild(ov);
+        var sx = r1.width / r0.width, sy = r1.height / r0.height;
+        var dx = r1.left - (sr.left + (r0.left - sr.left) * sx);
+        var dy = r1.top - (sr.top + (r0.top - sr.top) * sy);
+        var tf = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
+        var anim;
+        try {
+          anim = ov.animate([{ transform: 'translate(0px,0px) scale(1,1)' }, { transform: tf }],
+            { duration: 900, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+          if (p.animate) p.animate([{ stroke: '#C9A227' }, { stroke: '#16140F' }], { duration: 900, easing: 'linear', fill: 'forwards' });
+        } catch (e) { ov.remove(); return; }
+        function fade() {
+          var f;
+          try { f = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); } catch (e) { ov.remove(); return; }
+          function rm() { if (ov.parentNode) ov.remove(); }
+          if (f.finished && f.finished.then) f.finished.then(rm, rm);
+          setTimeout(rm, 600);
+        }
+        if (anim.finished && anim.finished.then) anim.finished.then(fade, fade);
+        else setTimeout(fade, 900);
+      }
       var exiting = false;
       function exit() {
         if (exiting || html.classList.contains('pre-done')) return;
         exiting = true;
         document.removeEventListener('pointerdown', skip, true);
         document.removeEventListener('keydown', skip, true);
+        handoff();
         pre.classList.add('out');
         html.classList.add('entered');
         try { document.dispatchEvent(new CustomEvent('pre:exit')); } catch (e) {}
@@ -1301,7 +1351,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     var dL = '';
     for (i = 0; i < n; i++) dL += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yL(H.load[i]).toFixed(1);
     el('path', { d: dL + 'L' + W + ' ' + BOTY + 'L0 ' + BOTY + 'Z', fill: 'url(#gLoad)' }, dataG);
-    el('path', { d: dL, fill: 'none', stroke: '#16140F', 'stroke-width': 1.7, 'stroke-linejoin': 'round' }, dataG);
+    el('path', { d: dL, fill: 'none', stroke: '#16140F', 'stroke-width': 1.7, 'stroke-linejoin': 'round', 'class': 'loom-load' }, dataG);
     /* SOC 线 */
     var dS = '';
     for (i = 0; i < n; i++) dS += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yS(H.soc[i]).toFixed(1);
@@ -1533,16 +1583,16 @@ html.js [data-rev].in{opacity:1;transform:none}
       if (bar && rbRect) {
         var hb = heroEl ? (heroEl.offsetTop + heroEl.offsetHeight) : 600;
         var start = hb * 0.78, end = sh - 4;
-        var inR = st > start && st < end;
+        var inR = st > start;
         var p = clamp((st - start) / Math.max(1, end - start), 0, 1);
         rbRect.setAttribute('width', (p * W).toFixed(1));
         if (cur) cur.style.left = (p * 100).toFixed(2) + '%';
         if (lbl) lbl.textContent = Math.round(p * 100) + '%';
         if (inR) {
-          bar.classList.add('on');
+          bar.classList.add('on', 'lit');
           clearTimeout(idle);
-          idle = setTimeout(function () { bar.classList.remove('on'); }, 1400);
-        } else { bar.classList.remove('on'); clearTimeout(idle); }
+          idle = setTimeout(function () { bar.classList.remove('lit'); }, 1400);
+        } else { bar.classList.remove('on', 'lit'); clearTimeout(idle); }
       }
     }
     addEventListener('scroll', function () {
@@ -1580,7 +1630,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       items.push({ fe: fe, te: te, g: g, p: p, c: c, done: false });
     });
     if (!items.length) return;
-    var W = 0, Hh = 0, raf = 0;
+    var W = 0, Hh = 0, raf = 0, rest = 0;
     function size() {
       W = window.innerWidth; Hh = window.innerHeight;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
@@ -1613,12 +1663,12 @@ html.js [data-rev].in{opacity:1;transform:none}
         var endS = absTo - vh * 0.46;
         var span = Math.max(80, endS - startS);
         var t = (sy - startS) / span;
-        if (t <= 0 || t >= 1 || narrow) {
+        if (t <= 0 || narrow) {
           it.g.setAttribute('opacity', 0);
-          if (t >= 1 && !it.done && !narrow) { it.done = true; burst(it, tr); }
           if (t < -0.2) it.done = false;
           return;
         }
+        if (t >= 1 && !it.done && !narrow) { it.done = true; burst(it, tr); }
         any = true;
         /* 从 in 元素左下角起线，沿装订线（左页边）下行，再收进目标左上角 */
         var ax = fr.left, ay = fr.bottom;
@@ -1635,11 +1685,25 @@ html.js [data-rev].in{opacity:1;transform:none}
         var len = it.p.getTotalLength();
         var pt = it.p.getPointAtLength(Math.max(0, Math.min(1, t)) * len);
         it.c.setAttribute('cx', pt.x.toFixed(1)); it.c.setAttribute('cy', pt.y.toFixed(1));
-        it.p.style.strokeDasharray = t.toFixed(4) + ' 1';
-        var alpha = Math.min(1, t / 0.06, (1 - t) / 0.06);
-        it.g.setAttribute('opacity', alpha.toFixed(3));
+        if (t >= 1) {
+          /* 走过的那根线不消失：落成一道 0.13 的线迹 */
+          it.p.style.strokeDasharray = '1 1';
+          it.g.setAttribute('opacity', 0.13);
+        } else {
+          it.p.style.strokeDasharray = t.toFixed(4) + ' 1';
+          var alpha = Math.min(1, t / 0.06, (1 - t) / 0.06);
+          it.g.setAttribute('opacity', alpha.toFixed(3));
+        }
       });
       svg.classList.toggle('on', any);
+      /* 停手 700ms：线迹降到 0.16（若有若无），再动恢复 */
+      clearTimeout(rest);
+      rest = setTimeout(function () {
+        items.forEach(function (it) {
+          var o = parseFloat(it.g.getAttribute('opacity') || '0');
+          if (o > 0.001) it.g.setAttribute('opacity', Math.min(o, 0.16).toFixed(3));
+        });
+      }, 700);
     }
     function request() { if (!raf) raf = requestAnimationFrame(update); }
     addEventListener('scroll', request, { passive: true });

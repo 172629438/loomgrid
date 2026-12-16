@@ -4,6 +4,22 @@
 
 ---
 
+## v3.2.32 — 2026-12-16（一根线：序→首屏交接 + 存在感随切换走）
+
+- **序 → 首屏 交接**：`pre()` 退场前先量 `#preLoom .pl-curve` 与 `#loomData .loom-load` 的 bbox，把前者复制到固定层 `.handoff`
+  （z-index 210，viewBox 1200×520，1:1 坐回 pre svg 框），WAAPI FLIP 到图版 01 负荷曲线的 bbox；
+  同步把 stroke 由暗底金 `#C9A227` 过渡到纸面墨 `#16140F`；落定 260ms 淡出后移除，织面 weave 接棒。
+  - 新增 `.loom-load` class；`.pre.out .pl-curve{opacity:0}` 避免原线与交接层重影。
+  - 实测：handoff 出现→ transform matrix 由 1,1 → 1.0449,2.6046 → opacity 0.41（1900ms）→ 2000ms 已移除；无 pageerror。
+- **存在感随切换走**：
+  - thread：t≥1 不再 opacity 0 —— 留 `.13` 线迹；停手 700ms 后压到 ≤`.16`；再滚恢复。
+  - ribbon：滚出首屏后常驻 `.22`（不再 1.4s 后整条消失）；滚动时 `.lit`=1；停 1.4s 回 `.22`；`inR` 改 `st > start`（页底也弱显）。
+    （原拟用 `.hot`，实测撞了页内热点朱点的 `.hot` 类 → ribbon 变 19×19 小点；改名 `.lit` 后 rect 回 [0,59,1440,32]）
+  - 实测：scroll 2000 → ribbon `on lit` 1 → 1.8s 后 `on` 0.22；thread 组 0.13 / 1 / 0.16 随滚动切换。
+- 回归：validate 18 refs / 68 ids；撞车 / 对比度 / doc_numbers 全 PASS；`docs/DESIGN-SYSTEM.md` 补第 8 节「一根线」。
+
+---
+
 ## v3.2.31 — 2026-12-16（织面跟随带金线跟 token：JS 里硬写的 #8C6A20 → #85631C）
 
 - `#ribbonSvg` 第二条金线（缩微负荷曲线已走段）在 site.js 里硬写 `#8C6A20`（旧金）→ `#85631C`，与 `--gold` 统一。
