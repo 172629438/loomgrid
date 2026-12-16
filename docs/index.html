@@ -129,7 +129,7 @@ main,header,footer{position:relative;z-index:2}
 html.pre-on,html.pre-on body{overflow:hidden}
 .pre{position:fixed;inset:0;z-index:200;display:none;color:var(--paper);overflow:hidden}
 html.pre-on .pre{display:block}
-.pre-veil{position:absolute;inset:0;background:#12110C;transition:transform var(--t-4) cubic-bezier(.76,0,.24,1);will-change:transform}
+.pre-veil{position:absolute;inset:0;background:#12110C;transition:opacity var(--t-3) var(--ease),transform var(--t-3) var(--ease);will-change:opacity,transform}
 .pre-veil::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(760px 420px at 50% 46%,rgba(176,138,46,.09),transparent 70%)}
 .pre-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,1080px)}
@@ -163,7 +163,7 @@ html.pre-on .pre{display:block}
 .pre-foot{bottom:22px}
 .pre-mark span{color:#C9A227}
 .pre.out{pointer-events:none}
-.pre.out .pre-veil{transform:translateY(-102%)}
+.pre.out .pre-veil{opacity:0;transform:scale(1.03)}
 .pre.out .pre-mark,.pre.out .pre-foot{opacity:0;transition:opacity var(--t-2)}
 .pre-hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);font-family:var(--mono);font-size:var(--fs-1);
   letter-spacing:.22em;color:rgba(243,239,226,.34);white-space:nowrap;z-index:2;opacity:0;transition:opacity var(--t-3) var(--ease) var(--t-1)}
@@ -260,9 +260,9 @@ h1 em:hover{background-size:100% 2px}
 /* 书眉线「抽线」：幕快揭到天头时，从左边抽出来（金先亮、落定成墨）*/
 .hero .runhead::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:100%;background:var(--ink);transform-origin:0 50%}
 html.js .hero .runhead::before{transform:scaleX(0)}
-html.js.entered .hero .runhead::before{animation:ruleIn var(--t-3) var(--ease) .62s both}
+html.js.entered .hero .runhead::before{animation:ruleIn var(--t-3) var(--ease) .5s both}
 @keyframes ruleIn{from{transform:scaleX(0);background:#C9A227}to{transform:scaleX(1);background:var(--ink)}}
-/* 首屏入场编排：加载序遮罩上卷时，各层依次落位
+/* 首屏入场编排：加载序退场时，各层依次落位
    —— 一条时间线：--at 站点 × --tl-step(70ms)
    runhead 0 · kicker 1 · seal 4 · lead 5 · vside 6 · cta 7 · meta 8
    h1 逐字独立跑：起点 --tl-start(60ms)，每字 65ms（--i 由页面写好）；时长 --t-4，曲线 --ease */
