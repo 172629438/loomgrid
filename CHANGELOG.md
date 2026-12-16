@@ -4,6 +4,24 @@
 
 ---
 
+## v3.2.29 — 2026-12-16（刻度收编：字阶 17 支 + 节拍四档；两态补齐；对比度扫描）
+
+- **字阶进 token**（`:root` 新增 17 个 `--fs-*`）：文本主尺 6 级 `--fs-1..6` = 10.5 / 12.5 / 14.5 / 16 / 18 / 22px；
+  展示阶 lead / h3 / h3-xl / h2 / h1 / h1-sm / cover / num / giant / seal(40) / card(32)。
+  原 35 种散写 font-size 全部归并（9–11→10.5，11.5–13→12.5，13.5–15→14.5，15.5–17→16，19→18，20→22）；
+  两处 `font:` 简写里的 9.5px / 11.5px 也捞进来了；例外：SVG 内 26px、3.3em 首字、.92em code。
+  回归时抓到一处换行：`.seal small` 9→10.5 后「Looms grid」折成两行 → 补 `white-space:nowrap` + letter-spacing .22→.12em。
+- **节拍进 token**：`--t-1` .18 / `--t-2` .3 / `--t-3` .6 / `--t-4` 1s；全页 transition 的 17 种散时长（.1–1.1s）归四档；入场与循环动画未动。
+- **两态补齐**：8 处 hover 变色/变边但基规则无 transition → 补上（nav a、.gh、.cmp-in button、.toc-row .tt、.ver .dl、
+  .cmd-bar button、.tune-head button、.tune-ctl .pp）；`:active` 统一「纸被按下去 1px」（.btn / .chip / 播放键 / 询问卡按钮 /
+  .lb-x / .lb-nav / 文本按钮等 11 类）。
+- **新增 `tools/qa_contrast_scan.py`**：WCAG 相对亮度，逐个文本元素算（rgba 合成 + 背景向上合成）；
+  1440 与 390 各 350 个文本元素 → 0 不达标；负测试：把 ink-3 调回 .20 能报 31 条。
+- **新增 `docs/DESIGN-SYSTEM.md`**：色/字/时/态/闸门的判案依据（含对比度与归并表）。
+- 回归：validate 18 refs / 68 ids 无缺；溢出 1440 / 980 / 390 均无横溢；qa_site 无 console error；撞车扫描 PASS。
+
+---
+
 ## v3.2.28 — 2026-12-16（对比度实测校正：墨三阶 + 文字金；撞车扫描入 tools）
 
 - 对比度按 WCAG 相对亮度实测（纸底 #F3EFE2）：
