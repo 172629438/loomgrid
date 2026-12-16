@@ -4,6 +4,20 @@
 
 ---
 
+## v3.2.34 — 2026-12-16（交接再改：线不搬家——幕带走线，书眉线抽出来）
+
+- 前两版（① FLIP 到图版 01 曲线、② 上提压平到天头线）都是「一根金线在屏幕上位移」——看起来都像坠/拽。撤了。
+- 现在：
+  - 删 `handoff()`、`.handoff`、`.pre.out .pl-curve{opacity:0}`——曲线随 `.pre-veil` 上卷一起走（它本来就在那层里），不再被单独拽走。
+  - 页面接线的动作改为「抽线」：`.hero .runhead` 的 border-top 换成 `::before` 线（1px），`html.js.entered` 后延迟 .62s
+    （幕已揭到天头）从左往右 `scaleX 0→1` 画出来（`--t-3` .6s，`--ease`），颜色 `#C9A227 → #16140F`。
+  - reduced-motion：伪元素直接 `scaleX(1)`、无动画。
+  - 实测（1440，自 entered 起计）：0ms scaleX 0 `#C9A227`；358ms 仍 0（veil −117px）；712ms scaleX .506、色 rgb(110,90,27)、veil −840px；
+    986ms scaleX .98、pre 已 none；1256ms scaleX 1 `#16140F`。
+- 回归：validate 18 refs / 68 ids；撞车 / 对比度 / doc_numbers / overflow 全 PASS。
+
+---
+
 ## v3.2.33 — 2026-12-16（回炉：首屏交接改「收直·上提·落成书眉线」；thread 脉冲与线头重合）
 
 - **上一版交接的问题**：把整根曲线按 bbox 拉到图版 01 的负荷曲线（scaleY 2.6、落点 874 已在屏底）——读起来是「线掉下去了」。

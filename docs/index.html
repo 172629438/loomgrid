@@ -163,7 +163,6 @@ html.pre-on .pre{display:block}
 .pre-foot{bottom:22px}
 .pre-mark span{color:#C9A227}
 .pre.out{pointer-events:none}
-.pre.out .pl-curve{opacity:0}  /* 原线交给 handoff 那根，别在 veil 里重影 */
 .pre.out .pre-veil{transform:translateY(-102%)}
 .pre.out .pre-mark,.pre.out .pre-foot{opacity:0;transition:opacity var(--t-2)}
 .pre-hint{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);font-family:var(--mono);font-size:var(--fs-1);
@@ -173,9 +172,6 @@ html.pre-on .pre{display:block}
 .pre.out .pre-hint{opacity:0;transition:opacity var(--t-2);animation:none}
 @media (prefers-reduced-motion:reduce){.pre-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.pre{display:none!important}}
-
-/* 序 → 首屏 的交接层：一根金线从加载序落到图版 01 的负荷曲线上 */
-.handoff{position:fixed;z-index:210;pointer-events:none;overflow:visible;transform-origin:0 0;will-change:transform,opacity}
 
 /* 一线牵：跨章引线（滚动驱动的固定层 SVG） */
 .thread{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none;display:none}
@@ -247,7 +243,7 @@ h2.split.in .u{opacity:1;transform:none}
   opacity:0;transition:opacity var(--t-3) var(--ease)}
 .hero.glow::after{opacity:1}
 .hero > *{position:relative;z-index:1}
-.hero .runhead{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);
+.hero .runhead{display:flex;justify-content:space-between;gap:16px;border-top:1px solid transparent;border-bottom:1px solid var(--rule);position:relative;
   padding:6px 0;font-family:var(--mono);font-size:var(--fs-1);letter-spacing:.14em;color:var(--ink-2);text-transform:uppercase}
 .hero-body{position:relative;padding-top:clamp(22px,3vw,40px)}
 .kicker{font-size:var(--fs-2);color:var(--ink-2);letter-spacing:.08em;margin:0 0 16px;display:flex;align-items:center;gap:14px}
@@ -261,6 +257,11 @@ html.js.entered h1 .w{animation:h1in var(--t-4) var(--ease) forwards;animation-d
 h1 em{font-style:normal;color:var(--gold);background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 2px;padding-bottom:.03em;transition:background-size var(--t-3) var(--ease)}
 h1 em:hover{background-size:100% 2px}
 @keyframes h1in{to{opacity:1;transform:none}}
+/* 书眉线「抽线」：幕快揭到天头时，从左边抽出来（金先亮、落定成墨）*/
+.hero .runhead::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:100%;background:var(--ink);transform-origin:0 50%}
+html.js .hero .runhead::before{transform:scaleX(0)}
+html.js.entered .hero .runhead::before{animation:ruleIn var(--t-3) var(--ease) .62s both}
+@keyframes ruleIn{from{transform:scaleX(0);background:#C9A227}to{transform:scaleX(1);background:var(--ink)}}
 /* 首屏入场编排：加载序遮罩上卷时，各层依次落位
    —— 一条时间线：--at 站点 × --tl-step(70ms)
    runhead 0 · kicker 1 · seal 4 · lead 5 · vside 6 · cta 7 · meta 8
@@ -282,6 +283,7 @@ html.js.entered .hero .hero-meta{--at:8}
   h1 em{transition:none}
   html.js .hero .runhead,html.js .hero .kicker,html.js .hero .vside,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta{opacity:1;animation:none}
   html.js .hero .seal{opacity:.88;animation:none}
+  html.js .hero .runhead::before{transform:scaleX(1);animation:none}
 }
 @media (max-width:640px){h1{font-size:var(--fs-h1-sm)}h1 .ln{white-space:normal}
   .cta{flex-direction:column;align-items:stretch}.cta .btn{justify-content:center}
@@ -1209,61 +1211,12 @@ html.js [data-rev].in{opacity:1;transform:none}
       requestAnimationFrame(function () { pre.classList.add('run'); });
 
 
-      /* 交接：序里那根金线，牵到首屏图版 01 的负荷曲线上，再由织面接棒 */
-      function handoff() {
-        if (REDUCE) return;
-        var curve = psvg.querySelector('.pl-curve');
-        var target = document.querySelector('.hero .runhead');   /* 书眉线：曲线上提、拉直，落成第一页的天头线 */
-        if (!curve || !target) return;
-        var sr = psvg.getBoundingClientRect(), r0 = curve.getBoundingClientRect(), trh = target.getBoundingClientRect();
-        if (!sr.width || !r0.width || !trh.width) return;
-        var r1 = { left: trh.left, top: trh.top, width: trh.width, height: 1 };
-        var ov = document.createElementNS(NS, 'svg');
-        ov.setAttribute('class', 'handoff');
-        ov.setAttribute('viewBox', '0 0 1200 520');
-        ov.setAttribute('aria-hidden', 'true');
-        ov.style.left = sr.left + 'px'; ov.style.top = sr.top + 'px';
-        ov.style.width = sr.width + 'px'; ov.style.height = sr.height + 'px';
-        var p = document.createElementNS(NS, 'path');
-        p.setAttribute('d', curve.getAttribute('d'));
-        p.setAttribute('fill', 'none');
-        p.setAttribute('stroke', '#C9A227');
-        p.setAttribute('stroke-width', '2');
-        p.setAttribute('stroke-linejoin', 'round');
-        p.setAttribute('vector-effect', 'non-scaling-stroke');
-        ov.appendChild(p);
-        document.body.appendChild(ov);
-        var sx = r1.width / r0.width, sy = r1.height / r0.height;
-        var dx = r1.left - (sr.left + (r0.left - sr.left) * sx);
-        var dy = r1.top - (sr.top + (r0.top - sr.top) * sy);
-        var tf = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-        function go() {
-          var anim;
-          try {
-            anim = ov.animate([{ transform: 'translate(0px,0px) scale(1,1)' }, { transform: tf }],
-              { duration: 780, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-            if (p.animate) p.animate([{ stroke: '#C9A227', strokeWidth: '2px' }, { stroke: '#16140F', strokeWidth: '1px' }], { duration: 780, easing: 'linear', fill: 'forwards' });
-          } catch (e) { ov.remove(); return; }
-          function fade() {
-            var f;
-            try { f = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); } catch (e) { ov.remove(); return; }
-            function rm() { if (ov.parentNode) ov.remove(); }
-            if (f.finished && f.finished.then) f.finished.then(rm, rm);
-            setTimeout(rm, 600);
-          }
-          if (anim.finished && anim.finished.then) anim.finished.then(fade, fade);
-          else setTimeout(fade, 900);
-        }
-        /* 先让幕揭、页出，线还悬在半空；过半才起步上提，落成书眉线 */
-        setTimeout(go, 420);
-      }
       var exiting = false;
       function exit() {
         if (exiting || html.classList.contains('pre-done')) return;
         exiting = true;
         document.removeEventListener('pointerdown', skip, true);
         document.removeEventListener('keydown', skip, true);
-        handoff();
         pre.classList.add('out');
         html.classList.add('entered');
         try { document.dispatchEvent(new CustomEvent('pre:exit')); } catch (e) {}
