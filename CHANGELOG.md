@@ -4,6 +4,21 @@
 
 ---
 
+## v3.2.22 — 2026-12-16（数据口径刷新：公开图版与现行最优调度对齐——¥1,663 / 充 3,032）
+
+- 发现：落地页与 README 上标注「optimal_dispatch_lp 真解」的 1,676 / 2,989 是**期末 SOC 闭环约束生效前**
+  的旧缓存；现行 `optimal_dispatch_lp`（要求 `soc[T-1] == soc_init*E`）对同一工况给出 1,663.33，
+  充 3,032 / 放 2,736 kWh。
+- 重跑四个数据脚本：`hero_data.py`（3032 / 2736 / ¥1663）、`engines_data.py`（LP 3,032 / ¥1,663；
+  逐日仿真 2,189 / 1,653 / ¥1,199；贪心 0 / 38 / ¥11）、`compare_data.py`（默认工况 LP 1663.3 / 仿真
+  1198.8 / 贪心 11.4）。`docs/assets/hero_data.js`、`docs/assets/compare_data.js`、
+  `tools/demo_anim/*.js`、`tools/readme_paper/*.js` 同步。
+- 数字更新：落地页 hero 统计条 / 引擎表 / 配置器默认值；README 图版 01 注释与三引擎表；PYPI-README；
+  重渲染 `assets/readme/plate-01-day.png`、`plate-02-engines.png`、`docs/assets/engines.webp`。
+- 注释同步：`engine_common.py` 的「¥1676 对得上」→ ¥1663；`engines_data.py` 标注旧值作废。
+
+---
+
 ## v3.2.21 — 2026-12-16（落地页 + README 打磨第二波：分享卡 / 朱印图标 / 纸本三引擎图 / 标点不掉行）
 
 - 落地页 `docs/index.html`：

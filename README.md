@@ -57,7 +57,7 @@
 
 <img src="assets/readme/plate-01-day.png" alt="图版 01 — 一日：负荷 × 峰平谷电价 × 充放功率 × SOC（optimal_dispatch_lp 真解）">
 
-<div align="center"><sub><code>图版 01</code>　一日 —— 2000 kWh / 400 kW 系统、<code>optimal_dispatch_lp</code> 对 96 点负荷的真实求解：充 2,989 kWh / 放 2,736 kWh，日省 ¥1,676，SOC 全程 8–95%。<b>不是手画的示意图。</b></sub></div>
+<div align="center"><sub><code>图版 01</code>　一日 —— 2000 kWh / 400 kW 系统、<code>optimal_dispatch_lp</code> 对 96 点负荷的真实求解：充 3,032 kWh / 放 2,736 kWh，日省 ¥1,663，SOC 全程 8–95%。<b>不是手画的示意图。</b></sub></div>
 
 <img src="assets/demo.webp" alt="充放策略演示（optimal_dispatch_lp 真解）">
 
@@ -326,7 +326,7 @@ result = dispatch.optimal_dispatch_lp(
 
 | 引擎 | 充 kWh | 放 kWh | 日套利 | 相对 LP |
 |---|---:|---:|---:|---:|
-| LP（线性规划） | 2,989 | 2,736 | ¥1,676 | 100% |
+| LP（线性规划） | 3,032 | 2,736 | ¥1,663 | 100% |
 | 逐日仿真 | 2,189 | 1,653 | ¥1,199 | 72% |
 | 贪心 | 0 | 38 | ¥11 | 1% |
 

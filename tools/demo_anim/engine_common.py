@@ -77,7 +77,7 @@ def price_day(spread: float | None = None) -> np.ndarray:
         mid, peak, tip = PRICE_MID, PRICE_PEAK, PRICE_TIP
     else:
         # 0.3889 / 0.8333 是精确反推：spread=0.90 时平=0.65、峰=1.05，
-        # 与基准序列逐点相同。这样对照器默认点和首页那张图的 ¥1676 对得上，
+        # 与基准序列逐点相同。这样对照器默认点和首页那张图的 ¥1663 对得上，
         # 读者不会在两个地方看到两个数。
         mid = PRICE_BASE + spread * (0.35 / 0.90)
         peak = PRICE_BASE + spread * (0.75 / 0.90)
