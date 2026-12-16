@@ -6,8 +6,8 @@
 <title>LoomGrid · 把一条负荷曲线，织成一份能签的方案</title>
 <meta name="description" content="读进客户的电表数据和当地分时电价，算清楚装多大、怎么充放、几年回本。算法可单独运行，120 个验证脚本守着每一个数字。">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="assets/app.png" sizes="256x256">
-<link rel="apple-touch-icon" href="assets/app.png">
+<link rel="icon" href="assets/seal.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="assets/seal.png">
 <meta name="theme-color" content="#F2EDDF">
 <link rel="canonical" href="https://172629438.github.io/loomgrid/">
 <meta property="og:type" content="website">
@@ -20,6 +20,10 @@
 <meta property="og:url" content="https://172629438.github.io/loomgrid/">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LoomGrid · 把一条负荷曲线，织成一份能签的方案">
+<meta name="twitter:description" content="工商业储能测算工作台：读进电表数据与分时电价，算清装多大、怎么充放、几年回本。">
+<meta name="twitter:image" content="https://172629438.github.io/loomgrid/assets/og.png">
+<meta property="og:image:alt" content="LoomGrid 织样册卷首：把一条负荷曲线，织成一份能签的方案">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="preload" href="assets/fonts/NotoSerifSC-600.woff2" as="font" type="font/woff2" crossorigin>
 <script>
@@ -734,7 +738,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   </div>
 
   <figure class="plate" id="loom">
-    <div class="plate-hat"><span>图版 1 — 负荷 · 电价 · SOC</span><span>2000 kWh · 400 kW · 96 点 · 同源数据</span></div>
+    <div class="plate-hat"><span>图版 01 — 负荷 · 电价 · SOC</span><span>2000 kWh · 400 kW · 96 点 · 同源数据</span></div>
     <div class="loom" id="loomWrap" tabindex="0" role="group" aria-label="一天 96 点的负荷、电价与储能 SOC 织面。左右方向键移动探针，回车落下 A 针或 B 针，Esc 清除对比。">
       <svg id="loomSvg" viewBox="0 0 1200 500" aria-hidden="true">
         <defs>
@@ -1607,7 +1611,12 @@ html.js [data-rev].in{opacity:1;transform:none}
       for (var i = 0; i < text.length; i++) {
         var c = text[i];
         if (/\s/.test(c)) { flush(); out.push(c); continue; }
-        if (punct.indexOf(c) >= 0) { flush(); out.push(c); continue; }
+        if (punct.indexOf(c) >= 0) {
+          flush();
+          if (out.length && !/^\s+$/.test(out[out.length - 1])) out[out.length - 1] += c;
+          else out.push(c);
+          continue;
+        }
         if (isAscii(c)) {
           if (buf && !isAscii(buf[buf.length - 1])) flush();
           buf += c; continue;

@@ -4,6 +4,20 @@
 
 ---
 
+## v3.2.21 — 2026-12-16（落地页 + README 打磨第二波：分享卡 / 朱印图标 / 纸本三引擎图 / 标点不掉行）
+
+- 落地页 `docs/index.html`：
+  - `og:image` 换新 1200×630 纸本卷首卡（`docs/assets/og.png`，源 `tools/readme_paper/og_card.html`）；
+    补 `twitter:title/description/image` 与 `og:image:alt`
+  - 站点图标换朱印「织」（`docs/assets/seal.png`），favicon / apple-touch-icon 同步
+  - 三引擎图版换为纸本版（`docs/assets/engines.webp`，2000×640，源 `docs_engines.html`）
+  - h2 拆词：标点贴在前一个字组上，`text-wrap:balance` 不再出现行首逗号
+  - 图版编号统一「图版 01」
+- README：界面实拍四组加编号（图版 07–10）；文档表加入 `tools/readme_paper/`；卷末加「回到卷首 ↑」
+- `tools/readme_paper/` 新增 `og_card.html` / `docs_engines.html` / `render_docs_assets.py`（落地页三件套生成脚本）
+
+---
+
 ## v3.2.20 — 2026-12-16（README 纸本画册版：版面重排 + 七张新图版 + 充放动画重绘）
 
 - README 版面重排：朱印「织」+ 题头 → 深墨卷首 banner（可点进在线版）→ 四行速览 → 图版 01 一日 →

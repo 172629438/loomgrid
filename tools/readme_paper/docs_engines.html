@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid docs engines figure</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+.page{width:2000px;height:640px}
+.grain{opacity:.22}
+.main{display:flex;gap:54px;padding:24px 40px 0}
+.chartbox{width:1160px;flex:0 0 auto}
+#chart{display:block;width:1160px;height:580px}
+.ledger{flex:1;min-width:0;padding-top:6px}
+.item{border-top:1px solid var(--rule);padding:16px 0 14px}
+.item:last-child{border-bottom:1px solid var(--rule)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.nm{font-family:var(--serif);font-weight:600;font-size:54px;line-height:1.1}
+.nm small{font-family:var(--mono);font-weight:400;font-size:19px;color:var(--ink3);margin-left:12px;letter-spacing:.06em}
+.val{font-family:var(--serif);font-weight:600;font-size:74px;line-height:1;white-space:nowrap}
+.val small{font-family:var(--mono);font-weight:400;font-size:22px;color:var(--ink3);margin-left:10px}
+.bar{position:relative;height:8px;background:var(--rule2);margin:14px 0 9px}
+.bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+.item.lp .bar i{background:var(--gold)} .item.sim .bar i{background:var(--blue)} .item.gr .bar i{background:var(--ink)}
+.note{font-size:23px;color:var(--ink2);letter-spacing:.01em}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grain"></div><div class="glow"></div>
+  <div class="main">
+    <div class="chartbox"><svg id="chart" viewBox="0 0 1160 580"></svg></div>
+    <div class="ledger">
+      <div class="item lp">
+        <div class="row"><div class="nm">LP<small>linear programming</small></div><div class="val">¥1,676<small>100%</small></div></div>
+        <div class="bar"><i style="width:100%"></i></div>
+        <div class="note">跨时段全局最优 · 充 2,989 / 放 2,736 kWh</div>
+      </div>
+      <div class="item sim">
+        <div class="row"><div class="nm">逐日仿真<small>daily simulation</small></div><div class="val">¥1,199<small>72%</small></div></div>
+        <div class="bar"><i style="width:72%"></i></div>
+        <div class="note">按时段规则推进 · 带 SOC 上下限保护</div>
+      </div>
+      <div class="item gr">
+        <div class="row"><div class="nm">贪心<small>greedy</small></div><div class="val">¥11<small>1%</small></div></div>
+        <div class="bar"><i style="width:1%"></i></div>
+        <div class="note">新能源消纳优先 · 无光伏 / 风电时不主动买电</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="engines_data.js"></script>
+<script>
+(function(){
+  var E = window.ENGINES, svg = document.getElementById('chart');
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n;}
+  function txt(x,y,s,a){var t=el('text',Object.assign({x:x,y:y,'font-size':20,'font-family':'Cascadia Mono, Consolas, monospace','fill':'rgba(22,20,15,.52)'},a||{}));t.textContent=s;return t;}
+  if(!E || !E.engines) return;
+  var xL=64, xR=1120, yT=42, yB=516, n=E.hours.length;
+  var X=function(i){return xL+i/(n-1)*(xR-xL);};
+  var Y=function(v){return yB - v*(yB-yT);};
+  [0,.25,.5,.75,1].forEach(function(v){
+    var yy=Y(v);
+    el('line',{x1:xL,y1:yy,x2:xR,y2:yy,stroke:'rgba(22,20,15,'+(v===0||v===1?'.26':'.10')+')','stroke-width':1.3});
+    txt(xL-14, yy+7, Math.round(v*100)+'%', {'text-anchor':'end','font-size':21});
+  });
+  [0,6,12,18,24].forEach(function(h){
+    var xx=xL+h/24*(xR-xL);
+    el('line',{x1:xx,y1:yT,x2:xx,y2:yB,stroke:'rgba(22,20,15,.07)','stroke-width':1});
+    txt(xx, yB+34, (h<10?'0':'')+h+':00', {'text-anchor':h===24?'end':(h===0?'start':'middle'),'font-size':21});
+  });
+  [0.08,0.95].forEach(function(v){ el('line',{x1:xL,y1:Y(v),x2:xR,y2:Y(v),stroke:'rgba(166,52,39,.32)','stroke-width':1.3,'stroke-dasharray':'4 6'}); });
+  var styles=[{c:'#8C6A20',w:4,d:''},{c:'#2C5F6B',w:3.2,d:''},{c:'#16140F',w:2.6,d:'8 6'}];
+  E.engines.forEach(function(en,k){
+    var st=styles[k]||styles[2], d='';
+    for(var i=0;i<n;i++) d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(en.soc[i]).toFixed(1);
+    el('path',{d:d,fill:'none',stroke:st.c,'stroke-width':st.w,'stroke-dasharray':st.d,'stroke-linejoin':'round'});
+  });
+  var lg=[['LP','#8C6A20'],['逐日仿真','#2C5F6B'],['贪心','#16140F']], lx=420;
+  lg.forEach(function(o){
+    el('line',{x1:lx,y1:18,x2:lx+38,y2:18,stroke:o[1],'stroke-width':3.6});
+    txt(lx+50,25,o[0],{'font-size':22,'fill':'rgba(22,20,15,.75)'});
+    lx+=170;
+  });
+})();
+</script>
+</body>
+</html>

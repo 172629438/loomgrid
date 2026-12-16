@@ -488,7 +488,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 整套流水线在 `tools/shot_lab.py`，改版后重跑一遍即可刷新全部截图。
 
-#### 数据接入
+#### 图版 07 · 数据接入
 
 <table>
 <tr>
@@ -500,7 +500,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### 负荷构造
+#### 图版 08 · 负荷构造
 
 <table>
 <tr>
@@ -509,7 +509,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### 分析与出图
+#### 图版 09 · 分析与出图
 
 <table>
 <tr>
@@ -521,7 +521,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### Fusion
+#### 图版 10 · Fusion
 
 Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全用在读表与算账上。
 
@@ -884,6 +884,7 @@ python tests/verify_algorithms_math.py
 | [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
 | [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 54 项断言 + 120 个脚本） |
+| [`tools/readme_paper/`](tools/readme_paper/README.md) | README 图版（纸本画册）的 HTML 源与重建脚本：`render_readme.py` / `render_demo.py` |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |
 
 ---
@@ -983,3 +984,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 ## 许可
 
 [MIT License](LICENSE)。用得上就拿去用，改了欢迎回来说一声。
+
+---
+
+<div align="center"><sub>· 卷末 ·　[回到卷首 ↑](#loomgrid)　·</sub></div>

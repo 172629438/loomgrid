@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LoomGrid og card</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+html,body{background:#12110C}
+.page{width:1200px;height:630px;background:#12110C;color:#F3EFE2}
+.cglow{position:absolute;inset:0;background:radial-gradient(620px 320px at 50% 40%,rgba(176,138,46,.12),transparent 70%)}
+#art{position:absolute;inset:0}
+.top{position:absolute;left:54px;right:54px;top:30px;display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:rgba(243,239,226,.5);text-transform:uppercase}
+.top b{color:#C9A227;font-weight:400}
+.mid{position:absolute;left:60px;right:60px;top:158px;text-align:center}
+.wm{font-family:var(--serif);font-weight:600;font-size:128px;letter-spacing:.08em;line-height:1}
+.wm em{font-style:normal;color:#C9A227}
+.sub{margin-top:26px;font-family:var(--serif);font-size:30px;letter-spacing:.06em;color:rgba(243,239,226,.82)}
+.bottom{position:absolute;left:54px;right:54px;bottom:26px;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:rgba(243,239,226,.42);text-transform:uppercase}
+.bottom b{color:rgba(243,239,226,.7);font-weight:400}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="cglow"></div>
+  <svg id="art" viewBox="0 0 1200 630"></svg>
+  <div class="top"><span><b>织样册</b> · VOL. I</span><span>工商业储能测算工作台</span></div>
+  <div class="mid">
+    <div class="wm">LOOM<em>GRID</em></div>
+    <div class="sub">把一条负荷曲线，织成一份能签的方案。</div>
+  </div>
+  <div class="bottom"><span><b>MIT</b> · 33 电网价区 · 12 算法模块 · 120 验证脚本</span><span>github.com/172629438/loomgrid</span></div>
+</div>
+<script src="hero_data.js"></script>
+<script>
+(function(){
+  var H = window.HERO_DATA, svg = document.getElementById('art');
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n;}
+  if(!H) return;
+  var W=1200, n=H.hours.length;
+  var x=function(i){return 30 + i/(n-1)*(W-60);};
+  var maxL=Math.max.apply(null,H.load)*1.04;
+  var y=function(v){return 600 - (v/maxL)*150;};
+  var pmin=Math.min.apply(null,H.price),pmax=Math.max.apply(null,H.price);
+  for(var i=0;i<n;i+=2){
+    var t=(H.price[i]-pmin)/(pmax-pmin||1);
+    el('line',{x1:x(i).toFixed(1),y1:20,x2:x(i).toFixed(1),y2:600,stroke:'rgba(201,162,39,'+(0.05+t*0.12).toFixed(3)+')','stroke-width':1});
+  }
+  var d='';
+  for(i=0;i<n;i++) d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(H.load[i]).toFixed(1);
+  var defs=el('defs',{});
+  var g=el('linearGradient',{id:'g',x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:'0','stop-color':'#C9A227','stop-opacity':'.28'},g);
+  el('stop',{offset:'1','stop-color':'#C9A227','stop-opacity':'0'},g);
+  el('path',{d:d+'L'+(W-30)+' 600L30 600Z',fill:'url(#g)'});
+  el('path',{d:d,fill:'none',stroke:'#C9A227','stroke-width':2,'stroke-linejoin':'round',opacity:.9});
+  var k=Math.round(n*0.61);
+  el('circle',{cx:x(k).toFixed(1),cy:y(H.load[k]).toFixed(1),r:14,fill:'none',stroke:'rgba(197,70,47,.55)','stroke-width':1});
+  el('circle',{cx:x(k).toFixed(1),cy:y(H.load[k]).toFixed(1),r:4.5,fill:'#C5462F'});
+})();
+</script>
+</body>
+</html>

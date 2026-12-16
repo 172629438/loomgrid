@@ -6,8 +6,9 @@ README 里的图版都由本目录的 HTML 渲染出来（Playwright + 本机 Ch
 ## 用法
 
 ```bash
-python tools/readme_paper/render_readme.py   # 8 张图版 → assets/readme/*.png
-python tools/readme_paper/render_demo.py     # 充放演示 → assets/demo.webp（复用 tools/demo_anim 的 LP 解）
+python tools/readme_paper/render_readme.py     # 8 张图版 → assets/readme/*.png
+python tools/readme_paper/render_demo.py       # 充放演示 → assets/demo.webp（复用 tools/demo_anim 的 LP 解）
+python tools/readme_paper/render_docs_assets.py # 落地页：docs/assets/og.png（分享卡）+ engines.webp（三引擎图版）+ seal.png（favicon）
 ```
 
 - 依赖：`playwright`（Python 包）+ 本机已装 Chrome 或 Edge + `pillow`
@@ -28,4 +29,6 @@ python tools/readme_paper/render_demo.py     # 充放演示 → assets/demo.webp
 | `plate_flow.html` | `assets/readme/plate-05-flow.png` | 图版 05：从电表到方案 |
 | `plate_versions.html` | `assets/readme/plate-06-versions.png` | 图版 06：两条路线 |
 | `demo_paper.html` | `assets/demo.webp` | 图版 01·织入（帧动画，44 帧） |
+| `og_card.html` | `docs/assets/og.png` | 落地页分享卡 1200×630 |
+| `docs_engines.html` | `docs/assets/engines.webp` | 落地页的纸本三引擎图版 |
 | `paper.css` | — | 纸本画册公共样式（纸 / 墨 / 金 / 朱 / 靛） |
