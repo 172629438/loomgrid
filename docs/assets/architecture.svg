@@ -24,7 +24,7 @@
   <text class="ttl" x="64" y="92">LoomGrid</text>
   <text class="sub" x="286" y="92">四层架构</text>
 
-  <text class="num" x="2336" y="72" text-anchor="end">36,245 行 · 99 个类 · 269 个顶层函数</text>
+  <text class="num" x="2336" y="72" text-anchor="end">36,423 行 · 99 个类 · 12 个算法模块</text>
   <text class="num2" x="2336" y="106" text-anchor="end">依赖只向下，领域层不认 GUI</text>
 
   <!-- 表现层 -->
@@ -129,8 +129,8 @@
 
   <line x1="40" y1="1110" x2="2336" y2="1110" stroke="rgba(237,236,232,.10)" stroke-width="1"/>
 
-  <text class="note" x="40" y="1156"><tspan font-weight="600" fill="#EDECE8">领域层不 import 任何 Qt 组件</tspan>　——　algorithms/ 里那 7 个模块可以脱离界面单独跑，这是它敢把 MILP 和 LP 放在一起对拍的前提。</text>
+  <text class="note" x="40" y="1156"><tspan font-weight="600" fill="#EDECE8">领域层不 import 任何 Qt 组件</tspan>　——　algorithms/ 里那 12 个模块可以脱离界面单独跑，这是它敢把 MILP 和 LP 放在一起对拍的前提。</text>
 
   <text class="num2" x="2336" y="1156" text-anchor="end">github.com/172629438/loomgrid</text>
-  <text class="num" x="2336" y="1190" text-anchor="end">Ultra v3.2.9 · Fusion v2.3.8</text>
+  <text class="num" x="2336" y="1190" text-anchor="end">Ultra v3.2.9 · Fusion v2.3.40</text>
 </svg>

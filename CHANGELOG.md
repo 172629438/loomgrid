@@ -4,6 +4,21 @@
 
 ---
 
+## v3.2.23 — 2026-12-16（二轮审查整改：五模块文档补齐、PYPI 示例签名、demo 扩到 12 模块）
+
+- 二轮审查发现：v3.2.12 新增的 5 个模块（battery / sensitivity / trace / pareto / casefile）在
+  `algorithms/README.md`、`algorithms/__init__.py`、`PYPI-README.md` 里仍写「七个模块」且无说明。
+  - 三处文案改为「十二个模块」；`algorithms/README.md` 新增「v3.2.12 新增五个模块」一节。
+  - `examples/algorithms_demo.py` 新增 5 个 demo（battery/sensitivity/trace/pareto/casefile），
+    从 7 模块扩到 12 模块，实跑通过。
+  - `PYPI-README.md` 的示例代码 `periods=…/prices=…/capacity_kwh=…/power_kw=…` 是旧签名，照拄即
+    TypeError → 改为 `buy_price/sell_price/batt_kwh/Pmax` 并实测可行（收益 183.00 元）。
+  - `docs/assets/architecture.svg` 旧数（36,245 行 / 7 个模块 / Fusion v2.3.8）→ 36,423 / 12 / v2.3.40。
+- 报告：`%HANAKO%\reports\LoomGrid-二轮深度审查-20261216.md`（含上轮 19 项复核 + 五模块逐块审查
+  + 仓库多维度复核）。
+
+---
+
 ## v3.2.22 — 2026-12-16（数据口径刷新：公开图版与现行最优调度对齐——¥1,663 / 充 3,032）
 
 - 发现：落地页与 README 上标注「optimal_dispatch_lp 真解」的 1,676 / 2,989 是**期末 SOC 闭环约束生效前**

@@ -1,11 +1,11 @@
 # 核心算法模块
 
-这七个文件是从 3.5 万行的主程序里**剥离出来的算法层**。剥离的标准很简单：不依赖 GUI、不依赖全局状态、能单独 import 就跑。
+这十二个文件是从 3.6 万行的主程序里**剥离出来的算法层**（另带一个公用 helper `_common.py`）。剥离的标准很简单：不依赖 GUI、不依赖全局状态、能单独 import 就跑。
 
 **想直接看效果，跑 `examples/algorithms_demo.py`**：
 
 ```bash
-python examples/algorithms_demo.py            # 七个模块全跑一遍
+python examples/algorithms_demo.py            # 十二个模块全跑一遍
 python examples/algorithms_demo.py spaces     # 只看充放电空间
 ```
 
@@ -258,7 +258,7 @@ _generate_load_profile(
 
 - 这些模块是**从生产代码剥离**的，保留了原始的函数名和参数名，包括一些历史遗留的命名不一致（`calc_npv` vs `FinanceEngine.npv`）。
 - 剥离过程是自动的（AST 提取 + 依赖闭包），所以你可能看到一些只在特定分支用到的 import，或者注释里提到「v3.2fix」这类版本标记——那些是真实的修复记录，保留下来便于追溯。
-- **没有独立单元测试**。目前只有两道检查：一是 `demo.py` 把七个模块各调用一遍（能跑通、输出合理）；二是主程序侧的 85 项巡检断言（检查的是原程序，间接覆盖这些函数）。真要做单元测试，这里是现成的入口。
+- **没有独立单元测试**。目前的检查：一是 `examples/algorithms_demo.py` 把十二个模块各调用一遍（能跑通、输出合理）；二是 `tests/` 下 120 个验证脚本（其中 `verify_algos_package.py` 56 项直接覆盖算法包，3 个进 CI、共 54 项断言）。
 - 如果你发现某个算法实现和你理解的不一样，**很可能是我错了**。提个 Issue，我们一起对。
 
 
@@ -266,7 +266,7 @@ _generate_load_profile(
 
 ## v3.2.11 增补（2026-12-15）
 
-- `_common.py`：共用 helper（时间/时段解析）已合并到这里，7 个模块不再各背一份。
+- `_common.py`：共用 helper（时间/时段解析）已合并到这里，各模块不再各背一份。
 - `optimal_dispatch_lp(..., month_index=[...])`：月度需量（每月一个 peak；返回 `peak_demands`）。
 - `dispatch.multi_year_dispatch(...)`：用 `_estimate_degradation` 的 SOH 逐年缩容量重跑调度。
 - `dispatch.DispatchParams`：三引擎共用默认参数（`lp_kwargs()` / `greedy_kwargs()` / `simulate_kwargs()`）。
@@ -274,3 +274,17 @@ _generate_load_profile(
 - `loadgen.INDUSTRY_DIRECTORY` / `list_industries()`：25 个统一行业目录。
 - `periods.expand_month_periods(seasonal, month)`：季节分层时段 → 当月平铺。
 - `tests/verify_properties.py`（随机属性）、`tools/bench_algorithms.py`（基准）。
+
+---
+
+## v3.2.12 新增五个模块（2026-12-15）
+
+| 模块 | 做什么 | 入口 |
+|---|---|---|
+| `battery.py` | rainflow 循环计数（3 点法 `rainflow_count` / 4 点法 `rainflow_count_4point`）+ SOH 曲线（EFC × DoD 幂律 × Arrhenius 温度） | `rainflow_count`, `soh_curve_from_cycles` |
+| `sensitivity.py` | tornado 单因子敏感 + Monte Carlo（mean / std / P10 / P50 / P90，固定种子可复现） | `tornado`, `monte_carlo` |
+| `trace.py` | 数字可溯源拆解：NPV 逐年现值表、调度解的充放量与收益拆解（合计 == 报告值） | `npv_breakdown`, `dispatch_breakdown` |
+| `pareto.py` | 负载率效率经验曲线 + 容量扫描 + 年收益/回收期两目标非支配集 | `efficiency_curve`, `capacity_sweep`, `pareto_front` |
+| `casefile.py` | case JSON 存取 / 校验 / 运行（可复现、可传递、可审计） | `validate_case`, `save_case`, `load_case`, `run_case` |
+
+这一版的 `examples/algorithms_demo.py` 已把这五个模块也接入（`battery` / `sensitivity` / `trace` / `pareto` / `casefile` 各一个示范）。

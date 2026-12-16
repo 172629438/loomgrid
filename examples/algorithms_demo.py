@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """LoomGrid 算法模块演示
 
-一次跑完七个模块，看每个模块在做什么、输出长什么样。
+一次跑完十二个模块，看每个模块在做什么、输出长什么样。
 
 用法：
     python examples/algorithms_demo.py        # 跑全部
@@ -14,12 +14,14 @@ import os
 
 try:  # 已安装 loomgrid-algos 时走包导入
     from loomgrid_algos import (periods, spaces, dispatch, milp,
-                                finance, loadgen, diagnostics)
+                                finance, loadgen, diagnostics,
+                                battery, sensitivity, trace, pareto, casefile)
     from loomgrid_algos.periods import _normalize_periods
 except ImportError:  # 仓库内直接运行，退回同级 algorithms/ 目录
     sys.path.insert(0, os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "algorithms"))
     import periods, spaces, dispatch, milp, finance, loadgen, diagnostics  # noqa: E402
+    import battery, sensitivity, trace, pareto, casefile  # noqa: E402
     from periods import _normalize_periods  # noqa: E402
 
 
@@ -251,6 +253,74 @@ def demo_milp():
     print("\n  真实求解请参考 examples/quickstart.py 第 5 步")
 
 
+def demo_battery():
+    """循环计数与 SOH 曲线"""
+    rule("8. battery —— rainflow 循环计数 + SOH 曲线")
+    soc = [0.1, 0.3, 0.5, 0.9, 0.95, 0.6, 0.2, 0.08, 0.08, 0.3, 0.7, 0.95, 0.95, 0.4, 0.1]
+    rc = battery.rainflow_count(soc)
+    rc4 = battery.rainflow_count_4point(soc)
+    print(f"  一段 SOC 轨迹 rainflow：3 点法 EFC={rc['efc']:.1f}（完整 {rc['n_full']} + 半循环 {len(rc['half_cycles'])}）")
+    print(f"                          4 点法 EFC={rc4['efc']:.1f}")
+    soh = battery.soh_curve_from_cycles(rc["efc"] * 330, years=5)
+    print(f"  折算 330 天/年、5 年 SOH：{soh[0]:.1f}% → {soh[-1]:.1f}%")
+
+
+def demo_sensitivity():
+    """tornado 单因子敏感 + Monte Carlo"""
+    rule("9. sensitivity —— tornado 单因子 + Monte Carlo")
+
+    def evaluate(kw):
+        return 1000.0 * (1 + kw["spread"]) * kw["cycles"] / (1 + kw["capex"])
+
+    base = {"spread": 0.9, "cycles": 1.0, "capex": 0.5}
+    vary = {"spread": (0.6, 1.2), "cycles": (0.8, 1.1), "capex": (0.35, 0.75)}
+    t = sensitivity.tornado(base, vary, evaluate)
+    print(f"  基准输出 {t['base']:.1f}；影响排序：" +
+          " > ".join(f"{r['name']}({r['span']:.1f})" for r in t["rows"]))
+    mc = sensitivity.monte_carlo(base, {"spread": ("uniform", 0.6, 1.2)}, evaluate, n=200, seed=42)
+    print(f"  Monte Carlo n=200：均值 {mc['mean']:.1f}  P10 {mc['p10']:.1f}  P50 {mc['p50']:.1f}  P90 {mc['p90']:.1f}")
+
+
+def demo_trace():
+    """数字可溯源拆解"""
+    rule("10. trace —— 数字可溯源拆解")
+    inv, annual, life, rate = 1000000, 200000, 10, 0.08
+    b = trace.npv_breakdown(annual, inv, life, rate, 0.0)
+    ref = finance.calc_npv(annual, inv, life, rate, 0.0)
+    print(f"  npv_breakdown = {b['npv']:,.2f}   与 finance.calc_npv 差 {abs(b['npv'] - ref):.6f}")
+    r0 = b["rows"][0]
+    print(f"  第 1 年：现金流 {r0['cashflow']:,.0f} × 折现因子 {r0['discount_factor']:.6f} = {r0['pv']:,.2f}")
+
+
+def demo_pareto():
+    """效率曲线 + 容量 Pareto 扫描"""
+    import numpy as np
+
+    rule("11. pareto —— 效率曲线 + 容量 Pareto 扫描")
+    print("  efficiency_curve(0.1 / 0.5 / 1.0) = " +
+          " / ".join(f"{pareto.efficiency_curve(f):.3f}" for f in (0.1, 0.5, 1.0)))
+    n = 96
+    h = np.arange(n) * 0.25
+    load = 500 + 300 * np.sin((h - 6) / 24 * 2 * np.pi) ** 2
+    buy = np.where((h < 8) | (h >= 22), 0.30,
+                   np.where(((h >= 11) & (h < 13)) | ((h >= 17) & (h < 22)), 1.10, 0.65))
+    sell = np.zeros(n)
+    rows = pareto.capacity_sweep(load, buy, sell, [400, 800, 1200], Pmax_ratio=0.25, days_per_year=330)
+    for r in rows:
+        print(f"  {r['capacity']:.0f} kWh：日收益 {r['daily_revenue']:.1f}  回收期 {r['payback_years']} 年  NPV {r['npv']:,.0f}")
+    print("  非支配集下标：", pareto.pareto_front(rows))
+
+
+def demo_casefile():
+    """case JSON 存取 / 校验 / 运行"""
+    rule("12. casefile —— case JSON 可复现")
+    c = casefile.make_demo_case()
+    out = casefile.run_case(c)
+    print(f"  96 点 demo case：可行={out['feasible']}  日收益 {out['revenue']:.2f} 元  "
+          f"充 {out['charge_kwh']} / 放 {out['discharge_kwh']} kWh")
+    print("  save_case / load_case 走同一份 JSON（version=1，UTF-8，indent=1）")
+
+
 DEMOS = {
     "periods": demo_periods,
     "spaces": demo_spaces,
@@ -259,6 +329,11 @@ DEMOS = {
     "loadgen": demo_loadgen,
     "diagnostics": demo_diagnostics,
     "milp": demo_milp,
+    "battery": demo_battery,
+    "sensitivity": demo_sensitivity,
+    "trace": demo_trace,
+    "pareto": demo_pareto,
+    "casefile": demo_casefile,
 }
 
 

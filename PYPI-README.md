@@ -2,9 +2,9 @@
 
 **工商业储能测算的纯算法层** · Pure-Python algorithms for C&I battery storage sizing
 
-从 [LoomGrid](https://github.com/172629438/loomgrid)（3.6 万行桌面主程序）里剥离出来的七个模块。不依赖 GUI、不依赖全局状态，能单独 import 就跑。
+从 [LoomGrid](https://github.com/172629438/loomgrid)（3.6 万行桌面主程序）里剥离出来的十二个模块。不依赖 GUI、不依赖全局状态，能单独 import 就跑。
 
-Seven modules extracted from LoomGrid, a full desktop application. No GUI, no global state — each module imports and runs on its own.
+Twelve modules extracted from LoomGrid, a full desktop application. No GUI, no global state — each module imports and runs on its own.
 
 ```bash
 # PyPI 尚未上架，现在从 GitHub 直接装
@@ -24,17 +24,16 @@ from loomgrid_algos import dispatch
 
 result = dispatch.optimal_dispatch_lp(
     load_kw=[120, 118, 115, 140, 160, 210],
-    periods=[(0, 8, "valley"), (8, 11, "flat"), (11, 13, "peak"),
-             (13, 17, "flat"), (17, 22, "peak"), (22, 24, "valley")],
-    prices={"peak": 1.16, "flat": 0.67, "valley": 0.28},
-    capacity_kwh=2000.0,
-    power_kw=500.0,
+    buy_price=[0.28, 0.28, 0.28, 0.67, 0.67, 1.16],
+    sell_price=[0, 0, 0, 0, 0, 0],
+    batt_kwh=2000.0,
+    Pmax=500.0,
 )
 ```
 
 ---
 
-## 七个模块
+## 十二个模块
 
 | 模块 | 做什么 | 额外依赖 |
 |---|---|---|
@@ -45,6 +44,11 @@ result = dispatch.optimal_dispatch_lp(
 | `finance` | NPV / IRR / 回收期 / LCOE，IRR 有二分法兜底 | — |
 | `loadgen` | 三层叠加负荷生成：25 行业 × 省份基线 × 设备 Markov × 噪声平滑 | `scipy`（仅平滑） |
 | `diagnostics` | 负荷指纹分析与行业匹配 | — |
+| `battery` | rainflow 循环计数（3 / 4 点法）+ SOH 曲线（EFC × DoD 幂律 × Arrhenius） | — |
+| `sensitivity` | tornado 单因子敏感 + Monte Carlo 区间 | — |
+| `trace` | 数字可溯源拆解（NPV / 调度） | — |
+| `pareto` | 效率曲线 + 容量扫描 + 两目标非支配集 | `scipy`（仅 LP 扫描） |
+| `casefile` | case JSON 存取 / 校验 / 运行 | `scipy`（仅 run_case 的 LP） |
 
 模块之间**互不依赖**。`import loomgrid_algos` 本身不做任何子模块导入，用哪个加载哪个。
 
