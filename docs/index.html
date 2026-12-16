@@ -265,8 +265,11 @@ html.js.entered .hero .hero-meta{animation:heroIn .95s var(--ease) .62s both}
   html.js .hero .runhead,html.js .hero .kicker,html.js .hero .vside,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta{opacity:1;animation:none}
   html.js .hero .seal{opacity:.88;animation:none}
 }
-@media (max-width:640px){h1{font-size:clamp(30px,8.2vw,44px)}h1 .ln{white-space:normal}
-  .cta{flex-direction:column;align-items:stretch}.cta .btn{justify-content:center}}
+@media (max-width:640px){h1{font-size:clamp(26px,8.2vw,44px)}h1 .ln{white-space:normal}
+  .cta{flex-direction:column;align-items:stretch}.cta .btn{justify-content:center}
+  .loom #loomAx text[data-sm-hide]{display:none}
+  .loom #loomAx text[data-ax]{font-size:26px;fill:rgba(22,20,15,.5)}}
+@media (max-width:480px){.toc .toc-row .tt{font-size:15.5px}}
 @media (max-width:560px){
   .hero .runhead span:last-child{display:none}
   .hero .runhead span:first-child{white-space:nowrap}
@@ -977,7 +980,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   </figure>
 
   <div class="cmd" data-rev>
-    <div class="cmd-bar"><span>在仓库根目录 · 一条命令复现</span><button type="button" id="copyCmd" aria-label="复制验证命令">复制</button></div>
+    <div class="cmd-bar"><span>在仓库根目录 · 一条命令复现</span><button type="button" id="copyCmd" aria-label="复制验证命令">复制</button><span class="sr" id="copySay" aria-live="polite"></span></div>
     <pre><code id="cmdCode" data-copy="python tools/run_all_tests.py --core"><span class="p">$ </span>python tools/run_all_tests.py --core</code></pre>
   </div>
 
@@ -1265,13 +1268,13 @@ html.js [data-rev].in{opacity:1;transform:none}
 
     /* 轴标签 */
     [0, 6, 12, 18, 24].forEach(function (hh) {
-      var t = el('text', { x: W * hh / 24, y: BOTY + 24, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+      var t = el('text', { x: W * hh / 24, y: BOTY + 24, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'data-ax': '1' }, ax);
       t.textContent = pad2(hh) + ':00';
       if (hh === 24) t.setAttribute('text-anchor', 'end');
     });
-    var tmax = el('text', { x: 0, y: 13, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace' }, ax);
+    var tmax = el('text', { x: 0, y: 13, fill: 'rgba(22,20,15,.42)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'data-sm-hide': '1' }, ax);
     tmax.textContent = '负荷 1,161 kW 峰值 · 电价 0.30 → 1.20 元/kWh';
-    var tsoc = el('text', { x: W, y: 13, fill: 'rgba(44,95,107,.8)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'text-anchor': 'end' }, ax);
+    var tsoc = el('text', { x: W, y: 13, fill: 'rgba(44,95,107,.8)', 'font-size': 11, 'font-family': 'ui-monospace,Consolas,monospace', 'text-anchor': 'end', 'data-sm-hide': '1' }, ax);
     tsoc.textContent = 'SOC 8–95%';
 
     /* 梭子：织入时走在曲线前头的一粒朱砂 */
@@ -1472,7 +1475,10 @@ html.js [data-rev].in{opacity:1;transform:none}
     var active = -1, idle = 0, raf = 0;
     function setActive(i) {
       if (i === active) return; active = i;
-      links.forEach(function (a, j) { a.classList.toggle('on', j === i); });
+      links.forEach(function (a, j) {
+        a.classList.toggle('on', j === i);
+        if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+      });
       if (ch && i >= 0) ch.textContent = names[i] || '';
     }
     var heroEl = $('top');
@@ -2110,8 +2116,10 @@ html.js [data-rev].in{opacity:1;transform:none}
     var tim = 0;
     function done(txt) {
       btn.textContent = txt;
+      var say = $('copySay');
+      if (say) say.textContent = txt.indexOf('复制') >= 0 ? '命令已复制到剪贴板' : '';
       clearTimeout(tim);
-      tim = setTimeout(function () { btn.textContent = '复制'; }, 1600);
+      tim = setTimeout(function () { btn.textContent = '复制'; if (say) say.textContent = ''; }, 1600);
     }
     function fallback(text) {
       try {
@@ -2249,16 +2257,33 @@ html.js [data-rev].in{opacity:1;transform:none}
     });
     if (no) no.addEventListener('click', function () {
       ask.classList.remove('on');
+      want = false;
       try { localStorage.setItem('lg.tune', 'off'); } catch (e) {}
     });
 
+    /* 不抢开场：浏览器拒绝自动播放时，等用户第一次滚动 / 点按 / 按键后再问
+       （或 9 秒无操作才问）；已经打开播放器或点了“不用”就不再问 */
+    function armAsk() {
+      var armed = true, t0 = 0;
+      function fire() {
+        if (!armed) return;
+        armed = false;
+        clearTimeout(t0);
+        removeEventListener('scroll', fire);
+        document.removeEventListener('pointerdown', fire, true);
+        document.removeEventListener('keydown', fire, true);
+        setTimeout(function () { if (A.paused && want) showAsk(); }, 900);
+      }
+      addEventListener('scroll', fire, { passive: true });
+      document.addEventListener('pointerdown', fire, true);
+      document.addEventListener('keydown', fire, true);
+      t0 = setTimeout(fire, 9000);
+    }
     function tryAuto() {
       if (!want) return;
       var pr;
-      try { pr = A.play(); } catch (e) { showAsk(); return; }
-      if (pr && pr.catch) pr.catch(function () {
-        setTimeout(function () { if (A.paused && want) showAsk(); }, 1200);
-      });
+      try { pr = A.play(); } catch (e) { armAsk(); return; }
+      if (pr && pr.catch) pr.catch(function () { armAsk(); });
     }
     setTimeout(tryAuto, 500);
 
