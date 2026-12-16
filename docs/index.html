@@ -1213,10 +1213,11 @@ html.js [data-rev].in{opacity:1;transform:none}
       function handoff() {
         if (REDUCE) return;
         var curve = psvg.querySelector('.pl-curve');
-        var target = document.querySelector('#loomData .loom-load');
+        var target = document.querySelector('.hero .runhead');   /* 书眉线：曲线上提、拉直，落成第一页的天头线 */
         if (!curve || !target) return;
-        var sr = psvg.getBoundingClientRect(), r0 = curve.getBoundingClientRect(), r1 = target.getBoundingClientRect();
-        if (!sr.width || !r0.width || !r1.width) return;
+        var sr = psvg.getBoundingClientRect(), r0 = curve.getBoundingClientRect(), trh = target.getBoundingClientRect();
+        if (!sr.width || !r0.width || !trh.width) return;
+        var r1 = { left: trh.left, top: trh.top, width: trh.width, height: 1 };
         var ov = document.createElementNS(NS, 'svg');
         ov.setAttribute('class', 'handoff');
         ov.setAttribute('viewBox', '0 0 1200 520');
@@ -1236,21 +1237,25 @@ html.js [data-rev].in{opacity:1;transform:none}
         var dx = r1.left - (sr.left + (r0.left - sr.left) * sx);
         var dy = r1.top - (sr.top + (r0.top - sr.top) * sy);
         var tf = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-        var anim;
-        try {
-          anim = ov.animate([{ transform: 'translate(0px,0px) scale(1,1)' }, { transform: tf }],
-            { duration: 900, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-          if (p.animate) p.animate([{ stroke: '#C9A227' }, { stroke: '#16140F' }], { duration: 900, easing: 'linear', fill: 'forwards' });
-        } catch (e) { ov.remove(); return; }
-        function fade() {
-          var f;
-          try { f = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); } catch (e) { ov.remove(); return; }
-          function rm() { if (ov.parentNode) ov.remove(); }
-          if (f.finished && f.finished.then) f.finished.then(rm, rm);
-          setTimeout(rm, 600);
+        function go() {
+          var anim;
+          try {
+            anim = ov.animate([{ transform: 'translate(0px,0px) scale(1,1)' }, { transform: tf }],
+              { duration: 780, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+            if (p.animate) p.animate([{ stroke: '#C9A227', strokeWidth: '2px' }, { stroke: '#16140F', strokeWidth: '1px' }], { duration: 780, easing: 'linear', fill: 'forwards' });
+          } catch (e) { ov.remove(); return; }
+          function fade() {
+            var f;
+            try { f = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); } catch (e) { ov.remove(); return; }
+            function rm() { if (ov.parentNode) ov.remove(); }
+            if (f.finished && f.finished.then) f.finished.then(rm, rm);
+            setTimeout(rm, 600);
+          }
+          if (anim.finished && anim.finished.then) anim.finished.then(fade, fade);
+          else setTimeout(fade, 900);
         }
-        if (anim.finished && anim.finished.then) anim.finished.then(fade, fade);
-        else setTimeout(fade, 900);
+        /* 先让幕揭、页出，线还悬在半空；过半才起步上提，落成书眉线 */
+        setTimeout(go, 420);
       }
       var exiting = false;
       function exit() {
@@ -1655,7 +1660,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       raf = 0;
       var vh = Hh || window.innerHeight;
       var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
-      var any = false, narrow = W < 760;
+      var any = false, more = false, narrow = W < 760;
       items.forEach(function (it) {
         var fr = it.fe.getBoundingClientRect(), tr = it.te.getBoundingClientRect();
         var absFrom = fr.bottom + sy, absTo = tr.top + sy;
@@ -1665,10 +1670,10 @@ html.js [data-rev].in{opacity:1;transform:none}
         var t = (sy - startS) / span;
         if (t <= 0 || narrow) {
           it.g.setAttribute('opacity', 0);
+          it.k = 0;
           if (t < -0.2) it.done = false;
           return;
         }
-        if (t >= 1 && !it.done && !narrow) { it.done = true; burst(it, tr); }
         any = true;
         /* 从 in 元素左下角起线，沿装订线（左页边）下行，再收进目标左上角 */
         var ax = fr.left, ay = fr.bottom;
@@ -1676,25 +1681,37 @@ html.js [data-rev].in{opacity:1;transform:none}
         if (by <= ay + 12) { it.g.setAttribute('opacity', 0); return; }
         var gx = Math.max(16, Math.min(ax, bx) - 34);
         var gap = by - ay;
-        var k = Math.min(110, gap * 0.26);
+        var kk = Math.min(110, gap * 0.26);
         var d = 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) +
-          'C' + ax.toFixed(1) + ' ' + (ay + k).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + k).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + k * 1.7).toFixed(1) +
-          'L' + gx.toFixed(1) + ' ' + (by - k * 1.7).toFixed(1) +
-          'C' + gx.toFixed(1) + ' ' + (by - k).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + (by - k).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+          'C' + ax.toFixed(1) + ' ' + (ay + kk).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + kk).toFixed(1) + ' ' + gx.toFixed(1) + ' ' + (ay + kk * 1.7).toFixed(1) +
+          'L' + gx.toFixed(1) + ' ' + (by - kk * 1.7).toFixed(1) +
+          'C' + gx.toFixed(1) + ' ' + (by - kk).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + (by - kk).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
         it.p.setAttribute('d', d);
         var len = it.p.getTotalLength();
-        var pt = it.p.getPointAtLength(Math.max(0, Math.min(1, t)) * len);
+
+        /* 平滑追赶：t 是「应有的进度」，k 是「画出来的进度」。滚轮猛拉时 t 一步跳到 1，
+           线不瞬移也不瞬没——它再用几帧把剩下的画完，脉冲就响在它刚画到的线头上 */
+        var target = Math.min(1, t);
+        var k0 = it.k == null ? 0 : it.k;
+        var k = k0 + (target - k0) * 0.34;
+        if (Math.abs(target - k) < 0.003) k = target;
+        it.k = k;
+
+        var pt = it.p.getPointAtLength(k * len);
         it.c.setAttribute('cx', pt.x.toFixed(1)); it.c.setAttribute('cy', pt.y.toFixed(1));
-        if (t >= 1) {
+        if (k >= 1) {
           /* 走过的那根线不消失：落成一道 0.13 的线迹 */
           it.p.style.strokeDasharray = '1 1';
           it.g.setAttribute('opacity', 0.13);
+          if (!it.done) { it.done = true; burst(it, tr); }
         } else {
-          it.p.style.strokeDasharray = t.toFixed(4) + ' 1';
-          var alpha = Math.min(1, t / 0.06, (1 - t) / 0.06);
+          it.p.style.strokeDasharray = k.toFixed(4) + ' 1';
+          var alpha = Math.min(1, k / 0.06, (1 - k) / 0.06);
           it.g.setAttribute('opacity', alpha.toFixed(3));
         }
+        if (k !== target) more = true;
       });
+      if (more) request();
       svg.classList.toggle('on', any);
       /* 停手 700ms：线迹降到 0.16（若有若无），再动恢复 */
       clearTimeout(rest);

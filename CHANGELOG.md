@@ -4,6 +4,22 @@
 
 ---
 
+## v3.2.33 — 2026-12-16（回炉：首屏交接改「收直·上提·落成书眉线」；thread 脉冲与线头重合）
+
+- **上一版交接的问题**：把整根曲线按 bbox 拉到图版 01 的负荷曲线（scaleY 2.6、落点 874 已在屏底）——读起来是「线掉下去了」。
+- **改**：
+  - 目标换成 `.hero .runhead` 的上框线（书眉线，y≈147）：曲线收起、拉直、**上提**，`scaleY 110→1`、`scaleX 1.045`、`translate(-24.2,-37.5)`；
+    stroke `#C9A227→#16140F` + 线宽 2→1。
+  - 时序：`pre:exit` 后先等 420ms（幕揭、页已出），再 780ms `cubic-bezier(.22,1,.36,1)` 落位；落定 260ms 淡出，融进那根 1px 的墨线。
+  - 实测（1440）：1200–1500 手在原点（transform none，h 468）；1600 matrix sy .295；1700 .120；1800 .0098；2000 opacity .07 → 移除。
+- **thread 脉冲**：
+  - 新增平滑追赶 k（每帧 `k += (t−k)×0.34`，差值 <.003 吸附）：t 跳变时线补画完、抵达线头那一帧再响脉冲。
+  - 实测（`scroll-behavior:auto` 一步跳到 3000）：30ms dash .81/.81/.56 → 60ms .99 → 90ms `1 1` + ring（cx=193 = 线头处）→ 落 .13 线迹。
+  - 旧测试没模拟到跳变，是因为被 `html{scroll-behavior:smooth}` 把 scrollTo 拆成了一段动画（脚本已改 instant）。
+- 回归：validate / 撞车 / 对比度 / doc_numbers / overflow；`docs/DESIGN-SYSTEM.md` §8 同步。
+
+---
+
 ## v3.2.32 — 2026-12-16（一根线：序→首屏交接 + 存在感随切换走）
 
 - **序 → 首屏 交接**：`pre()` 退场前先量 `#preLoom .pl-curve` 与 `#loomData .loom-load` 的 bbox，把前者复制到固定层 `.handoff`
