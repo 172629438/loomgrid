@@ -4,6 +4,17 @@
 
 ---
 
+## v3.2.27 — 2026-12-16（修「暂停键点不动」：隐形询问卡挡在播放器上 + 两处可关）
+
+- 根因：`.tune-ask` 只靠 `opacity:0` 隐藏，没写 `pointer-events:none`——那张看不见的询问卡（z-index 72）
+  仍盖在播放器面板（71）下半区，点暂停键实际落在 `tuneAsk` 上。
+  修：`.tune-ask` 基础态 `pointer-events:none`，`.tune-ask.on` 才 `auto`。
+- 实测：`#tunePP` 中心 / 四角（34×34 内）均命中 `tunePP`；中心点击 paused False→True，角落点击 True→False。
+- 顺带：询问卡 Esc 可关；点卡外空白也可关（不记「不用」）。
+- 巡检：全页扫 absolute/fixed 隐形但可点的元素 → 只剩 `.zoom`（hover 才显形，点击动作与点图一致）。
+
+---
+
 ## v3.2.26 — 2026-12-16（细节收尾：404 页纸本化 + 悬停三态补齐）
 
 - docs/404.html 重做为纸本「织样册」风：透印 404 水印 + 朱印「织」+ 断线图饰 + 回卷首按钮；
