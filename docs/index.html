@@ -50,18 +50,18 @@
 <style>
 /* ──────────────────────────────────────────────────────────────
    LoomGrid 织样册 · 纸本 edition vol.2
-   纸 #F3EFE2 · 墨 #16140F · 金 #8C6A20 · 朱 #A63427 · 靛 #2C5F6B
+   纸 #F3EFE2 · 墨 #16140F · 金 #85631C · 朱 #A63427 · 靛 #2C5F6B
    ────────────────────────────────────────────────────────────── */
 :root{
   --paper:#F3EFE2;
   --paper-2:#EAE4D2;
   --paper-3:#F8F5EA;
   --ink:#16140F;
-  --ink-2:rgba(22,20,15,.68);
-  --ink-3:rgba(22,20,15,.42);
+  --ink-2:rgba(22,20,15,.74);
+  --ink-3:rgba(22,20,15,.60);
   --rule:rgba(22,20,15,.20);
   --rule-2:rgba(22,20,15,.09);
-  --gold:#8C6A20;
+  --gold:#85631C;
   --gold-2:#B08A2E;
   --red:#A63427;
   --blue:#2C5F6B;
@@ -390,8 +390,8 @@ position:relative}
 .shot-cap i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-left:auto}
 .zoom{position:absolute;right:10px;top:10px;z-index:4;background:rgba(243,239,226,.92);border:1px solid var(--rule);
   font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-2);padding:5px 9px;cursor:zoom-in;
-  opacity:0;transform:translateY(-3px);transition:opacity .25s,transform .25s var(--ease),border-color .25s}
-.shot-frame:hover .zoom,.zoom:focus-visible{opacity:1;transform:none}
+  opacity:0;transform:translateY(-3px);pointer-events:none;transition:opacity .25s,transform .25s var(--ease),border-color .25s}
+.shot-frame:hover .zoom,.zoom:focus-visible{opacity:1;transform:none;pointer-events:auto}
 .zoom:hover{border-color:var(--ink);color:var(--ink)}
 .hot{position:absolute;left:var(--x);top:var(--y);width:19px;height:19px;margin:-9.5px 0 0 -9.5px;z-index:3;
   border-radius:50%;border:1px solid var(--red);background:rgba(243,239,226,.9);color:var(--red);

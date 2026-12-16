@@ -4,6 +4,19 @@
 
 ---
 
+## v3.2.28 — 2026-12-16（对比度实测校正：墨三阶 + 文字金；撞车扫描入 tools）
+
+- 对比度按 WCAG 相对亮度实测（纸底 #F3EFE2）：
+  - `--ink-3` .42 → **2.67:1**（不过 AA 4.5）→ .60 = **4.58:1**；`--ink-2` .68 → .74 = **6.88:1**。
+  - `--gold` #8C6A20 = **4.35:1**（11px 品牌标 / 10px 图版编号 / 11px 版本 tag 用它当字）→ 改 #85631C = **4.81:1**；404.html 同值同改。
+  - 记录：朱 #A63427 = 5.81:1、靛 #2C5F6B = 6.18:1，可当字。
+- 新增 `tools/qa_collision_scan.py`：两层判据——① 隐形拦截器（absolute/fixed、opacity<.05、pointer-events 不是 none 且 ≥20×20）
+  ② 视口内按钮/链接中心被别的元素盖住。Playwright 实跑 docs/index.html：隐形拦截器 0、被盖 0 → PASS。
+- `.zoom` 隐藏态补 `pointer-events:none`（悬停 / 聚焦才 auto）——上轮全页扫描的唯一残留。
+- 回归：build + validate（18 refs / 68 ids 无缺）+ `doc_numbers --check` 一致。
+
+---
+
 ## v3.2.27 — 2026-12-16（修「暂停键点不动」：隐形询问卡挡在播放器上 + 两处可关）
 
 - 根因：`.tune-ask` 只靠 `opacity:0` 隐藏，没写 `pointer-events:none`——那张看不见的询问卡（z-index 72）
