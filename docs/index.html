@@ -347,12 +347,13 @@ position:relative}
 .toc h2{font-size:13px;letter-spacing:.3em;font-family:var(--sans);font-weight:400;color:var(--ink-2);margin:0 0 12px}
 .toc .toc-note{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.1em}
 .toc-row{display:flex;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule-2);text-decoration:none;color:var(--ink)}
-.toc-row .no{font-family:var(--serif);color:var(--red);width:1.6em;font-size:15px}
+.toc-row .no{font-family:var(--serif);color:var(--red);width:1.6em;font-size:15px;display:inline-block;transition:transform .3s var(--ease)}
 .toc-row .tt{font-family:var(--serif);font-size:clamp(17px,1.8vw,24px)}
 .toc-row .dots{flex:1;border-bottom:1px dotted var(--ink-3);transform:translateY(-4px);min-width:20px}
 .toc-row .pg{font-family:var(--mono);font-size:11px;color:var(--ink-3);transition:transform .3s var(--ease)}
 .toc-row:hover .tt{color:var(--red)}
 .toc-row:hover .pg{color:var(--red);transform:translateX(3px)}
+.toc-row:hover .no{transform:translateX(2px)}
 
 /* ── 第一章 为什么 ── */
 .twocol{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,4vw,64px);align-items:start}
@@ -564,7 +565,9 @@ position:relative}
 .ver:hover .dl{color:var(--red);border-color:var(--red)}
 .ver.rec{border-color:var(--ink);border-width:1px}
 .ver.rec::before{content:"推荐";position:absolute;right:18px;top:16px;font-family:var(--serif);font-size:13px;
-  color:var(--red);border:1.5px solid var(--red);padding:2px 6px;letter-spacing:.12em;transform:rotate(-5deg);opacity:.85}
+  color:var(--red);border:1.5px solid var(--red);padding:2px 6px;letter-spacing:.12em;transform:rotate(-5deg);opacity:.85;
+  transition:transform .3s var(--ease)}
+.ver.rec:hover::before{transform:rotate(-8deg) scale(1.06)}
 @media (max-width:820px){.vers{grid-template-columns:1fr}}
 .getfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-top:20px;font-size:13px;color:var(--ink-2)}
 
@@ -619,6 +622,19 @@ html.js [data-rev].in{opacity:1;transform:none}
 .tune-fab .ring{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-90deg);pointer-events:none}
 .tune-fab .ring circle{fill:none;stroke:var(--red);stroke-width:1.5;stroke-dasharray:138.23;stroke-dashoffset:138.23;transition:stroke-dashoffset .2s linear}
 .tune-fab.playing{border-color:var(--gold)}
+#tuneNote{transform-origin:50% 50%}
+.tune-fab.playing #tuneNote{animation:tuneSpin 3.2s linear infinite}
+@keyframes tuneSpin{to{transform:rotate(360deg)}}
+.tune-head .eq{display:inline-flex;align-items:flex-end;gap:3px;height:14px;align-self:center}
+.tune-head .eq i{display:block;width:2px;height:4px;background:var(--gold);opacity:.4}
+.tune-panel.playing .tune-head .eq i{opacity:1;animation:eqBar .9s ease-in-out infinite}
+.tune-panel.playing .tune-head .eq i:nth-child(2){animation-delay:-.3s}
+.tune-panel.playing .tune-head .eq i:nth-child(3){animation-delay:-.55s}
+@keyframes eqBar{0%,100%{height:4px}50%{height:14px}}
+@media (prefers-reduced-motion:reduce){
+  .tune-fab.playing #tuneNote{animation:none}
+  .tune-panel.playing .tune-head .eq i{animation:none;height:10px}
+}
 .tune-panel{position:fixed;right:20px;bottom:78px;z-index:71;width:322px;max-width:calc(100vw - 40px);
   border:1px solid var(--ink);background:var(--paper);padding:14px 16px 12px;box-shadow:0 24px 48px -24px rgba(22,20,15,.55);
   opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease)}
@@ -1060,10 +1076,10 @@ html.js [data-rev].in{opacity:1;transform:none}
 <audio id="tuneAudio" src="assets/we-never.m4a" preload="none" loop></audio>
 <button class="tune-fab" id="tuneFab" type="button" aria-label="小曲：We Never（Remix）— Hi Noise" aria-expanded="false" aria-controls="tunePanel">
   <svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle id="tuneRing" cx="23" cy="23" r="22"/></svg>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.2a2.2 2.2 0 1 1-1.4-2.06V6.4l8-1.6v10.7a2.2 2.2 0 1 1-1.4-2.06V8.1L9.6 8.9v9.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <svg id="tuneNote" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.2a2.2 2.2 0 1 1-1.4-2.06V6.4l8-1.6v10.7a2.2 2.2 0 1 1-1.4-2.06V8.1L9.6 8.9v9.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
 </button>
 <div class="tune-panel" id="tunePanel" role="region" aria-label="页面小曲播放器">
-  <div class="tune-head"><span class="ttl">We Never（Remix）</span><span class="sub">Hi Noise</span><button id="tuneClose" type="button" aria-label="收起播放器">×</button></div>
+  <div class="tune-head"><span class="ttl">We Never（Remix）</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="sub">Hi Noise</span><button id="tuneClose" type="button" aria-label="收起播放器">×</button></div>
   <canvas id="tuneWave" width="576" height="108" aria-hidden="true"></canvas>
   <div class="tune-ctl">
     <button class="pp" id="tunePP" type="button" aria-label="播放"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0 L10 5 L0 10 Z"/></svg></button>
@@ -2199,6 +2215,8 @@ html.js [data-rev].in{opacity:1;transform:none}
       pp.setAttribute('aria-label', A.paused ? '播放' : '暂停');
       if (ring) { ring.style.strokeDasharray = CR.toFixed(2); ring.style.strokeDashoffset = (CR * (1 - p)).toFixed(2); }
       fab.classList.toggle('playing', !A.paused);
+      fab.setAttribute('aria-label', A.paused ? '小曲：We Never（Remix）— Hi Noise' : '小曲播放中：We Never（Remix）— Hi Noise');
+      panel.classList.toggle('playing', !A.paused);
     }
     function loop() {
       if (A.paused) { raf = 0; return; }
@@ -2244,6 +2262,9 @@ html.js [data-rev].in{opacity:1;transform:none}
       if (!panel.classList.contains('on')) return;
       if (panel.contains(ev.target) || fab.contains(ev.target)) return;
       openPanel(false);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && panel.classList.contains('on')) { openPanel(false); fab.focus(); }
     });
     pp.addEventListener('click', function () {
       if (A.paused) { var pr = A.play(); if (pr && pr.catch) pr.catch(function () {}); }
