@@ -46,8 +46,7 @@
 
 - ⬜ 报告：METHODOLOGY 引用、假设列表、敏感性、可溯源数字。
 - ⬜ 批量测算（CLI 已起步：demo / run）。
-- 🚧 PyPI 发布（loomgrid-algos 3.2.4 wheel/sdist 已构、可装；`.github/workflows/publish.yml` 已就位，
-  走 Trusted Publishing，待 PyPI 侧配好 pending publisher 后 workflow_dispatch / tag `algos-v3.2.4`）。
+- ✅ PyPI 发布：`loomgrid-algos` 3.2.4 已上架（2026-12-24，Trusted Publishing → https://pypi.org/project/loomgrid-algos/）
 - ⬜ 桌面版（Ultra/Fusion）接入新算法能力。
 
 ## P5 · 工程 / 社区

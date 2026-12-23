@@ -14,7 +14,8 @@
 - **CI unit job**: ubuntu + PySide6 + `QT_QPA_PLATFORM=offscreen` → `run_all_tests --core`
   （PASS 89 / FAIL 0 / ENV 17 / 106）；修跨平台：routes_export 的 `_FORBIDDEN_DIRS` 在 POSIX 补 /etc 等、
   verify_config_migrate 只读断言按平台分支、verify_security 系统路径按平台取；chinese_calendar 锁 1.11.0
-- **`.github/workflows/publish.yml`**：loomgrid-algos Trusted Publishing（待 PyPI 侧配置 pending publisher）
+- **PyPI 上架**：`loomgrid-algos` 3.2.4 已发布（2026-12-24，Trusted Publishing → https://pypi.org/project/loomgrid-algos/）
+  · `.github/workflows/publish.yml`；账号 172629438（2FA TOTP）；pending publisher: loomgrid-algos ← 172629438/loomgrid · publish.yml · pypi
 - 验证脚本 120 → 121
 
 ---

@@ -47,7 +47,7 @@
 </tr>
 <tr>
 <td><b>怎么用</b></td>
-<td>下载免安装包、双击即用 · 或 <code>pip install git+https://github.com/172629438/loomgrid.git</code>（只装算法层）</td>
+<td>下载免安装包、双击即用 · 或 <code>pip install loomgrid-algos</code>（只装算法层）</td>
 </tr>
 <tr>
 <td><b>不许诺</b></td>
@@ -119,7 +119,7 @@ LoomGrid ships **33 grid pricing zones built in**, and does the rest of the chai
 No installer, no Python required: download a release archive, unzip, double-click. MIT licensed. Fully offline — no account, no telemetry, no cloud.
 
 ```text
-pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorithm modules alone, no GUI
+pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 ```
 
 > **When you should use something else:** if your project needs multi-energy microgrid optimisation, off-grid architecture search, or hybrid PV+wind+diesel dispatch, HOMER is built for exactly that and does it better. If you need detailed PV performance modelling with weather files and module databases, NREL SAM covers far more ground. LoomGrid is deliberately narrow: one country, one application, done in full depth.
@@ -276,15 +276,17 @@ python examples/quickstart.py
 **不想下载 GUI 的话，算法层可以单独装：**
 
 ```bash
-# 直接从 GitHub 装（现在就可用）
+# PyPI 上装（3.2.4 起）
+pip install loomgrid-algos
+
+# 或直接从 GitHub 装
 pip install git+https://github.com/172629438/loomgrid.git
 
 # 需要 LP / MILP 时再补两个依赖
 pip install scipy ortools
 ```
 
-> PyPI 上的 `loomgrid-algos` 还没发布，暂不要用 `pip install loomgrid-algos`。
-> 发上去后这里会更新。
+> PyPI：https://pypi.org/project/loomgrid-algos/ （3.2.4 已上架）
 
 ```python
 from loomgrid_algos import dispatch
@@ -760,7 +762,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 **不装 Python 也能用**：Releases 里的包自带完整运行时（Python + 全部依赖），解压即用——Fusion 压缩包 143 MB，Ultra 282 MB。
 
-**只想跑算法部分**：算法层没上 PyPI，用源码装：`pip install git+https://github.com/172629438/loomgrid.git`；或者直接跑源码，numpy / pandas / scipy 三个就够，不用装 Qt。`examples/quickstart.py` 和 `examples/algorithms_demo.py` 都只需要这三个。
+**只想跑算法部分**：算法层已上 PyPI：`pip install loomgrid-algos`（或源码：`pip install git+https://github.com/172629438/loomgrid.git`）；或者直接跑源码，numpy / pandas / scipy 三个就够，不用装 Qt。`examples/quickstart.py` 和 `examples/algorithms_demo.py` 都只需要这三个。
 
 ### 项目规模
 
