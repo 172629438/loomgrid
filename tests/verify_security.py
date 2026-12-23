@@ -124,9 +124,10 @@ def main():
         }, timeout=120).json()
         sid = (mp.get("data") or {}).get("session_id")
 
+        blocked = r"C:\Windows\Temp\lg-blocked" if os.name == "nt" else "/etc/lg-blocked"
         r = requests.post(base + "/api/export/run", json={
             "session_id": sid,
-            "output_dir": r"C:\Windows\Temp\lg-blocked",
+            "output_dir": blocked,
         }, timeout=30)
         j = r.json()
         code = (j.get("error") or {}).get("code")

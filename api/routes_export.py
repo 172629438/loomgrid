@@ -219,6 +219,9 @@ _FORBIDDEN_DIRS = [
     r"C:\Program Files (x86)",
     r"C:\ProgramData",
 ]
+if os.name != "nt":
+    # POSIX（CI ubuntu）：Windows 路径在上面不生效，补系统目录让同一道拒绝生效
+    _FORBIDDEN_DIRS += ["/etc", "/usr", "/bin", "/sbin", "/boot", "/sys", "/proc", "/dev"]
 
 
 def _output_dir_allowed(d: str) -> bool:
