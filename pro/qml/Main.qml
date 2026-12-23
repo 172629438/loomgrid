@@ -296,8 +296,14 @@ ApplicationWindow {
                 "highlight_mode": hlCombo.currentText,
                 "dark_theme": darkBox.checked
             }
-            var s = app.renderPreview(previewIdx, opts)
-            previewSrc = s.length > 0 ? (s + "?t=" + Date.now()) : ""
+            app.requestPreview(previewIdx, opts)
+        }
+
+        Connections {
+            target: app
+            function onPreviewReady(url) {
+                previewDlg.previewSrc = url + "?t=" + Date.now()
+            }
         }
 
         function openFor(tok, pl) {

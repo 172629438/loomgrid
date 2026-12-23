@@ -26,6 +26,7 @@ class AppBridge(QObject):
     logLine = Signal(str)
     finished = Signal(object)
     dialogRequested = Signal(int, str, 'QVariantMap')   # token, kind, payload（→ QML 弹对话框）
+    previewReady = Signal(str)                          # 预览图好了（image:// url）
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -44,7 +45,10 @@ class AppBridge(QObject):
 
         # 预览图（image://lgpreview/<key>.png）——引擎要 addImageProvider 它
         from pro.imaging.provider import PreviewImageProvider
+        from pro.imaging.scheduler import PreviewScheduler
         self._preview_provider = PreviewImageProvider()
+        self._preview_sched = PreviewScheduler(self._preview_provider, parent=self)
+        self._preview_sched.ready.connect(self.previewReady.emit)
 
     # ---- 属性（QML 绑定） ----
     @Property(str, notify=stateChanged)
@@ -166,17 +170,24 @@ class AppBridge(QObject):
     def image_provider(self):
         return self._preview_provider
 
-    @Slot(int, 'QVariantMap', result=str)
-    def renderPreview(self, index, opts):
-        """按当前参数渲染第 index 个分组的预览图 → image:// URL（失败返回 ''）。"""
+    @Slot(int, 'QVariantMap')
+    def requestPreview(self, index, opts):
+        """异步：按当前参数渲染第 index 个分组的预览图（结果经 previewReady(url) 回来）。
+
+        会诊 C4：主线程不画图；渲染在 PreviewScheduler（QThreadPool 2 / 指纹 LRU 100 / 代次）里跑。
+        """
         runner = self._runner
         if runner is None or not (0 <= index < len(runner.summaries)):
-            return ''
-        try:
+            return
+        o = opts or {}
+        fp = '|'.join(str(x) for x in (
+            id(runner), index, o.get('multiplier'), o.get('show_daily'), o.get('show_avg'),
+            o.get('show_max_demand'), o.get('highlight_mode'), o.get('dark_theme')))
+
+        def _render():
             from core.models import PlotOptions
             from pro.imaging.render import render_preview_png
 
-            o = opts or {}
             po = PlotOptions(
                 show_daily=bool(o.get('show_daily', True)),
                 show_avg=bool(o.get('show_avg', True)),
@@ -188,14 +199,11 @@ class AppBridge(QObject):
                 mult = float(o.get('multiplier', 1.0) or 1.0)
             except Exception:
                 mult = 1.0
-            png = render_preview_png(runner.summaries[index], runner.data_provider, po,
-                                     multiplier=mult,
-                                     title_tpl='{table_no}_{year_month}_负荷曲线')
-            key = self._preview_provider.put(png)
-            return f'image://lgpreview/{key}.png'
-        except Exception as e:
-            self.logLine.emit(f'预览渲染失败: {e}')
-            return ''
+            return render_preview_png(runner.summaries[index], runner.data_provider, po,
+                                      multiplier=mult,
+                                      title_tpl='{table_no}_{year_month}_负荷曲线')
+
+        self._preview_sched.request(fp, _render)
 
     # ---- 请求-应答（ADR-0001 §D4）----
     @Slot()
