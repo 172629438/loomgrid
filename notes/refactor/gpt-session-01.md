@@ -63,3 +63,14 @@ FlClash 规则：无 openai 专项规则，落到 `MATCH,CyberGuard`。CyberGuar
 
 - 网络恢复后按**同一任务书**重派第 01 轮（子代理线程仍在：`subagent-1798043869257-j28alw`）。
 - 复派前先跑一次连通性探针：`/v1/models` 经 `127.0.0.1:7890` 返回 200 才算可发。
+
+---
+
+## 恢复记录（2026-12-24 01:24–01:27）
+
+- 01:20 探针在 30 分钟里等到一次短暂恢复（`OPENAI_OK` 401）。
+- 01:24 在 FlClash 里把配置从 **CyberGuard(1)** 切到 **1778409902943（🚀 起飞）** —— 
+  `api.openai.com/v1/models` 返回 401（可达，未带 key）且 google/github 也通。
+  （期间试过 CyberGuard 300GB 那份：OpenAI 仍 SSL EOF / reset，不行。）
+- 01:27 重派第 01 轮会诊（同 thread `subagent-1798043869257-j28alw` → task `subagent-1798046700767-red8ra`）。
+- ⚠ FlClash 当前配置停在 **🚀 起飞**（原为 CyberGuard(1)）；若要恢复原配置，在 FlClash「配置」页点回 CyberGuard(1)。
