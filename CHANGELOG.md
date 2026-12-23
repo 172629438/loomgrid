@@ -6,19 +6,30 @@
 
 ---
 
-## 未发版 · 2026-12-24 凌晨 · Pro 重构第一阶段（ADR + 骨架 v0.1 + 对拍 + 性能）
+## 未发版 · 2026-12-24 凌晨 · Pro / Pro Max 重构第一阶段（ADR + 骨架 + 对拍 + 性能）
 
 - **ADR 定稿**: `docs/adr/0001-pro-architecture.md`（QML + 内核零改动 + 请求令牌握手 + 12 锚点对拍）·
   `0002-design-system.md`（deep/light 双主题 token，实测对比度）·
   `0003-pro-max-architecture.md`（共用 lgui + `pro_max/analysis/**` 16 模块映射 + 缺陷处理原则）·
   `0004-motion-interaction.md`（动效与交互）
-- **Pro 骨架 v0.1**: `pro/`（QML 主窗 + AppBridge + Runner(QThread) + stages/workers/headless）+
-  `lgui/`（主题 token + ReplyChannel + 设计 token）· 入口 `python -m pro`
-- **对拍**: `tools/parity_pro.py` —— 4 场景（W1/L1/T1/A1）× 12 锚点 = **48/48 全绿**，
-  Fusion 侧是真跑它的 `ProcessingThread`（三段信号自动应答）；结果 `baseline/parity-pro-2026-12-24.json`
-- **性能**: `tools/perf_pro.py`（每次新起进程，3 次中位）—— Pro 启动 **0.165s / RSS 59 MB**
-  vs Fusion v2.3.40 **0.773s / 120 MB**（启动 0.21×，内存 0.49×）；结果 `baseline/perf-pro-2026-12-24.json`
-- 说明：v0.1 还没接映射/预览/导出确认对话框（先自动答复），下一轮继续
+- **Pro（`pro/`）**：v0.1 骨架（QML 主窗 + AppBridge + Runner(QThread) + stages/workers/headless）
+  → v0.2 预览对话框（含预览图，`pro/imaging` + QQuickImageProvider）+ 导出确认清单
+  → v0.3 映射对话框（格式/列/多选/智能识别）+ `Runner._ask_mappings` 映射问答路径
+  · 入口 `python -m pro` · `lgui/` 共用 kit（theme token + ReplyChannel）
+- **Pro 对拍** `tools/parity_pro.py`：4 场景（W1/L1/T1/A1）× 12 锚点 = **48/48 全绿**
+  （Fusion 侧真跑它的 `ProcessingThread`）→ `baseline/parity-pro-2026-12-24.json`
+- **Pro 性能** `tools/perf_pro.py`：**0.182s / 65.3MB** vs Fusion **0.801s / 120.1MB**（3 次中位）
+- **Pro Max（`pro_max/`）**：v0.1 骨架（与 Pro 同骨架的独立包，不 import pro）· 入口 `python -m pro_max`
+- **Pro Max 对拍** `tools/parity_pro_max.py`：12 锚点 × 4 场景 = **38/48**
+  · 数值/文件名/报告类锚点全过；差在：A08/A10 图像字节（Ultra 绘图栈是自有的
+  `_draw_curves_core`/`_plot_curves`/`_plot_single_worker`，与 `plotting/curves.py` 不同）·
+  A1 长表示数 A01/A02 差 1（Ultra `_convert_accumulated_to_power` 96 点 vs core 95 点）
+  → `baseline/parity-pro-max-2026-12-24.json`
+- **Pro Max 性能** `tools/perf_pro_max.py`：**0.180s / 66.0MB** vs Ultra **1.032s / 148.4MB**（3 次中位）
+  → `baseline/perf-pro-max-2026-12-24.json`
+- **GPT-6.3 Astra 第一轮会诊**：00:37 派出，网络断连失败（api.openai.com 全 SSL EOF）→
+  `notes/refactor/gpt-session-01.md`
+- 说明：Pro Max 的 `analysis/`（13 步诊断/MILP/Forecast/MPC/…）尚未动工；Pro 的 ProfessionalWindow、策略编辑器未迁
 
 ---
 
