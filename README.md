@@ -183,6 +183,11 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 ## 该用哪个版本
 
+> **命名（2026-12-24 起）**：两条线改名 —— **Fusion v2.3.40 → Pro**，**Ultra v3.2.10 → Pro Max**。
+> 新名下的重构体在 `pro/`（入口 `python -m pro`）与 `pro_max/`（入口 `python -m pro_max`）：QML + Qt Quick 界面，
+> 对拍 48/48 全绿（`tools/parity_pro.py` / `parity_pro_max.py`），启动 0.18s / 66 MB（旧版 0.80s / 1.03s）。
+> 新名尚未发 Release；下方表格里的旧名链接仍指向现行安装包。架构定稿见 `docs/adr/`。
+
 **30 秒选完**：
 
 | 你的情况 | 用这个 |
@@ -251,6 +256,10 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 pip install PySide6 numpy pandas scipy matplotlib \
             plotly seaborn openpyxl ortools
 python "apps/负荷曲线批量生成Ultra.py"
+
+# 新名入口（重构中的 Pro / Pro Max，QML + Qt Quick）
+python -m pro            # Fusion v2.3.40 → Pro（对拍 48/48）
+python -m pro_max        # Ultra v3.2.10 → Pro Max（对拍 48/48）
 ```
 
 按 `F1` 查看内置手册。
