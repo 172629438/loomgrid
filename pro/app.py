@@ -1,0 +1,41 @@
+# -*- coding: utf-8 -*-
+"""LoomGrid Pro 入口（ADR-0001 §D3：pro/app.py）。
+
+    python -m pro
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
+
+
+def main(argv=None):
+    from lgui.theme import theme_map
+    from pro.bridge.app import AppBridge
+
+    argv = list(sys.argv if argv is None else argv)
+    app = QGuiApplication(argv)
+    app.setApplicationName('LoomGrid Pro')
+    app.setOrganizationName('LoomGrid')
+    app.setFont(QFont('Microsoft YaHei UI', 10))
+
+    bridge = AppBridge()
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty('app', bridge)
+    engine.rootContext().setContextProperty('theme', theme_map('deep'))
+    engine.load(QUrl.fromLocalFile(QML_MAIN))
+    if not engine.rootObjects():
+        return 1
+    bridge.attach_engine(engine)
+    return app.exec()
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

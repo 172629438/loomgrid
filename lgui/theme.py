@@ -1,0 +1,68 @@
+# -*- coding: utf-8 -*-
+"""lgui 主题 token —— 严格执行 ADR-0002 设计系统 v1。
+
+- 颜色用 QML 可直读的串：`#RRGGBB` 或 `#AARRGGBB`（A 在最前，QML 的写法）。
+- 所有数值来自 ADR-0002（含实测对比度）。
+- 只允许引用 token，不允许在 QML 里内联生值。
+"""
+
+DEEP = {
+    'name': 'deep',
+    'bgBase': '#0A0C11',
+    'bgPanel': '#11141C',
+    'bgRaised': '#161A24',
+    'lineSubtle': '#14FFFFFF',   # white @ 8%
+    'lineStrong': '#29FFFFFF',   # white @ 16%
+    'textPrimary': '#F2F4F8',
+    'textSecondary': '#A8B0C0',
+    'textTertiary': '#7F8898',   # 5.15:1 on bgPanel（ADR-0002 下限）
+    'accent': '#E3B341',
+    'accentGlow': '#FFD98A',
+    'accentInk': '#1A1408',
+    'success': '#3FB984',
+    'warning': '#E3A008',
+    'danger': '#E5484D',
+    'info': '#4C9AE8',
+    'series': ['#E3B341', '#4C9AE8', '#3FB984', '#C66BE0', '#E5484D', '#5BC8D6'],
+}
+
+LIGHT = {
+    'name': 'light',
+    'bgBase': '#EEF3F9',
+    'bgPanel': '#FFFFFF',
+    'bgRaised': '#F7FAFD',
+    'lineSubtle': '#1A0F233C',   # rgba(15,35,60,.10) → ARGB
+    'lineStrong': '#2E0F233C',   # rgba(15,35,60,.18)
+    'textPrimary': '#0E1624',
+    'textSecondary': '#4A5A6E',
+    'textTertiary': '#5F6F84',
+    'accent': '#1F6FB2',
+    'accentGlow': '#55A5E0',
+    'accentInk': '#FFFFFF',
+    'success': '#1F7A4D',
+    'warning': '#8A5A00',
+    'danger': '#C0392B',
+    'info': '#1F6FB2',
+    'series': ['#B97F0F', '#1F6FB2', '#1F7A4D', '#7B3FA0', '#C0392B', '#1E7F8C'],
+}
+
+# 字阶（ADR-0002 §2）
+_FS = {'fs1': 10.5, 'fs2': 12.5, 'fs3': 14.5, 'fs4': 16, 'fs5': 18, 'fs6': 22, 'fs7': 28, 'fs8': 34}
+# 间距（4 8 12 16 24 32 48）
+_SP = {'sp1': 4, 'sp2': 8, 'sp3': 12, 'sp4': 16, 'sp5': 24, 'sp6': 32, 'sp7': 48}
+# 圆角 4 / 8 / 12 / 16
+_RD = {'rad1': 4, 'rad2': 8, 'rad3': 12, 'rad4': 16}
+# 动效（ms）
+_DUR = {'dur1': 120, 'dur2': 200, 'dur3': 320, 'dur4': 480}
+
+THEMES = {'deep': DEEP, 'light': LIGHT}
+
+
+def theme_map(name='deep'):
+    """返回给 QML 的扁平 token 表（QVariantMap 直接读 theme.accent 这种）。"""
+    base = dict(THEMES.get(name) or DEEP)
+    base.update(_FS)
+    base.update(_SP)
+    base.update(_RD)
+    base.update(_DUR)
+    return base

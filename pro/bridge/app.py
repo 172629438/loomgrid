@@ -1,0 +1,216 @@
+# -*- coding: utf-8 -*-
+"""AppBridge —— 主窗桥（ADR-0001 §D3：pro/bridge/app.py）。
+
+QML 只跟它打交道：文件列表、开始/取消、进度、状态、日志。
+v0.1 的对话框（预览/导出确认）先由桥给默认答复（自动版），QML 的完整对话框是下一步。
+"""
+from __future__ import annotations
+
+import os
+
+from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
+
+from lgui.requests import ReplyChannel
+from lgui.theme import theme_map
+from pro.contracts import RunSpec, KIND_PREVIEW, KIND_EXPORT_CONFIRM
+# 注意：pro.pipeline（core.ingest / matplotlib）与 Runner 都是延迟导入（ADR-0001 §D8），
+# 窗口起来之前不付这 ~50 MB / 0.8s 的代价。
+
+
+class AppBridge(QObject):
+    stateChanged = Signal()
+    filesChanged = Signal()
+    themeChanged = Signal()
+    busyChanged = Signal()
+    progressChanged = Signal()
+    logLine = Signal(str)
+    finished = Signal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._state = 'idle'
+        self._files = []
+        self._theme_name = 'deep'
+        self._busy = False
+        self._progress = 0
+        self._progress_max = 0
+        self._status = '就绪'
+        self._engine = None
+        self._runner = None
+        self._channel = ReplyChannel()
+        self._channel.set_emit(self._emit_dialog_request)
+
+    # ---- 属性（QML 绑定） ----
+    @Property(str, notify=stateChanged)
+    def state(self):
+        return self._state
+
+    @Property('QVariantList', notify=filesChanged)
+    def files(self):
+        return list(self._files)
+
+    @Property(str, notify=themeChanged)
+    def themeName(self):
+        return self._theme_name
+
+    @Property(bool, notify=busyChanged)
+    def busy(self):
+        return self._busy
+
+    @Property(int, notify=progressChanged)
+    def progress(self):
+        return self._progress
+
+    @Property(int, notify=progressChanged)
+    def progressMax(self):
+        return self._progress_max
+
+    @Property(str, notify=stateChanged)
+    def status(self):
+        return self._status
+
+    # ---- 主题 ----
+    def attach_engine(self, engine):
+        self._engine = engine
+
+    @Slot(str)
+    def setTheme(self, name):
+        if name not in ('deep', 'light'):
+            return
+        self._theme_name = name
+        if self._engine is not None:
+            self._engine.rootContext().setContextProperty('theme', theme_map(name))
+        self.themeChanged.emit()
+
+    @Slot()
+    def toggleTheme(self):
+        self.setTheme('light' if self._theme_name == 'deep' else 'deep')
+
+    # ---- 文件 ----
+    def _norm(self, p):
+        if isinstance(p, QUrl):
+            return p.toLocalFile()
+        s = str(p)
+        if s.startswith('file://'):
+            return QUrl(s).toLocalFile()
+        return s
+
+    @Slot('QVariantList')
+    def addFiles(self, paths):
+        changed = False
+        for p in paths or []:
+            fp = self._norm(p)
+            if fp and fp not in self._files:
+                self._files.append(fp)
+                changed = True
+        if changed:
+            self.filesChanged.emit()
+
+    @Slot()
+    def clearFiles(self):
+        if self._files:
+            self._files = []
+            self.filesChanged.emit()
+
+    # ---- 开始 / 取消 ----
+    @Slot(str)
+    def startWithOutput(self, output_dir):
+        self._start(output_dir)
+
+    @Slot()
+    def start(self):
+        self._start('')
+
+    def _start(self, output_dir):
+        if self._busy:
+            return
+        if not self._files:
+            self.logLine.emit('请先添加文件')
+            return
+        if not output_dir:
+            base = os.path.dirname(self._files[0])
+            output_dir = os.path.join(base, 'LoomGrid输出')
+        spec = RunSpec(files=list(self._files), output_dir=output_dir)
+        self._channel = ReplyChannel()
+        self._channel.set_emit(self._emit_dialog_request)
+
+        from pro.pipeline.runner import Runner
+        self._runner = Runner(spec, self._channel, parent=self)
+        self._runner.log.connect(self.logLine.emit)
+        self._runner.stateChanged.connect(self._on_state)
+        self._runner.progressMax.connect(self._on_progress_max)
+        self._runner.progress.connect(self._on_progress)
+        self._runner.dialogRequested.connect(self._on_dialog_requested)
+        self._runner.finishedRun.connect(self._on_finished)
+        self._runner.failedRun.connect(self._on_failed)
+
+        self._busy = True
+        self.busyChanged.emit()
+        self._set_state('starting')
+        self._runner.start()
+
+    @Slot()
+    def cancel(self):
+        if self._runner is not None:
+            self._runner.cancel()
+            self.logLine.emit('正在取消…')
+
+    # ---- 与 Runner 的信号桥 ----
+    def _emit_dialog_request(self, token, kind, payload):
+        """ReplyChannel 的 emit 回调（pipeline 线程内同步调用）。
+
+        v0.1：直接给默认答复（ReplyChannel.reply 本身线程安全）；
+        QML 对话框接入后改成发 Qt 信号、在主线程等用户作答。
+        """
+        self._auto_reply(token, kind, payload)
+
+    def _on_dialog_requested(self, token, kind, payload):
+        self._auto_reply(token, kind, payload)
+
+    def _auto_reply(self, token, kind, payload):
+        """v0.1：预览/导出确认自动按默认值答复（QML 对话框接入后由用户作答）。"""
+        if kind == KIND_PREVIEW:
+            from pro.pipeline import stages
+            summaries = (payload or {}).get('summaries') or []
+            settings = stages.default_preview_settings(summaries, (payload or {}).get('output_dir', ''))
+            settings['show_daily'] = True
+            settings['show_avg'] = True
+            self._channel.reply(token, settings)
+        elif kind == KIND_EXPORT_CONFIRM:
+            idx = (payload or {}).get('selected_indices') or []
+            self._channel.reply(token, {'indices': list(idx),
+                                        'multipliers': {}, 'billings': {},
+                                        'highlight_flags': dict((payload or {}).get('highlight_flags') or {})})
+        else:
+            self._channel.reply(token, {})
+
+    def _on_state(self, s):
+        self._set_state(s)
+
+    def _set_state(self, s):
+        self._state = s
+        self._status = {
+            'idle': '就绪', 'starting': '准备中', 'mapping': '阶段 1/4 自动映射',
+            'scanning': '阶段 2/4 扫描', 'preloading': '阶段 3/4 预加载',
+            'preview': '阶段 4/4 预览', 'confirm': '导出确认', 'generating': '生成图表',
+            'done': '完成', 'failed': '失败', 'cancelled': '已取消',
+        }.get(s, s)
+        if s in ('done', 'failed', 'cancelled'):
+            self._busy = False
+            self.busyChanged.emit()
+        self.stateChanged.emit()
+
+    def _on_progress_max(self, n):
+        self._progress_max = int(n)
+        self.progressChanged.emit()
+
+    def _on_progress(self, n):
+        self._progress = int(n)
+        self.progressChanged.emit()
+
+    def _on_finished(self, result):
+        self.finished.emit(result)
+        self.logLine.emit(f"完成：生成 {len(result.get('paths') or [])} 张图表 → {result.get('output_dir')}")
+
+    def _on_failed(self, msg):
+        self.logLine.emit(f'失败：{msg}')

@@ -6,6 +6,22 @@
 
 ---
 
+## 未发版 · 2026-12-24 凌晨 · Pro 重构第一阶段（ADR + 骨架 v0.1 + 对拍 + 性能）
+
+- **ADR 定稿**: `docs/adr/0001-pro-architecture.md`（QML + 内核零改动 + 请求令牌握手 + 12 锚点对拍）·
+  `0002-design-system.md`（deep/light 双主题 token，实测对比度）·
+  `0003-pro-max-architecture.md`（共用 lgui + `pro_max/analysis/**` 16 模块映射 + 缺陷处理原则）·
+  `0004-motion-interaction.md`（动效与交互）
+- **Pro 骨架 v0.1**: `pro/`（QML 主窗 + AppBridge + Runner(QThread) + stages/workers/headless）+
+  `lgui/`（主题 token + ReplyChannel + 设计 token）· 入口 `python -m pro`
+- **对拍**: `tools/parity_pro.py` —— 4 场景（W1/L1/T1/A1）× 12 锚点 = **48/48 全绿**，
+  Fusion 侧是真跑它的 `ProcessingThread`（三段信号自动应答）；结果 `baseline/parity-pro-2026-12-24.json`
+- **性能**: `tools/perf_pro.py`（每次新起进程，3 次中位）—— Pro 启动 **0.165s / RSS 59 MB**
+  vs Fusion v2.3.40 **0.773s / 120 MB**（启动 0.21×，内存 0.49×）；结果 `baseline/perf-pro-2026-12-24.json`
+- 说明：v0.1 还没接映射/预览/导出确认对话框（先自动答复），下一轮继续
+
+---
+
 ## 未发版 · 2026-12-23 夜（授权后补做）
 
 - **外部对拍第一轮**: `tests/verify_sam_crosscheck.py`（NREL PySAM 8.0.0 Battwatts）

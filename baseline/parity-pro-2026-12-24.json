@@ -1,0 +1,270 @@
+{
+ "generated_at": "2026-12-24 01:00:13",
+ "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_fp2kv_du",
+ "scenarios": {
+  "W1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": true,
+    "diffs": []
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": true,
+    "diffs": []
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "L1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": true,
+    "diffs": []
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": true,
+    "diffs": []
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "T1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": true,
+    "diffs": []
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": true,
+    "diffs": []
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "A1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": true,
+    "diffs": []
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": true,
+    "diffs": []
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  }
+ },
+ "summary": {
+  "A01": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A02": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A03": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A04": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A05": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A06": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A07": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A08": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A09": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A10": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A11": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A12": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  }
+ },
+ "all_ok": true,
+ "elapsed_s": 12.4
+}

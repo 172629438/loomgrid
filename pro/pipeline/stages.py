@@ -1,0 +1,221 @@
+# -*- coding: utf-8 -*-
+"""Pro 的四阶段纯函数（ADR-0001 §D3）—— 旧 ProcessingThread 的「无 Qt」版本。
+
+对应关系（账本行号）：
+    parse_and_map   ← ProcessingThread._parse_and_map  (Fusion 7423-7502)
+    scan_prepare    ← ProcessingThread._scan_and_prepare (7504-7574)
+    preload         ← ProcessingThread._preload_data     (7576-7584)
+    build_chart_tasks ← ProcessingThread._generate_charts 的 args 组装 (7692-7717)
+
+这里不 import Qt：可以给 QML 桥用，也可以给对拍脚本用。
+"""
+from __future__ import annotations
+
+import os
+import re
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import pandas as pd
+
+from core.ingest import (
+    _detect_enc,
+    _parse_file_meta_worker,
+    _safe_read_excel,
+    _scan_file_worker,
+    _smart_classify_columns,
+    _translate_error,
+    get_columns_fast,
+)
+from core.models import GroupSummary
+
+
+def file_sheets(fp):
+    """文件 → 工作表名列表（同 ProcessingThread._parse_and_map 的取法）。"""
+    try:
+        _, sheets = _parse_file_meta_worker(fp)
+    except Exception:
+        return []
+    return sheets or []
+
+
+def _sample_df(fp, sheet, hrow=0):
+    """读前 100 行样本（同 MappingDialog 的样本口径），失败返回 None。"""
+    try:
+        if os.path.splitext(fp)[1].lower() == '.csv':
+            e = _detect_enc(fp)
+            df = pd.read_csv(fp, encoding=e, nrows=100, header=hrow)
+        else:
+            df = _safe_read_excel(fp, sheet=sheet if sheet != 'CSV文件' else 0,
+                                  nrows=100, header=hrow)
+        df.columns = [str(c) for c in df.columns]
+        return df
+    except Exception:
+        return None
+
+
+def auto_mapping(fp, sheet, hrow=0, delimiter=','):
+    """智能识别列映射 —— 等价于 MappingDialog._run_auto_recommendation
+    （_smart_classify_columns 命中） + _ok() 组装出的 result 形状。
+
+    返回 mapping dict；识别不出来返回 None。
+    """
+    try:
+        cols = get_columns_fast(fp, sheet if sheet != 'CSV文件' else None, hrow, 'auto', delimiter)
+    except Exception:
+        return None
+    if not cols:
+        return None
+    rec = _smart_classify_columns(cols, _sample_df(fp, sheet, hrow))
+    if not rec or 'date_col' not in rec:
+        return None
+
+    fmt = rec.get('format_type') or 'long'
+    load_col = rec.get('load_col')
+    if isinstance(load_col, str):
+        load_col = [load_col]
+
+    mapping = {
+        'date_col': rec['date_col'],
+        'time_col': rec.get('time_col') or None,
+        'asset_col': rec.get('asset_col') or None,
+        'load_col': load_col,
+        'format_type': fmt,
+        'header_row': hrow,
+        'delimiter': delimiter,
+        'convert_accumulated': fmt == 'accumulated',
+    }
+    if rec.get('transpose'):
+        mapping['transpose'] = True
+    return mapping
+
+
+def build_mappings(files, header_row=0, delimiter=',', skip_empty=True):
+    """阶段 1 的自动版：每个文件 → {sheet: mapping}。
+
+    返回 (mappings, notes)：
+        mappings[fp] = {'sheets': {sheet: mapping}}   （同 _normalize_mapping 的返回形状）
+        notes: 逐文件的一行说明（给人看的日志）
+    """
+    mappings = {}
+    notes = []
+    for fp in files:
+        fname = os.path.basename(fp)
+        sheets = file_sheets(fp)
+        if not sheets:
+            notes.append(f'文件解析失败或没有工作表: {fname}')
+            continue
+        sheet_maps = {}
+        for sheet in sheets:
+            m = auto_mapping(fp, sheet, header_row, delimiter)
+            if m:
+                sheet_maps[sheet] = m
+            elif not skip_empty:
+                notes.append(f'无法自动识别列映射: {fname} [{sheet}]')
+        if sheet_maps:
+            mappings[fp] = {'sheets': sheet_maps, 'is_single': len(sheet_maps) == 1,
+                            'apply_all': False}
+            notes.append(f'自动映射: {fname}（{len(sheet_maps)} 个工作表）')
+        else:
+            notes.append(f'跳过（没有可用的映射）: {fname}')
+    return mappings, notes
+
+
+def _table_fallback(fp):
+    """文件名里「表号：123」的兜底号（同 Fusion _scan_and_prepare）。"""
+    tb_match = re.search(r'表号[：:\s]*(\d+)', os.path.basename(fp))
+    return tb_match.group(1) if tb_match else ''
+
+
+def build_scan_tasks(mappings, shared_cache=None):
+    """阶段 2 的输入：与 Fusion 的 task tuple 完全同形。"""
+    tasks = []
+    cancel_events = {}
+    for fp, mapping_info in mappings.items():
+        fallback = _table_fallback(fp)
+        for sheet, smap in mapping_info['sheets'].items():
+            ce = threading.Event()
+            cancel_events[(fp, sheet)] = ce
+            tasks.append((fp, sheet, smap, fallback, ce, shared_cache))
+    return tasks, cancel_events
+
+
+def scan_all(mappings, shared_cache=None, workers=1, cancel_event=None,
+             log=None, progress=None):
+    """阶段 2：线程池跑 _scan_file_worker → (summaries, notes)。"""
+    tasks, cancel_events = build_scan_tasks(mappings, shared_cache)
+    summaries = []
+    notes = []
+    total = len(tasks)
+    done = 0
+
+    def _log(s):
+        notes.append(s)
+        if log:
+            log(s)
+
+    if not tasks:
+        return summaries, notes
+
+    with ThreadPoolExecutor(max_workers=max(1, int(workers))) as executor:
+        futures = {executor.submit(_scan_file_worker, t): (t[0], t[1]) for t in tasks}
+        for fut in as_completed(futures):
+            if cancel_event is not None and cancel_event.is_set():
+                for ce in cancel_events.values():
+                    ce.set()
+                executor.shutdown(wait=False, cancel_futures=True)
+                break
+            fp, sheet = futures[fut]
+            done += 1
+            if progress:
+                progress(done, total)
+            try:
+                res = fut.result(timeout=120)
+            except Exception as e:
+                _log(f'扫描异常 ({os.path.basename(fp)}/{sheet}): {_translate_error(type(e), str(e))}')
+                continue
+            if isinstance(res, dict) and 'error' in res:
+                _log(f"扫描错误: {_translate_error(None, res['error'])}")
+            elif isinstance(res, dict) and res.get('skipped'):
+                why = {'empty_sheet': '工作表无数据行（只有表头或完全为空）',
+                       'no_valid_rows': '所有行的日期都无法识别'}.get(res['skipped'], res['skipped'])
+                _log(f"跳过 {os.path.basename(fp)} / {sheet}：{why}")
+            elif isinstance(res, list):
+                for item in res:
+                    summaries.append(GroupSummary.from_dict(item))
+                    dropped = item.get('dropped_rows') or 0
+                    if dropped:
+                        _log(f'[{os.path.basename(fp)}/{sheet}] {dropped} 行的日期无法识别，已跳过')
+    summaries.sort(key=lambda s: (s.month_str, s.asset_value))
+    return summaries, notes
+
+
+def summary_to_dict(s: GroupSummary) -> dict:
+    """给 QML / JSON 的摘要（不把 mapping 全量带出去）。"""
+    return {
+        'file_path': s.file_path,
+        'file_name': os.path.basename(s.file_path),
+        'sheet_name': s.sheet_name,
+        'asset_value': s.asset_value,
+        'month_str': s.month_str,
+        'date_count': s.date_count,
+        'time_points': s.time_points,
+        'min_val': s.min_val,
+        'max_val': s.max_val,
+    }
+
+
+def default_preview_settings(summaries, output_dir=''):
+    """v0.1 的默认「预览答复」：全选、默认绘图选项（等价 PreviewDialog 默认值）。"""
+    return {
+        'selected_indices': list(range(len(summaries))),
+        'global_multiplier': 1.0,
+        'per_group_multiplier': {},
+        'per_group_billing': {},
+        'billing_dict': {},
+        'title_template': '{table_no}_{year_month}_负荷曲线',
+        'filename_template': '{table_no}_{year_month}_负荷曲线',
+        'output_dir': output_dir,
+        'classify_by_asset': False,
+        'highlight_flags': {i: True for i in range(len(summaries))},
+    }
