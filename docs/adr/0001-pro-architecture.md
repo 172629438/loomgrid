@@ -212,6 +212,6 @@ idle → starting → mapping → scanning → preloading → preview → confir
 ## 4. 待决（回填）
 
 1. ~~GPT-6.3 Astra（max）第 01 轮会诊未完成（网络）~~ → **已回**：`notes/refactor/gpt-session-02.md`
-   （2026-12-24 02:12，直连 /v1/responses · reasoning.effort=max · 33,410 字）。会诊结论：路线认可，
-   但「业务等价」「共享内核」「渲染管线」「性能达标」四条的定义要再收紧——待逐条对。
+   （2026-12-24 02:37，直连 /v1/responses · reasoning.effort=max · 60,864 字 · resp id resp_06483d40…）。
+   会诊结论：路线认可，但「业务等价」「共享内核」「渲染管线」「性能达标」四条的定义要再收紧——待逐条对。
 2. 基线场景的 W1/L1/T1/A1 用哪份样例 → 已用 `tests/_e2e_fixtures.py` 现有夹具（不新造数据）。

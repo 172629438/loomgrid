@@ -29,8 +29,10 @@
 - **GPT-6.3 Astra 第一轮会诊**：
   - 00:37 首次派出 → 网络断连失败（api.openai.com 全 SSL EOF）；
   - 01:25 重派走了 deepseek-flash（子会话 model 字段可证）→ 631 行 `notes/refactor/gpt-session-01.md` 已更正为「代笔稿」；
-  - **01:44–01:58 真实调用**：直连 `POST /v1/responses`（model `gpt-6.3-astra` · reasoning.effort=max · 流式）
-    → 28,998 字审查报告 `notes/refactor/gpt-session-02.md`（含对 ADR-0001..0004 的对抗性复核）
+  - **01:44–02:37 真实调用**：直连 `POST /v1/responses`（model `gpt-6.3-astra` · reasoning.effort=max · 流式）
+    → 60,864 字审查报告 `notes/refactor/gpt-session-02.md`
+    （resp id `resp_06483d40ffbe2c4d016b2c1022fcf087d0abb2b54870d833ca` · status completed ·
+    usage in 62,459 / out 54,875（reasoning 22,462）· 耗时 1192s）
   - 为何直连：Hana 的 openai-responses 适配器带了 `locale` 参数 → OpenAI 400 `Unknown parameter: 'locale'`
 - 说明：Pro Max 的 `analysis/`（13 步诊断/MILP/Forecast/MPC/…）尚未动工；Pro 的 ProfessionalWindow、策略编辑器未迁
 

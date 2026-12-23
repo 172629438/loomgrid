@@ -3,11 +3,12 @@
 | 项 | 值 |
 |---|---|
 | 模型 | `gpt-6.3-astra`（reasoning.effort = max） |
-| 调用时间 | 2026-12-24 02:12:46 |
-| 响应 id | （流式：response.completed 事件未捕获到 id） |
-| 用量 | （流式：未捕获 response.completed 的 usage） |
-| 请求 | POST https://api.openai.com/v1/responses · input ≈ 134304 字（内嵌 9 份文档 + 任务书）· max_output_tokens=32000 · stream |
-| 耗时 | 818.2 s |
+| 调用时间 | 2026-12-24 02:36:56 |
+| 响应 id | resp_06483d40ffbe2c4d016b2c1022fcf087d0abb2b54870d833ca |
+| 用量 | {"input_tokens": 62459, "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 62456, "cache_write_tokens_details": {"ttl_30m_tokens": 62456, "ttl_12h_tokens": 0}}, "output_tokens": 54875, "output_tokens_details": {"reasoning_tokens": 22462}, "total_tokens": 117334} |
+| 响应 status | completed |
+| 请求 | POST https://api.openai.com/v1/responses · input ≈ 134604 字（内嵌 9 份文档 + 任务书）· max_output_tokens=64000 · stream |
+| 耗时 | 1192.4 s |
 
 > 说明：Hana 的 openai-responses 适配器给请求体带了一个 `locale` 参数，真 OpenAI 返回
 > 400 `Unknown parameter: 'locale'`，子代理走不通 → 这一轮用标准 Responses API 直连跑（流式）。
@@ -17,1073 +18,1120 @@
 
 # LoomGrid 重构项目 · 第一轮架构会诊
 
-**Fusion v2.3.40 → LoomGrid Pro**  
-**Ultra v3.2.10 → LoomGrid Pro Max**
+**评审对象：Fusion v2.3.40 → LoomGrid Pro；Ultra v3.2.10 → LoomGrid Pro Max**  
+**评审阶段：Pro v0.3 / Pro Max v0.1 骨架落地之后，完整功能迁移之前**
 
-建议归档：`notes/refactor/gpt-session-02.md`
-
-> **评审依据与署名说明**
->
-> 本次是依据你提供的完整账本、重构方案、ADR-0001～0004 和代笔稿可见部分所做的独立架构评审，不是对代笔稿的续写。
->
-> 我无法从对话内容本身独立核验 API 实际调用的模型版本及推理档位。鉴于第一份会诊记录发生过署名错误，建议归档时直接引用调用记录的 `model` 字段、请求 ID 和推理配置，不要靠提示词认定模型身份。
->
-> 本轮没有直接访问仓库、运行程序或重新执行性能测试。下文区分**账本事实、ADR 记录的实现现状、尚待代码复核的判断、我的架构建议**。不会把提供的测试成绩冒充为本轮实测结果。
->
-> 引用简写：`F` 指 Fusion 账本源文件行号；`U` 指 Ultra 账本源文件行号。
+> **审阅边界**：本次是基于所附账本、重构方案和 ADR 的独立架构评审。下文用 `F` 表示 Fusion 账本的源文件行号，用 `U` 表示 Ultra 账本的源文件行号。两组 48/48 和性能数据按所提供的最新记录采信，但我没有在本会话中直接读取仓库源码、运行测试或复测性能。代笔稿只审阅了实际提供的部分（截断于 §4.2）；未提供原文的 `gpt-session-02.md` 不作为论据。具体模型别名亦应以 API 返回的 `model` 字段和调用记录为准，不应由会诊正文自证。
 
 ---
 
-# 0. 总裁决
+# 0. 会诊结论
 
-**我批准当前技术路线继续推进，不建议推倒 Pro v0.3 和 Pro Max v0.1 重来。但我不同意按当前四份 ADR 不加修订地一路实现到发布。**
+**我支持现有重构方向，但不会直接签署现有 ADR 所隐含的全部正确性、性能及功能等价承诺。**
 
-原因不是你们选错了技术栈，而是目前对「业务等价」「共享内核」「渲染管线」「性能达标」这四件事的定义还不够严密。
+这不是建议推翻重来。恰恰相反，现在最值得保护的是已经建立起来的冻结基线、业务知识、对拍工具和两条新程序的运行骨架。
 
-| 决策 | 会诊结论 |
+接下来应该做的，是把这些资产变成一套能够支撑完整产品迁移的工程体系，而不是继续横向增加界面和文件数量。
+
+## 0.1 七项核心裁决
+
+| 议题 | 会诊裁决 |
 |---|---|
-| Fusion → Pro、Ultra → Pro Max | **认可** |
-| PySide6 + QML + Qt Quick 6，同进程 UI | **强烈认可** |
-| 不引入 Chromium、WebEngine、本地 HTTP 服务 | **认可** |
-| 统一 UI 渲染管线 | **认可，须修正定义** |
-| 冻结 `core/`、`services/`、`plotting/` | **认可作为迁移策略，不认可作为永久架构教条** |
-| Pro 与 Pro Max 互不 import | **认可** |
-| 共用 `lgui/` | **认可，但共享层还缺一层** |
-| Pro Max 独立 `analysis/` | **强烈认可** |
-| 原样照搬 Ultra 分析函数及签名 | **不认可作为最终内部 API** |
-| `ReplyChannel` 替代旧对话框握手 | **认可方向，需要加强协议** |
-| matplotlib 继续承担正式图表 | **认可** |
-| Ultra 原有统计量指纹缓存 | **否决** |
-| 以当前两份 48/48 证明完整业务等价 | **否决** |
-| 旧版能跑但结果错误时，直接按文档修正 | **否决，必须有变更批准机制** |
-| ADR-0002 黑金 / 冰蓝双主题 | **认可，需做工程化修订** |
-| ADR-0004 动效方向 | **认可，拒绝用动画掩盖真实性能问题** |
+| QML + Qt Quick 6 | **批准。** 作为两条产品线唯一的桌面交互表现技术栈 |
+| Python 同进程 | **批准。** QML 与 Python 应用层同进程；重计算及绘图允许、并且应该隔离到工作进程 |
+| 单渲染管线 | **批准，但重新定义。** 单套交互 UI 场景图，不等于所有图像都由 Qt Quick 计算和绘制 |
+| `core/services/plotting` 冻结 | **批准作为迁移策略，不批准作为永久教条** |
+| Pro 与 Pro Max 共用底座 | **批准，但共享机制不等于共享所有业务语义** |
+| 两组 48/48 | **保留为强制回归门禁，不接受其作为完整产品等价证明** |
+| Ultra 缺陷修复 | **必须分类处理。** 可运行但结果错误的路径，不能以重构为名静默改变数值 |
 
-当前成绩应该准确描述为：
+我建议将项目的最高设计原则正式写成：
 
-> **Pro 与 Pro Max 均已通过现有四种基础文件场景的 48 项生成链路对拍。架构可行性已经初步证明，完整业务等价尚未证明。**
+> **共享基础设施，隔离业务语义；冻结可观察行为，逐步替换实现；所有计算结果可追溯，所有长任务可取消，所有迁移结论有证据。**
 
-这已经是很好的进展，不需要通过夸大测试覆盖面来证明它的价值。
+这比「最强架构」更能指导后续每一次具体的代码评审。
 
-我认为接下来最重要的三件事，不是马上写更多 QML 页面：
+## 0.2 当前进度的准确判定
 
-1. **让 GUI 与 headless 真正共用同一条应用执行链。**
-2. **消除 Pro Max 对共享服务的进程级替换，建立可注入的业务实现边界。**
-3. **建立数据版本、计算参数、渲染任务、导出计划之间不可混淆的身份体系。**
-
-这三件事决定了新程序最终是优秀的工程产品，还是两个换了 QML 外壳的新单体。
-
----
-
-# 1. 架构诊断：真正的问题在哪里
-
-## 1.1 Fusion：底层已经拆过，但业务并没有完全离开 UI
-
-我同意原方案的一半判断。
-
-Fusion 确实不应从零重写。`F118–216` 明确表明，已有：
-
-- `core.models`
-- `core.timegrid`
-- `core.spaces`
-- `core.periods`
-- `core.ingest`
-- `services.config`
-- `services.provider`
-- `plotting.*`
-- `ui.window_state`
-
-这意味着 Fusion 已经完成了一部分很有价值的业务抽离。
-
-但我不同意原方案最后那句话：
-
-> UI 层没有「业务正确性」这回事，只有好不好看、顺不顺手。
-
-这是本次会诊首先要纠正的认识。
-
-### Fusion 仍然藏在窗口里的业务逻辑
-
-| 位置 | 仍驻留在 UI 中的职责 | 重构风险 |
+| 能力 | Pro v0.3 | Pro Max v0.1 |
 |---|---|---|
-| `F1680–2492 MappingDialog` | 映射推荐、格式识别结果组合、多表复用、配置落盘 | 同一个文件可能读出不同数据 |
-| `F2700–2790 _PerGroupSettings` | 全局倍率与分组倍率的覆盖关系、容量线、撤销 | 预览与导出可能使用不同参数 |
-| `F3022–3070` | 模板字段清洗规则 | 加载模板可能静默改变图表 |
-| `F3073–4674 PreviewDialog` | 选择、参数组合、策略、模板、导出设置 | 25+ 字段的真实业务契约 |
-| `F4761–4868 ProfessionalModeDialog` | A/B/C 进入条件 | 用户可能进入不满足前置条件的分析 |
-| `F4870–5106 SimulationConfigDialog` | 缺月模拟及源月份推荐 | 可能改变参与规划的样本 |
-| `F5108–6683 ProfessionalWindow` | 精度统一、容量反推、满足天数、DOD、评估策略 | **直接影响业务数值** |
-| `F6777–7280 ExportConfirmDialog` | 导出前二次修改倍率、容量线、分组勾选 | 最终输出可能与预览不符 |
-| `F7284–7775 ProcessingThread` | 任务阶段、映射、缓存注入、取消、返回预览循环 | 用户流程与任务副作用 |
+| 新程序入口与运行骨架 | 已建立 | 已建立 |
+| 基础 QML 表现层 | 已建立 | 已建立 |
+| 四个基线场景 A01–A12 | **48/48** | **48/48** |
+| 完整映射、预览、导出交互 | 尚不能由现有证据证明完整 | 尚不能由现有证据证明完整 |
+| 专业分析 A/B/C 等价 | 尚未充分证明 | 尚未充分证明 |
+| Ultra 全量分析能力 | 不适用 | B01–B10 尚待落地 |
+| 启动与初始内存 | 已报告明显优势 | 已报告明显优势 |
+| 全功能性能不退化 | 尚待验证 | 尚待验证 |
+| 可替代旧程序交付 | **尚未达到** | **尚未达到** |
 
-因此，我对 Fusion 的准确诊断是：
-
-> **基础计算内核已经部分模块化，但应用层业务规则仍然散落在窗口、对话框和线程对象中。**
-
-重构对象不是简单的：
-
-```text
-Qt Widgets → QML
-```
-
-而是：
-
-```text
-窗口中的业务规则 → 独立应用层
-窗口中的状态     → 明确状态模型
-窗口中的布局     → QML
-窗口中的耗时任务 → 受控执行器
-```
-
-如果只做最后两项，Pro 迟早会出现一个新的两三千行 `AppBridge`。
+因此，`notes/refactor/README.md` 中第 7、8 步可以称为「骨架实现、首批对拍及性能基测完成」，不宜直接理解成两条产品线已经重构完成。
 
 ---
 
-## 1.2 Fusion 最值得保留的五项资产
+# 1. 架构诊断
 
-### 资产一：专业分析的明确业务口径
+## 1.1 Fusion：问题不只是 UI 单文件，而是业务状态寄生在 UI 中
 
-Fusion 账本摘要第三节已经形成了一份相当有价值的隐式规格。
+Fusion 比 Ultra 更适合渐进式重构，因为它已经完成了一部分最困难的工作：把业务基础设施从桌面程序中抽了出去。
 
-特别是：
+但旧重构方案有一句话，我明确不同意：
 
-\[
-E_\text{charge}=\sum_i \max(C-P_i,0)\Delta t_i
-\]
+> 「UI 层没有业务正确性这回事，只有好不好看、顺不顺手。」
 
-\[
-E_\text{discharge}=\sum_i \max(P_i,0)\Delta t_i
-\]
+**这是本次重构最危险的认识之一。**
 
-几何空间计算不乘效率，放电空间不额外封顶。
+Fusion 的大量业务正确性恰恰存在于窗口的状态转换、默认值、数据解释和用户决策中。
 
-综合系数：
+### Fusion 做得好的地方
 
-\[
-k=\mathrm{DOD}\times\eta_\mathrm{system}
-=0.95\times0.93=0.8835
-\]
-
-容量反推使用：
-
-\[
-C_\text{installed}=\frac{E_\text{usable}}{k}
-\]
-
-满足判定则使用：
-
-\[
-E_\text{required}=C_\text{installed}\times k
-\]
-
-这些不能散落在 QML、Bridge、报告、容量表格的四份表达式中。
-
-此外必须保留：
-
-- `min_feasible` 与 `full_load` 的区别；
-- `two_two` 与 `one_one` 的区别；
-- 合并所有同向时段，而不是仅前两个；
-- 有效天数折算；
-- 月份解析失败时不猜测一月份；
-- 时间精度统一时的边界处理方式。
-
-这些应该从账本描述变成机器可执行的规格测试。
-
-### 资产二：已有的控制器分解
-
-`F2499–3017` 已经出现三个正确的架构方向：
-
-- `_GroupTreeController`
-- `_PerGroupSettings`
-- `_PreviewRenderScheduler`
-
-说明旧程序并非完全没有架构，它的问题是这些边界没有贯彻到底。
-
-应该延续它们的职责，而不是照搬它们依赖 QWidget 和索引的具体实现。
-
-### 资产三：对话框兜底协议
-
-`F790–860 _dialog_handshake` 是重要的工程经验。
-
-旧系统已经付出过线程永久等待的代价，因此新系统最不能丢失的不是装饰器本身，而是它保证的性质：
-
-> 每个等待用户决策的任务，最终一定会得到一个明确的终态。
-
-### 资产四：预览与导出同源
-
-`F2793–3017` 的渲染任务、指纹缓存和取消机制值得延续。
-
-特别是预览与正式导出使用同一绘图核心，这一点直接决定用户能否相信预览。
-
-### 资产五：真实桌面环境的修复经验
-
-例如：
-
-- `F67–108`：冻结程序资源路径；
-- `F7781–7826`：Windows UIPI 拖放问题；
-- `F8002–8216`：目录拖入限制和鼠标穿透；
-- `F3022–3070`：损坏模板的容错；
-- `F322–607`：17 项参数的帮助文案。
-
-这些很容易在「现代化 UI 重写」时被低估，但它们直接关系到产品成熟度。
-
----
-
-## 1.3 Ultra：问题比 Fusion 深一个层级
-
-Ultra 不只是一个比 Fusion 大四倍的单文件。
-
-它实际上把以下多个系统拼在了一起：
-
-1. 文件摄入与数据治理系统；
-2. 负荷曲线绘图系统；
-3. 储能专业分析系统；
-4. 电价与光伏系统；
-5. 经济性分析系统；
-6. 优化求解系统；
-7. 预测与 MPC 系统；
-8. 行业负荷模拟系统；
-9. 桌面 UI 与动画系统；
-10. 项目、报告、扩展功能及历史补丁系统。
-
-账本的 96 个类、271 个函数、880 个方法，反映的并不只是规模，而是**多个业务领域缺少明确的所有权边界**。
-
-我认为 Ultra 最危险的问题有五类。
-
-### 问题 A：同名计算并不一定是同一种计算
-
-例如：
-
-| 业务概念 | 代码位置 | 实际区别 |
+| 资产 | 账本依据 | 我的判断 |
 |---|---|---|
-| 滑动窗口需量 | `U9159–9209` | 按 `dts` 加权、双指针 |
-| 滑动窗口需量 | `U33407–33425` | 根据最初时间差推步数，pandas rolling |
-| NPV / IRR | `U31588–31653` | `FinanceEngine` 的计算和参数顺序 |
-| NPV / IRR | `U31656–31733` | 独立函数，参数顺序相反，求解及异常返回规则不同 |
-| 电池调度 | `U33604–33745` | PuLP MILP |
-| 电池调度 | `U34241–34372` | 年度贪心 |
-| 电池调度 | `U34376–34560` | SciPy HiGHS，含二值变量的 MILP |
-| 联合优化 | `U35825–36031` | `linprog`，采用不同的互斥约束 |
+| 已抽离的业务内核 | F118–216 | 应当保留。Pro 没有理由从头重写空间、时间网格、摄取和绘图内核 |
+| 对话框异常兜底 | F790–860 `_dialog_handshake` | 很有价值。它保护的是请求生命周期，而不只是异常处理 |
+| 预览控制器分离 | F2499–2790 | `_GroupTreeController` 与 `_PerGroupSettings` 已具备表现模型的雏形 |
+| 预览渲染调度 | F2793–3017 | 指纹、LRU、取消、重试是正确方向，应保留语义 |
+| 模板防御性校验 | F3022–3070 | 非常重要。旧配置和外部导入不能被视为可信的当前版本数据 |
+| 专业分析业务口径 | F5108–6683 | 是最重要的业务知识资产之一，不能简单归类为 UI |
+| 导出任务管理 | F6689–6773 | 已有任务隔离、进度、ETA、失败收集等可继承机制 |
+| Windows 环境适配 | F7781–7826、F8002–8216 | UIPI、拖入目录限制、遮罩穿透都是实际用户环境下积累的经验 |
 
-这些不能因为名称相似，就在重构时合并成一个 `calculate_demand()` 或 `optimize()`。
+Fusion 的 `_GroupTreeController`、`_PerGroupSettings`、`_PreviewRenderScheduler` 尤其值得肯定。
 
-特别是需量：规则采样与非规则采样、窗口起始不足一个完整窗口、跨日边界，都会影响最终结果。
+它们已经分别对应：
 
-**同名不代表同义，同义也不代表数值实现可以直接更换。**
+- 用户现在选中了什么；
+- 用户给每个分组设置了什么；
+- 当前应该显示哪一张图。
 
-### 问题 B：业务身份定义不可靠
+这三个问题就应该属于三个不同模块。重构不需要重新发明它们，只需要消除对具体 QWidget 的依赖，并完善数据契约。
 
-`U8469–8494 GroupSummary` 使用：
+### Fusion 真正需要解决的六个问题
 
-```text
-(file, sheet, asset, month)
-```
+#### 问题一：窗口承担了超过其职责范围的业务决策
 
-作为等价身份，这是正确方向。
+几个大类的规模是明确的：
 
-但账本缺陷候选第 17、18 条指出，其他路径可能只使用：
+| 类 | 行区间 | 行数 |
+|---|---|---:|
+| `MappingDialog` | F1680–2492 | 813 |
+| `PreviewDialog` | F3073–4674 | 1,602 |
+| `ProfessionalWindow` | F5108–6683 | 1,576 |
+| `MainWindow` | F8220–9443 | 1,224 |
 
-```text
-month_str
-```
+但大本身不是根因。
 
-或者：
+根因是 `ProfessionalWindow` 同时负责：
 
-```text
-asset|month
-```
+- 加载并统一时间分辨率；
+- 组织分段空间；
+- 模式与策略选择；
+- 容量反推；
+- 满足天数判定；
+- 光伏返送；
+- 缺月模拟；
+- 结果展示；
+- 参数持久化。
 
-然后再由另一些函数把该复合字符串当作纯月份解析。
+这意味着，即使 `core.spaces.compute_segmented_spaces()` 完全正确，调用者仍然可以通过错误的段选择、错误的容量换算或错误的倍率应用，得出错误的最终结果。
 
-这类问题不是某个正则表达式的问题，而是**系统缺乏统一业务标识类型**。
+**Pro 要迁移的是业务用例，而不只是把 QWidget 换成 QML。**
 
-同月多资产、同资产跨文件、同名工作表、模拟组与原始组并存，都是重构后的高危场景。
+#### 问题二：使用多个平行容器表示一个业务实体
 
-### 问题 C：缓存可能返回错误的业务结果
-
-这是我最反对照搬的部分。
-
-账本：
-
-- `U369–375`：shape + mean/std/min/max；
-- `U504–520`：数据统计值和配置组成指纹；
-- `U545–558`：缓存命中时直接修改共享求解结果。
-
-考虑两条负荷曲线：
-
-```text
-A = [1, 2, 3, 4]
-B = [1, 3, 2, 4]
-```
-
-它们拥有相同的：
-
-- shape；
-- 总和；
-- 首末值；
-- 均值；
-- 标准差；
-- 最小值、最大值。
-
-但如果第二个时段是谷电、第三个时段是峰电，储能经济性和最优调度结果可能不同。
-
-这不是理论上的哈希碰撞问题，而是**输入在进入哈希前就已经丢失了业务信息**。
-
-因此，ADR-0003 D6 的统计量指纹方案必须修改。
-
-### 问题 D：执行器的生命周期控制不完整
-
-账本中有几个典型例子：
-
-- `U523–542`：线程 `join` 超时后返回，底层求解线程可能仍在运行；
-- `U27634–27690`：进程池 Future 取消；
-- `U4027–4073`：嵌套事件循环与对话框超时；
-- `U30230–30338`：Monte Carlo 计算中调用 `processEvents`。
-
-这些方式混淆了三个不同概念：
+F6777–7280 的导出确认结果包括：
 
 ```text
-用户不再需要结果
-任务已经停止计算
-任务使用的资源已经释放
+indices
+multipliers
+billings
+highlight_flags
 ```
 
-新系统必须分别处理。
+F3073–4674 的预览结果还有 25 个以上字段。
 
-特别是：
+这样的设计隐含了一个危险假设：
+
+> 所有容器的下标，永远指向同一个分组。
+
+一旦引入排序、过滤、清洗、模拟分组、异步刷新、删除或重新扫描，维护这个假设的成本就会迅速上升。
+
+Pro 的内部身份必须从 `index` 升级为稳定的 `GroupKey`。旧接口需要下标时，只允许在兼容适配器的最后一步转换。
+
+#### 问题三：线程协议的正确性依赖共享可变字段
+
+F776–860、F7284–7775 的设计是：
+
+```text
+工作线程发请求
+    ↓
+主线程打开对话框
+    ↓
+写入 dialog_result
+    ↓
+dialog_event.set()
+    ↓
+工作线程继续执行
+```
+
+这套机制在旧程序中已经做了相当多的防护，但天然存在几个问题：
+
+- 无法直接证明某个回答属于哪个请求；
+- 取消、超时、正常回答可能竞争；
+- 旧窗口的迟到回答可能污染新流程；
+- 关闭窗口、销毁对象及程序退出都有独立的失败路径。
+
+ADR-0001 的请求令牌方向是正确的，但还需要进一步收紧，详见第 4 节。
+
+#### 问题四：计算输入没有被完整建模
+
+例如 F2700–2790 的全局倍率、分组倍率、容量线覆盖，F3022–3070 的模板清洗，以及 F3073–4674 的显示设置，它们共同决定最终的绘图参数。
+
+现在这些参数散落在窗口成员、设置模型、控件值以及返回字典里。
+
+**应该只有一个地方负责计算最终生效参数。**
+
+```text
+默认值
+  + 已恢复配置
+  + 已校验模板
+  + 当前全局设置
+  + 当前分组覆盖
+  + 导出确认修改
+  ──────────────────
+  最终生效参数 EffectiveSettings
+```
+
+具体优先级必须通过旧程序行为确认，不凭直觉改写。
+
+预览和导出都消费最终生效参数，不能在两个模块中分别实现一次优先级逻辑。
+
+#### 问题五：缓存失效依赖程序员记忆
+
+F2871–3017 的指纹思路很好，但账本已经明确提醒：
+
+> 每次新增影响出图的字段，都要记得加入 `_compute_fingerprint`。
+
+这说明缓存正确性依赖人工维护两份定义：
+
+1. 图表实际使用的参数；
+2. 缓存认为图表使用的参数。
+
+目标架构应让这两份定义成为同一份不可变 `PlotSpec`。这是消除整类缓存错误的方法，而非继续增加遗漏后的补丁。
+
+#### 问题六：运行环境副作用过重
+
+F67–90 的全局 `os.chdir()`、F217–282 的运行时依赖安装，在旧的单文件分发方式下可以理解。
+
+在新架构中，应逐渐改为：
+
+- 显式 `AppPaths`；
+- 启动时检查所需能力；
+- 构建和打包阶段固定运行依赖；
+- 可选依赖缺失时明确降级；
+- 不在生产程序运行期间自动执行 `pip install`。
+
+兼容旧配置位置与消除全局副作用并不冲突。
+
+---
+
+## 1.2 Ultra：不是一个大程序，而是多个业务系统被装进了同一个进程命名空间
+
+Ultra 的问题远比 Fusion 深。
+
+它同时包含了：
+
+1. 桌面操作系统适配；
+2. 文件摄取引擎；
+3. 数据质量分析；
+4. 图表系统；
+5. 电价和策略数据库；
+6. 储能容量规划；
+7. 财务模型；
+8. 多种调度算法；
+9. MILP 优化；
+10. 预测与 MPC；
+11. 设备退化；
+12. 多种模拟引擎；
+13. 项目管理；
+14. 动画和交互框架。
+
+这些系统不是不能共存，而是不能通过同一批隐式全局变量互相耦合。
+
+### Ultra 值得保留的工程资产
+
+| 资产 | 账本依据 | 迁移建议 |
+|---|---|---|
+| pandas 延迟导入、matplotlib 按 PID 初始化 | U157–215 | 保留思想，移入运行时初始化器 |
+| CSV/Excel 摄取兼容能力 | U6298–6727 | 建立独立摄取适配器，保留引擎选择与回退语义 |
+| 示数转换及形态判定 | U5878–6215、U6926–6962、U8266–8275 | 作为 Pro Max 核心兼容资产 |
+| 数据质量和整日异常分析 | U4562–4722 | 转为带结果版本及审计信息的数据变换 |
+| 分层 DataProvider | U8496–8813 | 保留分层思想，补强身份及失效机制 |
+| 原子图表落盘 | U9535–9591 | 推广为统一导出事务机制 |
+| 按内存约束的缓存 | U4116–4198 | 比单纯按项数限制更适合新系统 |
+| 预览进程池及导航聚焦 | U13212–13630 | 保留优先级、远端取消、池恢复思想 |
+| 综合诊断引擎 | U31136–31551 | 拆成可追踪的独立分析用例 |
+| 调度、容量和预测算法 | U32769–35262 | 按数学模型和输入契约拆分，不按旧文件位置拆分 |
+| 年度调度能量守恒修复 | U34241–34372 | 必须升级为独立于旧实现的物理不变量测试 |
+
+Ultra 的价值绝不是 36,476 行代码本身，而是这些业务功能背后的行业知识和边界条件。
+
+### Ultra 最严重的七项架构债
+
+#### P0-1：缓存键不是数据身份
+
+U369–388 的 `_compute_cache_key` 使用 shape、均值、标准差、最小值、最大值等统计量。
+
+U504–558 的 `_data_fingerprint` 和 MILP 缓存，也依赖统计信息及配置。
+
+这个方案不适合储能分析。
+
+考虑两条曲线：
+
+```text
+曲线 A：[0, 10, 90, 0]
+曲线 B：[0, 90, 10, 0]
+```
+
+它们的：
+
+- shape 相同；
+- 总和相同；
+- 均值相同；
+- 标准差相同；
+- 最大值、最小值相同；
+- 首末值也相同。
+
+但如果第二个采样点属于低谷、第三个采样点属于高峰，它们的经济价值和调度结果可能完全不同。
+
+这不是理论上的小概率问题，而是统计摘要无法表达时间序列顺序这一事实。
+
+更值得注意的是，**当前 A02 数据签名同样无法区分上述两条曲线。**
+
+因此，ADR-0003 §D6 提议复用旧 `_data_fingerprint` 口径，我明确否决。
+
+另外，U545–558 的缓存命中还会修改共享结果对象的 `solve_time_s`。计算结果和本次调用的运行时信息必须分开：
+
+```text
+AnalysisResult     不可变的业务结果
+ExecutionMetadata 本次执行耗时、是否命中缓存、工作进程等
+```
+
+不能为了展示命中缓存而修改历史计算结果。
+
+#### P0-2：同名算法不一定具有相同语义
+
+Ultra 中至少存在以下几类不能直接合并的计算：
+
+| 业务 | 实现及差异 |
+|---|---|
+| 需量 | U9159–9209 按实际 dt 加权；U33407–33425 按步数 rolling |
+| NPV | U31588–31653 的 `FinanceEngine` 与 U31656–31668 的 `calc_npv` 参数顺序、残值等规则不同 |
+| IRR | U31588–31653 与 U31671–31732 的求解和异常返回策略不同 |
+| 调度 | U30341–30414、U33604–33745、U34241–34560 各自对应不同约束及目标 |
+| 时段匹配 | U30341–30414 首段命中；U33274–33319 后写区间覆盖先写 |
+| 优化 | OR-Tools SCIP、PuLP、SciPy HiGHS，以及多种贪心算法分别解决不同问题 |
+
+不能因为它们都叫 `demand`、`dispatch` 或 `capacity`，就统一成同一个函数。
+
+**代码去重必须发生在业务语义证明之后，而不是之前。**
+
+#### P0-3：资产、月份与数据版本的身份不统一
+
+U13212–13630 以及账本缺陷候选 17、18、20，指向了同一类风险：
+
+- 清洗数据可能只按月份索引；
+- 跨资产同月可能错误共享；
+- `asset|month` 复合键与纯月份解析器不兼容；
+- 合并失败后可用天数仍可能增长。
+
+这些问题一旦发生，程序可能完全不报错，甚至生成外观正常、数值合理的错误报告。
+
+对于储能投资工具而言，这比直接崩溃严重得多。
+
+因此，Pro Max 的重构必须先解决数据身份，再迁移复杂分析功能。
+
+#### P0-4：计算任务没有真正的取消边界
+
+U523–542 的 MILP 超时方式是启动线程再 `join(timeout)`。
+
+超时只表示调用者不再等待，不表示求解器停止运行。
+
+U27634–27690 的进程池同样需要复核。如果代码先通过 `as_completed()` 等待 future 完成，然后才调用 `future.result(timeout=300)`，后者并不能约束此前已经发生的等待。
+
+同样：
 
 ```python
 shutdown(wait=False, cancel_futures=True)
 ```
 
-不等于已经运行的进程任务被终止。
+不会自动停止已经开始运行的进程任务。
 
-`as_completed()` 已经取得一个完成的 Future 后，再调用 `result(timeout=300)`，也不能给此前的整个计算过程建立 300 秒硬时限。
+这说明旧程序的「取消」可能只是 UI 返回了，后台仍在工作。
 
-### 问题 E：全局副作用过多
+新架构必须把取消定义成完整的生命周期，而不仅是一个按钮状态。
 
-包括：
+#### P0-5：DOD、容量和效率有多个语义来源
 
-- `U12763–12906`：高优先级、P-core 亲和、线程优先级；
-- `U13009–13131`：显卡偏好与注册表修改；
-- `U28117–29002`：启动动画操作 GC；
-- `U31559–31581`：单例事件总线；
-- `U32672–32699`：单例编排器；
-- `U33177` 起：虚拟模块注入；
-- `U35557–35654`：运行期 monkey patch。
+U14182–18850 与缺陷候选 12 是重点审计对象。
 
-我的建议很明确：
+账本指出可能存在：
 
-**Pro Max 不迁移修改用户显卡注册表、强制 TIME_CRITICAL、猜测性能核心并绑定，以及为了启动动画关闭 GC 的行为。**
+```text
+daily_need / DOD
+容量反推再 / DOD
+满足判定再 × DOD
+```
 
-这些不是储能业务能力，也不是高性能架构的必要条件。
+如果这个推断在可达路径上成立，它影响的是经济测算基础，而不是显示细节。
 
-高性能应该依靠任务设计和实际测量，不应依靠抢占整个操作系统的调度资源。
+但目前这些仍是静态缺陷候选。不能不复现就认定全部路径均存在错误，也不能复现后直接把旧结果替换掉而继续宣称完全等价。
+
+这一问题必须通过版本化计算口径解决。
+
+#### P1-1：大量进程级全局状态构成隐式依赖
+
+典型例子包括：
+
+- U1777–1793：全局分析模式；
+- U1826–1839、U2232–2382：动态电价数据库；
+- U4287–4295：24 时归属；
+- U4312–4317：节假日可用性；
+- U7306–8115：配置中心；
+- U31559–31581：全局 `DataBus`；
+- U32672–32699：`WorkflowOrchestrator` 单例；
+- U33177 以后：虚拟包注入；
+- U35557–35654：运行期 monkey patch。
+
+这些状态使同一个计算函数在不同时间、不同线程、不同初始化顺序下，可能产生不同结果。
+
+新系统中，每次分析都应该持有一份确定的运行输入快照。电价数据库在分析期间更新，不得改变正在执行的任务。
+
+#### P1-2：性能优化已经越过合理的系统边界
+
+U12763–13131 中的：
+
+- P-core 亲和绑定；
+- 系统高优先级；
+- 禁用功率节流；
+- `TIME_CRITICAL`；
+- 显卡注册表修改；
+- NVIDIA、AMD 持久配置调整；
+
+不应直接迁移。
+
+程序性能应该优先来自：
+
+- 减少重复读取；
+- 减少重复计算；
+- 减少数据复制；
+- 正确的任务调度；
+- 有界并发；
+- 精确缓存；
+- 对绘图和求解器的隔离。
+
+而不是默认改变用户系统的长期运行策略。
 
 ---
 
-## 1.4 Ultra 真正的价值在哪里
+## 1.3 对账本本身的复核
 
-尽管有上述问题，Ultra 仍然有一批值得重点保护的资产：
+账本非常有价值，但必须正确理解它的证据等级。
 
-| 资产 | 账本位置 |
-|---|---|
-| 示数表识别及差分规则 | `U5878–5968`、`U6092–6215` |
-| 宽表、转置宽表、长表示数的形态分流 | `U8147–8365` |
-| IQR、MAD、异常日及数据健康评价 | `U4562–4751`、`U30922–31036` |
-| 多种曲线拟合与典型日算法 | `U4984–5731` |
-| 多季节电价及跨午夜策略转换 | `U3238–3298` |
-| 分时段空间与权重 | `U9595–9874` |
-| 线程取数、进程出图、优先级预览调度 | `U13212–13630` |
-| 专业分析与跨月 SOC | `U14182–18850` |
-| 综合诊断 13 步 | `U31136–31551` |
-| 容量 MILP 和数据桥接 | `U32769–33135` |
-| Forecast、MPC、结算、退化及扩展分析 | `U34609–36443` |
+`check_coverage.py` 的覆盖率证明的是：
 
-迁移的目标不是把这些全部重新发明，而是让它们分别拥有：
+> 每一行源文件都被某个账本区间覆盖。
 
-- 清晰的输入；
-- 清晰的输出；
-- 明确的口径；
-- 明确的失败语义；
-- 可重复执行的测试；
-- 可记录的计算来源。
+它不能证明：
+
+- 每个分支都已正确解释；
+- 每个函数都实际可达；
+- 全部类型签名都已确认；
+- 所有业务口径都经过手算验证；
+- 所有静态缺陷候选都已经复现。
+
+现有材料中已经能找到几个需要更正的例子。
+
+| 项目 | 材料中的说法 | 根据所给材料复核 |
+|---|---|---|
+| Ultra `PreviewDialog` 行数 | 5,072 行 | U19227–22298，含首尾实际为 **3,072 行** |
+| Ultra `ProfessionalWindow` 行数 | 约 250 个方法 | U14182–18850，单个账本条目覆盖 **4,669 行**，还应建立方法级业务映射 |
+| Fusion 含 Qt 调用行占比 | 4,916 行，占 58.7% | 若分母为文件总行数 9,533，则为 **51.57%**；58.7% 需要另注明分母 |
+| Ultra 缺陷候选 1 | 归于 `PreviewDialog` | 所列 24182–24221 位于 U23559–24340 的 `LoadSimulationDialog` 区间 |
+| 测试资产数量 | 120、121、126 | 不同材料使用了脚本数、文件数等不同口径，需要统一 |
+
+另外，`U35522–35529` 明确说明 `_show_algorithm_comparison` 并未调用 `compare_demand`。因此，即使 `DemandCompareResult` 的关键字构造存在问题，也不能直接推导出用户点击该菜单一定崩溃。
+
+**静态代码缺陷、可达缺陷、可观察业务差异，必须分别登记。**
 
 ---
 
-# 2. 技术栈与目标架构
+# 2. 目标技术栈与总体架构
 
 ## 2.1 我选择 QML + Qt Quick 6
 
-**同意 ADR-0001 的主方向。**
+结论明确：**同意 ADR-0001 的技术选型。**
 
-建议技术栈：
+建议技术栈如下。
 
-| 层 | 技术 |
+| 层 | 技术选择 |
 |---|---|
-| 桌面宿主 | Python + PySide6 |
-| 应用入口 | `QGuiApplication` + `QQmlApplicationEngine` |
-| 表现层 | Qt Quick 6 / Qt Quick Controls |
-| 组件与设计系统 | 自有 QML module、统一 token |
-| 列表和树 | `QAbstractListModel` / `QAbstractItemModel` |
-| 多列表格 | `QAbstractTableModel` + `TableView` |
-| 业务计算 | 保留现有 NumPy / pandas / SciPy 体系 |
-| 正式图表 | matplotlib Agg，沿用对应产品的绘图口径 |
-| 图像上屏 | `QQuickImageProvider` 或受控异步 Provider |
+| 桌面运行时 | Python，固定已验证的小版本和依赖版本 |
+| UI 框架 | PySide6 + Qt Quick 6 + Qt Quick Controls |
+| UI 入口 | `QQmlApplicationEngine` |
+| 设计系统 | 自有 QML 组件库、语义 token、统一字体和动效规范 |
+| 表格 | `QAbstractTableModel` + `TableView` |
+| 树 | `QAbstractItemModel` + `TreeView` |
+| 列表 | `QAbstractListModel` + `ListView` |
+| 表现模型 | `QObject`、类型化 Property、Slot、Signal |
+| 数据计算 | 既有 NumPy、pandas、SciPy 体系 |
+| 业务分析 | Pro Max 独立、无 Qt 的分析包 |
+| 图表 | 既有 matplotlib 绘图内核，逐步规范为渲染端口 |
 | 后台执行 | 有界线程池、进程池、必要时独立求解进程 |
-| 打包 | 优先 PyInstaller onedir，双产品独立构建 |
-| 测试 | pytest、Qt Test、headless 对拍、视觉回归、性能基准 |
+| 测试 | 现有测试 + pytest + 属性测试 + Qt Quick Test/QtTest + 端到端对拍 |
+| 打包 | 优先 PyInstaller onedir，两个独立程序入口 |
+| 服务化 | 现有 `api/` 保留，但桌面程序不依赖它 |
 
-Python、PySide6、NumPy、matplotlib 及求解器的准确版本，由经过验证的依赖锁文件决定。现在不应为了追求最新而随意升级。
+### 为什么不继续打磨 Qt Widgets
 
-### 为什么不是 Web
+不是因为 Qt Widgets 从技术上绝对做不出高质量界面。
 
-主要原因是：
+Widgets 配合定制绘制、OpenGL 或其他扩展，同样可以实现复杂效果。
 
-- 用户已经明确否定此前的 Web 体验；
-- 已有成熟的 Python 业务资产；
-- 不需要再建立 JS 与 Python 之间的通信、序列化和状态同步层；
-- 桌面文件操作、窗口、键盘、拖放、系统无障碍与 Qt 的结合更直接。
+但如果产品长期目标包含：
 
-但我不认同旧方案中「Web 必然不好看」的绝对判断。
+- 完整的双主题设计系统；
+- 高信息密度工作台；
+- 大量可复用的状态化组件；
+- 抽屉及面板编排；
+- 多层动画；
+- 复杂交互反馈；
+- Pro Max 的高级动效；
 
-优秀的 Web 桌面产品完全可以有统一视觉。只是对 LoomGrid 而言，重新走这条路线没有足够收益。
+Qt Quick 的声明式组件、场景图和状态机制更适合承担这些职责。
 
-### 为什么不是继续 Qt Widgets
+选择 QML 的核心理由是**复杂界面的长期维护成本和交互表达能力**，而不是某个具体毛玻璃效果。
 
-Qt Widgets 并非不能做优秀产品，也不是必然长成 421 行布局函数。
+### 为什么不引入 Web 技术栈
 
-真正的问题是 LoomGrid 的目标包含：
+用户已经明确否定此前的 Web 体验，应当尊重这一产品约束。
 
-- 高度统一的自定义视觉；
-- 多层次动画；
-- 响应式布局；
-- 自定义专业数据工作台；
-- 复杂状态下的一致交互反馈。
+另外，现有业务资产集中在 Python 桌面环境，增加 Chromium、桌面 Web 容器、本地 HTTP 服务或其他前后端通信机制，现阶段没有足够收益。
 
-在这个目标下，Qt Quick 的声明式表达和场景图更合适。
+但是，代笔稿所说「Web 必然造成视觉割裂」过于绝对。这里否决 Web 是合理的产品和工程选择，不是普遍技术定律。
 
-### 为什么不是现在重写成 C++ 或 Rust
+### 为什么不重写成 C++ 或 Rust
 
-当前价值最高的计算资产建立在 Python 科学计算生态上。
+目前没有证据显示 Python 本身是核心瓶颈。
 
-在没有性能剖析证明某段代码是明确瓶颈之前，不应重写语言。
+pandas、NumPy、SciPy、求解器的大量运算本来就在原生代码中完成。更明显的问题是重复 I/O、错误的缓存策略、无界任务、同步绘图和复杂状态耦合。
 
-未来如果证明某个纯 Python 热点占据大量时间，可以单独采用：
-
-- NumPy 向量化；
-- SciPy 已有实现；
-- Cython；
-- C++ / Rust 原生扩展。
-
-但这应该是**局部优化决策**，不是本轮基础架构。
+未来如果经过性能分析，证明某个热点确实需要原生实现，可以只替换该热点，不必为此改变整个技术栈。
 
 ---
 
-## 2.2 修正「同进程、单渲染管线」的含义
+## 2.2 重新定义「同进程、单渲染管线」
 
-我建议把这个原则写成：
+这是我认为必须修改 ADR 的地方。
 
-> 采用单一 Qt Quick UI 场景与交互体系；QML 与 Python 表现适配层位于同一桌面进程。允许重计算和离线图表渲染进入受控子进程。正式图表拥有唯一的业务绘图来源。
-
-这里有三条不同的管线：
+正确的架构应当是：
 
 ```text
-UI 合成管线：
-QML → Qt Quick Scene Graph → RHI → GPU / 软件后端
-
-业务图表管线：
-数据快照 → 绘图核心 → PNG / SVG / PDF 等正式产物
-
-计算执行管线：
-应用任务 → 有界线程 / 进程 → 结果
+                    LoomGrid 桌面主进程
+┌───────────────────────────────────────────────────┐
+│ QML / Qt Quick Controls / Qt Quick Scene Graph    │
+│                                                   │
+│             Qt 主线程 · 表现模型                   │
+│                       │                           │
+│             Application Session                   │
+│                       │                           │
+│             有界后台任务调度器                      │
+└──────────────┬────────────────┬───────────────────┘
+               │                │
+       绘图工作进程池        分析 / 求解工作进程
+       matplotlib Agg       SCIP / HiGHS / 预测
+               │                │
+        PNG / 图表元数据        结构化分析结果
+               └────────┬───────┘
+                        ↓
+                Qt Quick 统一呈现
 ```
 
-三者不矛盾。
+### 「同进程」应该指
 
-matplotlib 出 PNG，再作为纹理由 Qt Quick 显示，仍然可以形成统一的应用视觉体系。
+- QML 与 Python 应用层直接绑定；
+- 没有本地 HTTP 通信；
+- 没有独立 Web 前端；
+- 没有维护两套 UI 运行时。
 
-但不能因此宣称：
+### 「同进程」不应该指
 
-- 所有像素都由 Qt Quick 生成；
-- 没有外部进程；
-- 所有绘图都由 GPU 加速；
-- 所有窗口装饰和系统对话框都必然由 Qt Quick 绘制；
-- 使用 Qt Quick 就自动获得稳定 60 fps。
+- 所有求解任务都放进主进程；
+- 所有 matplotlib 绘图都在主线程；
+- 禁止 `ProcessPoolExecutor`；
+- 禁止独立求解器进程。
 
-这几项都不是 Qt Quick 可以直接保证的。
+### 「单渲染管线」应该指
+
+**所有应用内交互界面统一由 Qt Quick 表现。**
+
+包括：
+
+- 应用工作台；
+- 菜单与面板；
+- 自定义对话框；
+- 表格和树；
+- 通知；
+- 状态反馈；
+- 动画；
+- 图像呈现及交互覆盖层。
+
+系统标题栏、系统文件选择器等可以保留操作系统提供的原生能力。
+
+matplotlib 则属于业务图表生产系统。它生成具有确定业务语义的图像及导出文件，再由 Qt Quick 统一呈现。
+
+因此，整个系统实际上有：
+
+> **一条交互表现管线，多个受控的内容生产后端。**
+
+这一表述既满足产品一致性，也符合现有技术事实。
 
 ---
 
-# 3. 我建议的目标架构
+# 3. 模块划分与目录结构
 
-## 3.1 在现有设计上增加一层：共享应用运行时
+## 3.1 需要比 ADR-0001 再多一道边界
 
-目前 ADR 的基本方向是：
-
-```text
-QML → Bridge → Pipeline → 冻结业务层
-```
-
-这个方向没错。
-
-问题是 Pro 与 Pro Max 如果分别建立自己的：
-
-- Runner；
-- 状态机；
-- 请求-应答；
-- 取消协议；
-- 缓存调度；
-- headless；
-- 导出编排；
-- 任务进度；
-
-最后两个产品将重复维护大量几乎相同、但略有区别的代码。
-
-**我建议新增一个很小的、零 Qt 的共享应用层，下面暂称 `lgflow/`。**
-
-它不承担分析算法，不吞并 `services/`，不是新的万能框架。
-
-它只负责两条产品线共同的应用执行规则。
-
-## 3.2 目标架构图
+ADR-0001 目前提出：
 
 ```text
-                         LoomGrid
-                            │
-          ┌─────────────────┴──────────────────┐
-          │                                    │
-       Pro 产品装配                         Pro Max 产品装配
-          │                                    │
-   pro/qml + bridge                    pro_max/qml + bridge
-          │                                    │
-          └─────────────────┬──────────────────┘
-                            │
-                  lgui/ 共享表现层
-          组件 · Token · Qt Model · 图像 Provider
-                            │
-                   用户意图 / 状态投影
-                            │
-              ┌─────────────▼─────────────┐
-headless ────►│ lgflow/ 共享应用运行时     │
-              │                           │
-              │ Session / Workflow        │
-              │ Contracts / Decisions     │
-              │ Cancellation / Progress   │
-              │ Preview scheduling        │
-              │ Export planning           │
-              └─────────────┬─────────────┘
-                            │ Ports
-                ┌───────────┴────────────┐
-                │                        │
-          Fusion 兼容适配器           Ultra 兼容适配器
-                │                        │
-       core / services / plotting    Ultra 特有摄入、绘图
-                │                        │
-                │                 pro_max/analysis
-                │                        │
-                └───── 受控执行器 ───────┘
+views → bridge → pipeline → core/services/plotting
 ```
 
-最重要的原则：
+方向正确，但随着功能迁移，`pipeline` 很容易变成新的上帝模块，`AppBridge` 很容易变成 QML 版本的 `MainWindow`。
 
-> **共享稳定的不变量，隔离尚未证明相同的业务实现。**
+我建议显式分离四种职责：
 
-Pro Max 不应该简单地被定义为「Pro 的所有计算，加上一些新功能」。
+1. **表现层**：用户看见什么。
+2. **应用层**：一次业务操作如何推进。
+3. **业务层**：如何计算。
+4. **基础设施层**：如何读写、缓存、执行和渲染。
 
-它在产品能力上可以是超集，但在业务实现上，Fusion 和 Ultra 已经存在实际差异。
+它们的关系是：
 
-A1 长表示数对拍曾经出现差异，就是很好的证据。
+```text
+┌─────────────────────────────────────────────────────────┐
+│                  Presentation 表现层                     │
+│  QML Views / Components / Qt Models / Screen Bridges    │
+└──────────────────────────┬──────────────────────────────┘
+                           │ Commands
+                           ▼
+┌─────────────────────────────────────────────────────────┐
+│                  Application 应用层                      │
+│  RunSession / UseCases / Workflow / Decisions / Plans   │
+└──────────────────────────┬──────────────────────────────┘
+                           │ Typed Ports
+              ┌────────────┴────────────┐
+              ▼                         ▼
+┌──────────────────────────┐  ┌───────────────────────────┐
+│       Domain 业务层       │  │ Infrastructure 基础设施层 │
+│                          │  │                           │
+│ core / algorithms        │  │ 文件读取 / 配置 / 缓存     │
+│ Pro 容量规划口径          │  │ Worker / IPC / 导出事务    │
+│ Pro Max analysis         │  │ matplotlib / Solver 适配器│
+└──────────────────────────┘  └───────────────────────────┘
+```
+
+现有 `services/` 里面可能同时包含应用逻辑和基础设施逻辑。迁移阶段不要求物理拆分全部旧模块，而是通过端口和适配器把它们接入新架构。
+
+重点是控制**依赖方向和状态所有权**，而不是创造更多目录。
 
 ---
 
-## 3.3 建议的目录结构
+## 3.2 建议目录结构
 
-以下是目标结构，不要求立即把现有代码全部搬家。
+以下是目标结构，不是声称这些文件已全部存在，也不要求一次性完成迁移。
 
 ```text
 LoomGrid/
-├── apps/                         # 冻结旧版，不再增加新业务
 │
-├── core/                         # 现有业务内核
-├── services/                     # 现有服务
-├── plotting/                     # 现有绘图核心
-├── algorithms/                   # 现有独立算法资产
+├─ core/                         # 冻结业务基础
+├─ services/                     # 既有服务资产
+├─ plotting/                     # 既有绘图资产
+├─ algorithms/                   # 既有算法资产
+├─ api/                          # 独立服务化路线
 │
-├── lgflow/                       # 新：共享应用运行时，零 Qt
-│   ├── contracts/
-│   │   ├── session.py
-│   │   ├── mapping.py
-│   │   ├── data.py
-│   │   ├── preview.py
-│   │   ├── export.py
-│   │   └── outcome.py
-│   ├── workflow.py
-│   ├── decisions.py
-│   ├── cancellation.py
-│   ├── ports.py
-│   ├── scheduling/
-│   │   ├── preview.py
-│   │   ├── resources.py
-│   │   └── cache.py
-│   └── export_plan.py
+├─ lgflow/                       # 两线共享的应用层，无 Qt
+│  ├─ contracts/
+│  │  ├─ identity.py             # SourceId / GroupKey / Revision
+│  │  ├─ run.py                  # RunSpec / RunResult
+│  │  ├─ mapping.py              # MappingPlan / MappingDecision
+│  │  ├─ preview.py              # PreviewSettings / PlotSpec
+│  │  ├─ export.py               # ExportPlan / ExportResult
+│  │  └─ events.py               # Command / Event / Failure
+│  │
+│  ├─ application/
+│  │  ├─ session.py              # RunSession
+│  │  ├─ workflow.py             # 主流程状态机
+│  │  ├─ decisions.py            # 请求、回答、取消、超时
+│  │  ├─ settings.py             # 全局与分组设置解析
+│  │  └─ export_plan.py          # 导出计划构建
+│  │
+│  └─ ports/
+│     ├─ ingest.py
+│     ├─ provider.py
+│     ├─ calculation.py
+│     ├─ rendering.py
+│     └─ storage.py
 │
-├── lgui/                         # 共享表现层
-│   ├── theme.py
-│   ├── models/
-│   ├── imaging/
-│   ├── qt_runtime/
-│   └── qml/LoomGrid/
-│       ├── Tokens/
-│       ├── Controls/
-│       ├── DataViews/
-│       ├── Feedback/
-│       ├── Layouts/
-│       └── Motion/
+├─ lgruntime/                    # 共享执行基础设施
+│  ├─ jobs.py                    # JobSupervisor
+│  ├─ cancellation.py
+│  ├─ workers.py
+│  ├─ preview_scheduler.py
+│  ├─ cache.py
+│  ├─ artifacts.py               # 临时文件与导出提交
+│  └─ telemetry.py
 │
-├── pro/
-│   ├── __main__.py
-│   ├── app.py                    # Composition Root
-│   ├── adapters/
-│   │   ├── fusion_ingest.py
-│   │   ├── fusion_provider.py
-│   │   ├── fusion_plot.py
-│   │   └── config.py
-│   ├── application/
-│   │   ├── professional.py
-│   │   ├── simulation.py
-│   │   └── strategy.py
-│   ├── pipeline/
-│   │   ├── runner.py
-│   │   └── headless.py
-│   ├── bridge/
-│   │   ├── app.py
-│   │   ├── files.py
-│   │   ├── mapping.py
-│   │   ├── strategy.py
-│   │   ├── preview.py
-│   │   ├── professional.py
-│   │   └── export.py
-│   └── qml/
-│       ├── Main.qml
-│       └── views/
+├─ lgui/                         # 两线共用 Qt 表现层
+│  ├─ theme.py
+│  ├─ qt/
+│  │  ├─ runner.py
+│  │  ├─ image_provider.py
+│  │  ├─ models.py
+│  │  └─ accessibility.py
+│  └─ qml/
+│     ├─ Theme/
+│     ├─ Controls/
+│     ├─ DataViews/
+│     ├─ Feedback/
+│     ├─ Motion/
+│     └─ Patterns/
 │
-├── pro_max/
-│   ├── __main__.py
-│   ├── app.py
-│   ├── compat/                   # Ultra 保真适配层
-│   │   └── ultra_3210/
-│   │       ├── ingest.py
-│   │       ├── provider.py
-│   │       └── plot.py
-│   ├── application/
-│   │   ├── diagnosis.py
-│   │   ├── scenarios.py
-│   │   └── projects.py
-│   ├── analysis/
-│   │   ├── units.py
-│   │   ├── contracts.py
-│   │   ├── demand.py
-│   │   ├── finance.py
-│   │   ├── cost.py
-│   │   ├── dispatch.py
-│   │   ├── milp.py
-│   │   ├── optimizer.py
-│   │   ├── engineer.py
-│   │   ├── forecast.py
-│   │   ├── mpc.py
-│   │   ├── settlement.py
-│   │   ├── degradation.py
-│   │   ├── loadgen.py
-│   │   ├── fitting.py
-│   │   ├── quality.py
-│   │   ├── pv.py
-│   │   ├── tariff.py
-│   │   └── ...
-│   ├── reports/
-│   ├── pipeline/
-│   ├── bridge/
-│   └── qml/
+├─ pro/
+│  ├─ __main__.py
+│  ├─ app.py                     # 装配入口
+│  ├─ bindings.py                # 选择 Fusion 兼容实现
+│  ├─ adapters/
+│  │  ├─ ingest.py
+│  │  ├─ provider.py
+│  │  ├─ plotting.py
+│  │  └─ config.py
+│  ├─ professional/
+│  │  ├─ planning.py
+│  │  ├─ evaluation.py
+│  │  └─ simulation.py
+│  ├─ bridge/
+│  │  ├─ app.py
+│  │  ├─ files.py
+│  │  ├─ mapping.py
+│  │  ├─ strategy.py
+│  │  ├─ preview.py
+│  │  ├─ professional.py
+│  │  └─ export.py
+│  └─ qml/
+│     ├─ Main.qml
+│     ├─ views/
+│     └─ features/
 │
-├── tests/
-│   ├── characterization/         # 旧版行为刻画
-│   ├── parity/
-│   ├── domain/
-│   ├── workflow/
-│   ├── concurrency/
-│   ├── gui/
-│   ├── visual/
-│   └── packaging/
+├─ pro_max/
+│  ├─ __main__.py
+│  ├─ app.py
+│  ├─ bindings.py                # 选择 Ultra 兼容实现
+│  ├─ compat/
+│  │  └─ ultra_3210/
+│  │     ├─ ingest.py
+│  │     ├─ provider.py
+│  │     ├─ plotting.py
+│  │     └─ manifest.json
+│  ├─ analysis/
+│  │  ├─ _units.py
+│  │  ├─ health.py
+│  │  ├─ finance.py
+│  │  ├─ cost.py
+│  │  ├─ demand.py
+│  │  ├─ dispatch.py
+│  │  ├─ milp.py
+│  │  ├─ optimizer.py
+│  │  ├─ engineer.py
+│  │  ├─ forecast.py
+│  │  ├─ mpc.py
+│  │  ├─ settlement.py
+│  │  ├─ extensions.py
+│  │  └─ ...
+│  ├─ bridge/
+│  └─ qml/
+│     ├─ Main.qml
+│     ├─ views/
+│     └─ features/
 │
-├── baseline/
-├── tools/
-└── docs/
-    ├── adr/
-    └── compatibility/
+├─ tests/
+│  ├─ contracts/
+│  ├─ characterization/
+│  ├─ invariants/
+│  ├─ parity/
+│  ├─ integration/
+│  ├─ gui/
+│  └─ performance/
+│
+├─ tools/
+└─ baseline/
 ```
 
-### 依赖规则
+### 关于新增 `lgflow/` 和 `lgruntime/`
 
-必须在 CI 中自动检查：
+这两个包并不要求现在立即全部建立。
+
+已有的 `pro/pipeline/`、`pro_max/pipeline/` 可以先保留，逐步抽取经过证明的共同部分。
+
+但是要避免一个明显错误：
+
+> 由于 Pro 先完成，就让 Pro Max 直接 import Pro 的业务实现。
+
+正确的依赖关系是：
 
 ```text
-lgflow         不得 import PySide6
-lgflow         不得 import pro / pro_max
-lgui           不得 import pro / pro_max
-pro            不得 import pro_max
-pro_max        不得 import pro
-analysis       不得依赖 Qt、QML、窗口、全局 UI Config
-业务内核        不得反向依赖 Bridge
-QML            不得直接执行重计算和文件解析
+pro/ ────────┐
+             ├──→ lgflow / lgruntime / lgui
+pro_max/ ────┘
 ```
 
-注意，`lgflow/` 应当逐项抽取经过证明的共同实现，而不是先设计一个覆盖所有未来需求的巨型框架。
+两条线互不依赖。
 
-目前已经位于 `lgui/requests.py` 的 `ReplyChannel` 如果是纯 Python，可以先保留，后续迁入 `lgflow/decisions.py` 并提供兼容导出，不要为了目录漂亮破坏现有绿灯。
+能够证明相同的机制向下抽取，不能证明相同的计算规则留在各自产品中。
 
 ---
 
-# 4. 数据流和关键接口
+## 3.3 Pro Max 当前的兼容桥必须有退出策略
 
-这一部分是我认为本轮最重要的架构决定。
+ADR-0003 §D7 中有一项很重要的事实：
 
-## 4.1 第一张契约：业务身份不能使用界面索引
+为了达到 48/48，当前 Pro Max 已搬入 Ultra 的绘图实现与部分摄取实现，并通过替换 `services.provider._parse_long_to_standard` 解决 A1 示数长表差异。
 
-旧有 `_PerGroupSettings` 使用 `idx` 作为覆盖设置的键。这个做法在固定列表中可以工作，但我们将会引入：
+我的判断是：
 
-- 排序；
-- 过滤；
-- 虚拟滚动；
-- 模拟组；
-- 异步加载；
-- 跨文件合并；
-- 场景比较。
+### 搬入 Ultra 专用绘图栈：认可
 
-索引不再适合作为长期业务身份。
+这是合理的兼容措施。
 
-建议定义：
+既然原版图表字节一致是当前对拍目标，保留旧绘图实现比重新绘制一套近似图表可靠得多。
+
+但是必须具备：
+
+- 来源版本；
+- 来源文件 SHA；
+- 来源符号和行区间；
+- 提取工具版本；
+- 提取后做过哪些修改；
+- 对拍锚点；
+- 将来移除或升级的条件。
+
+不能让提取代码成为另一份无人知道如何维护的旧程序。
+
+### 把摄取逻辑放在 `plot/ultra_ingest.py`：不认可作为最终结构
+
+摄取不属于绘图。
+
+建议移入：
+
+```text
+pro_max/compat/ultra_3210/ingest.py
+```
+
+或者独立的 Max 摄取适配器目录。
+
+### 全局替换 `services.provider` 私有函数：不认可作为正式架构
+
+即使当前 Pro 和 Pro Max 是两个 exe，这种进程级替换仍可能造成：
+
+- 测试进程中的相互污染；
+- 模块初始化顺序依赖；
+- Windows `spawn` 子进程行为不一致；
+- 后续同进程组件复用时出现隐式行为改变；
+- 测试与实际打包入口行为不同。
+
+建议把选择权提升到产品装配入口。
+
+```python
+# 伪代码：表示接口边界
+
+@dataclass(frozen=True)
+class ProductBindings:
+    ingest: IngestPort
+    provider: GroupDataPort
+    planning: PlanningPort
+    renderer: RenderPort
+```
+
+```python
+pro_bindings = ProductBindings(
+    ingest=FusionIngestAdapter(),
+    provider=FusionGroupProvider(),
+    planning=FusionPlanningPolicy(),
+    renderer=FusionChartRenderer(),
+)
+
+max_bindings = ProductBindings(
+    ingest=UltraIngestAdapter(),
+    provider=UltraGroupProvider(),
+    planning=UltraPlanningPolicy(),
+    renderer=UltraChartRenderer(),
+)
+```
+
+如果冻结的 `services.provider` 暂时没有合适的依赖注入点，可以在 Max 的兼容包中保留一份最小必要的适配实现，或者临时通过独立兼容工作进程隔离。
+
+**不能把全局 monkey patch 定义为两条产品线共享内核的正式实现方式。**
+
+---
+
+# 4. 关键数据契约与运行时设计
+
+这是整个重构的核心。做好这一节，后面的 UI 和分析迁移才不会重新产生单体。
+
+## 4.1 第一优先级契约：数据身份
+
+我建议至少区分四种不同的身份。
+
+| 类型 | 表达什么 |
+|---|---|
+| `SourceId` | 哪一个逻辑输入文件或数据源 |
+| `GroupKey` | 哪一个文件、工作表、资产、月份及派生来源 |
+| `DataRevision` | 这个分组当前使用的是哪一份具体数据 |
+| `RunId` | 当前是哪一次用户发起的处理任务 |
+
+示意：
 
 ```python
 @dataclass(frozen=True, slots=True)
 class GroupKey:
     source_id: str
-    sheet: str
+    sheet_id: str
     asset_id: str
-    year_month: str
+    year_month: str | None
+    origin_id: str
 ```
 
-其中 `year_month` 由统一解析器产生，未知月份单独表示，不允许猜测。
+`origin_id` 用于区分原始数据、模拟数据、融合数据等来源。
 
-数据版本另行定义：
-
-```python
-@dataclass(frozen=True, slots=True)
-class DataRef:
-    group: GroupKey
-    revision: str
-    variant: str
-```
-
-`variant` 可以区分：
+`DataRevision` 则需要覆盖：
 
 ```text
-raw
-screened
-cleaned
-simulated
-fused
-net_load
+原始输入内容
++ 有序列映射
++ 解析规则及版本
++ 时间标签与日期标签
++ 清洗配置及结果
++ 仿真或融合参数
++ 相关数据变换版本
 ```
 
-于是：
+为什么不直接把全部内容放进 `GroupKey`？
+
+因为用户的分组选择和倍率设置，可能需要在数据刷新时保持稳定；但是此前的计算和图表缓存必须失效。
+
+这是两个不同的问题。
+
+所以应当是：
 
 ```text
-GroupKey = 这是谁的数据
-DataRef  = 这是它的哪一个版本
+分组设置        Settings[GroupKey]
+
+数据缓存        DataCache[GroupKey, DataRevision]
+
+图表缓存        ImageCache[DataRevision, PlotSpec, RenderTarget]
+
+分析缓存        AnalysisCache[DataRevision, AnalysisSpec, PolicyVersion]
 ```
 
-一个资产同一个月份原始负荷、清洗负荷、模拟负荷，不会再被错误地当成同一份缓存。
+不再使用：
 
-这是修复 Ultra 账本第 17、18 类风险的根本方式。
+```text
+第 13 行
+第 8 个分组
+2025-07
+资产名称拼接月份字符串
+```
+
+作为跨模块的唯一身份。
 
 ---
 
-## 4.2 第二张契约：表格形态与数值语义分离
+## 4.2 第二优先级契约：不可变运行快照
 
-Ultra 的 A1 问题非常值得总结。
+建议保留现有的 `RunSpec`、`PreviewSettings`、`ExportDecision`，继续补齐以下对象。
 
-`U8266–8275 _mapping_is_long_shape` 已经说明：
+| 契约 | 核心职责 |
+|---|---|
+| `RunSpec` | 输入列表、输出目录、解析参数、自动映射策略 |
+| `MappingPlan` | 每个文件和工作表最终生效的列映射 |
+| `GroupSummary` | 分组身份、天数、时间点、极值、质量摘要 |
+| `FrameRef` | 数据版本及底层矩阵引用 |
+| `PreviewSettings` | 用户当前编辑中的预览设置 |
+| `EffectiveSettings` | 单个分组最终生效的计算及显示设置 |
+| `PlotSpec` | 绘图所需的全部业务参数 |
+| `ProfessionalSpec` | 模式、策略、规划规则、DOD、效率、容量等 |
+| `ExportDecision` | 用户对导出清单的修改 |
+| `ExportPlan` | 已冻结、可以提交执行的导出任务 |
+| `AnalysisSpec` | 一次分析所需的完整输入和算法版本 |
+| `RunResult` | 成功、失败、取消、实际文件及审计信息 |
 
-> 示数表并不是与长表、宽表互斥的另一种表格形状。
+所有跨线程、跨进程的对象，优先使用不可变值对象。
 
-它其实包含两个维度。
+注意：`@dataclass(frozen=True)` 并不能自动冻结其中的 `dict`、`list` 或 NumPy 数组。
 
-```text
-数据布局：
-    LONG
-    WIDE
-    TRANSPOSED_WIDE
+因此还需要：
 
-数值语义：
-    POWER
-    ACCUMULATED_ENERGY
-```
+- 对需要不可变的集合使用 tuple 或只读映射；
+- 对共享矩阵使用明确的只读约定；
+- 修改数据时创建新版本；
+- 不将大型 DataFrame 或数组直接暴露给 QML；
+- 对较大的跨进程数据使用受控引用，必要时再引入只读内存映射。
 
-因此内部契约应该趋向：
-
-```python
-@dataclass(frozen=True, slots=True)
-class MappingSpec:
-    layout: Layout
-    quantity_kind: QuantityKind
-    date_column: str | None
-    time_column: str | None
-    asset_column: str | None
-    load_columns: tuple[str, ...]
-    header_row: int
-    encoding: str | None
-    delimiter: str | None
-```
-
-边界适配器再将它转换为 Fusion 或 Ultra 原先需要的 mapping dict。
-
-这直接避免以后又出现：
-
-```python
-if format_type == "accumulated":
-    # 不知道该走长表还是宽表
-```
-
-这样的架构歧义。
-
-旧映射配置的读取、写入、智能识别顺序仍然按各产品基线保留。
+QML 只应该收到展示所需的值、模型角色和操作入口。
 
 ---
 
-## 4.3 第三张契约：参数必须经过一次统一解析
+## 4.3 第三优先级契约：业务端口
 
-预览设置不应该直接成为绘图参数。
-
-建议分成：
-
-```text
-PreviewSettings
-    全局设置
-    分组覆盖
-    模板设置
-    当前用户编辑状态
-
-          ↓ resolve()
-
-EffectiveGroupSettings
-    最终倍率
-    最终容量线
-    最终策略
-    最终高亮
-    最终绘图参数
-
-          ↓
-
-PlotSpec / AnalysisInput / ExportItem
-```
-
-关键接口：
-
-```python
-def resolve_group_settings(
-    group: GroupKey,
-    settings: PreviewSettings,
-) -> EffectiveGroupSettings:
-    ...
-```
-
-然后：
-
-```python
-def build_plot_spec(
-    data: DataRef,
-    effective: EffectiveGroupSettings,
-    context: RunContext,
-) -> PlotSpec:
-    ...
-```
-
-统一解决：
-
-- 模板容量线是否真正进入设置模型；
-- 全局设置和分组覆盖的优先级；
-- 撤销分组设置后恢复哪个值；
-- 预览参数与导出参数是否一致；
-- 倍率有没有被重复乘两次。
-
-`PlotSpec` 必须是一次完整、确定的绘图描述。
-
-不能允许绘图 worker 在执行过程中再去读取窗口当前控件值。
-
----
-
-## 4.4 第四张契约：预览和导出使用冻结快照
-
-定义：
-
-```text
-RunSpec
-  └── MappingSpec[]
-        └── DatasetSnapshot
-              └── PreviewRevision
-                    ├── PlotSpec[]
-                    ├── AnalysisInput[]
-                    └── ExportPlan
-```
-
-其中：
-
-```python
-@dataclass(frozen=True, slots=True)
-class ExportPlan:
-    plan_id: str
-    source_revision: str
-    items: tuple[ExportItem, ...]
-    output_dir: str
-```
-
-每个 `ExportItem` 包含最终确定的：
-
-- 数据版本；
-- 倍率；
-- 容量线；
-- 时段；
-- 图例、颜色、拟合；
-- 输出格式；
-- 输出文件名；
-- 覆盖或重命名处理结果。
-
-**导出确认以后，不允许生成线程回头读取用户仍然可以修改的活状态。**
-
-如果用户在确认页修改了倍率，则生成新版本的导出计划，并在界面明确显示：
-
-> 2 个分组的输出参数与上次预览不同。  
-> 查看差异 · 重新预览
-
-这既是正确性设计，也是优秀的交互设计。
-
-另外，`frozen=True` 并不能使内部 ndarray 自动不可变。大型数组必须通过明确的所有权、只读视图或受控存储管理；不能依赖跨线程传递 Python 对象会自动复制。
-
----
-
-## 4.5 第五张契约：产品实现通过端口注入
-
-针对当前 Pro Max 的保真桥，我建议明确建立三个接口。
+建议建立少量真正有意义的端口，不做庞大的框架。
 
 ```python
 class IngestPort(Protocol):
-    def scan(self, spec, context) -> ScanResult: ...
+    def inspect(self, source) -> SourceMetadata: ...
+    def scan(self, plan, context) -> ScanResult: ...
+
+
+class GroupDataPort(Protocol):
+    def load(self, key, revision, context) -> FrameRef: ...
+
+
+class PlanningPort(Protocol):
+    def evaluate(self, data, spec, context) -> PlanningResult: ...
+
+
+class RenderPort(Protocol):
+    def render(self, data, spec, target, context) -> RenderArtifact: ...
+
+
+class AnalysisPort(Protocol):
+    def execute(self, inputs, spec, context) -> AnalysisResult: ...
 ```
 
-```python
-class DataProviderPort(Protocol):
-    def load_group(self, ref: DataRef) -> GroupData: ...
+其中 `context` 只提供这类能力：
+
+```text
+检查取消
+报告进度
+提交结构化日志
+获取本次运行的依赖快照
 ```
 
-```python
-class PlotPort(Protocol):
-    def render(self, spec: PlotSpec) -> PlotArtifact: ...
+不允许业务层拿到：
+
+```text
+QML 根对象
+QApplication
+QMainWindow
+QMessageBox
+QProgressBar
 ```
 
-产品装配时选择具体实现：
+同理，纯分析层不应该调用 `QApplication.processEvents()`。
 
-```python
-fusion_profile = ProductProfile(
-    ingest=FusionIngest(),
-    provider=FusionProvider(),
-    plot=FusionPlot(),
-)
+例如：
 
-ultra_profile = ProductProfile(
-    ingest=UltraIngest(),
-    provider=UltraProvider(),
-    plot=UltraPlot(),
-)
+- U30230–30338 的 Monte Carlo 中涉及 `processEvents`；
+- U34641–34712 的 `ForecastResult.render_chart` 返回 QPixmap。
+
+这两处都说明 Ultra 的所谓纯分析资产还没有彻底脱离 Qt。
+
+正确的拆分是：
+
+```text
+ForecastEngine → ForecastResult
+                        ↓
+                 ForecastPlotAdapter
+                        ↓
+                 RenderArtifact
 ```
 
-共享工作流完全不需要知道 `_convert_accumulated_to_power` 的具体实现来自哪里。
-
-### 对当前 Pro Max A1 适配方案的裁决
-
-ADR-0003 D7 记录了：
-
-> 在 `pro_max/pipeline/ultra_provider.py` 中将 `services.provider._parse_long_to_standard` 换成 Ultra 版。
-
-如果实际实现是模块级函数替换，我认可它作为争取第一轮 48/48 的**临时保真措施**，不认可它作为长期架构。
-
-即便只影响 Pro Max 进程，也仍然存在：
-
-- import 顺序依赖；
-- 同解释器测试污染；
-- 多线程调用期间改变实现；
-- spawn 子进程不一定拥有相同初始化状态；
-- 与 ADR-0003 要删除 monkey patch 的原则冲突。
-
-**这是我建议最先清除的架构债之一。**
-
-如果冻结层暂时没有可注入接口，有两种处理方式：
-
-1. 在 `pro_max/compat/ultra_3210/` 内保留最小必要的独立适配实现；
-2. 单独批准一次向后兼容的依赖注入接口变更，默认行为保持 Fusion 不变，并对旧基线重新对拍。
-
-不能为了「冻结层一行不动」而接受更危险的进程级替换。
+而不是让 `ForecastResult` 自己负责创建桌面图像。
 
 ---
 
-# 5. 工作流、线程与取消协议
-
-## 5.1 必须只有一个真实的工作流
-
-现在存在：
+## 4.4 完整数据流
 
 ```text
-pro.pipeline.runner
-pro.pipeline.headless
-
-pro_max.pipeline.runner
-pro_max.pipeline.headless
+用户导入文件
+    │
+    ▼
+SourceInspection
+    │
+    ├── 文件类型、工作表、列名、样本
+    └── 格式建议、历史映射建议
+    │
+    ▼
+MappingDecision
+    │
+    ▼
+MappingPlan（冻结）
+    │
+    ▼
+Scan
+    │
+    ├── GroupSummary
+    ├── 数据质量摘要
+    └── 原始数据缓存
+    │
+    ▼
+WorkspaceSession
+    │
+    ├── 分组选择
+    ├── 全局与分组参数
+    ├── 模板
+    ├── 策略
+    ├── 清洗 / 模拟 / 融合
+    └── 数据版本
+    │
+    ├───────────► PreviewScheduler ──► 表现层
+    │
+    ├───────────► ProfessionalAnalysis
+    │                        │
+    │                        └──► Pro Max 高级分析
+    │
+    ▼
+ExportDecision
+    │
+    ├── 返回预览继续修改
+    │
+    ▼
+ExportPlan（冻结）
+    │
+    ▼
+ExportWorkers
+    │
+    ├── 文件提交
+    ├── 成功 / 失败 / 取消清单
+    └── 报告
+    │
+    ▼
+RunResult
 ```
 
-这本身没有问题。
+这里的重点是：**预览页面不是一个必须阻塞工作线程的巨大对话框，而是一个持有独立工作会话的工作空间。**
 
-但必须核查它们是否真正共享同一条业务执行链，而不是 GUI 一套、headless 另一套。
+用户可以在这个空间内反复编辑、比较、分析。
 
-最终目标：
-
-```text
-             ┌── QtDecisionAdapter
-             │
-RunSession ──┤
-             │
-             └── ScriptedDecisionAdapter
-```
-
-GUI 与 headless 的区别只应该是：
-
-- 决策从哪里来；
-- 进度去哪里；
-- 如何展示错误；
-- 是否需要创建 Qt 应用。
-
-两者应该共用：
-
-- 映射；
-- 扫描；
-- 数据准备；
-- 参数解析；
-- 预览状态提交；
-- 导出计划；
-- 生成与报告。
-
-否则 headless 48/48 全绿，仍然可能出现 GUI 导出错误。
+只有在正式导出时，才把当前状态冻结成不可变的 `ExportPlan`。
 
 ---
 
-## 5.2 建议的工作流状态机
+## 4.5 状态机：保留旧流程语义，重新建立生命周期
+
+ADR-0001 §D5 的状态图需要补全。
+
+我建议使用：
 
 ```text
 Idle
@@ -1092,8 +1140,9 @@ Idle
 Starting
   │
   ▼
-Mapping ◄───────── 多文件 / 多工作表循环
-  │
+Mapping ◄────────────┐
+  │                  │ 下一文件 / 下一工作表
+  ├──────────────────┘
   ▼
 Scanning
   │
@@ -1102,11 +1151,9 @@ Preloading
   │
   ▼
 Preview ◄──────────────────┐
-  │                        │
-  ├── Analysis 子任务       │
-  │                        │
+  │                        │ return_preview
   ▼                        │
-Confirm ─── ReturnPreview ──┘
+Confirm ───────────────────┘
   │
   ▼
 Generating
@@ -1114,797 +1161,2664 @@ Generating
   ▼
 Reporting
   │
-  ├── Completed
-  └── CompletedWithFailures
-
-任一可取消阶段：
-  CancelRequested → Cancelling → Cancelled
-
-不可恢复异常：
-  Failed
+  ▼
+Completed
 ```
 
-几个重要区别：
+所有非终态还应允许进入：
 
-1. `Confirm → Preview` 必须是正式状态转换，不是重新启动整个 ProcessingThread。
-2. 专业分析通常是 Preview 下的子任务，不应破坏主导出会话。
-3. 部分生成失败不应该与整个程序崩溃混为一个状态。
-4. 取消是业务行为，不应该显示成错误。
-5. UI 有效性应由状态投影产生，不能在几十个 QML 文件里手写不同的比较条件。
+```text
+Cancelling → Cancelled
+
+或
+
+Failed
+```
+
+部分文件成功、部分失败的情况，不应简单显示成完全成功。可以采用：
+
+```text
+Completed(status=SUCCESS)
+Completed(status=PARTIAL)
+```
+
+与 `Failed`、`Cancelled` 区分。
+
+同时还需要将以下状态从整个运行阶段中分离：
+
+```text
+当前是否有待答复请求
+当前预览是否正在渲染
+当前专业分析是否正在执行
+当前设置是否已经修改
+当前显示结果是否过期
+```
+
+否则很容易演变成：
+
+```text
+preview_loading
+preview_loading_with_dialog
+preview_loading_with_analysis
+preview_analysis_cancelled_with_dialog
+...
+```
+
+最终造成状态组合爆炸。
+
+### 状态所有权
+
+唯一的业务状态拥有者应当是 `RunSession` 或对应的工作空间会话。
+
+`AppBridge` 不独立维护第二套业务状态。
+
+QML 不维护第三套业务状态。
+
+状态变化采用：
+
+```text
+Command → Session → Event → Bridge → QML
+```
+
+QML 可以根据状态决定界面表达，但不能成为业务规则的最终执行者。
 
 例如：
 
 ```qml
-enabled: app.canStart
+Button {
+    enabled: session.canExport
+    onClicked: session.requestExport()
+}
 ```
+
+比下面这种散布在多个视图的代码更可靠：
 
 ```qml
-enabled: app.canExport
+enabled: app.state === "previewing"
 ```
 
-而不是每个组件都自行拼装：
-
-```qml
-enabled: app.state === "preview"
-         && ...
-         && ...
-```
-
-QML 负责表现可用性，应用层负责决定何时可用。
+尤其是 ADR-0001 §D5 中的状态名称实际为 `preview`，示例代码却写成了 `previewing`。这已经是一个足以造成按钮永远不可用的契约漂移示例。
 
 ---
 
-## 5.3 `ReplyChannel` 应进一步升级
+## 4.6 ReplyChannel：方向正确，但必须增强
 
-ADR-0001 D4 的核心方向是对的，但我建议将令牌定义为：
+我认可从 `_dialog_handshake` 演进到请求令牌。
 
-```python
-@dataclass(frozen=True, slots=True)
-class DecisionTicket:
-    run_id: str
-    request_id: str
-    kind: DecisionKind
-    revision: str
-```
+但建议将其定义成以下七条不变量。
 
-QML 侧可以直接接收不透明字符串令牌，避免整数位宽和跨会话复用问题。
+### R1. 每个请求只能完成一次
 
-应答必须是明确类型：
+完成结果必须是明确的类型：
 
 ```text
-Accepted
+Answered
 Skipped
+ReturnedToPreview
 Cancelled
 TimedOut
 Failed
 ```
 
-而不是仅依靠：
+不能只依赖一个任意字典中是否存在 `__timeout__` 字段。
 
-```python
-{"__timeout__": True}
-```
-
-区分业务字段和协议字段。
-
-### 强制不变量
-
-| 编号 | 不变量 |
-|---|---|
-| I1 | 每个请求只能进入一次终态 |
-| I2 | 每个 RunSession 同一时刻至多有一个待决业务请求 |
-| I3 | 来自旧会话、旧版本或已终结请求的应答必须被拒绝 |
-| I4 | 用户取消必须立即唤醒所有等待方 |
-| I5 | QML 窗口销毁、异常关闭、应用退出同样必须完成终结 |
-| I6 | 请求超时不能被解释为用户确认 |
-
-我不建议新 `ask()` 默认悄悄取消旧请求。
-
-如果业务不允许两个并发请求，第二次 `ask()` 应当暴露明确的协议错误；只有显式设计的 supersede 操作才可以取代旧请求。
-
-否则一个重入 Bug 会变成看似正常的用户取消。
-
-### 60 秒与 600 秒的问题
-
-这是一个尚未完全解决的语义变化。
-
-`F7284–7775` 所描述的旧版映射等待有 60 秒超时；ADR 已改为 600 秒。
-
-我的建议是拆成两个概念：
-
-- **传输超时**：请求发出后，UI 是否真的创建并展示了对应决策界面；
-- **用户决策超时**：界面已经正常打开后，允许用户考虑多久。
-
-技术故障不能无限等待。
-
-但一个正在认真核对 96 列表格的用户，也不应该因为 10 分钟过去而丢失工作。
-
-建议在兼容阶段保留旧版可观察行为，随后把「用户正常操作时不自动超时」作为明确批准的 UX 改进，而不是当成等价重构悄悄修改。
-
-### Qt 线程特别注意
-
-若继续使用 `Runner(QThread)`：
-
-- `QThread` 对象自身通常归创建它的线程；
-- 不能假设其所有槽都自动在 `run()` 执行线程运行；
-- 一个正在阻塞等待的线程，不能依靠发往其事件循环的普通 queued slot 自己唤醒自己。
-
-`reply()`、`cancel()` 应通过线程安全的独立通道完成唤醒。
-
-长期可以将编排改为事件驱动的 `RunSession`，进一步减少阻塞等待；但不必为此现在推翻已能工作的 Runner。
-
----
-
-# 6. 性能策略：目标是稳定、可预测、不会算错
-
-## 6.1 对已有性能成绩的判断
-
-代笔稿可见部分记录：
-
-| 指标 | Fusion | Pro 骨架 | Ultra | Pro Max 骨架 |
-|---|---:|---:|---:|---:|
-| 启动 | 0.801s | 0.182s | 1.032s | 0.180s |
-| RSS | 120.1MB | 65.3MB | 148.4MB | 66.0MB |
-
-按这些记录计算，骨架的启动耗时分别下降约 77% 和 83%，RSS 分别下降约 46% 和 56%。
-
-**这是值得肯定的架构信号，但不是完整版本的最终性能结论。**
-
-因为现在比较的是：
+### R2. 请求必须属于特定运行
 
 ```text
-旧版完整程序
-    vs
-新版尚未迁完所有功能的骨架
+RequestId = RunId + RequestSequence
 ```
 
-延迟导入也可能只是把启动成本转移到了第一次打开预览、第一次进入专业分析、第一次调用求解器。
+建议对 QML 使用不透明字符串标识，不依赖跨边界的大整数转换。
 
-所以接下来的性能目标不是继续追逐 `0.180s → 0.150s`，而是验证完整工作负载。
+### R3. 迟到回答不能影响当前任务
+
+包括：
+
+- 用户回答和超时同时发生；
+- 用户双击确认；
+- 老弹层销毁时触发回调；
+- 取消后立即开始下一次任务；
+- 旧任务中的回复到达新任务。
+
+所有这些情况都应通过一次原子的请求完成操作处理。
+
+### R4. 一次主流程最多一个待答复请求
+
+ADR 当前规定新 `ask()` 自动取消旧请求。
+
+我建议改为：
+
+> 默认拒绝非法的第二个主流程请求，并记录协议错误；只有明确的替代操作才允许取消前一个请求。
+
+否则，一个业务流程错误可能通过自动取消被掩盖。
+
+预览内的参数编辑、专业分析子面板等，不应机械地全部变成工作线程的 `ask()`。
+
+### R5. 取消必须真正唤醒等待
+
+ADR-0001 §D4 说 `Runner.cancel()` 只设置一个 `threading.Event`。
+
+这并不天然等价于旧版的三连 set。
+
+如果另一个线程正在等待：
+
+```python
+reply_event.wait()
+```
+
+那么设置独立的：
+
+```python
+cancel_event.set()
+```
+
+并不会自动唤醒这个等待。
+
+新实现必须明确保证：
+
+```text
+cancel()
+  ├── 标记会话取消
+  ├── 完成所有待答复请求
+  ├── 停止继续提交任务
+  ├── 通知工作线程和工作进程
+  └── 等待清理完成或执行受控终止
+```
+
+还要注意 Qt 线程归属：不能把唤醒逻辑排队到一个正在阻塞等待的工作线程事件循环中。
+
+### R6. 用户思考时间与技术故障超时分开
+
+旧 Fusion 的映射阶段为 60 秒，ADR 使用统一的 600 秒。
+
+这显然是行为差异，而不只是实现变化。
+
+建议区分：
+
+| 类型 | 含义 |
+|---|---|
+| 弹层交付超时 | 请求已经发出，但界面未成功建立 |
+| 用户作答超时 | 用户仍在编辑或长时间离开 |
+| 工作任务超时 | 文件读取、绘图、分析、求解超过预算 |
+
+兼容阶段先复现旧版各阶段的实际行为。
+
+产品层面，我倾向于取消预览和复杂参数编辑的固定作答时限，而保留技术故障保护及显式取消。但这是需要确认的产品行为改变。
+
+### R7. 优先向事件驱动演进
+
+现有 `Runner(QThread)` 和阻塞式 `ReplyChannel` 可以作为过渡实现。
+
+最终更推荐：
+
+```text
+Session 进入 AwaitingMapping
+    ↓
+发出 MappingRequired
+    ↓
+暂不占用工作线程
+    ↓
+收到 MappingAnswered
+    ↓
+Session 继续下一阶段
+```
+
+这样无需让一个工作线程在用户编辑预览参数的几分钟甚至几小时内保持阻塞。
+
+但不必为了追求这个最终结构，立刻推翻已经通过首批对拍的 Runner。
 
 ---
 
-## 6.2 第一优先级：预览异步化
+# 5. 业务计算架构：必须先冻结语义，再收敛实现
 
-代笔稿指出 `pro/bridge/app.py:169 renderPreview` 可能同步渲染。由于本轮没有实际源码，我将它列为**立即代码复核项**，而不是已经确认的现存缺陷。
+## 5.1 Pro 的权威业务口径
 
-如果该路径仍然在 GUI 线程调用 matplotlib，必须优先修复。
+根据 Fusion 账本，以下内容应升级为独立的业务契约和回归测试。
 
-目标管线：
+### 充放电空间
+
+在对应的几何口径下：
+
+\[
+E_{\mathrm{charge}}
+=
+\sum_{i\in S_c}
+\max(P_{\mathrm{cap}}-P_i,0)\Delta t_i
+\]
+
+\[
+E_{\mathrm{discharge}}
+=
+\sum_{i\in S_d}
+\max(P_i,0)\Delta t_i
+\]
+
+其中：
+
+- 功率单位为 kW；
+- 时间权重单位为小时；
+- 空间结果单位为 kWh；
+- 几何空间不提前乘系统效率；
+- 对应几何放电口径不擅自增加额定功率封顶。
+
+这不能被泛化成所有模式和所有调度模型的统一公式。Ultra 的 U9727–9874 已经说明 B/C 模式还涉及 `rated_power` 等独立约束。
+
+### 综合系数
+
+Fusion 的业务口径为：
+
+\[
+k=\mathrm{DOD}\times\eta_{\mathrm{system}}
+\]
+
+默认值：
+
+\[
+k=0.95\times0.93=0.8835
+\]
+
+容量反推：
+
+\[
+C_{\mathrm{installed}}=\frac{E_{\mathrm{transferable}}}{k}
+\]
+
+满足判定使用：
+
+\[
+E_{\mathrm{required}}=C_{\mathrm{installed}}\times k
+\]
+
+必须同时验证这两个方向，而不是仅验证 `combined_factor()` 的返回值。
+
+例如，构造一个简单手算案例：
+
+- 容量线 500 kW；
+- 有效充电段 1 h，负荷恒为 400 kW；
+- 有效放电段 1 h，负荷恒为 120 kW；
+- 单次循环，其他约束不生效。
+
+则：
+
+```text
+充电空间       100 kWh
+放电空间       120 kWh
+可搬能量       100 kWh
+综合系数       0.8835
+反推安装容量   约 113.186 kWh
+```
+
+这是独立于旧程序的正确性锚点。
+
+它能抓住某些「旧版和新版共同调用同一错误函数，因此对拍仍然通过」的问题。
+
+### 还必须覆盖的业务不变量
+
+1. `min_feasible` 和 `full_load` 使用稳定枚举值，而不是中文显示文本。
+2. `two_two` 和 `one_one` 的段选择遵循原有规则。
+3. 合并同方向时段时，必须覆盖所有相关时段，不限前两个。
+4. 有效天数折算与目标天数取整遵循旧版实际行为。
+5. 混合时间分辨率统一时保留 Fusion 的插值边界语义。
+6. 无法解析的月份不得猜测为 1 月。
+7. A 模式缺容量线的前置条件及计算回退需要分别测试。
+8. UI 深浅主题与图表深浅主题必须独立。
+
+### 特别提醒：占位零和真实零不是同一回事
+
+账本强调四个平行列表等长，非本方向以零数组占位，并通过 `_drop_zero_segments` 处理。
+
+迁移时不能粗暴规定：
+
+```python
+if np.all(segment == 0):
+    drop(segment)
+```
+
+因为一个真实的充电时段，完全可能由于负荷一直高于容量线而产生零充电空间。
+
+这个零具有业务意义。
+
+建议新模型明确记录：
+
+```python
+@dataclass(frozen=True)
+class SegmentSpace:
+    segment_id: str
+    direction: Direction
+    values_kwh: ArrayRef
+    is_placeholder: bool
+```
+
+旧接口仍可以通过适配器生成四个平行列表。
+
+新业务模型则直接表达方向和有效性。
+
+至于旧版 `_drop_zero_segments` 在真实全零段上的准确行为，需要先建立特征测试；如发现旧行为有误，按差异流程处理。
+
+---
+
+## 5.2 Pro Max：必须建立计算口径版本，而不是只有一个 `_units.py`
+
+我赞成建立：
+
+```text
+pro_max/analysis/_units.py
+```
+
+但不同意把所有历史口径强行压成一个 `combined_factor()` 就视为完成了统一。
+
+应当区分：
+
+| 概念 | 单位或语义 |
+|---|---|
+| 安装额定容量 | kWh |
+| 可用容量 | kWh |
+| 充电几何空间 | kWh |
+| 放电几何空间 | kWh |
+| 交流侧可搬电量 | kWh |
+| DOD | 0–1 比例 |
+| SOC | kWh 或 0–1，必须显式声明 |
+| 充电效率 | 单向效率 |
+| 放电效率 | 单向效率 |
+| 系统综合效率 | 对应特定规划口径 |
+| 往返效率 | 与单向效率关系由模型明确规定 |
+| 额定功率 | kW |
+| 时间步长 | h 或 min，必须显式声明 |
+
+容量规划中的：
+
+```text
+DOD × 系统效率
+```
+
+不能无条件替代逐时 SOC 模型中的：
+
+```text
+充电效率 / 放电效率
+```
+
+也不能无条件替代财务模型中对能量损耗的处理。
+
+建议建立明确的版本策略：
+
+```text
+FusionPlanningPolicy_2340
+UltraPlanningPolicy_3210
+CorrectedPlanningPolicy_V1
+```
+
+前两者用于准确复现对应基线。
+
+第三个用于经过确认的业务修正。
+
+这并不意味着最终界面必须给用户三个复杂的算法版本选择框，而是要求内部计算行为有身份、有追溯能力。
+
+---
+
+## 5.3 Ultra 分析包的实际迁移边界比 ADR-0003 §D2 更大
+
+ADR-0003 的 17 个功能模块加 `_units.py` 是一个不错的起点，但它不是 Ultra 功能全集。
+
+还应建立下列能力归属。
+
+| 能力 | 账本依据 | 建议归属 |
+|---|---|---|
+| 电价数据库、外部导入、时效判断 | U1802–2382 | `tariffs/` |
+| 容量电价、需求响应收益 | U1666–1696、U2410–2469 | `analysis/revenue.py` |
+| 光伏模型、城市参数 | U2594–3298 | `analysis/pv.py` |
+| 拟合、聚类、DTW、SVD | U4984–5718 | `analysis/fitting/` |
+| MAD、IQR、数据完整性 | U4562–4722 | `analysis/quality.py` |
+| 负荷画像 | U5972–6088 | `analysis/fingerprint.py` |
+| 负荷重采样、融合 | U18853–19180 | `analysis/transforms.py` |
+| 专业分析主窗口内的业务计算 | U14182–18850 | `professional/` 业务用例 |
+| 逐日调度及光伏净负荷 | U30341–30559 | `analysis/simulation.py` |
+| 多月时序和电价序列适配 | U33208–33319 | `analysis/timeseries.py` |
+| 项目存取 | U29785–29902 | 项目存储适配器 |
+| 专业 HTML 报告 | U29905–30199 | 独立报告输出适配器 |
+
+尤其是 U14182–18850 的 `ProfessionalWindow`。
+
+它有 4,669 行，大量计算状态和跨月逻辑就在这里，而不是都存在于文件末尾的分析层。
+
+**如果只迁移 ADR-0003 §D2 的函数清单，Pro Max 不可能实现完整 Ultra 等价。**
+
+另外，ADR 使用「四目标 Pareto」描述 `StorageOptimizer`。现有账本 U31968–32179 能证明的是多目标候选扫描及按各目标选优，尚不能证明它实际构建了严格意义上的 Pareto 非支配前沿。
+
+产品文案和算法命名应据实现核验，不宜提前提升算法声明。
+
+---
+
+# 6. 性能架构与性能验收
+
+## 6.1 现有成绩值得肯定，但还不能得出最终结论
+
+按材料提供的数值：
+
+| 指标 | 旧程序 | 新程序 | 报告改善 |
+|---|---:|---:|---:|
+| Fusion → Pro 启动 | 0.801 s | 0.182 s | 约 77% |
+| Fusion → Pro 内存 | 120.1 MB | 65.3 MB | 约 46% |
+| Ultra → Pro Max 启动 | 1.032 s | 0.180 s | 约 83% |
+| Ultra → Pro Max 内存 | 148.4 MB | 66.0 MB | 约 56% |
+
+这是非常好的起点。
+
+但是当前被比较的是完整旧程序与新程序骨架。新程序尚未承担全部控件、工作空间、图表、分析引擎及功能初始化成本。
+
+此外，还必须区分：
+
+```text
+真正消除了成本
+```
+
+与：
+
+```text
+把成本推迟到了用户第一次使用相关功能时
+```
+
+延迟导入是正确的，但如果用户点击开始后第一次加载 matplotlib 时 UI 冻结一秒，就只是重新分配了等待时间。
+
+所以启动优势必须与首次真实操作一起衡量。
+
+---
+
+## 6.2 预览渲染：下一阶段最高优先级的性能工作
+
+代笔稿指出过 `pro/bridge/app.py` 的 `renderPreview` 可能在 GUI 主线程同步执行。
+
+由于没有当前源码，我将它列为**必须立即核验的高风险项**，而不是直接认定现行代码仍存在这一问题。
+
+如果当前调用链为：
+
+```text
+QML
+  → AppBridge.renderPreview()
+  → DataProvider
+  → matplotlib
+  → PNG
+  → ImageProvider
+```
+
+且全部同步发生，那么必须优先修改。
+
+### 推荐预览管线
 
 ```text
 用户切换分组 / 修改参数
-              │
-              ▼
-       构建 PlotSpec
-              │
-              ▼
-         查询缓存
-           /     \
-         命中     未命中
-          │          │
-          │     合并同指纹任务
-          │          │
-          │       后台取数
-          │          │
-          │     独立 Agg 渲染
-          │          │
-          └────┬─────┘
-               ▼
-         校验请求版本
-               │
-               ▼
-        Provider.put()
-               │
-               ▼
-   Image.source = image://...
+          │
+          ▼
+      PreviewIntent
+          │
+          ▼
+  生成 EffectiveSettings
+          │
+          ▼
+      构建 RenderKey
+          │
+    ┌─────┴─────┐
+    │           │
+ 缓存命中     缓存未命中
+    │           │
+    │           ▼
+    │      合并重复请求
+    │           │
+    │      优先级任务队列
+    │           │
+    │       后台读取数据
+    │           │
+    │       Agg 工作进程
+    │           │
+    │      PNG / QImage
+    │           │
+    └─────┬─────┘
+          ▼
+     身份与版本校验
+          │
+          ▼
+   QQuickImageProvider
+          │
+          ▼
+      Qt Quick Image
 ```
 
-其中 UI 线程不得承担：
+### 必须实现四项调度语义
 
-- Excel 读取；
-- pandas 数据清洗；
-- matplotlib 绘图；
-- 为每次鼠标移动执行完整数值计算；
-- 对整张表重新构建几千个 QObject。
+#### ① Latest wins
 
-`QQuickImageProvider` 是图像交付机制，不是自动异步渲染机制。
-
-仅仅把 PNG 放进 Provider，不代表前面的绘图已经离开 GUI 线程。
-
-建议 Provider 主要交付准备好的、生命周期明确的 `QImage`；必要时采用 `QQuickAsyncImageProvider`。不要让 worker 直接操作窗口、QML 对象或依赖 GUI 平台行为的 QPixmap。
-
----
-
-## 6.3 每次预览必须拥有版本号
-
-典型情况：
+用户连续快速切换：
 
 ```text
-用户点击 A → A 开始渲染
-用户点击 B → B 开始渲染
-B 先完成 → 界面显示 B
-A 后完成 → 界面又跳回 A
+A → B → C → D
 ```
 
-这是异步预览最常见的错误之一。
+即使 A 最后才完成，也不能覆盖正在显示的 D。
 
-解决方式不是只调用 `Future.cancel()`，而是所有请求携带：
+每次更新必须校验：
 
 ```text
-run_id
-group_key
-data_revision
-plot_fingerprint
-request_sequence
+RunId
+WorkspaceRevision
+GroupKey
+RenderKey
 ```
 
-结果到达时：
+迟到结果可以按策略写入缓存，但不能被展示为当前数据。
 
-```python
-if result.ticket != current_ticket:
-    return
-```
+#### ② Single flight
 
-应当同时支持：
+同一 `RenderKey` 的图表如果已经在生成，不应再重复提交。
 
-- 当前分组最高优先级；
-- 同一指纹任务合并；
-- 相邻分组低优先级预加载；
-- 远距离任务的取消或放弃；
-- 滑块连续编辑采用 latest-wins；
-- 旧结果不得覆盖新结果；
-- 有效旧结果可进入缓存，但不得错误上屏。
+用户来回切换分组、参数面板刷新和预加载可能同时请求同一张图，这些请求应共享一次工作。
 
-这是对 Fusion `F2871–3017` 和 Ultra `U13212–13630` 最有价值的继承。
+#### ③ 有界预加载
 
----
-
-## 6.4 缓存必须是三级指纹，而不是一份统计摘要
-
-我建议采用以下结构。
-
-### 第一级：数据指纹
+优先级建议：
 
 ```text
-DataDigest =
-    数据内容及顺序
-  + shape / dtype
-  + 缺失值位置
-  + 日期与时间标签
-  + 分组身份
-  + 映射与清洗版本
-  + 模拟 / 融合来源
+P0 当前可见分组
+P1 用户即将访问的相邻分组
+P2 已选分组的预加载
+P3 其余后台预热
 ```
 
-### 第二级：业务绘图指纹
+预加载应服从内存压力、用户导航方向和当前任务负载，而不是固定每隔多少毫秒无条件生成若干张图。
+
+#### ④ 失败可重试
+
+失败结果不能永久占据「正在计算」或「已缓存」状态。
+
+必须显式区分：
 
 ```text
-PlotDigest =
-    DataDigest
-  + 有效倍率
-  + 容量线
-  + 时段及其顺序
-  + 拟合方法及参数
-  + 高亮及日期分类
-  + 标题、图例、颜色、线宽
-  + 图表主题
-  + 绘图实现版本
-```
-
-### 第三级：实际图像指纹
-
-```text
-RasterDigest =
-    PlotDigest
-  + 输出尺寸
-  + DPI / DPR
-  + 字体资源版本
-  + 输出格式
-```
-
-完整内容摘要在数据版本产生时计算一次并复用，不要每次拖动滑块重新扫描整个月的数据。
-
-求解器结果另有自己的缓存键，必须覆盖：
-
-- 输入时间序列；
-- 电价序列；
-- 初始及目标 SOC；
-- 设备参数；
-- 成本场景；
-- 优化约束；
-- 求解器与模型版本；
-- 算法选项。
-
-缓存命中时不要修改原始业务结果中的 `solve_time_s`。原求解耗时与本次缓存查询耗时应该是两份不同的观测数据。
-
----
-
-## 6.5 LRU 不应该只限制 100 张图片
-
-Fusion 的 `PREVIEW_CACHE_MAXSIZE=100` 是合理历史经验，但不是最终的资源预算。
-
-假设一张图为：
-
-```text
-1920 × 1080 × 4 bytes ≈ 7.91 MiB
-```
-
-缓存 100 张解码图像约为：
-
-```text
-791 MiB
-```
-
-如果实际输出是 4K，则可达到约 3.1 GiB。
-
-还没有计算：
-
-- PNG bytes；
-- Qt 自身图像缓存；
-- GPU 纹理；
-- pandas DataFrame；
-- NumPy 数据；
-- 子进程内存。
-
-所以要同时限制：
-
-```text
-最大条目数
-最大字节数
-同时在途的任务数
-当前可用内存下的预加载预算
-```
-
-并且当前正在显示的图像需要固定引用，不能被后台预加载轻易逐出。
-
----
-
-## 6.6 并发策略
-
-我不会采用：
-
-```python
-workers = len(files)
-```
-
-作为默认并发数。如果代笔稿记录的这一实现仍然存在，应立即加入上限。
-
-建议：
-
-| 任务 | 默认执行策略 |
-|---|---|
-| 获取文件元数据、目录枚举 | 有界 I/O 线程池 |
-| CSV、Excel 摄入 | 按文件引擎与内存策略控制并发 |
-| Ultra 兼容扫描 | 初始沿用单扫描 worker，测量后再放宽 |
-| 预览数据准备 | 小型线程池 |
-| matplotlib 渲染 | 独立 Agg worker，避免多线程共享 pyplot 状态 |
-| 批量图表导出 | 有界进程池 |
-| MILP / 大型预测 | 独立计算进程或受控进程执行器 |
-| Monte Carlo | 可取消、分批运行、限制并发 |
-
-`U3323–3324` 的 Ultra 默认扫描 worker 恒为 1，是一个重要历史约束。
-
-不应因为电脑有 24 个逻辑核心就直接开启 24 个 pandas 扫描线程。
-
-还要避免嵌套并行：
-
-```text
-8 个进程 × 每个进程 16 个 BLAS 线程
-```
-
-这可能比少量进程慢得多。
-
-应在原生计算库初始化前配置合适的线程预算，或者通过可靠的运行期线程池控制机制限制它们。
-
----
-
-## 6.7 求解器必须拥有真正的超时与取消边界
-
-对于 MILP、预测、大规模场景扫描：
-
-```text
-一级：算法自身支持的 cancel / time limit
-二级：外部任务截止时间
-三级：独立进程回收
-```
-
-对于不能可靠中断的原生库，不应仅仅启动一个 Python 线程，然后 `join(timeout)`。
-
-建议为高风险长任务建立独立 Job，允许在必要时结束该 Job 的计算进程，而不是杀掉整个共享进程池。
-
-结果状态必须区分：
-
-```text
-Optimal
-Feasible
-Infeasible
-TimedOut
-Cancelled
-Unavailable
+Queued
+Running
+Ready
 Failed
+Cancelled
+Superseded
 ```
 
-尤其禁止把 `Feasible` 显示成「已找到最优方案」。
+---
 
-如果 MILP 失败后退回贪心，用户必须能够看见：
+## 6.3 matplotlib 不应该在普通并发线程中随意绘制
 
-> 本次使用贪心回退方案，未证明全局最优。
+Fusion 原有 `QThreadPool(2)` 是需要继承的调度经验，不是必须照搬的具体执行机制。
 
-这同时属于性能架构、可靠性架构和业务正确性。
+matplotlib 存在全局配置、字体管理、绘图对象等共享状态，不适合未经保护地并发操作同一套绘图环境。
+
+因此建议：
+
+- 文件读取和部分数据准备：有界线程池；
+- 预览绘图：独立 Agg 工作进程，或经过验证的串行绘图执行器；
+- 批量导出：受控进程池；
+- 重型求解：带原生时限和取消策略的独立执行单元。
+
+在线程中准备图像时优先使用适合跨线程处理的 `QImage`，不依赖后台线程创建 `QPixmap` 的平台行为。
+
+`QQuickImageProvider` 应以快速提供已准备好的图像为主，不要把完整的数据读取和 matplotlib 绘图藏进 `requestImage()`。
+
+如果确实需要在图像提供器层完成耗时异步工作，再考虑 `QQuickAsyncImageProvider`。
 
 ---
 
-## 6.8 重做性能验收口径
+## 6.4 缓存必须同时满足正确性与内存预算
 
-ADR-0001 D8 的预算方向可以保留，但测量方法必须加强。
+推荐分层如下：
 
-| 指标 | 建议验收方式 |
-|---|---|
-| 冷启动 | 进程启动 → 首个可交互主窗帧 |
-| 首次使用成本 | 第一次实际导入、预览、专业分析分别计时 |
-| 空闲内存 | 主进程稳定值，同时记录子进程 |
-| 工作峰值内存 | 大文件扫描、预览、批量导出、MILP 分别统计 |
-| 首张预览 | 用户操作 → 正确图像 Ready → 相应帧提交 |
-| 缓存命中 | 缓存查询与画面呈现分别计时 |
-| 分组导航 | 连续快速切组的 P50/P95/P99 |
-| 导出吞吐 | 冷池和热池分别比较，目标不低于旧版 98% |
-| 取消 | 用户点击 → UI 确认；再记录后台实际停止时间 |
-| 动效 | 活跃期间帧间隔分布、长帧及掉帧率 |
-| 分析 | 诊断、预测、MILP、Monte Carlo 分项比较 |
-
-两个重要修正：
-
-### `Component.onCompleted` 不等于已经可交互
-
-它表示 QML 对象完成初始化，不代表首帧已经出现在屏幕上。
-
-应结合窗口显示、首帧提交、可交互响应来判断。
-
-### `imageUrl` 改变不等于图像已经呈现
-
-同理，用户关心的是图像什么时候真的出来。
-
-在 60Hz 显示器上，单个刷新周期就约为 16.67ms。因此 ADR 中的缓存命中 `<16ms` 更适合作为内部响应预算；端到端画面呈现应额外记录实际帧时间。
-
-三个中位数样本可以保留用于开发阶段快速比较，但不足以严格论证 2% 的吞吐差异。正式回归要采用同机、同版本环境、交替运行、更多样本和分位数统计。
-
----
-
-# 7. UI 与设计系统：我建议做成专业工作台
-
-## 7.1 设计方向
-
-我认可 ADR-0002 的双主题。
-
-但我希望设计气质不是：
-
-> 一个加满科技感特效的工具软件。
-
-而是：
-
-> 一套高精度、可信赖、能够连续工作数小时的能源分析仪器。
-
-Pro 与 Pro Max 应该有同一套品牌和操作语言，但不同的信息深度。
-
-| 维度 | Pro | Pro Max |
+| 层 | 内容 | 键 |
 |---|---|---|
-| 核心体验 | 快速、准确地完成批量工作 | 建模、分析、比较、解释与决策 |
-| 信息架构 | 明确单主线 | 工作区 + 分析子工作区 |
-| 默认信息密度 | 高 | 高，但可渐进展开 |
-| 视觉重点 | 文件、曲线、参数、导出 | 曲线、约束、方案、经济结果 |
-| 动效 | 克制、快速、辅助反馈 | 丰富但可中断，表达数据关系 |
-| 用户目标 | 高效完成任务 | 理解结果、反复推演、做决策 |
+| L0 | 文件元数据与映射建议 | 文件身份、元数据、映射版本 |
+| L1 | 原始读取结果 | 输入内容版本、读取参数 |
+| L2 | 标准化分组矩阵 | `GroupKey + DataRevision` |
+| L3 | 清洗、模拟、融合结果 | 上游数据版本、变换参数及版本 |
+| L4 | 图表结果 | 数据版本、完整 `PlotSpec`、渲染目标 |
+| L5 | 分析结果 | 数据版本、完整分析参数、算法及口径版本 |
+
+### 缓存键要求
+
+图表缓存至少要覆盖：
+
+```text
+数据内容及顺序
+日期标签与时间标签
+倍率和容量线
+清洗 / 模拟 / 融合版本
+时段及策略
+所有显示选项
+颜色和线宽
+图例和高亮
+图表深浅主题
+拟合算法及参数
+图像尺寸、DPR、DPI
+绘图实现版本
+与结果相关的字体及日历环境
+```
+
+分析缓存还要覆盖：
+
+```text
+电价快照
+设备参数
+成本参数
+模式和算法
+效率与 SOC 规则
+初始状态
+跨月上游状态
+随机种子
+求解配置
+计算口径版本
+```
+
+建议在数据进入系统或发生变换时生成一次稳定内容摘要，后续使用版本引用，不要在每次鼠标移动时重新遍历全部矩阵。
+
+路径、文件大小和 mtime 可以作为快速失效提示，但不应单独承担高价值分析结果的最终正确性判断。
+
+### 不再只使用 LRU 100 张
+
+一张 1920×1080 的四通道解码图像大约占：
+
+\[
+1920\times1080\times4 \approx 7.91\ \mathrm{MiB}
+\]
+
+100 张约为：
+
+\[
+791\ \mathrm{MiB}
+\]
+
+如果实际像素尺寸达到 3840×2160，100 张解码图像就接近 3.1 GiB。
+
+而这还没有计入：
+
+- PNG 字节；
+- Qt 自身缓存；
+- GPU 纹理；
+- matplotlib 工作进程；
+- 原始矩阵；
+- 分析缓存。
+
+因此，ADR-0001 §D6 的 `LRU max 100` 应改为：
+
+> **同时设置条目上限和字节预算，并根据可用内存动态收缩。**
+
+在大数据场景下，优先保留当前图、相邻图及当前分析所需矩阵。
 
 ---
 
-## 7.2 主界面建议
+## 6.5 并发架构必须受资源预算控制
 
-不要简单地把 Fusion 原有控件换成 QML 样式。
+U3323–3329 的 Ultra 默认扫描线程数为 1，说明旧项目已经遇到过扫描并发稳定性问题。
 
-建议主窗口形成稳定的工作台框架。
+代笔稿提到 `scan_all(workers=len(files))`。需要检查当前代码的实际调用值及内部是否另有限制。
+
+如果工作线程确实随文件数无上限增长，必须修正。
+
+建议以此模型约束：
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│ LoomGrid Pro     当前项目 / 文件集           任务中心  帮助  设置 │
-├────────────┬────────────────────────────────────────────────────┤
-│            │ 文件工作区                                  + 添加 │
-│  文件      │                                                    │
-│  映射      │  文件名          类型     表数     状态      操作    │
-│  预览      │  ───────────────────────────────────────────────   │
-│  分析      │  ...                                               │
-│  导出      │                                                    │
-│            │  拖入文件或文件夹，或者 Ctrl+O                      │
-│  ───────   │                                                    │
-│  策略库    │                                                    │
-│  模板      ├────────────────────────────────────────────────────┤
-│            │ 输出目录                           开始处理 Ctrl+Enter│
-├────────────┴────────────────────────────────────────────────────┤
-│ 48 个文件 · 12 个工作表待确认       可展开任务日志               │
-└─────────────────────────────────────────────────────────────────┘
+实际并发数 =
+min(
+    待处理任务数,
+    配置并发上限,
+    CPU 预算,
+    I/O 预算,
+    内存预算
+)
 ```
 
-页面之间共享稳定的工作上下文。
+初始采取保守设置：
 
-不要让用户每进行一步，就面对一个完全不同尺寸、不同布局的新窗口。
+| 任务 | 建议的初始策略 |
+|---|---|
+| 文件元数据检查 | 小规模有界并发 |
+| Fusion 摄取 | 按旧稳定上限起步，实测后调整 |
+| Ultra 摄取 | 先维持单扫描 worker 基线 |
+| 预览绘图 | 1–2 个隔离绘图进程起步 |
+| 批量导出 | 根据 CPU 和单任务峰值内存动态分配 |
+| MILP | 默认限制同时运行的重型求解任务 |
+| 预测模型训练 | 独立受控任务，避免与绘图池过度争用 |
 
-旧版的业务确认节点可以保留，但不必继续使用大量阻塞式模态对话框。
+还需要控制 NumPy、BLAS、OpenMP、求解器自身的线程数，防止出现：
+
+```text
+8 个 Python 工作进程
+× 每进程 8 个计算线程
+= 64 个实际计算线程
+```
+
+相关环境变量和线程策略应在原生计算库初始化之前生效，而不是依赖导入后的偶然行为。
+
+Windows 打包还必须验证 `spawn` 入口：
+
+```text
+freeze_support
+→ 子进程角色判断
+→ 最小必要模块导入
+→ 工作进程初始化
+```
+
+不能让每个绘图进程都重新初始化整个 QML 桌面程序。
 
 ---
 
-## 7.3 映射界面：这是决定产品专业度的一屏
+## 6.6 真正的任务取消
 
-建议以真实数据样本为中心，而不是以表单为中心。
+建议统一为：
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│ 文件：华东园区.xlsx    Sheet 2/6         已识别为：转置宽表      │
-├─────────────────────────────────────────────────────────────────┤
-│ 表头行  3      编码 自动      布局 转置宽表      数值类型 功率    │
-├─────────────────────────────────────────────────────────────────┤
-│    时间列    │    负荷列    │    负荷列    │    忽略    │ ...   │
-│    时间      │ 2025-01-01  │ 2025-01-02  │   备注     │ ...   │
-│    00:00     │    185.3    │    177.2    │            │       │
-│    00:15     │    199.7    │    180.1    │            │       │
-├─────────────────────────────────────────────────────────────────┤
-│ ✓ 时间列有效    ✓ 识别 96 个时刻    ⚠ 2 个空白数据点             │
-│                                                                 │
-│ 智能识别   上次配置   撤销识别      应用到同结构工作表     确认  │
-└─────────────────────────────────────────────────────────────────┘
+Running
+   │
+   ▼
+CancelRequested
+   │
+   ├── 停止提交新任务
+   ├── 清理尚未运行的排队任务
+   ├── 通知正在执行的任务
+   ├── 请求求解器停止
+   └── 丢弃过期结果
+   │
+   ▼
+CleaningUp
+   │
+   ▼
+Cancelled
 ```
 
-保留并提升 Ultra `U10907–11400` 的可视化选列能力：
+对于无法可靠中断的原生求解器，应使用独立、可受控结束的任务进程，并在必要时处理其子进程和临时文件。
 
-- 点击列头选择角色；
-- Shift 连续选列；
-- 键盘指定列角色；
-- 折叠忽略列；
-- 即时展示识别结果；
-- 支持撤销；
-- 明确展示人工选择与自动推荐的区别。
+禁止通过强制终止 Qt 主线程或任意共享执行线程实现「秒取消」。
 
-不要在用户完成选择后，异步返回的旧推荐结果又把它覆盖掉。
+UI 可以在用户点击取消后立即反馈：
 
-映射同样应拥有 revision。
+> 正在取消，已完成 18 / 64 张图。
+
+但只有在后台作业已经停止或隔离、输出状态已确认后，才能进入 `Cancelled`。
 
 ---
 
-## 7.4 预览工作台：整个产品最重要的一屏
+## 6.7 更严谨的性能验收标准
 
-建议布局：
+ADR-0001 §D8 的方向正确，测量定义需要升级。
+
+| 指标 | 当前或建议目标 | 正确测量方式 |
+|---|---|---|
+| 启动到首个可见帧 | 不劣于旧版 | 外部进程启动至首帧交换打点 |
+| 启动到真正可交互 | 不劣于旧版 | 首个可操作控件接受输入并产生反馈 |
+| 首次真实预览 | 不劣于旧版 | 用户操作至正确版本图像实际呈现 |
+| 缓存命中 | 保留 `<16 ms` 处理目标 | 区分内部命中耗时与实际屏幕呈现耗时 |
+| 切组选中反馈 | `<50 ms` | 从输入至选中状态或即时反馈 |
+| 缓存未命中预览 | 不劣于对应旧场景 | 分解排队、读取、绘制、解码、呈现 |
+| 导出吞吐 | ≥ 旧版的 98% | 同一输入、参数、成功文件数和输出质量 |
+| 空闲内存 | 不劣于同功能旧版 | 启动稳定后与使用功能后分别测量 |
+| 峰值内存 | 建立场景化预算 | 主进程及工作进程总体资源占用 |
+| 动效帧率 | 保留平均 ≥55 fps、最大帧间隔 ≤32 ms 的目标 | 在规定硬件、刷新率、场景下记录帧间隔 |
+| 取消响应 | UI 即时反馈，后台清理有上限 | 分别测请求响应和资源终止时间 |
+| Max 专业分析 | 同数据同模型下不退化 | 各分析阶段分别打点 |
+
+`Component.onCompleted` 不能单独证明可交互。
+
+`PreviewBridge.imageUrl` 变化也不能证明用户已经看见正确的图片。
+
+建议使用：
+
+- `QQuickWindow` 帧交换相关信号；
+- QML Profiler；
+- Qt Quick 场景图性能记录；
+- 应用级阶段计时；
+- 独立外部进程测量工具；
+- 必要时 Windows 图形呈现跟踪。
+
+性能报告还应同时列出：
 
 ```text
-┌──────────────────────────────────────────────────────────────────┐
-│ 预览       资产 A / 2025-06      96 点 · 30 天       12/248       │
-├──────────────┬─────────────────────────────┬─────────────────────┤
-│ 搜索分组      │                             │ 当前分组参数        │
-│              │                             │                     │
-│ ☑ 表号 A     │                             │ 倍率       1.00     │
-│   ☑ 2025-05  │          负荷曲线            │ 容量线     500 kW   │
-│   ☑ 2025-06  │                             │ 策略       江苏     │
-│   ☑ 2025-07  │                             │                     │
-│              │                             │ 曲线 / 高亮 / 图例  │
-│ ☐ 表号 B     │                             │                     │
-│              ├─────────────────────────────┤ 模板                │
-│              │  峰值     平均值     数据质量 │ 仅当前组 / 应用全部 │
-├──────────────┴─────────────────────────────┴─────────────────────┤
-│ 已选 178 组   3 组自定义   2 组警告       专业分析    确认导出     │
-└──────────────────────────────────────────────────────────────────┘
+硬件与显示刷新率
+系统版本
+Python / Qt / 依赖版本
+源码运行或打包运行
+冷缓存或热缓存
+样本数
+P50 / P95 / 最坏值
+输入文件及版本
+成功数量及结果一致性
 ```
 
-几个交互原则：
-
-- 左侧分组树保持位置和选择状态；
-- 中间画布享有最高空间优先级；
-- 右侧参数面板可收起、固定；
-- 修改分组参数时明确区分「继承全局」与「已自定义」；
-- 所有批量修改可以查看作用范围；
-- 重要修改可撤销；
-- 切换主题不改变图表主题；
-- 切换组、缩放、过滤不得导致倍率覆盖关系改变。
-
-正式业务图表仍然由原绘图实现生成。
-
-若要实现十字光标、框选、悬停值、时间点定位，可以增强产物：
-
-```python
-@dataclass(frozen=True, slots=True)
-class PlotArtifact:
-    image_ref: str
-    axes_geometry: AxesGeometry
-    data_ref: DataRef
-    plot_digest: str
-```
-
-QML 使用最终图像的坐标变换信息进行交互覆盖，读取同一个数据快照。
-
-不要通过对 PNG 像素进行反推来获取负荷数值，也不要在 QML 中再写一份业务曲线算法。
+3 次中位数可以作为日常开发快速检查，但不足以证明长尾性能和交互稳定性。
 
 ---
 
-## 7.5 Pro Max：从「功能更多」升级为「分析更强」
+# 7. UI 与设计系统
 
-Pro Max 最有价值的前端能力不是多加几个发光按钮，而是把复杂计算变成可以理解、比较和追溯的决策过程。
+## 7.1 产品定位：专业能源数据工作台，而不是带特效的对话框集合
 
-我建议专业分析工作区采用：
+我赞成黑金和冰蓝两个主题。
 
-```text
-┌──────────────────────────────────────────────────────────────────┐
-│ 专业分析     [A 用户侧] [B 设备侧] [C 策略侧]   场景 A ▼   + 对比 │
-├──────────────┬───────────────────────────────────────────────────┤
-│ 参数与约束    │ 推荐容量       推荐功率       预计 IRR      回收期  │
-│              │                                                   │
-│ 数据范围      ├───────────────────────────┬───────────────────────┤
-│ 省份及电价    │                           │ 诊断结论              │
-│ 储能设备      │    当前分析主图            │                       │
-│ SOC / DOD    │                           │ ✓ 数据健康            │
-│ 容量线        │                           │ ✓ 需量分析            │
-│ 投资成本      │                           │ ⚠ 策略约束            │
-│              │                           │ ...                   │
-│              ├───────────────────────────┴───────────────────────┤
-│              │ 空间 │ 每日详情 │ 调度 │ 经济性 │ 敏感性 │ 报告  │
-├──────────────┴───────────────────────────────────────────────────┤
-│ 电价版本 · 算法版本 · 数据来源 · 求解状态       保存场景   导出报告│
-└──────────────────────────────────────────────────────────────────┘
-```
+但界面最终是否高级，决定因素不是发光数量，而是：
 
-具体模式名称以旧业务实际定义为准，上图强调的是布局结构。
+- 信息层级；
+- 对齐；
+- 字体；
+- 数据密度；
+- 输入反馈；
+- 操作连续性；
+- 数据可解释性；
+- 对异常和边界状态的处理。
 
-### 建议建立五个核心交互能力
+建议将两条产品线定义为：
 
-#### ① 场景快照
+| 产品 | 定位 |
+|---|---|
+| Pro | 高效率、高可信度的负荷数据处理与储能规划工作台 |
+| Pro Max | 在 Pro 工作流基础上，增加多场景分析、优化决策、预测和高级交互的专业研究工作台 |
 
-```text
-场景 A：原始方案
-场景 B：容量增加 20%
-场景 C：采用不同电价
-```
+Pro 不应该给人一种「功能被砍掉的 Max」的感觉。
 
-每个场景保存独立参数、输入数据版本和结果，不是多张互相覆盖的窗口。
+Pro 应该是一个独立、完整、克制、启动快、操作短的产品。
 
-#### ② 参数试算
-
-滑块拖动时立即显示本地参数反馈。
-
-后台计算合并连续输入。
-
-重计算未完成时明确显示：
-
-> 当前显示上次计算结果 · 新参数正在试算
-
-避免新参数配旧指标，却让用户误以为已经完成重算。
-
-#### ③ 结果可解释
-
-点击推荐容量，应能展开：
-
-- 使用了什么数据；
-- 有效天数；
-- 哪些时段限制了容量；
-- 采用何种 DOD 和效率；
-- 是否受到变压器约束；
-- 使用何种投资成本；
-- 求解是否最优；
-- 是否采用回退算法。
-
-#### ④ 13 步诊断轨迹
-
-真正按 `EnergyStorageEngineer` 的阶段事件展示：
-
-```text
-✓ 数据健康      91 分，允许继续分析
-✓ 负荷画像      连续生产型
-✓ 最大需量      1,204 kW
-✓ 电价策略      已匹配当前月份
-…
-⚠ 容量约束      受变压器余量限制
-```
-
-失败的 gate 必须告诉用户如何修复，而不是只显示一个红色图标。
-
-#### ⑤ 两方案差异解释
-
-不只显示 A 的 IRR 与 B 的 IRR。
-
-应进一步显示：
-
-```text
-IRR 变化：+1.8 个百分点
-
-相关输入差异：
-  装机容量      +200 kWh
-  初始投资      +18.4 万元
-  年度电费节省  +3.1 万元
-```
-
-如果没有进行严格的归因计算，应表述为相关输入差异，不要把普通差值包装成因果解释。
+Pro Max 的高级感应该主要来自更强的工作能力和更连续的交互，而不是更多装饰。
 
 ---
 
-# 8. 设计系统 ADR-0002 的专业修订
+## 7.2 用连续工作空间替代连续模态窗口
 
-## 8.1 整体审美：认可
-
-`deep` 黑金仪器感与 `light` 冰蓝纸面感，可以成为 LoomGrid 的长期品牌语言。
-
-我建议将其进一步细化为：
+建议采用下列主布局：
 
 ```text
-Primitive Tokens
-    基础颜色、尺寸、字体
+┌─────────────────────────────────────────────────────────────────────┐
+│ LoomGrid Pro     项目 / 当前数据集                 状态 · 设置 · 帮助 │
+├──────────────┬───────────────────────────────────┬──────────────────┤
+│              │                                   │                  │
+│  文件与分组   │   当前资产 / 月份 / 数据状态        │  参数检查器       │
+│              │                                   │                  │
+│  树形导航     │   ┌───────────────────────────┐   │  全局设置         │
+│              │   │                           │   │                  │
+│  搜索        │   │       负荷曲线 / 分析结果    │   │  当前分组覆盖     │
+│  多选        │   │                           │   │                  │
+│  排序        │   └───────────────────────────┘   │  策略 / 模板      │
+│              │                                   │                  │
+│              │   质量摘要 · 日详情 · 空间统计      │  恢复 / 应用       │
+├──────────────┴───────────────────────────────────┴──────────────────┤
+│  已选 24 组 · 3 项自定义 · 1 项警告         专业分析     确认导出   │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+主流程在同一工作空间内切换五个主要视图：
+
+```text
+Home → Mapping → Preview → Professional → Export
+```
+
+这五个是产品视图，不代表只能线性前进。
+
+例如：
+
+```text
+Preview ↔ Professional
+Preview ↔ Export
+Mapping ↔ 文件检查
+```
+
+都应保留编辑状态和必要的导航上下文。
+
+---
+
+## 7.3 各核心页面的设计重点
+
+### Home：导入与批处理准备
+
+应该优先提供：
+
+- 文件和目录拖入；
+- 当前队列；
+- 支持格式及文件错误；
+- 可选的健康度摘要；
+- 输出目录；
+- 明确的开始动作；
+- 项目恢复入口，Max 支持时展示。
+
+空状态不应该只有一块巨大 Logo 加「暂无数据」。
+
+建议直接呈现：
+
+> 将 Excel、CSV 文件或目录拖到这里  
+> 支持批量识别、列映射及按资产和月份生成曲线。
+
+辅以一个选取文件按钮。
+
+拖放时保留实际业务约束，包括 Fusion 的目录深度、文件数量限制和管理员权限导致的 UIPI 问题。
+
+### Mapping：最值得投入交互设计的页面
+
+U10907–12426 已经证明，列映射不是一个简单表单。
+
+建议采用：
+
+```text
+上方：文件 / Sheet / 编码 / 标题行 / 分隔符
+
+中央：可交互的真实数据样本表格
+
+下方：已识别日期、时间、负荷、资产列及错误说明
+
+右侧：自动推荐、历史方案、应用范围
+```
+
+关键交互：
+
+- 点击列头指定列角色；
+- 长表直接选择日期、时间、负荷和资产；
+- 宽表支持 Shift 范围选择；
+- 转置宽表明确显示时间列；
+- 示数转换单独表达，不与数据形态混淆；
+- 推荐结果可以撤销；
+- 手动选择优先于迟到的自动识别结果；
+- 多文件复用前明确展示受影响范围。
+
+最后一点特别重要。
+
+U8367–8385 指出浅拷贝可能导致跨 Sheet 共享 `load_col` 列表；缺陷候选 16 则体现了手动选择可能被初始映射覆盖的风险。
+
+新系统必须记录映射草稿的修订号，并拒绝过期识别任务覆盖用户已编辑内容。
+
+### Preview：整个产品的核心生产力界面
+
+预览页必须让用户随时知道：
+
+```text
+正在看哪个资产？
+哪个月份？
+数据是否清洗过？
+是否使用了模拟数据？
+倍率来自全局还是当前分组？
+容量线是默认值还是覆盖值？
+当前策略来自哪里？
+导出时会使用哪些参数？
+```
+
+建议在曲线上方保留一条简洁的上下文栏，例如：
+
+```text
+资产 10036 / 2025-08    31 天 · 96 点    ×1.25 自定义    容量线 500 kW
+```
+
+对 Max 可以额外显示：
+
+```text
+原始 → MAD 清洗 → 光伏叠加
+```
+
+当新图正在生成时，如果继续显示旧图，必须明确标识「正在更新」及旧图所属分组，不能在新分组标题下展示一张未标识的旧图。
+
+### Professional：把计算逻辑变成可解释的决策过程
+
+A/B/C 模式应使用统一的模式选择器，但每个模式的前置条件和业务口径必须独立。
+
+不具备条件时直接告诉用户：
+
+```text
+缺少容量线
+→ 设置容量线
+
+当前月份尚未匹配充放策略
+→ 编辑策略
+```
+
+不能只在禁用按钮上挂一个可能无法通过键盘访问的 Tooltip。
+
+专业分析建议分成：
+
+- 月度结果；
+- 每日详情；
+- 空间预览；
+- 容量规划；
+- 模拟与恢复；
+- Max 的经济、优化和诊断扩展。
+
+### Export：导出前的最终业务确认
+
+用户应能看到：
+
+- 导出对象；
+- 最终倍率；
+- 最终容量线；
+- 最终高亮规则；
+- 文件名；
+- 覆盖风险；
+- 输出目录；
+- 无数据或无效项；
+- 与当前预览不同的设置。
+
+导出确认不是简单地再次询问「是否确定」。
+
+它应是对最终 `ExportPlan` 的可视化审核。
+
+---
+
+## 7.4 对 ADR-0002 设计 token 的具体修正
+
+### 认可：双主题、一套语义 token
+
+建议保留：
+
+- deep：`#0A0C11` 基底、`#11141C` 面板、金色强调；
+- light：冷白基底、白色面板、冰蓝强调；
+- `accent.ink`；
+- 成功、警告、错误、信息四类语义；
+- 图表数据色与 UI 状态色分离；
+- compact/cozy 两档密度。
+
+但 token 应分三个层次：
+
+```text
+Foundation Tokens
+    颜色原值、字号、圆角、间距
 
 Semantic Tokens
     text.primary
     surface.panel
     border.focus
-    status.warning
-    action.primary
+    action.primary.background
 
 Component Tokens
-    button.primary.background
-    input.error.border
-    table.selected.background
-    tree.row.hover
-
-Data Visualization Tokens
-    series.load
-    series.average
-    series.demand
-    series.capacity
-    period.charge
-    period.discharge
+    button.primary.hoverBackground
+    input.errorBorder
+    table.selectedRowBackground
 ```
 
 组件不直接依赖原始颜色。
 
-设计系统拥有一个机器可读的事实来源，生成或提供 Python 与 QML 可用的 token，避免两套主题表独立维护。
+### 修正一：对比度不能只测面板默认背景
 
----
+ADR 的颜色表总体不错，但需要检查所有实际使用组合。
 
-## 8.2 ADR-0002 的对比度验证还不够
-
-ADR 给出的颜色在指定 panel 上大部分是合理的。
-
-但**某个颜色在 panel 上合格，不等于它在所有表面上都合格**。
-
-例如按 WCAG 相对亮度公式计算：
-
-| 前景 / 背景 | 约对比度 | 结论 |
-|---|---:|---|
-| deep `#E5484D` / `#11141C` | 4.70:1 | 正文合格 |
-| deep `#E5484D` / `#161A24` | 4.44:1 | 正文略低于 4.5 |
-| light `#4A5A6E` 以 45% 不透明度合成在白底上 | 约 2.07:1 | 不满足内部要求的 3:1 |
-
-所以：
+例如，按 WCAG 相对亮度公式计算：
 
 ```text
-disabled = opacity 0.45
+deep.danger     #E5484D
+deep.bg.panel   #11141C
 ```
 
-不能当成全局规则使用。
+约为 4.70:1，满足普通正文目标。
 
-应该给禁用状态单独定义经过验证的前景和背景 token。
+但如果背景换成：
 
-还应补充：
+```text
+deep.bg.raised  #161A24
+```
 
-- 输入框边界；
-- 焦点环；
-- 数据图例；
-- 选中行；
-- 半透明背景合成后的实际对比度。
+约为 **4.44:1**，已经低于 4.5:1。
 
-只扫描 QML 的 `color:` 语句无法完整验证这些组合。需要 token 组合测试和实际渲染截图验证。
+这说明即使默认 token 表通过，组件组合后仍可能不通过。
 
----
+建议增加：
 
-## 8.3 字阶需要适应 Qt 的实现方式
+```text
+text.dangerOnPanel
+text.dangerOnRaised
+text.onAccent
+text.onSelected
+```
 
-ADR-0002 的：
+或通过统一颜色调整策略保证所有允许组合达到要求。
+
+`disabled.opacity = 0.45` 也不能机械套用，必须按最终混合后的颜色检查项目设定的可辨识目标。
+
+### 修正二：Qt 字阶需要落到可实现的数值
+
+ADR 定义了：
 
 ```text
 10.5 / 12.5 / 14.5 px
 ```
 
-是设计尺寸，但 Qt Quick 的 `font.pixelSize` 为整数属性。
+但 Qt 的 `font.pixelSize` 是整数属性。
 
-不能假设设置小数后
+如果直接把这组数值传给 QML 的 `font.pixelSize`，并不能保证取得预期的半像素字号。
+
+需要在以下方案中明确选择：
+
+- 使用经视觉验证的整数字阶，例如 11 / 13 / 15；
+- 使用 `pointSize` 并建立字号和显示缩放的转换规则。
+
+不能把浏览器 CSS 里的字号规范原封不动迁移到 QML。
+
+同理，数字等宽特性要验证具体 Qt 版本及字体是否支持对应 OpenType 特性，不能只写一句 `tabular-nums`。
+
+### 修正三：布局不能依赖固定 1,220 像素宽度
+
+ADR 规定：
+
+```text
+左侧栏 260
+内容区最小 960
+```
+
+合计 1,220 个逻辑像素。
+
+而 1920×1080 的显示器在 175% 缩放下，逻辑宽度仅约：
+
+\[
+1920 / 1.75 \approx 1097
+\]
+
+还没有扣除窗口边框等占用。
+
+这意味着现有硬性最小宽度在目标环境中就可能不成立。
+
+建议采用自适应布局：
+
+| 可用逻辑宽度 | 布局策略 |
+|---|---|
+| ≥ 1,440 | 导航、图表、参数三栏并行 |
+| 1,180–1,439 | 导航可折叠，参数面板可固定 |
+| 960–1,179 | 紧凑导航，参数使用抽屉 |
+| < 960 | 单主内容区，面板按需切换 |
+
+以上为首轮建议断点，应在实际界面原型上验证，而不是新的不可变常量。
+
+DPI 验收建议增加 200%，并验证跨显示器移动、DPR 改变及窗口恢复。
+
+### 修正四：视觉尺寸与可操作区域分开
+
+14×14 的帮助问号可以作为视觉图标，但不应该只有 14×14 的鼠标或触摸点击范围。
+
+需要给小型图标提供合适的命中区域、键盘焦点和无障碍名称。
+
+### 修正五：组件库不能只验证静态外观
+
+每个组件至少要验证：
+
+```text
+默认态
+悬停态
+按压态
+键盘焦点态
+禁用态
+加载态
+错误态（适用时）
+```
+
+同时覆盖：
+
+- 长中文文本；
+- 英文；
+- 数字；
+- 输入法组合输入；
+- 深浅主题；
+- 最大及最小尺寸；
+- 键盘导航；
+- reduced motion；
+- 高 DPI；
+- 软件渲染降级。
+
+22 个组件族可以作为目标清单，但不能以「已经建立 22 个 QML 文件」作为验收标准。
+
+---
+
+## 7.5 表格和树是专业软件的核心组件
+
+代笔稿提出以 `QAbstractListModel + TableView` 解决表格问题，这需要修正。
+
+建议明确：
+
+```text
+文件队列          QAbstractListModel
+资产月份树        QAbstractItemModel
+映射样本表        QAbstractTableModel
+每日空间详情      QAbstractTableModel
+导出确认清单      QAbstractTableModel
+多方案比较        QAbstractTableModel
+```
+
+还必须做到：
+
+- 单元格数据提前准备，不在 `data()` 中反复执行 pandas 计算；
+- 数据变化时只通知受影响的行和角色；
+- 使用稳定身份保持选择；
+- delegate 可复用，不持有业务设置；
+- 排序、筛选与原始身份解耦；
+- 只渲染可见部分；
+- 批量编辑一次提交，支持撤销；
+- 虚拟化滚动后不错误继承其他行状态。
+
+这部分比启动动画更值得优先投入。
+
+---
+
+# 8. Pro Max 动画与交互系统
+
+这是 Pro Max 与 Pro 在体验层最应该拉开差距的地方。
+
+我支持 ADR-0004 的总体审美方向，但建议将目标从「重做 13 个动效组件」升级为：
+
+> **让用户通过空间连续性、状态反馈和数据关联，理解一个复杂分析过程正在发生什么。**
+
+## 8.1 动效必须服从五个原则
+
+1. **业务状态先完成，动画负责表达状态。**
+2. 动画可随时打断。
+3. 用户交互不等待动画完成。
+4. 动画关闭后功能完整。
+5. 动画绝不产生错误的数据含义。
+
+不要写出以下结构：
+
+```text
+播放进入动画
+    ↓
+动画 finished
+    ↓
+才开始真正计算
+```
+
+而应该是：
+
+```text
+用户执行操作
+    ├── 立即开始实际任务
+    └── 同时给出状态反馈
+```
+
+---
+
+## 8.2 我会否决固定时长的启动 Splash
+
+ADR-0004 §3.1 定义 0–1.2 秒启动编排。
+
+但现有 Pro Max 报告的启动时间为 0.180 秒。
+
+如果为了播放启动动画而强制用户等待 1.2 秒，那么交互时间将由动画决定，而不是由程序准备情况决定。
+
+这与最强性能目标直接冲突。
+
+建议改成：
+
+```text
+启动
+ ├── 主窗口尽早可见、可交互
+ ├── 必要资源尽快就绪
+ ├── 需要时后台预热
+ └── 超过一定时间仍未就绪，才显示真实进度
+```
+
+品牌动效可以作为主窗口内部的一次性揭幕。
+
+首次启动或确实需要加载大量资源时，可以展示非阻塞过渡。
+
+但不得：
+
+- 为播放动画设置最短等待；
+- 在尚未完成初始化时显示「预热完成」；
+- 关闭全局 GC 来维持帧率；
+- 使用固定时间模拟真实工作进度。
+
+U28117–29002 的旧 Splash 是重要反例。
+
+新程序不应先 `gc.disable()` 再依赖某个 `closeEvent` 恢复，而应该从一开始就不改变整个进程的 GC 策略。
+
+---
+
+## 8.3 建议的动效分级
+
+| 动效类型 | 时长建议 | 适用场景 |
+|---|---:|---|
+| 即时反馈 | 0–80 ms | 勾选、输入有效性、焦点建立 |
+| 微动效 | 100–140 ms | 按压、悬停、图标状态 |
+| 状态切换 | 160–220 ms | Tab、筛选、模式选择 |
+| 面板转换 | 220–320 ms | 抽屉、参数检查器、确认面板 |
+| 重要结果揭幕 | 320–480 ms | 首次诊断完成、结果总览 |
+| 多项编排 | 间隔 20–60 ms | 少量结果卡片、流程节点 |
+
+ADR 原有的 120、200、320、480 ms 四档可以继续使用。
+
+但动画设计不应机械规定所有页面跳转都需要 480 ms。
+
+高频操作，例如用户连续切换资产和月份时，不应该反复播放大幅转场。
+
+---
+
+## 8.4 三种值得成为 Pro Max 标志性体验的交互
+
+### 交互一：数据到决策的联动
+
+当用户在月度数据中选择某一天：
+
+```text
+月度图表
+   ↕
+每日空间表
+   ↕
+负荷曲线
+   ↕
+SOC 轨迹
+   ↕
+电价时段
+   ↕
+当日收益及限制原因
+```
+
+所有相关视图在同一数据身份下联动。
+
+例如用户选择一个充电空间不足的日期时：
+
+- 曲线定位到对应日期；
+- 对应充电时段被强调；
+- 表格选中对应行；
+- 参数面板显示缺口；
+- 经济测算可解释为何受影响。
+
+这种交互带来的价值远高于一次额外的粒子动画。
+
+### 交互二：有版本的实时参数探索
+
+用户拖动容量、功率、电价、单位造价等参数时：
+
+```text
+拖动中
+  → 立即反馈输入值
+  → 必要时提供轻量、明确标识的估算
+  → 合并快速连续修改
+
+松手或短暂停顿
+  → 提交完整分析任务
+  → 取消过期分析
+  → 新结果到达后原子更新
+```
+
+界面应明确区分：
+
+```text
+上次完整计算结果
+当前参数尚未计算
+正在计算
+当前参数的最终结果
+```
+
+不能把上一次完整计算的 IRR 与用户刚刚修改的新参数混合展示成同一份正式结果。
+
+### 交互三：可解释的诊断过程
+
+我非常认可 ADR-0004 的 13 步诊断轴。
+
+建议升级为：
+
+```text
+✓ 数据健康      92 分，满足分析条件
+✓ 负荷画像      双班生产型
+✓ 需量分析      最大需量 1,326 kW
+✓ 极端日        已识别 5 个高负荷日
+✓ 趋势分析      年化增长趋势 +3.8%
+● 电价与策略    正在匹配季节性电价
+○ 空间分析
+○ 配置推荐
+○ 经济测算
+○ 风险分析
+○ 需求响应
+○ 综合摘要
+○ 扩展分析
+```
+
+以上数值仅为界面示例。
+
+每个步骤的状态应由分析引擎真实发出：
+
+```text
+Started
+Completed
+Skipped
+Unavailable
+RejectedByGate
+Failed
+```
+
+没有安装某个可选分析库，应显示「该分析能力不可用」及原因，而不是让诊断步骤静默消失。
+
+---
+
+## 8.5 图表交互不等于重写图表算法
+
+保留 matplotlib 出图，并不意味着只能展示一张无法操作的图片。
+
+可以让绘图模块在生成图像时额外返回：
+
+```python
+@dataclass(frozen=True)
+class RenderArtifact:
+    image_ref: str
+    data_revision: str
+    plot_rect: Rect
+    axis_transform: AxisTransform
+    series_metadata: tuple
+```
+
+QML 在原图上提供：
+
+- 十字光标；
+- 时间定位；
+- 选段；
+- 局部缩放；
+- 日曲线选择；
+- 区间高亮；
+- 对应数据 Tooltip。
+
+坐标变换必须来自真实绘图输出的轴范围及绘图区位置，并正确处理图像缩放、留白、DPR 和裁切。
+
+不能在 QML 中重新发明一份时间网格、积分权重及数据拟合算法。
+
+ADR-0004 所说的「曲线首次描线」也可以通过对现有图像进行一次受控揭示实现，而不是让 QML 再计算一次曲线。
+
+Ultra 在 U19227–22298 还存在可选 Plotly 路径。该路径的用户可观察交互应该单独盘点。若其中某些能力是正式功能，取消 WebEngine 不代表可以无记录地删除那些能力。
+
+---
+
+## 8.6 金融数值不宜普遍采用从零滚动到最终值的动画
+
+对于以下值：
+
+- 投资额；
+- IRR；
+- NPV；
+- 回收期；
+- 推荐安装容量；
+- 求解器最优结果；
+
+我不建议将从 0 开始滚动作为默认表现。
+
+原因是过渡中的错误值可能：
+
+- 被用户误读；
+- 被截屏；
+- 被辅助技术读取；
+- 被误认为实时迭代结果。
+
+更合适的做法是：
+
+- 最终数值在数据提交时立即准确显示；
+- 对结果卡片背景或强调线做一次短暂强调；
+- 新旧方案之间明确展示差值；
+- 需要时通过专门的比较动画解释变化。
+
+动画可以强化数据，但不能模拟不存在的数据。
+
+---
+
+## 8.7 对 ADR-0004 的 Qt 技术细节修正
+
+### ① `transform + opacity` 不等于绝对 GPU 无负担
+
+Qt Quick 的场景图和 RHI 有利于合成，但仍取决于：
+
+- 图形后端；
+- 纹理尺寸；
+- 透明层重叠；
+- 离屏渲染；
+- 着色器；
+- GUI 线程属性绑定；
+- 是否使用软件渲染。
+
+大量半透明层和模糊效果依然可能很昂贵。
+
+此外，`x/y` 的变化不一定都会触发布局；真正需要限制的是引起布局重新计算、大规模几何重建或大量绑定重算的动画。
+
+### ② `SpringAnimation` 不是直接照搬物理参数表
+
+ADR 中的：
+
+```text
+damping 0.82
+mass 1
+stiffness 380
+```
+
+可以作为设计意图，但不能直接视为 Qt Quick `SpringAnimation` 的完整属性定义。
+
+Qt 的弹簧动画使用 `spring` 等自身参数，并不直接采用名为 `stiffness` 的属性。需要建立 Qt 实际参数和视觉目标的映射，并通过原型验证。
+
+### ③ `MultiEffect` 不能自动模糊任意背景
+
+它需要明确的输入源。实现真正的背景模糊还可能产生额外的离屏纹理、采样和重绘成本。
+
+ADR-0002 对 light 主题使用高不透明度玻璃质感而不是多层实时模糊，我赞成。
+
+### ④ `ShaderEffect` 必须按 Qt 6 的着色器管线构建
+
+不能简单假设将任意 GLSL 字符串放进 QML 就能跨所有图形后端工作。
+
+需要把着色器资源纳入 Qt 6 对应的构建、打包和软件降级流程，验证不同 RHI 后端的表现。
+
+### ⑤ Reduced motion 必须真正停止动画
+
+Windows 下如果使用 `SPI_GETCLIENTAREAANIMATION`，要注意返回调用是否成功与输出的动画启用状态是两个不同的值。系统关闭相关动画时，应用才应进入减少动态效果策略。
+
+建议支持：
+
+```text
+跟随系统
+减少动态效果
+关闭全部非必要动画
+```
+
+关闭动效时不只是把 duration 设为 0，还必须处理：
+
+- 无限循环；
+- 粒子发射；
+- 弹簧；
+- 动态着色器时间参数；
+- 数字滚动；
+- 持续刷新定时器。
+
+任何动画结束回调都不能承担不可替代的业务推进职责。
+
+---
+
+# 9. 业务等价对拍：从 48/48 升级为真正的迁移证据体系
+
+这是整个项目最重要的验收架构。
+
+## 9.1 先定义「业务等价」
+
+建议正式写入新 ADR：
+
+> 在固定的输入文件、参数、配置快照、外部业务数据、用户决策序列及运行环境下，新程序与对应旧程序产生相同的业务决策、有效计算输入、计算输出、导出结果和约定的失败行为；所有经过批准的行为变化必须单独登记。
+
+等价比较关系只能是：
+
+```text
+Fusion v2.3.40  ↔  Pro
+
+Ultra v3.2.10  ↔  Pro Max
+```
+
+不能把 Pro 当成 Pro Max 的全部业务基准。
+
+也不能因为某个函数名称相同，就先认定 Fusion 与 Ultra 等价。
+
+两套系统共享基础设施，不意味着它们的历史输入解释规则已经完全统一。
+
+---
+
+## 9.2 当前 48/48 的真实证明范围
+
+目前每条线采用：
+
+```text
+W1 宽表
+L1 长表
+T1 转置宽表
+A1 示数长表
+
+× 12 个锚点
+
+= 48
+```
+
+这是很好的首批结果，尤其以下几点值得保留：
+
+- 旧版真正经过 `ProcessingThread`；
+- 新版存在独立的无界面执行入口；
+- 数值空间逐段比较；
+- 图表 PNG 进行字节级比较；
+- 文件名称和导出报告纳入验证；
+- Pro Max 的 A1 差异已经找到实际兼容路径。
+
+但是当前 48 个锚点并不是 48 个相互独立的业务场景。
+
+### 现有锚点的盲区
+
+| 锚点 | 已经证明 | 尚未证明 |
+|---|---|---|
+| A01 | 指定摘要字段一致 | 数据标签、分组顺序、全部映射和审计信息 |
+| A02 | shape、总和、首末值一致 | 中间全部采样点及其顺序 |
+| A03/A04 | 指定模式、容量及策略下的分段空间 | B/C、复杂选段、不同容量、跨午夜和异常数据 |
+| A05 | 三个目标天数的容量函数输出 | 专业窗口完整容量反推链 |
+| A06 | 指定容量下的天数 | 不同规划模式及满足策略 |
+| A07 | 综合系数算术结果 | 实际业务是否重复除、重复乘或错误传递 DOD |
+| A08 | 指定环境下 PNG 字节一致 | 预览交互、参数变更、所有图表能力 |
+| A09/A10 | 文件名和字节大小 | 重名、覆盖、跨目录、异常提交 |
+| A11 | HTML 中的指定计数字段 | 完整业务报告、财务字段、风险提示 |
+| A12 | 文件数一致 | 文件内容及异常恢复过程 |
+
+A08、A10 和 A12 虽然都有价值，但存在相关性。
+
+因此：
+
+> **两组 48/48 是很好的基础回归证明，不是完整业务等价的充分条件。**
+
+---
+
+## 9.3 将验证体系分成六层
+
+### L0：冻结基线完整性
+
+目前冻结关系：
+
+```text
+Fusion v2.3.40
+19002213…c703
+
+Ultra v3.2.10
+99371f55…ccf4
+
+Git 基线：e73ef3c
+```
+
+除了两个应用源文件外，还应冻结完整的依赖环境与业务资产：
+
+```text
+core/
+services/
+plotting/
+algorithms/
+Python 及依赖版本
+matplotlib 和字体
+Excel 引擎
+节假日数据
+电价数据库
+配置模板
+默认参数
+区域、时区、日期基准
+```
+
+尤其是 Fusion，它从外部导入了大量业务逻辑。
+
+如果只冻结 `apps/` 下的 Python 文件而允许旧版对拍随意导入未来修改过的 `core/`，那么旧版就不再是真正独立的基准。
+
+建议采用独立基线工作树或独立环境运行旧版。
+
+### L1：既有特征回归
+
+保留当前：
+
+```text
+tools/parity_pro.py
+tools/parity_pro_max.py
+```
+
+每次提交继续执行。
+
+任何既有锚点退化都必须受到审查，不能为了方便迁移降低原有容差或随意刷新黄金结果。
+
+### L2：完整数据契约对拍
+
+补充 A 系列增强锚点：
+
+| 新锚点 | 内容 |
+|---|---|
+| A13 | 全部分组的稳定身份、顺序、来源 |
+| A14 | 完整日期标签与时间标签 |
+| A15 | 全部负荷矩阵逐元素比较 |
+| A16 | NaN、无效值、缺失值掩码 |
+| A17 | 实际列映射及示数转换决策 |
+| A18 | 丢弃行、转换失败和质量审计 |
+| A19 | 各分组最终生效倍率、容量线、策略 |
+| A20 | 分段标签、方向、有效段及时间权重 |
+| A21 | 完整导出计划及实际输出清单 |
+| A22 | 报告中的主要业务字段及失败明细 |
+
+比较数据矩阵时，先校验：
+
+```text
+shape
+日期顺序
+时间顺序
+缺失值位置
+单位
+```
+
+再比较数值。
+
+不能把 NaN、空结果、无效值统一转换为 0 后再比较。
+
+### L3：专业分析与独立正确性验证
+
+Pro 必须建立独立的 P 系列测试。
+
+| 锚点 | 业务场景 |
+|---|---|
+| P01 | A/B/C 前置条件及模式选择 |
+| P02 | 复杂时段与跨午夜 |
+| P03 | 两充两放、单充单放、指定段及合并段 |
+| P04 | `min_feasible` 与 `full_load` |
+| P05 | 安装容量反推完整计算链 |
+| P06 | 满足天数完整计算链 |
+| P07 | 多月混合时间分辨率 |
+| P08 | 缺月模拟与恢复 |
+| P09 | 光伏返送、负负荷及时间权重 |
+| P10 | 分组覆盖、模板导入及容量线恢复 |
+| P11 | 占位零与真实零空间 |
+| P12 | 有效天数、年度折算及边界取整 |
+
+除了旧版对拍，还应增加独立物理及数学不变量。
+
+例如：
+
+- 时间权重非负；
+- 有效完整分段的权重和等于相应时长；
+- 固定负荷下，提高容量线不应减少对应几何充电空间；
+- 所有方向段按约定正确对齐；
+- 容量与满足判定换算使用同一口径；
+- 对适用调度模型验证能量守恒；
+- SOC 不越过模型约束；
+- 不同单位经过明确换算后结果一致。
+
+旧版对拍回答：
+
+> 新程序是否复现旧程序？
+
+独立正确性测试回答：
+
+> 两个程序是否可能共同算错？
+
+两个问题都需要回答。
+
+### L4：Pro Max 分析对拍
+
+保留 ADR-0003 的 B01–B10，但加强比较方式。
+
+| 锚点 | 需要增加的验证 |
+|---|---|
+| B01 综合诊断 | 13 步的输入、输出、门禁、跳过、错误状态 |
+| B02 容量扫描 | 全候选集合、合法性、排序和同分处理，不能只比较前 20 名 |
+| B03 SCIP MILP | 状态、目标值、可行性、关键约束、gap、容量和配置 |
+| B04 年度贪心 | 逐时流量、守恒、弃电和购电 |
+| B05 HiGHS | 约束、终值 SOC、需量峰值、目标及适用的互斥条件 |
+| B06 需量 | 固定窗、滑动窗、不规则时间间隔、跨月最大值 |
+| B07 预测 | 固定模型、选模、缺依赖、预测区间和质量指标 |
+| B08 结算 | 逐期收益、回收月及未回收情况 |
+| B09 退化 | SOH 序列、更换年份和模型参数边界 |
+| B10 雨流 | 循环计数、等效循环、吞吐以及无循环场景 |
+
+此外，还需要覆盖：
+
+```text
+B11 财务 NPV / IRR / 回收期 / LCOS
+B12 光伏模型与净负荷
+B13 电价时段与市场数据导入
+B14 MAD / IQR 清洗
+B15 拟合与聚类
+B16 负荷生成引擎
+B17 多方案及成本场景
+B18 Monte Carlo
+B19 MPC 滚动控制
+B20 联合 LP 与其他扩展
+B21 项目文件存取及恢复
+B22 负荷融合和重采样
+```
+
+这不是要求第二天就把 22 项全部写完，而是提前定义完整验收范围，避免迁移若干个月后发现漏掉了一整个产品模块。
+
+### L5：真实 UI 业务流程对拍
+
+当前旧侧 `ProcessingThread`、新侧 `run_headless()` 的模式非常适合业务层验证。
+
+但是，它不能覆盖全部真实用户界面路径。
+
+必须增加实际 QML 和打包程序测试：
+
+```text
+选择文件
+→ 调整标题行
+→ 修改列映射
+→ 复用到多个工作表
+→ 进入预览
+→ 切换分组
+→ 修改分组倍率
+→ 导入模板
+→ 打开专业模式
+→ 返回预览
+→ 导出确认
+→ 修改容量线
+→ 返回预览
+→ 再次确认导出
+→ 校验实际文件和报告
+```
+
+还要补充：
+
+- 映射时关闭窗口；
+- 扫描中取消；
+- 预加载中取消；
+- 预览渲染中快速导航；
+- 导出进行中取消；
+- 导出目录无权限；
+- 工作进程崩溃；
+- 依赖缺失；
+- 重启程序恢复配置；
+- 深浅主题切换；
+- 纯键盘操作。
+
+只有这一层通过，才能证明新 UI 没有在业务入口处引入额外错误。
+
+---
+
+## 9.4 我建议立即新增的十个黄金场景
+
+原有 W1/L1/T1/A1 四个场景保留，不替换。
+
+| 场景 | 输入或操作 | 主要捕获的问题 |
+|---|---|---|
+| X01 | 同月、双资产、多个工作表 | 资产数据串用 |
+| X02 | 同一资产跨年度、相同月份 | 年份解析和复合键 |
+| X03 | 示数跨日、归零和负跳变 | 区间归属、时间差和异常转换 |
+| X04 | 包含 24:00、无效时刻、不规则间隔 | 时间归属、权重、解析失败 |
+| X05 | 正负负荷混合、真实全零段 | 光伏返送和占位零误删 |
+| X06 | 5/15/30/60 分钟混合 | 时间统一及重采样 |
+| X07 | 排序、过滤后设置分组覆盖 | 下标漂移 |
+| X08 | 模板保存→修改→加载→导出 | 有效参数恢复 |
+| X09 | 数据统计量相同但时间顺序不同 | 缓存误命中及弱数据签名 |
+| X10 | 确认→返回预览→再次确认→中途取消 | 会话状态、结果复用及输出一致性 |
+
+其中，**X01、X03、X07、X09、X10 应当优先于大规模 UI 美化工作。**
+
+这五个场景能够直接验证新架构是否真正解决了旧系统的核心问题。
+
+---
+
+## 9.5 数值容差和随机性不能使用一刀切规则
+
+### 确定性计算
+
+当前已经约定精确匹配的字段，继续保持精确匹配。
+
+其他浮点计算根据具体单位和算法定义绝对及相对容差。
+
+尤其要区分：
+
+```text
+None
+NaN
++Inf
+-Inf
+0
+无有效数据
+```
+
+U31656–31755 中已经存在不同的错误返回语义，不能统一转换成某个便于展示的数值。
+
+即便底层数字误差在 `1e-9` 内，如果导致：
+
+- 满足与不满足转换；
+- 推荐方案变化；
+- 风险等级变化；
+- 成本场景排序变化；
+
+这仍是用户可观察业务差异，必须独立检查。
+
+### 求解器计算
+
+单纯规定：
+
+```text
+MILP 容差 1e-6
+```
+
+不够。
+
+不同求解器版本或搜索顺序可能找到多个具有相同目标值的最优解。
+
+建议分层比较：
+
+1. 求解状态；
+2. 可行性；
+3. 目标值；
+4. 约束违反量；
+5. 用户可观察的容量及功率方案；
+6. 是否需要逐点一致的调度轨迹。
+
+若存在多解，而不同最优解又会导致用户看到不同设备配置，则应建立稳定的次级选择规则，或者将差异提交审批，不能只凭目标值相同就说完全等价。
+
+### 随机计算
+
+U23193–23324 与 U23347–23487 实际包含两套不同的负荷生成入口。
+
+其中旧版某些路径使用全局 `np.random`，不一定都有可显式传入的 `seed` 参数。
+
+建议：
+
+- 在独立的旧版验证进程内固定随机环境；
+- 记录随机生成器、种子及算法依赖版本；
+- 能进行确定性重放的路径逐值对拍；
+- 无法保证逐值重放的路径增加分布、均值、峰值、分位数和边界行为测试。
+
+不能因为随机入口不接收 seed，就完全放弃数值质量验证。
+
+---
+
+## 9.6 缺陷处理：最重要的产品决策之一
+
+ADR-0003 §D5 将缺陷划分为可用路径、必崩路径和口径冲突。
+
+这个方向可以保留，但分类需要更精确。
+
+我建议设立五种状态。
+
+| 分类 | 处理方式 |
+|---|---|
+| A. 可达、可运行、结果正确 | 必须保持等价 |
+| B. 可达、可运行、结果疑似错误 | 先复现，建立旧结果基线，再提交业务修正审批 |
+| C. 可达但必然异常 | 记录原异常，设计合理的新行为，补充回归测试 |
+| D. 不可达或已废弃 | 证明不可达后决定移除，不能仅凭静态猜测 |
+| E. 非确定性或依赖环境的行为 | 固定环境、建立替代判据及差异说明 |
+
+对 Ultra 现有 20 条缺陷候选，我会先这样分配审查优先级：
+
+| 审查组 | 候选编号 | 原因 |
+|---|---|---|
+| 数值、资产和规划可信度 | 8、9、12、17、18、19、20 | 可能产生正确外观下的错误结果 |
+| 静默退化及交互覆盖 | 4、5、10、15、16 | 用户选择未生效或引擎能力静默消失 |
+| 异常及可达性 | 1、2、3、6、7、11、13 | 需要明确触发路径和真实异常 |
+| 资源生命周期 | 14 | GC 等全局运行状态问题 |
+
+这是审查分组，不是宣布这些候选都已确认存在。
+
+### 关于 DOD 修正，我的结论
+
+如果最终复现证明 Ultra 旧版某条可运行路径确实重复除以 DOD，那么新程序修正后会得到不同的安装容量。
+
+此时不可能同时满足：
+
+```text
+新结果与旧结果完全相同
+```
+
+以及：
+
+```text
+新结果修复了旧结果的计算错误
+```
+
+二者数学上不可兼得。
+
+正确的工程处理不是隐藏这一矛盾，而是：
+
+```text
+保留旧版兼容测试
++ 增加独立手算测试
++ 实现修正口径
++ 给出新旧差异样例
++ 用户确认新产品默认行为
++ 记录计算版本和变更说明
+```
+
+涉及跨资产数据串用等严重问题时，更不能为了对拍而在正式产品中静默保留错误结果。可以在验证环境保留旧行为重放，但正式发布应当阻止该错误或采用经过确认的修正方案。
+
+建议增加：
+
+```text
+docs/behavior-deltas/
+├─ U-001-dod.md
+├─ U-002-cleaned-data-identity.md
+├─ U-003-cost-scenarios.md
+└─ ...
+```
+
+每条记录：
+
+```text
+旧版本与源代码位置
+触发条件
+是否已动态复现
+旧版实际行为
+独立正确性依据
+新版行为
+数值及用户影响
+批准状态
+对应回归测试
+```
+
+未批准的业务差异不能因为已知原因而被标记为普通对拍通过。
+
+---
+
+# 10. 配置、项目存储与导出完整性
+
+这部分在现有 ADR 中的权重略低，但它直接影响用户数据安全。
+
+## 10.1 同一个配置文件不意味着可以随意共同写入
+
+ADR-0001 §D7 要求复用现有 `services.config`，我赞成优先保证兼容。
+
+但要区分：
+
+```text
+能够读取旧配置
+能够无损保存旧配置
+新旧程序能够同时安全写入配置
+```
+
+这是三个不同的目标。
+
+尤其是 U7306–8115 的配置中心存在大量每次设置都保存整份 JSON 的行为。
+
+如果两个程序同时打开同一份配置，可能形成：
+
+```text
+旧程序读取版本 A
+新程序读取版本 A
+新程序保存版本 B
+旧程序退出时保存旧副本 A'
+→ 新程序新增设置丢失
+```
+
+即使新程序引入文件锁，也不意味着没有采用相同锁协议的旧程序能够自动配合。
+
+建议：
+
+- 保留旧配置读取和迁移链；
+- 新增设置使用明确的键命名空间；
+- 保存时保留未知字段；
+- 原子写入；
+- 提交前检查配置版本或外部修改；
+- 批量编辑统一提交；
+- 确保有可恢复备份；
+- 明确新旧程序并行写入时的冲突策略。
+
+另外，QWidget 的 `saveGeometry()`、`QSplitter.saveState()` 所形成的状态不应直接假设可以被 Qt Quick 视图使用。
+
+建议旧状态保留，新界面使用独立的布局键，必要时建立转换逻辑，并在恢复时保证窗口仍位于可用屏幕范围内。
+
+## 10.2 导出需要从「一组任务」升级为「提交协议」
+
+导出计划应在提交前完成：
+
+- 文件名清洗；
+- 同批内部重名检查；
+- 外部已存在文件检查；
+- 覆盖决策；
+- 输出路径检查；
+- 有效业务参数冻结。
+
+多个导出 worker 不应各自竞争决定同一个最终文件名。
+
+建议：
+
+```text
+ExportPlan
+    ↓
+集中确定目标路径
+    ↓
+worker 写入同目录唯一临时文件
+    ↓
+完成校验
+    ↓
+按覆盖策略提交
+    ↓
+记录实际输出清单
+```
+
+继承 U9535–9591 的原子替换思想。
+
+中途取消时，清楚区分：
+
+```text
+已成功提交的文件
+仍然只是临时文件
+未开始的任务
+失败的任务
+```
+
+报告必须反映实际提交结果。
+
+清理旧临时文件也只能清理明确属于当前程序及特定任务的文件，不宜照搬 U29335–29364 对临时目录的宽范围清理方式。
+
+---
+
+# 11. 分阶段迁移路径
+
+当前已经完成骨架，没必要退回到最初的「是否采用 QML」讨论。
+
+我建议采用以下路线。
+
+## 阶段 0：证据及契约加固
+
+**目标：保证后续每次改动都可以追溯。**
+
+工作项：
+
+- 固定旧版完整运行环境；
+- 保存原有 48/48 结果；
+- 明确各锚点分别调用的真实实现；
+- 建立旧功能到新模块及测试的映射表；
+- 修正账本和 ADR 数字漂移；
+- 建立缺陷候选复现表；
+- 建立 `GroupKey`、`DataRevision`、`RunId`；
+- 审查 Max 兼容桥的进程级替换。
+
+验收：
+
+```text
+既有两组 48/48 不退化
+新旧验证环境相互隔离
+新增 X01、X03、X09 测试
+不存在未经解释的跨产品实现污染
+```
+
+---
+
+## 阶段 1：建立可靠的共享运行底座
+
+**目标：迁移更多功能之前，先让程序承受复杂交互。**
+
+工作项：
+
+- `RunSession`；
+- 请求及回复生命周期；
+- 取消与超时；
+- 任务调度；
+- 稳定数据身份；
+- 预览异步调度；
+- 字节预算缓存；
+- 导出计划；
+- GUI 与 headless 共用业务用例。
+
+验收：
+
+```text
+相同输入和决策序列，GUI 与 headless 生成相同计划
+连续快速切组不会显示过期结果
+关闭任意待答复界面不会永久阻塞
+任务取消后无失控后台工作
+X07、X10 通过
+```
+
+这里有一个重要原则：
+
+> headless 不应长期演变为第三套业务流程实现。
+
+它应该使用与 GUI 相同的应用层状态机和用例，只是将用户交互端口替换为自动应答驱动器。
+
+---
+
+## 阶段 2：Pro 的完整主工作流
+
+**目标：让 Pro 从骨架变成可完成真实生产任务的程序。**
+
+迁移顺序：
+
+1. 文件队列；
+2. 映射；
+3. 预览树和分组选择；
+4. 倍率和容量线；
+5. 图表参数；
+6. 模板；
+7. 策略管理；
+8. 导出确认；
+9. 输出与报告；
+10. 配置恢复。
+
+同步完成：
+
+```text
+pro/bridge/app.py 的职责下沉
+Main.qml 的视图拆分
+lgui 核心组件
+QAbstractItemModel / QAbstractTableModel
+```
+
+验收：
+
+- 原有 A 系列全部通过；
+- 新增 A13–A22；
+- 完整工作流能够通过真实 QML 驱动；
+- 两主题和高 DPI 无阻断；
+- 预览及导出性能开始与完整旧程序进行可比实测。
+
+---
+
+## 阶段 3：Pro 专业模式完整迁移
+
+**目标：真正替代 Fusion，而不是只替代它的批量出图功能。**
+
+迁移：
+
+- F942–1676 的策略编辑能力；
+- F4679–4758 的光伏返送；
+- F4761–4868 的 A/B/C 前置校验；
+- F4870–5106 的缺月模拟；
+- F5108–6683 的专业分析完整业务链。
+
+验收：
+
+```text
+P01–P12 全部通过
+A/B/C 全流程 UI 可测试
+图表与表格使用同一业务数据及权重
+容量反推与满足判定手算锚点通过
+全部原功能均有承接位置
+```
+
+阶段结束后，Pro 才具备进入正式候选发布版本的基础。
+
+---
+
+## 阶段 4：Pro Max 业务引擎迁移
+
+这一阶段可以在 Pro 主工作流稳定后并行推进部分工作。
+
+但我不同意代笔稿建议的「先写 `_units.py`，再完整搬 `engineer.py`，然后按 B01–B10 顺序迁移」。
+
+原因是 `EnergyStorageEngineer.diagnose` 是综合业务入口，不是最底层依赖。
+
+正确顺序应更接近分析依赖图：
+
+```text
+第一层：数据与规则
+  units / timeseries / periods / tariffs / health
+                       │
+第二层：基础计算       ▼
+  finance / cost / demand / pv / quality
+                       │
+第三层：专业计算       ▼
+  dispatch / settlement / loadgen / fitting
+                       │
+第四层：优化与分析     ▼
+  milp / scan / optimizer / forecast / mpc
+                       │
+第五层：综合用例       ▼
+  engineer / extensions / montecarlo / reports
+```
+
+`engineer.py` 可以先建立接口、步骤契约和旧结果快照，但其内部实现不应在依赖尚未迁移时重新复制一批计算代码。
+
+每落地一个模块，就接入相应 B 系列验证，而不是等整个分析包完成后再统一对拍。
+
+---
+
+## 阶段 5：Pro Max 高级界面与交互
+
+迁移：
+
+- 诊断工作台；
+- 成本场景；
+- 容量方案；
+- 投资测算；
+- 可解释优化结果；
+- 多方案比较；
+- 预测；
+- MPC；
+- 结算；
+- 设备退化；
+- 项目恢复；
+- 完整高级交互和动效编排。
+
+验收：
+
+```text
+分析引擎无 Qt 依赖
+所有结果有输入与版本来源
+高级计算均可取消或受到有效时限控制
+可选依赖状态明确
+诊断门禁与失败路径可解释
+动效不影响计算结果与输入正确性
+```
+
+---
+
+## 阶段 6：真实交付验收
+
+包括：
+
+- 两个独立打包产物；
+- 干净 Windows 环境安装与运行；
+- 离线运行；
+- 中文及特殊字符路径；
+- 常规权限和管理员环境；
+- 无独显设备；
+- 软件渲染；
+- 多屏和高 DPI；
+- 依赖缺失场景；
+- 大文件和长时间使用；
+- 配置迁移与回滚；
+- 进程及内存泄漏；
+- 打包后的完整业务对拍。
+
+不应在此之前删除旧版源码或唯一可以重现旧业务结果的基线环境。
+
+---
+
+# 12. 风险清单
+
+| 优先级 | 风险 | 影响 | 必要措施 |
+|---|---|---|---|
+| P0 | 48/48 被误读为全部业务等价 | 大量旧功能未经验证即发布 | 分层验收及功能覆盖矩阵 |
+| P0 | 数据缓存统计摘要误命中 | 错误曲线、错误容量及收益 | 完整数据版本与 X09 |
+| P0 | 同月跨资产数据污染 | 将其他资产数据用于正式分析 | `GroupKey`、`DataRevision`、X01 |
+| P0 | DOD、效率多次应用 | 安装容量、投资及收益错误 | 版本化业务规则、独立手算 |
+| P0 | Max 全局替换共享模块函数 | 初始化顺序、进程和测试污染 | 产品绑定及隔离适配器 |
+| P0 | 取消后计算仍在工作 | 资源耗尽、继续生成文件 | 任务监督与受控终止 |
+| P0 | 迟到结果覆盖当前界面 | 用户对错误数据执行操作 | 运行、工作空间及图像版本校验 |
+| P0 | 多进程重名与输出提交竞争 | 用户文件被覆盖或结果丢失 | 集中导出计划和原子提交 |
+| P1 | GUI 主线程承担绘图或 I/O | 界面冻结 | 异步调度与主线程性能探针 |
+| P1 | 多工作池与 BLAS 过度并行 | 性能下降、内存失控 | 全局资源预算 |
+| P1 | 配置共同写入冲突 | 设置及旧配置丢失 | 版本检查、备份及明确写入协议 |
+| P1 | 外部电价或日历数据在运行中变化 | 结果无法重现 | 输入快照及版本记录 |
+| P1 | 可选依赖静默降级 | 用户误把替代算法结果当成正式结果 | 能力清单、明确降级提示 |
+| P1 | QML 大表格 delegate 状态泄漏 | 排序后参数错位 | 类型化模型、稳定身份、复用测试 |
+| P1 | 旧功能实际不可达却被视作已迁移 | 功能覆盖统计失真 | 动态可达性测试 |
+| P1 | 打包与源码启动行为不同 | 开发环境通过、用户环境失败 | 打包产物持续测试 |
+| P2 | 绘图兼容桥永久化 | 形成另一份难维护代码 | 来源清单、提取工具、退出条件 |
+| P2 | 动效影响专业操作 | 操作等待、误读数据、长时间疲劳 | 非阻塞编排、降级与用户开关 |
+| P2 | QML 文件重新单体化 | 重演旧窗口架构 | 按职责拆分及依赖检查 |
+
+---
+
+# 13. 对 ADR-0001–0004 的正式对抗性复核
+
+## 13.1 ADR-0001 · Pro 架构
+
+**裁决：方向批准，运行时与等价定义需要修订。**
+
+| 条目 | 结论 | 修改建议 |
+|---|---|---|
+| D1 QML + Qt Quick | 认可 | 明确同进程 UI 与后台进程边界 |
+| D2 分层架构 | 有条件认可 | 在 bridge 和旧内核之间明确应用用例及依赖端口 |
+| D3 模块地图 | 认可当前状态记录方式 | 继续区分已实现、待建、过渡实现，不将目录存在视为功能完成 |
+| D4 ReplyChannel | 必须增强 | 生命周期、一致完成、取消唤醒、迟到回复、超时分类 |
+| D5 状态机 | 必须修正 | 添加返回预览、取消清理、报告及部分成功，统一状态标识 |
+| D6 预览与图表 | 认可同源原则 | 不照搬线程数和 LRU 项数；建立异步、有界和数据版本化调度 |
+| D7 配置兼容 | 有条件认可 | 增加并行写入冲突策略及 Qt Quick 布局状态适配 |
+| D8 性能预算 | 认可目标 | 改进真实可交互时间、首帧、资源和长尾测量 |
+| D9 对拍 | 认可作为第一级基础门禁 | 补充完整数据、专业分析、真实 GUI 及异常路径测试 |
+
+另外，ADR 的「底层动一下就把可信度归零」属于过度表述。
+
+经过充分特征测试和差异验证之后，可以对旧内核做受控修改。真正必须保持的是业务契约，而不是代码永远不变。
+
+---
+
+## 13.2 ADR-0002 · 设计系统
+
+**裁决：视觉路线批准，具体实现标准需要工程化。**
+
+### 认可
+
+- 双主题；
+- 金色和冰蓝强调；
+- 语义 token；
+- 数据色与业务状态色分离；
+- 双密度；
+- 统一组件状态；
+- 键盘操作；
+- 适度和可关闭的动效。
+
+### 修正
+
+1. 半像素字号与 Qt 属性类型不一致。
+2. 默认对比度表不能代表全部真实组件背景。
+3. 固定布局最小宽度对 175% 环境不成立。
+4. 禁用态不应机械设置统一透明度。
+5. 小图标需要独立命中区域。
+6. 表格、树和列表要明确采用不同的数据模型。
+7. 增加真实屏幕可达性、输入法和跨显示器测试。
+8. 增加 `qmllint`、运行期 QML warning、绑定循环及组件创建失败门禁。
+
+### 待拍板
+
+双语标题与关键动作是否在高密度界面中始终同时展示。
+
+我的建议是：保留页面级双语标识，但允许紧凑密度下的高频操作使用中文主标签和英文辅助信息，不牺牲工作区空间。
+
+---
+
+## 13.3 ADR-0003 · Pro Max 架构
+
+**裁决：产品方向批准，但这是四份 ADR 中最需要实质性修订的一份。**
+
+| 议题 | 裁决 |
+|---|---|
+| 共用 `lgui` | 认可 |
+| 两条产品线互不 import | 认可 |
+| `analysis/` 无 Qt | 强烈认可，并应检查传递依赖 |
+| 17 个模块 + `_units.py` | 认可为第一版分析模块清单，不认可为全部功能覆盖表 |
+| 删除 DataBus、单例工作流和窗口补丁 | 认可 |
+| 用 QML 信号代替全部工作流机制 | 不充分，应有无 Qt 的应用层会话及事件模型 |
+| 共用 `core/services/plotting` | 有条件认可，仅共享已证明等价的能力 |
+| 复用 Ultra 统计指纹 | **否决** |
+| Max 直接替换 `services.provider` 私有函数 | **否决作为最终实现** |
+| Ultra 专用绘图兼容桥 | 认可为过渡方案 |
+| 可用路径等价，死路修好 | 方向认可，必须区分静默数值变化与必崩路径 |
+| 统一 DOD 口径 | 认可目标，但必须先复现旧行为并进行版本化审批 |
+| B01–B10 | 认可为首批高级分析锚点，不足以覆盖 Ultra 全量业务 |
+
+特别需要澄清：
+
+> **Pro Max 是功能层面的增强产品，不是无条件复用 Pro 所有计算实现的产品。**
+
+A1 长表示数之所以需要保留 Max 自己的摄取路径，本身就是这一点的直接证据。
+
+---
+
+## 13.4 ADR-0004 · 动效与交互
+
+**裁决：交互理念批准，启动和部分实现规范退回修改。**
+
+### 认可
+
+- 动效具有业务意义；
+- 不做持续粒子风暴；
+- 所有交互具有键盘路径；
+- 覆盖层不得抢占非预期输入；
+- 真实进度、取消和反馈；
+- 13 步诊断轴；
+- reduced-motion；
+- 不依赖动画才能完成操作。
+
+### 必须修正
+
+1. 取消固定 1.2 秒启动等待。
+2. 取消按固定时间显示「预热完成」。
+3. 不在新程序中关闭全局 GC。
+4. 不普遍使用金融结果从零滚动到最终值。
+5. 校准 Qt 实际支持的弹簧参数。
+6. 明确 MultiEffect 的输入和图形成本。
+7. 增加 RHI 后端及软件降级验证。
+8. 动画验收不只采集 60 帧短样本，而是覆盖连续导航、表格滚动、后台绘图和分析并行场景。
+9. 键盘快捷键要有作用域，避免编辑单元格时触发全局翻组或开始操作。
+
+Pro 也应保留原有的专业键盘操作。F3073–4674 已记载的快捷键不能仅因为 Pro Max 强调交互，就从 Pro 中移除。
+
+---
+
+# 14. 对 `gpt-session-01.md` 代笔稿的独立复核
+
+这份参考稿有不少合理内容，不应该因为作者身份更正就全部作废。
+
+但同样不能因为其中列出了大量文件名和行号，就视为所有结论均已验证。
+
+## 14.1 我认可的观点
+
+1. 不应为了架构美观推倒已经抽离的业务内核。
+2. 选择 QML + Qt Quick 6 的总体方向正确。
+3. Pro 和 Pro Max 应该共用基础表现组件。
+4. 应保留 `_dialog_handshake` 的兜底语义。
+5. 预览指纹缓存、取消、重试是关键资产。
+6. UI 主线程同步渲染和过度并发值得优先检查。
+7. Ultra 的全局补丁、虚拟包和单例总线应退出正式架构。
+8. 旧版本修复注释应该升级为回归测试。
+9. 分析层应独立于 Qt。
+10. Ultra 绘图兼容桥作为过渡措施是合理的。
+
+## 14.2 我认为稿中明显过于乐观或错误的判断
+
+| 代笔稿观点 | 我的修正 |
+|---|---|
+| 坏的是表现和编排，不是算法和业务 | 对 Fusion 部分成立；对 Ultra 明显不足，已有多项数值和业务语义风险 |
+| 业务层已干净，因此 UI 重写风险很低 | UI 内存在大量业务决策，重写存在真实业务风险 |
+| 两线口径已经单源 | 几何公式部分趋同，不等于全部容量、需量、调度和财务计算同源 |
+| 单渲染管线、无外部进程 | 与实际绘图进程池设计矛盾；应改成交互 UI 同进程、计算可隔离 |
+| GPU 场景图可以保证流畅 | GPU 是能力，不是帧率保证 |
+| `QAbstractListModel + TableView` 足以承担专业表格 | 多列数据应使用 `QAbstractTableModel` 等适合的模型 |
+| 固定 Splash 可以掩盖启动成本 | 可能反而人为恶化已经很好的启动成绩 |
+| 旧缓存指纹可以直接保留 | 统计量不能作为时间序列完整身份 |
+| `_win_boost_process_performance` 属于可继承的性能基础设施 | 不建议默认迁移进程高优先级和系统级持久修改 |
+| `_run_milp_with_timeout` 是可继承的性能机制 | 线程 join 超时不是可靠求解取消 |
+| 分析层是一批现成纯函数 | 部分仍依赖 Qt、全局配置、随机源、外部环境及 UI 回调 |
+| 统一 DOD 后以文档为准 | 业务修正需要复现、审批、版本及差异证据 |
+| `np.seterr(all='raise')` 必须全局保留 | 应明确 NumPy 错误处理的线程/执行上下文，以局部策略复现适用行为，不能依靠一次全局设置覆盖所有执行单元 |
+
+## 14.3 已经过时、不能再作为当前问题反复提出的条目
+
+根据提供的最新 ADR：
+
+- Pro Max 的 44/48 已经更新为 **48/48**。
+- `ReplyChannel` 实际位于 `lgui/requests.py`，ADR-0001 的模块地图已经更正。
+- `starting`、`preloading` 已加入现有状态图。
+- ADR-0001 §D9 已经按当前锚点更新。
+- ADR-0003 的分析模块数量已明确为 17 个功能模块加 `_units.py`。
+
+这些不应该继续作为当前文档尚未修复的错误。
+
+但是以下问题仍然需要查看当前实现才能下结论：
+
+- `renderPreview` 是否仍在 GUI 主线程同步绘图；
+- 实际扫描 worker 数量是否受到限制；
+- ReplyChannel 的取消是否真正唤醒等待；
+- GUI 路径与 headless 路径是否共用同一业务流程；
+- 进程级替换在 Windows `spawn` 下是否稳定；
+- 当前性能统计到底测到了哪个启动阶段。
+
+参考稿对此提供了审查线索，但不能代替当前源码和运行结果。
+
+---
+
+# 15. 建议新增的三份 ADR
+
+现有四份 ADR 已定稿，我不建议直接删除重写。
+
+应保留历史决策，新增补充 ADR，改变需要收紧的约束。
+
+## ADR-0005：业务等价、基线与行为差异管理
+
+建议明确：
+
+- 两条独立旧版基准；
+- 基线完整运行环境；
+- 业务等价正式定义；
+- A/P/B/X 验收体系；
+- 随机与求解器结果比较规则；
+- 旧缺陷分类；
+- 行为差异审批；
+- 发布门禁。
+
+这是最应该优先完成的一份。
+
+## ADR-0006：数据身份、不可变快照与任务生命周期
+
+建议明确：
+
+- `GroupKey`；
+- `DataRevision`；
+- `RunId`；
+- `RequestId`；
+- `EffectiveSettings`；
+- `ExportPlan`；
+- 数据版本和缓存失效；
+- 请求取消；
+- 后台任务监督；
+- 迟到结果处理；
+- 原子导出。
+
+它同时解决 Fusion 与 Ultra 的多项长期结构问题。
+
+## ADR-0007：双产品共享边界与兼容适配器
+
+建议明确：
+
+- `lgflow`、`lgruntime`、`lgui` 的职责；
+- 产品间禁止直接依赖；
+- Fusion 与 Ultra 的独立计算口径；
+- Max 专用绘图及摄取兼容桥；
+- 禁止正式运行时的共享模块 monkey patch；
+- 兼容桥来源、维护和退出条件；
+- 业务实现向共享底座提升的证据要求。
+
+---
+
+# 16. 下一轮开发前，需要共同拍板的事项
+
+我认为不需要再花时间争论是否采用 QML、是否继续单文件、是否引入 Web。
+
+这三件事已经足够明确。
+
+真正需要共同确认的是以下五项。
+
+| 待拍板事项 | 我的推荐 |
+|---|---|
+| ① 业务等价的最高优先级 | 可运行路径默认严格复现；数值修正必须独立批准；严重错误不允许静默进入正式产品 |
+| ② 双产品共享边界 | 共享表现、应用流程和执行机制，计算语义按产品版本隔离 |
+| ③ 用户作答超时 | 技术故障保护与用户编辑时限分开；复杂预览不应因离开十分钟丢失工作 |
+| ④ Max 的高级分析迁移 | 按业务依赖图逐层迁移，不一次性搬运 36k 行文件，也不只按照 B01–B10 顺序机械迁移 |
+| ⑤ 正式发布资格 | 必须通过专业分析、UI 流程、异常、打包及性能门禁，不能仅凭两组 48/48 发布 |
+
+---
+
+# 17. 我建议的下一批实际提交
+
+如果现在由我参与下一轮代码重构，我会把第一次开发迭代限定在以下六个提交范围内。
+
+| 顺序 | 提交建议 | 验收条件 |
+|---|---|---|
+| 1 | `test: freeze complete legacy runtime and expand parity evidence` | 两组 48/48 保持，补充完整矩阵和标签比较 |
+| 2 | `feat: introduce stable group identity and data revisions` | X01、X07、X09 可验证 |
+| 3 | `refactor: isolate Ultra ingest and plotting adapters` | A1 保持通过，消除正式路径共享模块全局替换 |
+| 4 | `refactor: harden request and cancellation lifecycle` | 超时、关闭、双回复、取消和迟到回答测试通过 |
+| 5 | `perf: implement bounded asynchronous preview scheduling` | 主线程不执行重型绘图，快速切组无过期结果 |
+| 6 | `feat: complete first production-grade QML vertical slice` | 真实 QML 工作流从导入、映射、预览、返回确认到导出走通 |
+
+最后一个提交不要求一次完成全部 22 个组件及所有页面。
+
+它要求先完成一条**真正达到生产质量的垂直业务链**。
+
+我建议选择这样的综合验收场景：
+
+> 用户导入包含多个工作表和同月不同资产的示数数据，手动修正映射，进入预览，对不同资产设置不同倍率和容量线，排序并反复切换分组，修改图表主题，进入导出确认后再返回预览，最后完成导出。整个过程中分组身份不漂移、旧图不覆盖新图、设置不丢失、导出与最终确认一致；两个产品分别与自己的旧版基线对拍。
+
+这条链验证的价值，比同时建立十几个尚未完成业务接线的漂亮页面更高。
+
+---
+
+# 最终意见
+
+LoomGrid 当前最好的地方，是已经拥有普通重构项目经常缺失的三项资产：
+
+1. 有明确的旧程序版本和冻结基线；
+2. 有大量实际业务边界的知识积累；
+3. 有能够发现真实差异的对拍工具。
+
+特别是 Pro Max 的 A1 示数长表问题，从过去的不一致被定位并处理到当前的 48/48，这件事本身就证明了建立业务对拍体系的价值。
+
+但它也证明了另一件事：
+
+**Fusion 和 Ultra 即使名称相同、结构相似，也不能想当然地认定全部底层业务实现相同。**
+
+因此，我对这次重构的最终架构建议是：
+
+```text
+                 LoomGrid
+                     │
+         ┌───────────┴───────────┐
+         │                       │
+        Pro                   Pro Max
+    Fusion 业务语义           Ultra 业务语义
+    轻量完整工作台             全量分析工作台
+         │                       │
+         └───────────┬───────────┘
+                     │
+         统一的 Qt Quick 设计系统
+         统一的应用会话与任务机制
+         统一的数据身份与缓存规范
+         统一的质量、性能和交付标准
+                     │
+            经过证明的共享业务资产
+```
+
+**我会批准这条技术路线继续推进。**
+
+但下一阶段的第一目标不应是把 Pro 和 Pro Max 做得更像完成品，而是先让它们具备成为真正完成品所需的计算可信度、运行可靠性和交互基础。
+
+最终验收时，我希望看到的不是一句「我们重写了四万多行代码」，而是：
+
+> **旧程序能够完成的每一项有效业务，新程序都有明确承接；每一项关键计算都有独立证据；每一处行为变化都有可追溯理由；每一个主要操作都比过去更快、更清晰、更可靠。**
+
+这才是我认为值得交付的 LoomGrid Pro 和 LoomGrid Pro Max。

@@ -23,6 +23,6 @@
 ## 状态约定
 
 - **已定稿**：方向定、可据以动工。
-- **GPT 会诊复核**：2026-12-24 02:12 真·GPT-6.3 Astra（reasoning.effort=max，直连 /v1/responses 流式）
-  回了审查报告 `notes/refactor/gpt-session-02.md`（33,410 字）；00:37 首派因网络失败、01:25 重派误走
-  deepseek-flash（`gpt-session-01.md` 已更正为代笔稿）。
+- **GPT 会诊复核**：2026-12-24 02:37 真·GPT-6.3 Astra（reasoning.effort=max，直连 /v1/responses 流式）
+  回了审查报告 `notes/refactor/gpt-session-02.md`（60,864 字；resp id resp_06483d40…）；00:37 首派因网络失败、
+  01:25 重派误走 deepseek-flash（`gpt-session-01.md` 已更正为代笔稿）。
