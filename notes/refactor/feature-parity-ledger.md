@@ -1,0 +1,162 @@
+# 功能对等账本 · Feature Parity Ledger
+
+> 立账 2026-12-24 凌晨。口径：**旧版有的，新版一样不少；新版不许比旧版少一个功能。**
+> 状态：✅已迁并验收 · 🟡部分迁移 · ❌未迁 · ➕新版增强
+> 账本没填完 = 任务没完。每一行都必须有 file:line 证据。
+
+来源基线（冻结，hash 见 frozen-hashes.json）：
+- Fusion v2.3.40 —— `apps/负载曲线批量生成工具 Pro 融合版 (v2.3).py`（8,533 行）→ 目标 **Pro**
+- Ultra —— `apps/负载曲线批量生成Ultra.py` → 目标 **Pro Max**
+
+---
+
+## A. Pro ← Fusion v2.3.40
+
+### A1 数据/文档模型
+| ID | 功能单元 | 源行 | Pro 归属 | 状态 | 证据/备注 |
+|---|---|---|---|---|---|
+| A1-01 | 文件导入（csv/xlsx/xls/txt，扩展名判定） | 294-321 | pipeline/ingest | 🟡 | 只支持有限格式，是否含 txt/xls 待核 |
+| A1-02 | 列映射模型（格式→日期/时间/资产/负荷列索引，多表 sheet） | 1680-2492 | bridge.mappingDlg + pipeline | 🟡 | 对话框简化，只有 5 个下拉+sheet |
+| A1-03 | 智能识别/自动映射（按表头+内容推断列） | MappingDialog 内 | pipeline | ❓待核 | |
+| A1-04 | 「应用到所有表」批量列映射 | MappingDialog 内 | bridge | ❌ | |
+| A1-05 | 时段策略模型（时段→费率类别、按月份、按时段组） | 300-321, 942-1676 | pro/model/strategy.py | ❌ | |
+| A1-06 | 省份策略预设 + 月份覆盖 | 1411-1532 | pro/model/province.py | ❌ | |
+| A1-07 | 模板设置（JSON）导入/导出 | 3022-3070 | pro/template.py | ❌ | |
+
+### A2 时段策略编辑 UI（4 个对话框）
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| A2-01 | PeriodEditDialog — 单时段编辑 | 942-995 | ❌ |
+| A2-02 | GroupPeriodEditDialog — 时段组编辑（月份勾选/树/增删改） | 998-1408 | ❌ |
+| A2-03 | ProvinceStrategyEditDialog — 省份策略编辑（12 月覆盖） | 1411-1532 | ❌ |
+| A2-04 | ChargeDischargeManagerDialog — 充放电管理 | 1535-1676 | ❌ |
+
+### A3 预览（PreviewDialog）
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| A3-01 | 分组树（勾选/搜索/排序）`_GroupTreeController` | 2499-2697 | ❌ |
+| A3-02 | 每组独立设置 `_PerGroupSettings`（倍率/容量线/样式） | 2700-2790 | ❌ |
+| A3-03 | 异步渲染调度 `PreviewRenderTask` / `_PreviewRenderScheduler` | 2793-3017 | 🟡 有简化 |
+| A3-04 | PreviewDialog 全量控件（1,602 行） | 3073-4674 | 🟡 |
+| A3-05 | 模板清洗 `_sanitize_template_settings` | 3022-3070 | ❌ |
+
+### A4 导出确认（ExportConfirmDialog）
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| A4-01 | 确认清单/逐项勾选 | 6777-7280 | 🟡 |
+| A4-02 | 批量改倍率/容量线 | 同上 | ❌ |
+| A4-03 | 筛选、自定义项、全选/反选 | 同上 | ❌ |
+| A4-04 | 改输出目录 | 同上 | ❌ |
+
+### A5 专业分析
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| A5-01 | PVFeedbackDialog — 光伏反馈 | 4679-4758 | ❌ |
+| A5-02 | ProfessionalModeDialog — 专业模式选择 | 4761-4868 | ❌ |
+| A5-03 | SimulationConfigDialog — 模拟配置 | 4870-5106 | ❌ |
+| A5-04 | ProfessionalWindow — 专业分析主窗（1,576 行） | 5108-6683 | ❌ |
+| A5-05 | `_ManagedProcessPool` / `_execute_plot_tasks` 并行出图 | 6689-6773 | ❌ |
+
+### A6 主窗与交互
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| A6-01 | FileListWidget 文件列表（右键菜单等） | 8002-8179 | 🟡 |
+| A6-02 | DropOverlay 全窗拖放 | 8182-8216 | ❌ |
+| A6-03 | MainWindow 菜单/工具栏/状态栏/配置/关于 | 8220-9443 | 🟡 |
+| A6-04 | HelpIcon + HELP_TEXTS 帮助体系 | 608-654, 655-775 | ❌ |
+| A6-05 | 深浅主题 palette | 7827-7999 | ✅ |
+| A6-06 | main() 入口 + 管理员重启 + UIPI 处理 | 9447-9533, 7781-7826 | 🟡 |
+| A6-07 | 依赖自检 `_check_and_install_dependencies` | 217-282 | ❓待核 |
+| A6-08 | 批处理 ProcessingThread | 7284-7775 | 🟡 |
+
+---
+
+## B. Pro Max ← Ultra（36,476 行）
+
+> 源清单 notes/refactor/ultra-understanding.md + ultra-inventory.json（367 顶层节点）。
+> 已迁：ultra_plot.py（96KB）/ ultra_scan.py / ultra_ingest.py = 曲线图与配套扫描，🟡 部分参数。
+> 另：`algorithms/`（loomgrid_algos 3.2.4，已发布 PyPI）已从 Ultra 剥离 12 个算法模块（periods/spaces/dispatch/milp/finance/loadgen/diagnostics/battery/sensitivity/trace/pareto/casefile）。这些功能算法层已有，缺的是接进 Pro Max 的界面与流程 → 标 🟡。
+
+### B1 数据与解析
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B1-01 | 文件读取：编码探测 / CSV 分隔符 / Excel 引擎 / 分块读 | 6298-6727 | ❌ |
+| B1-02 | 宽表矩阵 / 转置判定 / 累计量→功率换算 | 6803-6962, 6092-6215 | ❌ |
+| B1-03 | 智能列分类 _smart_classify_columns + basic | 7049-7260 | ❌ |
+| B1-04 | 长表解析 _parse_long_to_standard / 丢行审计 | 6217-6288 | ❌ |
+| B1-05 | 数据体检 _screen_load_data_quality / MAD 清洗 / 完整性 | 4562-4751 | ❌ |
+| B1-06 | 负荷指纹 analyze_load_fingerprint / 行业匹配 | 5972-6088, 32714 | 🟡 算法层已有 algorithms/diagnostics.py |
+| B1-07 | 日类型（节假日）/ 24h belong / 时间归一 | 4258-4317, 5779-5841 | ❌ |
+
+### B2 时段与电价
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B2-01 | 时段规范化 _normalize_periods / _valid_periods / 跨夜展开 | 4872-4971 | 🟡 算法层已有 algorithms/periods.py |
+| B2-02 | tariff_to_strategy / 省份预设 get_province_presets | 3238-3304 | ❌ |
+| B2-03 | 电价库：外部库加载 / 新鲜度检查 / 市场价导入 | 1808-1839, 2210-2382 | ❌ |
+
+### B3 曲线拟合与绘图
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B3-01 | compute_fitted_curves（分位包络/kmedoids/GMM/SVD/DTW/AHC） | 4984-5718 | ❌ |
+| B3-02 | 聚类评估 silhouette / davies_bouldin / auto_select_k | 5462-5574 | ❌ |
+| B3-03 | 绘图 _draw_curves_core / _plot_curves / PlotOptions | 9213-9591, 3431-3489 | 🟡 |
+| B3-04 | 标题模板 / 文件名生成 | 5734-5763 | ❌ |
+
+### B4 需量与储能经济
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B4-01 | 需量计算（固定窗/滑窗/需量电费/对比） | 33383-33539 | ❌ |
+| B4-02 | 用户侧 BESS 调度 / 套利 / 贪心年度 / LP 最优调度 | 33564-34560 | 🟡 算法层已有 algorithms/dispatch.py + spaces.py |
+| B4-03 | 循环分析 analyze_battery_cycles / 报告 | 34127-34234 | ❌ |
+| B4-04 | 投资与财务（NREL 成本 / ITC / 投资 / 回收期 / NPV/IRR/LCOs） | 33803-33987, 31656-31755 | 🟡 算法层已有 algorithms/finance.py |
+| B4-05 | 容量扫描 scan_capacity / 敏感性 / 多方案 | 31762-31871 | 🟡 算法层已有 algorithms/sensitivity.py + pareto.py |
+| B4-06 | 需量对比 compare_demand / 收益 calc_capacity_revenue | 33990-34119, 2410-2469 | ❌ |
+
+### B5 预测 / MPC / MILP / Pareto
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B5-01 | ForecastEngine 预测 | 34629-35070 | ❌ |
+| B5-02 | MPCController 滚动优化 | 35079-35262 | ❌ |
+| B5-03 | MILP：solve_milp_capacity / MilpConfig / bridge_ultra_to_milp | 32769-33135 | 🟡 算法层已有 algorithms/milp.py |
+| B5-04 | Pareto 多目标 | — | 🟡 算法层已有 algorithms/pareto.py |
+| B5-05 | extensions：rainflow / SARIMA / 联合 LP / 退化 / 序贯 | 35679-36443 | 🟡 rainflow→algorithms/battery.py；Monte Carlo→sensitivity.py；其余未剥 |
+
+### B6 结算与报告
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B6-01 | 年度结算 / 月结算 / 回本时间线 | 35265-35349 | ❌ |
+| B6-02 | generate_html_report | 29905-30199 | ❌ |
+| B6-03 | Monte Carlo / 敏感性 / 日调度模拟 | 30210-30414 | ❌ |
+| B6-04 | 项目存取 save_project / load_project | 29785-29902 | 🟡 算法层已有 algorithms/casefile.py |
+| B6-05 | 方案对比 / 场景对比 / 敏感度滑块 / 工作流 | 30569-30918, 32672-32699 | ❌ |
+
+### B7 负荷模拟
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B7-01 | LoadSimulationDialog(782) / LoadSimDialog / ParkSimDialog | 23559-24340, 32234-32669 | 🟡 算法层已有 algorithms/loadgen.py；UI 未迁 |
+| B7-02 | generate_load_profile / 特征提取 / 光伏叠加 / PVGIS | 23193-23550, 30421-30552 | ❌ |
+| B7-03 | 曲线融合 resample_load_data / fuse_load_curves / PVMonthMatchDialog | 18853-19180, 14035-14165 | ❌ |
+| B7-04 | 储能工程师/数据总线/财务/优化/报告引擎 | 31136-32179 | ❌ |
+
+### B8 UI（主窗/对话框/动效）
+| ID | 功能单元 | 源行 | 状态 |
+|---|---|---|---|
+| B8-01 | MainWindow(2652) 全部功能 | 24345-26996 | 🟡 |
+| B8-02 | PreviewDialog(3072) 全量参数 | 19227-22298 | 🟡 |
+| B8-03 | ExportConfirmDialog(614) 全量 | 22302-22915 | 🟡 |
+| B8-04 | MappingDialog(1024) 全量 | 11403-12426 | 🟡 |
+| B8-05 | ProfessionalWindow(4669) 全量 | 14182-18850 | ❌ |
+| B8-06 | 策略编辑 4 对话框（Period/Group/Province/ChargeDischarge） | 9878-10898 | ❌ |
+| B8-07 | PVFeedbackDialog / ProfessionalModeDialog / SimulationConfigDialog | 13634-14031 | ❌ |
+| B8-08 | 动效：SplashAnimation/TourOverlay/Toast/Particles/WindowAnimator/Ripple/Glow | 842-991, 3493-4073, 27706-29326 | ❌ |
+| B8-09 | 性能：_PreviewRenderScheduler(419) / 绑核 / GPU / 渲染子进程 | 12763-13630 | ❌ |
+
+
+---
+
+## C. 交付
+| ID | 项 | 状态 |
+|---|---|---|
+| C-01 | Pro exe（可启动，端到端跑通） | ❌ |
+| C-02 | Pro Max exe（可启动，端到端跑通） | ❌ |

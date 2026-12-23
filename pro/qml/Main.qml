@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import "strategy"
 
 ApplicationWindow {
     id: win
@@ -58,6 +59,23 @@ ApplicationWindow {
         }
     }
 
+    StrategyManager {
+        id: strategyManager
+        transientParent: win
+    }
+
+    Connections {
+        target: app.strategy
+
+        function onStrategySelected(province) {
+            win.logBuffer += "已选择时段策略：" + province + "\n"
+        }
+
+        function onStrategySaved(province) {
+            win.logBuffer += "已保存时段策略：" + province + "\n"
+        }
+    }
+
     FileDialog {
         id: fileDialog
         title: "选择负荷数据文件"
@@ -99,6 +117,13 @@ ApplicationWindow {
             Text { text: "Pro"; color: theme.accent; font.pixelSize: theme.fs5; font.bold: true }
             Text { text: "负荷曲线批量生成 · refactor of Fusion v2.3.40"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
             Item { Layout.fillWidth: true }
+            LgBtn {
+                text: app.strategy.selected
+                      ? "时段策略 · " + app.strategy.selected
+                      : "时段策略"
+                variant: "secondary"
+                onClicked: strategyManager.openManager()
+            }
             LgBtn { text: "切换主题"; variant: "ghost"; onClicked: app.toggleTheme() }
         }
     }
