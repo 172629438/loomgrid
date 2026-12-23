@@ -183,7 +183,15 @@ try:
     try:
         c = Config()
         check("只读配置下能构造", True)
-        check("save 返回 False 而不是抛异常", c.save() is False)
+        if os.name == "posix":
+            # POSIX：目录可写时 os.replace 能覆盖只读文件（Windows 才 PermissionError）
+            try:
+                r = c.save()
+                check("save 不抛异常（POSIX 可覆盖只读文件）", r in (True, False))
+            except Exception as e:
+                check("save 不抛异常（POSIX 可覆盖只读文件）", False, f"{type(e).__name__}: {e}")
+        else:
+            check("save 返回 False 而不是抛异常", c.save() is False)
     except Exception as e:
         check("只读配置下能构造", False, f"{type(e).__name__}: {e}")
     finally:

@@ -88,7 +88,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
           python -m pip install --upgrade pip
-          pip install numpy pandas scipy loguru ortools matplotlib openpyxl PySide6 fastapi uvicorn websockets pillow requests python-calamine chardet
+          pip install numpy pandas scipy loguru ortools matplotlib openpyxl PySide6 fastapi uvicorn websockets pillow requests python-calamine chardet python-multipart chinese_calendar psutil
 
       - name: Run core suite (offscreen)
         env:
