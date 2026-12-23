@@ -751,7 +751,7 @@
 | 1 | 1–7305 | 基础层：延迟导入、字体、DesignTokens/动画组件（RippleButton、GlowProgressBar、ParticleOverlay、Toast）、缓存、时间/时段解析、数据质量、PV 模型、电价库、行业指纹、文件格式识别 |
 | 2 | 7306–13633 | Config（v20 迁移/备份/指纹推荐）、扫描/摄入（_scan_*、DataProvider）、绘图核心（_draw_curves_core、_plot_curves）、渲染调度 _PreviewRenderScheduler |
 | 3 | 13634–19226 | ProfessionalWindow（约 250 方法 · 专业分析主窗）、PVFeedbackDialog、SimulationConfigDialog、PVMonthMatchDialog、_ExportVectorWorker |
-| 4 | 19227–24344 | PreviewDialog（5,072 行）、ExportConfirmDialog、负荷生成（_generate_load_profile、generate_load_profile）、LoadSimulationDialog |
+| 4 | 19227–24344 | PreviewDialog（3,072 行：19227–22298）、ExportConfirmDialog、负荷生成（_generate_load_profile、generate_load_profile）、LoadSimulationDialog |
 | 5 | 24345–30687 | MainWindow、ProcessingThread、_plot_single_worker、_execute_plot_tasks、SplashAnimation/BlueprintTransition/MappingProgressTransition、TourOverlay、main、项目存取、HTML 报告、Monte Carlo、simulate_daily_dispatch/PV、SchemeComparisonDialog |
 | 6 | 30688–36476 | 分析层：EnergyStorageEngineer(13 步)、FinanceEngine、scan/sensitivity、MILP（solve_milp_capacity、bridge_ultra_to_milp）、Dispatch（greedy/optimal_dispatch_lp）、需量、ForecastEngine、MPCController、结算、_run_extensions |
 

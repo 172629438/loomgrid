@@ -2,7 +2,7 @@
 """Pro Max ↔ Ultra v3.2.10 同基线对拍（ADR-0003 §D7 · 12 锚点 × 4 场景）。
 
 怎么跑：
-    python tools/parity_pro.py [--json out.json]
+    python tools/parity_pro_max.py [--json out.json]
 
 两边是谁：
   · Ultra 侧 —— 真的跑 Ultra v3.2.10 的 `ProcessingThread`（自动应答三个对话框），

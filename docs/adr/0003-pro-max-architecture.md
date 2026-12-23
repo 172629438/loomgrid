@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 已定稿（GPT 会诊待补） |
+| 状态 | 已定稿 · 经 GPT 会诊复核 |
 | 日期 | 2026-12-24 |
 | 替代 | `apps/负荷曲线批量生成Ultra.py`（Ultra v3.2.10，36,476 行，SHA-256 `99371f55…ccf4`） |
 | 输入 | `notes/refactor/ultra-understanding.md`（100% 覆盖）· ADR-0001 · ADR-0002 |
@@ -16,7 +16,7 @@
 | 1 | 1–7,305 | 基础层：延迟导入、字体、DesignTokens / 动效组件、缓存、时间/时段解析、数据质量、PV 模型、电价库、行业指纹、格式识别 |
 | 2 | 7,306–13,633 | Config（v20 迁移）、扫描/摄入（`DataProvider`）、绘图核心、渲染调度 |
 | 3 | 13,634–19,226 | `ProfessionalWindow`（约 250 方法）、`PVFeedbackDialog`、`SimulationConfigDialog`、`PVMonthMatchDialog` |
-| 4 | 19,227–24,344 | `PreviewDialog`（**5,072 行**）、`ExportConfirmDialog`、负荷生成、`LoadSimulationDialog` |
+| 4 | 19,227–24,344 | `PreviewDialog`（**3,072 行**：19227–22298）、`ExportConfirmDialog`、负荷生成、`LoadSimulationDialog` |
 | 5 | 24,345–30,687 | `MainWindow`、`ProcessingThread`、`SplashAnimation` / `BlueprintTransition` / `MappingProgressTransition`、`TourOverlay`、报告、Monte Carlo、方案对比 |
 | 6 | 30,688–36,476 | **分析层**：`EnergyStorageEngineer` 13 步、`FinanceEngine`、scan / sensitivity、MILP（`solve_milp_capacity`）、Dispatch、需量、`ForecastEngine`、`MPCController`、结算、`_run_extensions` |
 
@@ -75,7 +75,7 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 | 桥 | 对应旧实现 | 说明 |
 |---|---|---|
 | `bridge/app.py` | `MainWindow`（24,345+）| 同 Pro 的 AppBridge，多「专业分析」入口 |
-| `bridge/preview.py` | `PreviewDialog`（5,072 行）| 拆成 8 个独立的 QML 面板文件，桥只保留数据 |
+| `bridge/preview.py` | `PreviewDialog`（3,072 行）| 拆成 8 个独立的 QML 面板文件，桥只保留数据 |
 | `bridge/pro.py` | `ProfessionalWindow`（约 250 方法）| 按三模式（A/B/C）与结果页拆成子对象：`SpaceBridge`、`CapacityBridge`、`EconBridge`、`DiagBridge` |
 | `bridge/sim.py` | `LoadSimulationDialog` / `LoadSimDialog` / `ParkSimDialog` | 负荷生成与园区模拟 |
 | `bridge/compare.py` | `SchemeComparisonDialog` / `ScenarioComparisonDialog` | 方案 A/B 对比、多场景对比 |
