@@ -179,7 +179,7 @@ class AppBridge(QObject):
         QML 对话框就位（enableUiDialogs）且 kind == preview 时：发 Qt 信号（队列）→ QML 弹窗；
         其余情况仍由桥自动按默认值答复。
         """
-        if self._ui_dialogs and kind == KIND_PREVIEW:
+        if self._ui_dialogs and kind in (KIND_PREVIEW, KIND_EXPORT_CONFIRM):
             self.dialogRequested.emit(int(token), str(kind), dict(payload or {}))
             return
         self._auto_reply(token, kind, payload)

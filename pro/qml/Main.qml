@@ -71,6 +71,7 @@ ApplicationWindow {
         function onLogLine(line) { win.logBuffer += line + "\n" }
         function onDialogRequested(token, kind, payload) {
             if (kind === "preview") previewDlg.openFor(token, payload)
+            else if (kind === "export_confirm") exportDlg.openFor(token, payload)
         }
     }
 
@@ -460,6 +461,151 @@ ApplicationWindow {
                             "price_periods": {}
                         })
                         previewDlg.close()
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: exportDlg
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(win.width - 80, 760)
+        height: Math.min(win.height - 80, 560)
+        modal: true
+        padding: 0
+        closePolicy: Popup.NoAutoClose
+
+        background: Rectangle {
+            color: theme.bgPanel
+            radius: theme.rad3
+            border.width: 1
+            border.color: theme.lineStrong
+        }
+
+        property int token: -1
+        property var payload: ({})
+        property var items: []
+
+        function openFor(tok, pl) {
+            token = tok
+            payload = pl
+            var sm = (pl && pl.summaries) ? pl.summaries : []
+            var sel = (pl && pl.selected_indices) ? pl.selected_indices : []
+            var arr = []
+            for (var k = 0; k < sel.length; k++) {
+                var i = sel[k]
+                if (!sm[i]) continue
+                arr.push({
+                    idx: i,
+                    title: (sm[i].asset_value || "未命名") + " · " + sm[i].month_str,
+                    sub: sm[i].date_count + " 天 × " + sm[i].time_points + " 点",
+                    checked: true
+                })
+            }
+            items = arr
+            open()
+        }
+
+        header: Rectangle {
+            height: 44
+            color: theme.bgPanel
+            Rectangle {
+                anchors.left: parent.left; anchors.right: parent.right
+                anchors.bottom: parent.bottom; height: 1; color: theme.lineSubtle
+            }
+            Text {
+                anchors.left: parent.left; anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: "导出确认 · 生成前的清单"
+                color: theme.textPrimary; font.pixelSize: theme.fs4; font.bold: true
+            }
+            Text {
+                anchors.right: parent.right; anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: exportDlg.items.length + " 张图表"
+                color: theme.textTertiary; font.pixelSize: theme.fs2
+            }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 16
+                color: theme.bgRaised
+                radius: theme.rad2
+                border.width: 1
+                border.color: theme.lineSubtle
+
+                ListView {
+                    id: exportList
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    clip: true
+                    spacing: 2
+                    model: exportDlg.items
+                    delegate: Rectangle {
+                        width: exportList.width
+                        height: 40
+                        color: "transparent"
+                        CheckBox {
+                            id: exCb
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: modelData.checked
+                            onToggled: modelData.checked = checked
+                        }
+                        Column {
+                            anchors.left: exCb.right
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Text {
+                                text: modelData.title
+                                color: theme.textPrimary
+                                font.pixelSize: theme.fs3
+                                elide: Text.ElideRight
+                                width: parent.width
+                            }
+                            Text {
+                                text: modelData.sub
+                                color: theme.textTertiary
+                                font.pixelSize: theme.fs1
+                            }
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 12
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                LgBtn {
+                    text: "取消"
+                    onClicked: {
+                        app.cancelDialog(exportDlg.token)
+                        exportDlg.close()
+                    }
+                }
+                LgBtn {
+                    text: "确认生成"
+                    variant: "primary"
+                    onClicked: {
+                        var sel = []
+                        for (var j = 0; j < exportDlg.items.length; j++) {
+                            if (exportDlg.items[j].checked) sel.push(exportDlg.items[j].idx)
+                        }
+                        app.answer(exportDlg.token, {
+                            "indices": sel,
+                            "multipliers": {},
+                            "billings": {},
+                            "highlight_flags": {}
+                        })
+                        exportDlg.close()
                     }
                 }
             }
