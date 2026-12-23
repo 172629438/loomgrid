@@ -1,0 +1,307 @@
+{
+ "generated_at": "2026-12-24 01:12:13",
+ "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_bzswkvpq",
+ "scenarios": {
+  "W1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": false,
+    "diffs": [
+     "A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'"
+    ]
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": false,
+    "diffs": [
+     "A10[0][1]: 115580 != 111857"
+    ]
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "L1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": false,
+    "diffs": [
+     "A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'"
+    ]
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": false,
+    "diffs": [
+     "A10[0][1]: 115580 != 111857"
+    ]
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "T1": {
+   "A01": {
+    "ok": true,
+    "diffs": []
+   },
+   "A02": {
+    "ok": true,
+    "diffs": []
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": false,
+    "diffs": [
+     "A08[0][1]: '38032b5119dd96659a617ec2361bb8a9550f1a56b80abd277bd78badd7558ae6' != '57814d74eef3b745269d1fe3d86a36e6c5956bec6195c5ffa6781ccdd64d8f3c'"
+    ]
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": false,
+    "diffs": [
+     "A10[0][1]: 105087 != 103490"
+    ]
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  },
+  "A1": {
+   "A01": {
+    "ok": false,
+    "diffs": [
+     "A01[0].time_points: 96 != 95",
+     "A01[0].min_val: -1520.0 != 16.0"
+    ]
+   },
+   "A02": {
+    "ok": false,
+    "diffs": [
+     "A02[0].shape[1]: 96 != 95",
+     "A02[0].sum: 1520.0 != 3040.0",
+     "A02[0].last: nan != 16.0"
+    ]
+   },
+   "A03": {
+    "ok": true,
+    "diffs": []
+   },
+   "A04": {
+    "ok": true,
+    "diffs": []
+   },
+   "A05": {
+    "ok": true,
+    "diffs": []
+   },
+   "A06": {
+    "ok": true,
+    "diffs": []
+   },
+   "A07": {
+    "ok": true,
+    "diffs": []
+   },
+   "A08": {
+    "ok": false,
+    "diffs": [
+     "A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'cac0d5136057bc86f78989e3ef2e982fd408bdae1c5da66c9ffb1f9cbcee9beb'"
+    ]
+   },
+   "A09": {
+    "ok": true,
+    "diffs": []
+   },
+   "A10": {
+    "ok": false,
+    "diffs": [
+     "A10[0][1]: 103972 != 90242"
+    ]
+   },
+   "A11": {
+    "ok": true,
+    "diffs": []
+   },
+   "A12": {
+    "ok": true,
+    "diffs": []
+   }
+  }
+ },
+ "summary": {
+  "A01": {
+   "pass": 3,
+   "fail": 1,
+   "detail": [
+    "A1: ['A01[0].time_points: 96 != 95', 'A01[0].min_val: -1520.0 != 16.0']"
+   ]
+  },
+  "A02": {
+   "pass": 3,
+   "fail": 1,
+   "detail": [
+    "A1: ['A02[0].shape[1]: 96 != 95', 'A02[0].sum: 1520.0 != 3040.0']"
+   ]
+  },
+  "A03": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A04": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A05": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A06": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A07": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A08": {
+   "pass": 0,
+   "fail": 4,
+   "detail": [
+    "W1: [\"A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'\"]",
+    "L1: [\"A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'\"]",
+    "T1: [\"A08[0][1]: '38032b5119dd96659a617ec2361bb8a9550f1a56b80abd277bd78badd7558ae6' != '57814d74eef3b745269d1fe3d86a36e6c5956bec6195c5ffa6781ccdd64d8f3c'\"]",
+    "A1: [\"A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'cac0d5136057bc86f78989e3ef2e982fd408bdae1c5da66c9ffb1f9cbcee9beb'\"]"
+   ]
+  },
+  "A09": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A10": {
+   "pass": 0,
+   "fail": 4,
+   "detail": [
+    "W1: ['A10[0][1]: 115580 != 111857']",
+    "L1: ['A10[0][1]: 115580 != 111857']",
+    "T1: ['A10[0][1]: 105087 != 103490']",
+    "A1: ['A10[0][1]: 103972 != 90242']"
+   ]
+  },
+  "A11": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  },
+  "A12": {
+   "pass": 4,
+   "fail": 0,
+   "detail": []
+  }
+ },
+ "all_ok": false,
+ "elapsed_s": 13.4
+}

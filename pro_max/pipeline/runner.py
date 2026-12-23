@@ -1,0 +1,365 @@
+# -*- coding: utf-8 -*-
+"""Pro 的 Runner（QThread）—— 旧 ProcessingThread 的语义等价物（ADR-0001 §D3/D4）。
+
+四阶段：
+    1 map     自动映射（v0.1：智能识别；对应 MappingDialog 的推荐管道）
+    2 scan    scan_all() → GroupSummary 列表
+    3 preload DataProvider（注入扫描缓存，避免重复读）
+    4 preview → confirm → generate
+
+和旧实现的差别只在握手：旧的 dialog_event.wait() 换成 ReplyChannel.ask(token)；
+永远有一份 reply（正常 / 超时 / 取消）—— 旧 _dialog_handshake 的不变量。
+"""
+from __future__ import annotations
+
+import os
+import threading
+
+from PySide6.QtCore import QThread, Signal
+
+from core.models import PlotOptions
+from services.provider import DataProvider
+from services.export import generate_report
+
+from pro_max.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
+from pro_max.pipeline import stages, workers
+from pro_max.pipeline.cache import ThreadSafeCache
+
+
+class Runner(QThread):
+    log = Signal(str)
+    stateChanged = Signal(str)
+    progressMax = Signal(int)
+    progress = Signal(int)
+    eta = Signal(str)
+    dialogRequested = Signal(int, str, object)   # token, kind, payload
+    finishedRun = Signal(object)
+    failedRun = Signal(str)
+
+    def __init__(self, spec, channel, config_manager=None, parent=None):
+        super().__init__(parent)
+        self.spec = spec
+        self.channel = channel
+        self.config_manager = config_manager
+        self._cancel = threading.Event()
+        self._mp_cancel = None   # 进程池用的可 pickle 的取消事件（mp.Manager().Event()）
+
+        self.state = 'idle'
+        self.summaries = []
+        self.mappings = {}
+        self.data_provider = None
+        self.settings = {}
+        self.selected_indices = []
+        self.global_multiplier = 1.0
+        self.per_group_multiplier = {}
+        self.per_group_billing = {}
+        self.billing_dict = {}
+        self.price_periods = {}
+        self.title_template = '{table_no}_{year_month}_负荷曲线'
+        self.filename_template = '{table_no}_{year_month}_负荷曲线'
+        self.classify_by_asset = False
+        self.output_dir = spec.output_dir
+        self.plot_options = PlotOptions()
+        self._highlight_flags = {}
+        self.failed_tasks = []
+
+    # ---- 小工具 ----
+    def _log(self, s):
+        self.log.emit(s)
+
+    def _set_state(self, s):
+        self.state = s
+        self.stateChanged.emit(s)
+
+    def cancel(self):
+        self._cancel.set()
+        if self._mp_cancel is not None:
+            try:
+                self._mp_cancel.set()
+            except Exception:
+                pass
+        try:
+            self.channel.cancel_all()
+        except Exception:
+            pass
+
+    def cancelled(self):
+        return self._cancel.is_set()
+
+    # ---- 阶段 1：逐文件问 QML 映射对话框（ADR-0001 §D4）----
+    def _ask_mappings(self, files):
+        """返回 mappings 字典；用户取消时返回 None。"""
+        mappings = {}
+        reuse = None
+        for fp in files:
+            fname = os.path.basename(fp)
+            if reuse is not None:
+                mappings[fp] = reuse
+                self._log(f'沿用上一文件的映射: {fname}')
+                continue
+            sheets = stages.file_sheets(fp)
+            if not sheets:
+                self._log(f'文件解析失败或没有工作表: {fname}')
+                continue
+            cols = {s: stages.columns_of(fp, s) for s in sheets}
+            suggested = {s: stages.auto_mapping(fp, s) for s in sheets}
+            ans = self.channel.ask(KIND_MAPPING, {
+                'file_path': fp, 'file_name': fname,
+                'sheets': sheets, 'columns': cols, 'suggested': suggested,
+            })
+            if not isinstance(ans, dict) or ans.get('__cancelled__'):
+                self._log('用户取消处理')
+                return None
+            if ans.get('__timeout__'):
+                self._log('映射应答超时，流程终止')
+                return None
+            if ans.get('skip'):
+                self._log(f'跳过文件: {fname}')
+                continue
+            m = ans.get('mapping')
+            if not isinstance(m, dict) or 'date_col' not in m:
+                self._log(f'{fname}: 映射不完整，跳过')
+                continue
+            if ans.get('apply_all_sheets'):
+                sheet_map = {s: dict(m) for s in sheets}
+            else:
+                sheet_map = {ans.get('sheet') or sheets[0]: dict(m)}
+            mappings[fp] = {'sheets': sheet_map, 'is_single': len(sheet_map) == 1,
+                            'apply_all': bool(ans.get('apply_all_sheets'))}
+            self._log(f'映射已确认: {fname}（{len(sheet_map)} 个工作表）')
+            if ans.get('apply_all_files'):
+                reuse = mappings[fp]
+        return mappings
+
+    # ---- 主流程 ----
+    def run(self):
+        try:
+            self._run()
+        except Exception as e:
+            from core.ingest import _translate_error
+            friendly = _translate_error(type(e), str(e))
+            self._log(f'处理线程异常: {friendly}')
+            self._set_state('failed')
+            self.failedRun.emit(friendly)
+
+    def _run(self):
+        spec = self.spec
+        files = list(spec.files)
+
+        # ---- 1 map ----
+        self._set_state('mapping')
+        if spec.mappings:
+            self.mappings = spec.mappings
+            self._log(f'使用显式映射: {len(self.mappings)} 个文件')
+        elif spec.use_mapping_dialog:
+            self.mappings = self._ask_mappings(files)
+            if self.mappings is None:
+                self._set_state('cancelled')
+                return
+        else:
+            self.mappings, notes = stages.build_mappings(files, spec.header_row, spec.delimiter)
+            for n in notes:
+                self._log(n)
+        if not self.mappings:
+            self._log('没有有效的文件映射，流程终止')
+            self._set_state('failed')
+            self.failedRun.emit('没有有效的文件映射')
+            return
+        if self.cancelled():
+            self._set_state('cancelled')
+            return
+
+        # ---- 2 scan ----
+        self._set_state('scanning')
+        shared_cache = ThreadSafeCache()
+        self.summaries, _notes = stages.scan_all(
+            self.mappings, shared_cache=shared_cache,
+            workers=max(1, len(files)), cancel_event=self._cancel,
+            log=self._log, progress=None)
+        if self.cancelled():
+            self._set_state('cancelled')
+            return
+        self._log(f'扫描完成，共 {len(self.summaries)} 个分组')
+        if not self.summaries:
+            self._set_state('failed')
+            self.failedRun.emit('扫描完成但没有得到任何分组')
+            return
+
+        # ---- 3 preload ----
+        self._set_state('preloading')
+        self.data_provider = DataProvider(spec.csv_encoding)
+        try:
+            for (fp, sheet), df in shared_cache.items():
+                self.data_provider.inject_raw_file(fp, sheet, df)
+            self._log('已注入扫描缓存数据，避免重复读取。')
+        except Exception as e:
+            self._log(f'注入缓存失败（不影响继续）: {e}')
+        if self.cancelled():
+            self._set_state('cancelled')
+            return
+
+        # ---- 4 preview (ask) ----
+        self._set_state('preview')
+        answer = self.channel.ask(KIND_PREVIEW, {
+            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
+            'output_dir': self.output_dir,
+        })
+        if not isinstance(answer, dict) or answer.get('__cancelled__'):
+            self._set_state('cancelled')
+            return
+        if answer.get('__timeout__'):
+            self._log('预览应答超时，流程终止')
+            self._set_state('failed')
+            self.failedRun.emit('预览应答超时')
+            return
+        self._apply_preview_settings(answer)
+
+        # ---- 4b export confirm (ask) ----
+        self._set_state('confirm')
+        payload = {
+            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
+            'selected_indices': list(self.selected_indices),
+            'output_dir': self.output_dir,
+            'filename_template': self.filename_template,
+            'title_template': self.title_template,
+            'global_multiplier': self.global_multiplier,
+            'highlight_flags': dict(self._highlight_flags),
+        }
+        answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, payload)
+        if not isinstance(answer2, dict) or answer2.get('__cancelled__'):
+            self._set_state('cancelled')
+            return
+        if answer2.get('__timeout__'):
+            self._log('导出确认超时，流程终止')
+            self._set_state('failed')
+            self.failedRun.emit('导出确认超时')
+            return
+        self._apply_export_decision(answer2)
+        if not self.selected_indices:
+            self._log('未选择任何图表，取消生成。')
+            self._set_state('cancelled')
+            return
+
+        # ---- 4c generate ----
+        self._set_state('generating')
+        paths, failed = self._generate_charts()
+        self.failed_tasks.extend(failed)
+
+        # 报告（与旧 MainWindow._on_generation_finished 同样走 services.export.generate_report）
+        report_path = None
+        try:
+            report_path = generate_report(paths, self.failed_tasks, self.summaries,
+                                          self.output_dir, self.filename_template)
+        except Exception as e:
+            self._log(f'报告生成失败: {e}')
+
+        self._set_state('done')
+        self.finishedRun.emit({
+            'paths': paths,
+            'failed': list(self.failed_tasks),
+            'report': report_path,
+            'output_dir': self.output_dir,
+            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
+        })
+
+    # ---- 设置回填 ----
+    def _apply_preview_settings(self, settings):
+        self.settings = dict(settings)
+        self.plot_options = PlotOptions(
+            show_daily=settings.get('show_daily', True),
+            show_avg=settings.get('show_avg', True),
+            show_max_demand=settings.get('show_max_demand', False),
+            fit_types=settings.get('fit_types', []),
+            highlight_mode=settings.get('highlight_mode', 'none'),
+            show_weekend_bg=settings.get('show_weekend_bg', False),
+            legend_position=settings.get('legend_position', 'right'),
+            mark_anomalies=settings.get('mark_anomalies', False),
+            dark_theme=settings.get('dark_theme', False),
+        )
+        self.global_multiplier = settings.get('global_multiplier', 1.0)
+        self.per_group_multiplier = settings.get('per_group_multiplier', {}) or {}
+        self.per_group_billing = settings.get('per_group_billing', {}) or {}
+        self.billing_dict = settings.get('billing_dict', {}) or {}
+        self.title_template = settings.get('title_template', self.title_template)
+        self.filename_template = settings.get('filename_template', self.filename_template)
+        self.output_dir = settings.get('output_dir', self.output_dir) or self.output_dir
+        self.classify_by_asset = settings.get('classify_by_asset', False)
+        self.price_periods = settings.get('price_periods', {}) or {}
+        self.selected_indices = list(settings.get('selected_indices', []))
+        self._highlight_flags = settings.get(
+            'highlight_flags', {i: True for i in self.selected_indices}) or {}
+
+    def _apply_export_decision(self, decision):
+        if 'indices' in decision:
+            self.selected_indices = list(decision.get('indices', self.selected_indices))
+        if decision.get('multipliers'):
+            for k, v in decision['multipliers'].items():
+                self.per_group_multiplier[int(k)] = v
+        if decision.get('billings'):
+            for k, v in decision['billings'].items():
+                self.per_group_billing[int(k)] = v
+        if decision.get('highlight_flags'):
+            self._highlight_flags = {int(k): v for k, v in decision['highlight_flags'].items()}
+        if decision.get('output_dir'):
+            self.output_dir = decision['output_dir']
+
+    # ---- 生成 ----
+    def _generate_charts(self):
+        provider = self.data_provider
+        tasks = []
+        for orig_idx in self.selected_indices:
+            summary = self.summaries[orig_idx]
+            data = provider.get_group_data(summary)
+            if data:
+                mult = self.per_group_multiplier.get(orig_idx, self.global_multiplier)
+                bill = self.per_group_billing.get(orig_idx) or self.billing_dict.get(orig_idx)
+                tasks.append((orig_idx, data, mult, bill))
+            else:
+                err = provider.get_load_error(summary)
+                self.failed_tasks.append(
+                    f"{summary.asset_value or '未命名'} - {summary.month_str} ({err or '无数据'})")
+
+        if not tasks:
+            self._log('无有效数据，流程结束')
+            return [], self.failed_tasks
+
+        worker_args = []
+        for orig_idx, data, mult, bill in tasks:
+            opts = self.plot_options
+            if not self._highlight_flags.get(orig_idx, True):
+                opts = PlotOptions(**{**opts.to_dict(), 'highlight_mode': 'none'})
+            worker_args.append((data, self.title_template, self.filename_template,
+                                self.output_dir, self.classify_by_asset, opts,
+                                bill, self.price_periods, mult))
+
+        total = len(worker_args)
+        self.progressMax.emit(total)
+        self.progress.emit(0)
+
+        # Windows 上 mp.Queue / Event 必须经 Manager 代理才能传给子进程（同 Fusion 的做法）
+        import multiprocessing as mp
+        manager = None
+        progress_queue = None
+        mp_cancel = None
+        try:
+            manager = mp.Manager()
+            progress_queue = manager.Queue()
+            mp_cancel = manager.Event()
+        except Exception as e:
+            self._log(f'创建进度队列失败（不影响绘图）: {e}')
+        self._mp_cancel = mp_cancel
+        cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
+        try:
+            paths, failed = workers.run_plot_tasks(
+                worker_args, cancel_ev, progress_queue, total,
+                actual_workers=max(1, min(4, os.cpu_count() or 1)),
+                log=self._log,
+                progress=lambda c, t: self.progress.emit(c),
+                eta=self.eta.emit)
+        finally:
+            if manager is not None:
+                try:
+                    manager.shutdown()
+                except Exception:
+                    pass
+        return paths, failed

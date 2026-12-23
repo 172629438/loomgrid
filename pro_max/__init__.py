@@ -1,0 +1,9 @@
+# -*- coding: utf-8 -*-
+"""LoomGrid Pro Max —— Ultra v3.2.10 的重构体（ADR-0001）。
+
+入口：`python -m pro`
+分层：qml（视图）→ bridge（Facade）→ pipeline（编排）→ core/services/plotting（冻结，不改）。
+"""
+
+__version__ = '0.1.0'
+APP_NAME = 'LoomGrid Pro Max'
