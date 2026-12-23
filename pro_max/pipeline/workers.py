@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Pro 的绘图执行层（ADR-0001 §D3：pipeline/workers.py）。
+"""Pro Max 的绘图执行层（ADR-0003）。
 
-承接 Fusion 的 _ManagedProcessPool + _execute_plot_tasks（6707-6773），
-语义照抄：ProcessPoolExecutor → plotting.curves._plot_single_worker；
-取消时 shutdown(wait=False, cancel_futures=True)。
+Ultra 的绘图栈是它自己的一份（`_draw_curves_core` / `_plot_curves` / `_plot_single_worker`，
+实现在 `pro_max/plot/ultra_plot.py`，原样抽自 Ultra v3.2.10）；本模块用进程池调它们。
 """
 from __future__ import annotations
 
@@ -13,7 +12,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from core.ingest import _translate_error
-from plotting.curves import _plot_single_worker
+from pro_max.plot import ultra_plot as _up
 
 
 class ManagedProcessPool:
@@ -60,8 +59,13 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
 
     with ManagedProcessPool(max_workers=max(1, int(actual_workers)),
                             cancel_event=cancel_event) as executor:
-        futures = [executor.submit(_plot_single_worker, *(args + (progress_queue, cancel_event)))
-                   for args in worker_args]
+        futures = []
+        for args in worker_args:
+            # Ultra 的签名：9 个位置参数 + cancel_event / output_format 两个关键字
+            data, tt, ft, outdir, classify, opts, bill, periods, mult = args
+            futures.append(executor.submit(
+                _up._plot_single_worker, data, tt, ft, outdir, classify, opts,
+                bill, periods, mult, cancel_event=cancel_event, output_format='png'))
         for fut in as_completed(futures):
             if cancel_event is not None and cancel_event.is_set():
                 for f in futures:
@@ -87,16 +91,11 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                 if log:
                     log(f'图表异常: {friendly}')
 
-            while progress_queue is not None and not progress_queue.empty():
-                try:
-                    inc = progress_queue.get_nowait()
-                    completed += inc
-                    if progress:
-                        progress(completed, total)
-                    if eta:
-                        eta(_eta_text(completed, total, time.time() - start))
-                except Exception:
-                    break
+            completed += 1
+            if progress:
+                progress(completed, total)
+            if eta:
+                eta(_eta_text(completed, total, time.time() - start))
 
     return all_paths, failed_tasks
 

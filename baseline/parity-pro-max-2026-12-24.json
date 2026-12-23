@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-24 01:12:13",
- "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_bzswkvpq",
+ "generated_at": "2026-12-24 01:18:48",
+ "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_xbftc1ci",
  "scenarios": {
   "W1": {
    "A01": {
@@ -32,20 +32,16 @@
     "diffs": []
    },
    "A08": {
-    "ok": false,
-    "diffs": [
-     "A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A09": {
     "ok": true,
     "diffs": []
    },
    "A10": {
-    "ok": false,
-    "diffs": [
-     "A10[0][1]: 115580 != 111857"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A11": {
     "ok": true,
@@ -86,20 +82,16 @@
     "diffs": []
    },
    "A08": {
-    "ok": false,
-    "diffs": [
-     "A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A09": {
     "ok": true,
     "diffs": []
    },
    "A10": {
-    "ok": false,
-    "diffs": [
-     "A10[0][1]: 115580 != 111857"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A11": {
     "ok": true,
@@ -140,20 +132,16 @@
     "diffs": []
    },
    "A08": {
-    "ok": false,
-    "diffs": [
-     "A08[0][1]: '38032b5119dd96659a617ec2361bb8a9550f1a56b80abd277bd78badd7558ae6' != '57814d74eef3b745269d1fe3d86a36e6c5956bec6195c5ffa6781ccdd64d8f3c'"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A09": {
     "ok": true,
     "diffs": []
    },
    "A10": {
-    "ok": false,
-    "diffs": [
-     "A10[0][1]: 105087 != 103490"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A11": {
     "ok": true,
@@ -203,7 +191,7 @@
    "A08": {
     "ok": false,
     "diffs": [
-     "A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'cac0d5136057bc86f78989e3ef2e982fd408bdae1c5da66c9ffb1f9cbcee9beb'"
+     "A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'c535df2f598b2c4dbde98936177795c785c6c1dc7c7e56c322a391046b963ad7'"
     ]
    },
    "A09": {
@@ -213,7 +201,7 @@
    "A10": {
     "ok": false,
     "diffs": [
-     "A10[0][1]: 103972 != 90242"
+     "A10[0][1]: 103972 != 91020"
     ]
    },
    "A11": {
@@ -267,13 +255,10 @@
    "detail": []
   },
   "A08": {
-   "pass": 0,
-   "fail": 4,
+   "pass": 3,
+   "fail": 1,
    "detail": [
-    "W1: [\"A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'\"]",
-    "L1: [\"A08[0][1]: '8acbfc4c00272f14a3dcd641e61fd052b6d7aa52d7f0cf12d9a1765a1cc80b9c' != '8727e07629c8bbf49a9285077b5d0db39a4e620e32a5ae564eb48432daa96bd8'\"]",
-    "T1: [\"A08[0][1]: '38032b5119dd96659a617ec2361bb8a9550f1a56b80abd277bd78badd7558ae6' != '57814d74eef3b745269d1fe3d86a36e6c5956bec6195c5ffa6781ccdd64d8f3c'\"]",
-    "A1: [\"A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'cac0d5136057bc86f78989e3ef2e982fd408bdae1c5da66c9ffb1f9cbcee9beb'\"]"
+    "A1: [\"A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'c535df2f598b2c4dbde98936177795c785c6c1dc7c7e56c322a391046b963ad7'\"]"
    ]
   },
   "A09": {
@@ -282,13 +267,10 @@
    "detail": []
   },
   "A10": {
-   "pass": 0,
-   "fail": 4,
+   "pass": 3,
+   "fail": 1,
    "detail": [
-    "W1: ['A10[0][1]: 115580 != 111857']",
-    "L1: ['A10[0][1]: 115580 != 111857']",
-    "T1: ['A10[0][1]: 105087 != 103490']",
-    "A1: ['A10[0][1]: 103972 != 90242']"
+    "A1: ['A10[0][1]: 103972 != 91020']"
    ]
   },
   "A11": {
@@ -303,5 +285,5 @@
   }
  },
  "all_ok": false,
- "elapsed_s": 13.4
+ "elapsed_s": 11.8
 }
