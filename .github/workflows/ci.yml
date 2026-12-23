@@ -93,7 +93,7 @@ jobs:
       - name: Run core suite (offscreen)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python tools/run_all_tests.py --core
+        run: python tools/run_all_tests.py --core -v
 
   package:
     name: build wheel
