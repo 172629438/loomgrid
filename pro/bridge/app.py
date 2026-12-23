@@ -25,6 +25,7 @@ class AppBridge(QObject):
     progressChanged = Signal()
     logLine = Signal(str)
     finished = Signal(object)
+    dialogRequested = Signal(int, str, 'QVariantMap')   # token, kind, payload（→ QML 弹对话框）
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -37,6 +38,7 @@ class AppBridge(QObject):
         self._status = '就绪'
         self._engine = None
         self._runner = None
+        self._ui_dialogs = False   # QML 调 enableUiDialogs() 置真（之前先自动答复）
         self._channel = ReplyChannel()
         self._channel.set_emit(self._emit_dialog_request)
 
@@ -155,13 +157,31 @@ class AppBridge(QObject):
             self._runner.cancel()
             self.logLine.emit('正在取消…')
 
+    # ---- 请求-应答（ADR-0001 §D4）----
+    @Slot()
+    def enableUiDialogs(self):
+        """QML 主窗加载完后调它：预览/导出确认改由对话框回答（而不是自动默认值）。"""
+        self._ui_dialogs = True
+
+    @Slot(int, 'QVariantMap')
+    def answer(self, token, data):
+        """QML 对话框的「确定」：把设置回充给正在等的 pipeline 线程。"""
+        self._channel.reply(int(token), dict(data) if data is not None else {})
+
+    @Slot(int)
+    def cancelDialog(self, token):
+        self._channel.reply(int(token), {'__cancelled__': True})
+
     # ---- 与 Runner 的信号桥 ----
     def _emit_dialog_request(self, token, kind, payload):
         """ReplyChannel 的 emit 回调（pipeline 线程内同步调用）。
 
-        v0.1：直接给默认答复（ReplyChannel.reply 本身线程安全）；
-        QML 对话框接入后改成发 Qt 信号、在主线程等用户作答。
+        QML 对话框就位（enableUiDialogs）且 kind == preview 时：发 Qt 信号（队列）→ QML 弹窗；
+        其余情况仍由桥自动按默认值答复。
         """
+        if self._ui_dialogs and kind == KIND_PREVIEW:
+            self.dialogRequested.emit(int(token), str(kind), dict(payload or {}))
+            return
         self._auto_reply(token, kind, payload)
 
     def _on_dialog_requested(self, token, kind, payload):

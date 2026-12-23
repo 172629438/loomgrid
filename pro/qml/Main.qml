@@ -13,7 +13,20 @@ ApplicationWindow {
     title: "LoomGrid Pro"
     color: theme.bgBase
 
+    palette.window: theme.bgPanel
+    palette.windowText: theme.textPrimary
+    palette.base: theme.bgRaised
+    palette.text: theme.textPrimary
+    palette.button: theme.bgRaised
+    palette.buttonText: theme.textPrimary
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.accentInk
+    palette.placeholderText: theme.textTertiary
+    palette.mid: theme.lineSubtle
+
     property string logBuffer: ""
+
+    Component.onCompleted: app.enableUiDialogs()
 
     component LgBtn: Button {
         id: b
@@ -56,6 +69,9 @@ ApplicationWindow {
     Connections {
         target: app
         function onLogLine(line) { win.logBuffer += line + "\n" }
+        function onDialogRequested(token, kind, payload) {
+            if (kind === "preview") previewDlg.openFor(token, payload)
+        }
     }
 
     header: Rectangle {
@@ -242,7 +258,210 @@ ApplicationWindow {
                     onClicked: app.cancel()
                 }
                 Item { Layout.fillWidth: true }
-                Text { text: "v0.1 · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
+                Text { text: "v0.2 · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
+            }
+        }
+    }
+
+    Dialog {
+        id: previewDlg
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(win.width - 80, 880)
+        height: Math.min(win.height - 80, 640)
+        modal: true
+        padding: 0
+        closePolicy: Popup.NoAutoClose
+
+        background: Rectangle {
+            color: theme.bgPanel
+            radius: theme.rad3
+            border.width: 1
+            border.color: theme.lineStrong
+        }
+
+        property int token: -1
+        property var payload: ({})
+        property var items: []
+
+        function openFor(tok, pl) {
+            token = tok
+            payload = pl
+            var sm = (pl && pl.summaries) ? pl.summaries : []
+            var arr = []
+            for (var i = 0; i < sm.length; i++) {
+                arr.push({
+                    idx: i,
+                    title: (sm[i].asset_value || "未命名") + " · " + sm[i].month_str,
+                    sub: sm[i].date_count + " 天 × " + sm[i].time_points + " 点",
+                    checked: true
+                })
+            }
+            items = arr
+            open()
+        }
+
+        header: Rectangle {
+            height: 44
+            color: theme.bgPanel
+            Rectangle {
+                anchors.left: parent.left; anchors.right: parent.right
+                anchors.bottom: parent.bottom; height: 1; color: theme.lineSubtle
+            }
+            Text {
+                anchors.left: parent.left; anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: "预览与参数 · 阶段 4/4"
+                color: theme.textPrimary; font.pixelSize: theme.fs4; font.bold: true
+            }
+            Text {
+                anchors.right: parent.right; anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: previewDlg.items.length + " 个分组"
+                color: theme.textTertiary; font.pixelSize: theme.fs2
+            }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 16
+                spacing: 16
+
+                Rectangle {
+                    Layout.preferredWidth: 340
+                    Layout.fillHeight: true
+                    color: theme.bgRaised
+                    radius: theme.rad2
+                    border.width: 1
+                    border.color: theme.lineSubtle
+
+                    ListView {
+                        id: previewList
+                        anchors.fill: parent
+                        anchors.margins: 6
+                        clip: true
+                        spacing: 2
+                        model: previewDlg.items
+                        delegate: Rectangle {
+                            width: previewList.width
+                            height: 40
+                            color: "transparent"
+                            CheckBox {
+                                id: pvCb
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                checked: modelData.checked
+                                onToggled: modelData.checked = checked
+                            }
+                            Column {
+                                anchors.left: pvCb.right
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+                                Text {
+                                    text: modelData.title
+                                    color: theme.textPrimary
+                                    font.pixelSize: theme.fs3
+                                    elide: Text.ElideRight
+                                    width: parent.width
+                                }
+                                Text {
+                                    text: modelData.sub
+                                    color: theme.textTertiary
+                                    font.pixelSize: theme.fs1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 8
+
+                    Text { text: "参数"; color: theme.textSecondary; font.pixelSize: theme.fs2 }
+
+                    RowLayout {
+                        spacing: 8
+                        Text { text: "全局倍率"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
+                        TextField {
+                            id: multField
+                            text: "1"
+                            Layout.preferredWidth: 110
+                            font.pixelSize: theme.fs3
+                            validator: DoubleValidator { bottom: 0.01; top: 10000 }
+                        }
+                    }
+
+                    CheckBox { id: showDailyBox; text: "显示每日曲线"; checked: true }
+                    CheckBox { id: showAvgBox; text: "显示日均线"; checked: true }
+                    CheckBox { id: maxDemandBox; text: "显示最大需量"; checked: false }
+                    CheckBox { id: darkBox; text: "暗色图表"; checked: false }
+
+                    RowLayout {
+                        spacing: 8
+                        Text { text: "高亮模式"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
+                        ComboBox {
+                            id: hlCombo
+                            model: ["none", "weekend", "holiday", "grouped"]
+                            font.pixelSize: theme.fs3
+                        }
+                    }
+
+                    Item { Layout.fillHeight: true }
+                }
+            }
+
+            RowLayout {
+                Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 12
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                LgBtn {
+                    text: "取消"
+                    onClicked: {
+                        app.cancelDialog(previewDlg.token)
+                        previewDlg.close()
+                    }
+                }
+                LgBtn {
+                    text: "确定并继续"
+                    variant: "primary"
+                    onClicked: {
+                        var sel = []
+                        for (var i = 0; i < previewDlg.items.length; i++) {
+                            if (previewDlg.items[i].checked) sel.push(previewDlg.items[i].idx)
+                        }
+                        if (sel.length === 0) return
+                        var m = parseFloat(multField.text)
+                        if (isNaN(m) || m <= 0) m = 1.0
+                        app.answer(previewDlg.token, {
+                            "selected_indices": sel,
+                            "global_multiplier": m,
+                            "per_group_multiplier": {},
+                            "per_group_billing": {},
+                            "billing_dict": {},
+                            "title_template": "{table_no}_{year_month}_负荷曲线",
+                            "filename_template": "{table_no}_{year_month}_负荷曲线",
+                            "output_dir": previewDlg.payload.output_dir || "",
+                            "classify_by_asset": false,
+                            "highlight_flags": {},
+                            "show_daily": showDailyBox.checked,
+                            "show_avg": showAvgBox.checked,
+                            "show_max_demand": maxDemandBox.checked,
+                            "highlight_mode": hlCombo.currentText,
+                            "show_weekend_bg": false,
+                            "legend_position": "right",
+                            "mark_anomalies": false,
+                            "dark_theme": darkBox.checked,
+                            "price_periods": {}
+                        })
+                        previewDlg.close()
+                    }
+                }
             }
         }
     }

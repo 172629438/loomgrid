@@ -17,6 +17,9 @@ QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
 
 
 def main(argv=None):
+    # Qt Quick Controls 的统一基础样式（默认平台样式会跟 palette 打架）
+    os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
+
     from lgui.theme import theme_map
     from pro.bridge.app import AppBridge
 
