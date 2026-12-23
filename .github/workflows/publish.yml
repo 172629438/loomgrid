@@ -1,0 +1,60 @@
+name: publish-algos
+
+# 把 loomgrid-algos（algorithms/ 包）发到 PyPI。
+#
+# 走 PyPI Trusted Publishing（OIDC，无需 token）。首次使用需要在 PyPI 配一次：
+#   pypi.org → Your projects → Publishing → Add a new pending publisher
+#     PyPI Project Name : loomgrid-algos
+#     Owner             : 172629438
+#     Repository name   : loomgrid
+#     Workflow name     : publish.yml
+#     Environment name  : pypi
+# 配好后：Actions → publish-algos → Run workflow；
+# 或者推一个 algos-v 开头的 tag（algos-v3.2.4）。
+#
+# 注意：只发 algorithms 包（loomgrid_algos），不发桌面程序。
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "algos-v*"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Check wheel contents
+        run: python .github/workflows/check_wheel.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

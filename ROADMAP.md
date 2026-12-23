@@ -19,8 +19,9 @@
 
 ## P1 · 可信层（继续加厚）
 
-- ⬜ **外部对拍**：与 NREL SAM（`pvsamv1`/grid）、HOMER Grid 的同一 case 输出逐项比对。
-  需要：这些软件的输出样本（授权/公开报告）。—— 最高优先。
+- 🚧 **外部对拍**：NREL SAM（PySAM 8.0.0 Battwatts）第一轮已做（2026-12-23，见 `docs/ACCURACY.md`）：
+  同 case 同 dispatch — 首日指令与年放电量一致；充电量 / 净购差 −4.77% / −0.83% 来自 SAM 简化模型。
+  余下：SAM 详细电池模型（BatteryStateful，显式效率参数）、Pvsamv1/grid、HOMER Grid（无授权）。—— 最高优先。
 - ⬜ **不确定性进报告**：tornado/MC 接进 GUI 与报告模板（现在是算法层能力）。
 - ✅ **8760 点月度需量耗时**（v3.2.13 实测）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.2–82.7 s，optimal=True**（两次实测都是求解器最优，非时限可行）。
   若未来更慢 → 按日分块 + 日间 SOC 边界衔接。
@@ -45,7 +46,8 @@
 
 - ⬜ 报告：METHODOLOGY 引用、假设列表、敏感性、可溯源数字。
 - ⬜ 批量测算（CLI 已起步：demo / run）。
-- ⬜ PyPI 发布（`loomgrid-algos` 3.2.4 wheel 可构、可装、14 文件 → 15）。
+- 🚧 PyPI 发布（loomgrid-algos 3.2.4 wheel/sdist 已构、可装；`.github/workflows/publish.yml` 已就位，
+  走 Trusted Publishing，待 PyPI 侧配好 pending publisher 后 workflow_dispatch / tag `algos-v3.2.4`）。
 - ⬜ 桌面版（Ultra/Fusion）接入新算法能力。
 
 ## P5 · 工程 / 社区
