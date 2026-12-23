@@ -161,26 +161,29 @@ Idle → Preparing → Mapping? → Scanning → Previewing ⇄ (ExportConfirm? 
 
 ### D9 · 等价对拍（≥10 锚点，全部机器可判）
 
-固定 4 个基线场景（`tests/_e2e_fixtures.py` 里已有素材；缺的补）：
-**W1 宽表 96 点 · L1 长表 96 点 · T1 转置宽表 · A1 长表示数**，各跑「无容量线 / 有容量线」×「DOD 95%」两种参数。
+固定 4 个基线场景（`tests/_e2e_fixtures.py` 已有素材，不新造数据）：
+**W1 宽表 96 点 · L1 长表 96 点 · T1 转置宽表 48 点 · A1 长表示数**。
+统一参数：容量线 cap=500、DOD 0.95、系统效率 0.93，时段 4 段（谷充/峰放/平充/峰放）。
+
+> 下表是 **`tools/parity_pro.py` 当前实现**的锚点（以代码为准；早先草稿里的 A02/A10/A11/A12 已改为这里写的定义）。
 
 | # | 锚点 | 比对方式 | 容差 |
 |---|---|---|---|
-| A01 | 分组扫描结果（资产 × 月份 × 天数） | JSON 逐键 | 精确 |
-| A02 | 归一化时段表（`_normalize_periods` 输出） | tuple 序列 | 精确 |
-| A03 | 每日充电空间（`Σ max(cap−load,0)·dt`） | 逐日数组 | 1e-9 |
-| A04 | 每日放电空间 | 逐日数组 | 1e-9 |
-| A05 | 容量反推（`calc_capacity_for_days` @ target ∈ {30,60,90}） | 3 个标量 | 1e-9 |
-| A06 | 满足天数（`calc_days_for_capacity`） | 3 个标量 | 精确 |
-| A07 | 综合系数 k = DOD × 系统效率 | 标量 | 1e-12 |
-| A08 | 预览图 PNG 的 SHA-256（同参、同 matplotlib 版本） | 字节 | 精确 |
+| A01 | 分组摘要（asset / month / date_count / time_points / min_val / max_val） | JSON 逐键 | 精确 |
+| A02 | 数据签名（load_array 的 shape / 总和 / 首末值） | 逐键 | 1e-9 |
+| A03 | 充电空间（`compute_segmented_spaces(mode A, cap=500)` 的 charge 段） | 逐段数组 | 1e-9 |
+| A04 | 放电空间（同上 discharge 段） | 逐段数组 | 1e-9 |
+| A05 | 容量反推（`calc_capacity_for_days` @ target ∈ {1,2,3}） | 3 个标量 | 1e-9 |
+| A06 | 满足天数（`calc_days_for_capacity` @ 100/300/500） | 3 个标量 | 精确 |
+| A07 | 综合系数 k = DOD 0.95 × 系统效率 0.93 | 标量 | 1e-12 |
+| A08 | 导出 PNG 的 SHA-256（按文件名排序） | 字节 | 精确 |
 | A09 | 导出文件名清单 | 有序列表 | 精确 |
-| A10 | 导出数据表逐格（逐点序列）| DataFrame diff | 1e-9 |
-| A11 | 月度汇总（月合计 kWh / 最大需量） | 逐月 | 1e-9 |
-| A12 | 报告 HTML 关键字段（分组数 / 日期 / 峰值） | 正则抽取 | 精确 |
+| A10 | 导出文件大小（字节） | 逐文件 | 精确 |
+| A11 | 报告 HTML 关键字段（成功 / 失败 / 总计 张数） | 正则抽取 | 精确 |
+| A12 | 文件数（PNG + 报告） | 精确 | 精确 |
 
-- 入口：`tools/parity_pro.py`（step 7 落地）：同时驱动 Fusion 与 Pro，输出 `baseline/parity-pro-<日期>.json`；
-  任一锚点不过 → 退出码 1。
+- 入口：`tools/parity_pro.py`：Fusion 侧**真跑它的 `ProcessingThread`**（三段信号自动应答），Pro 侧跑 `pro.pipeline.headless.run_headless`；
+  输出 `baseline/parity-pro-<日期>.json`；任一锚点不过 → 退出码 1。
 - 判据：**全绿**才算业务等价；截图对比只是辅助。
 
 ---

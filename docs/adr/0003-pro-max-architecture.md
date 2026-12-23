@@ -124,7 +124,14 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 
 ### D7 · 等价对拍（Pro Max 版锚点）
 
-在 ADR-0001 §D9 的 12 条上，再加 Ultra 独有的 10 条（同一套 `tools/parity_pro_max.py`）：
+**当前实现（`tools/parity_pro_max.py`）**：与 ADR-0001 §D9 同一套 A01–A12 锚点 × 4 场景，
+Ultra 侧真跑 Ultra 的 `ProcessingThread`（shim 模块让 spawn 子进程能 import `lg_ultra`），
+Pro Max 侧 `pro_max.pipeline.headless.run_headless`。当前 **44/48**：
+- 已过：A03–A07、A09、A11、A12 全部；A01/A02/A08/A10 在 W1/L1/T1 全过（搬了 Ultra 绘图栈后 PNG 字节一致）。
+- 差 4 项全在 A1（长表示数）：Ultra `_convert_accumulated_to_power` 是 `diff().shift(-1)` 口径（96 点）vs core 95 点；
+  非 UI 路径（长表 + convert_accumulated 在 UI 恒为 False）。
+
+**待实现（analysis 层落地后）**：Ultra 独有的 10 条 B01–B10：
 
 | # | 锚点 | 容差 |
 |---|---|---|
