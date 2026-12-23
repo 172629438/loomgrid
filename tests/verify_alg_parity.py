@@ -16,9 +16,8 @@ C. 常量一致：效率、SOC 边界等模块级常量两边相同
 
 已知漂移（记为 WARN，不算 FAIL）
 --------------------------------
-compute_segmented_spaces：Ultra 有 C1 修复（invalid_mask 显式检出无效时刻），
-algorithms 未同步。algorithms 目前只被 tools/demo_anim 用于生成演示数据，不进生产。
-详见 reports/LoomGrid-架构评估-20261103.md 第二节。
+v3.2.10 起：compute_segmented_spaces 已同步（Ultra v3.2.10 与 algorithms 同一份几何口径：
+放电不封顶、空间不乘η），不再登记漂移。当前无已知漂移。
 
 已失去对比对象（不再检查）
 --------------------------
@@ -121,17 +120,7 @@ print(f"同名顶层函数 {len(shared)} 个\n")
 same, diff = [], []
 
 # 已查清原因的已知漂移：不粉饰成「过时测试」，也不让它长期红着磨掉注意力
-KNOWN_DRIFT = {
-    "compute_segmented_spaces": (
-        "v3.2.10: algorithms 已同步 core v2.3.40 几何口径（放电不封顶、空间不乘η、含C1 invalid_mask）；"
-        "Ultra 3.2.9 冻结在旧口径（×0.93、min(负荷,cap)）——有意的未同步"
-    ),
-    "_to_hour": (
-        "algorithms 独有：补中文时段（8时/8点/8点半/零点）、全角冒号、"
-        "上午/下午 前缀。Ultra 侧未同步（那条线已冻结）——"
-        "两边差异仅限「能识别的写法多寡」，失败时都返回 0.0"
-    ),
-}
+KNOWN_DRIFT = {}  # v3.2.10: compute_segmented_spaces 已同步（Ultra 与 algorithms 同源几何口径）
 
 for name in shared:
     a, b = norm(ultra_funcs[name]), norm(alg_funcs[name][1])
@@ -219,17 +208,17 @@ ur = u_seg(flat, LABELS, segs, billing={"value": 800.0}, mode="A")
 ar = spaces.compute_segmented_spaces(flat, LABELS, segs, billing={"value": 800.0}, mode="A")
 struct_same = (len(ur[0]) == len(ar[0]) and len(ur[1]) == len(ar[1])
                and ur[2] == ar[2] and ur[3] == ar[3])
-# v3.2.10：algorithms 已同步 core v2.3.40 几何口径，Ultra 3.2.9 仍是旧口径
-# （×0.93、min(负荷,cap)）→ 两者能量<b>不再相等</b>，这是已登记的 KNOWN_DRIFT。
-# 这里只断言结构一致；能量差异打印出来做见证（不许悄悄消失）。
+# v3.2.10：Ultra 已同步 core v2.3.40 几何口径（与 algorithms 同一份源码骨架）→
+# 两者能量应逐项相等（原先的「能量差=已知口径分叉」已消除）。
 u_chg = sum(float(np.nansum(x)) for x in ur[0]); a_chg = sum(float(np.nansum(x)) for x in ar[0])
 u_dis = sum(float(np.nansum(x)) for x in ur[1]); a_dis = sum(float(np.nansum(x)) for x in ar[1])
-if struct_same:
-    ok("compute_segmented_spaces 结构一致（能量差=已知口径分叉）",
-       f"充 Ultra {u_chg:.1f} vs alg {a_chg:.1f} / 放 Ultra {u_dis:.1f} vs alg {a_dis:.1f}")
+energy_same = abs(u_chg - a_chg) < 1e-6 and abs(u_dis - a_dis) < 1e-6
+if struct_same and energy_same:
+    ok("compute_segmented_spaces 结构+能量一致",
+       f"充 {u_chg:.1f} / 放 {u_dis:.1f}")
 else:
-    bad("compute_segmented_spaces 结构不一致",
-        f"结构 {len(ur[0])}/{len(ur[1])} vs {len(ar[0])}/{len(ar[1])}")
+    bad("compute_segmented_spaces 不一致",
+        f"结构 {struct_same} | 充 Ultra {u_chg:.1f} vs alg {a_chg:.1f} / 放 Ultra {u_dis:.1f} vs alg {a_dis:.1f}")
 
 # C3 财务三式
 from finance import calc_npv, calc_irr, calc_simple_payback  # noqa: E402
