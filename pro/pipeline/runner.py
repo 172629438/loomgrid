@@ -21,7 +21,7 @@ from core.models import PlotOptions
 from services.provider import DataProvider
 from services.export import generate_report
 
-from pro.contracts import KIND_EXPORT_CONFIRM, KIND_PREVIEW
+from pro.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro.pipeline import stages, workers
 from pro.pipeline.cache import ThreadSafeCache
 
@@ -86,6 +86,51 @@ class Runner(QThread):
     def cancelled(self):
         return self._cancel.is_set()
 
+    # ---- 阶段 1：逐文件问 QML 映射对话框（ADR-0001 §D4）----
+    def _ask_mappings(self, files):
+        """返回 mappings 字典；用户取消时返回 None。"""
+        mappings = {}
+        reuse = None
+        for fp in files:
+            fname = os.path.basename(fp)
+            if reuse is not None:
+                mappings[fp] = reuse
+                self._log(f'沿用上一文件的映射: {fname}')
+                continue
+            sheets = stages.file_sheets(fp)
+            if not sheets:
+                self._log(f'文件解析失败或没有工作表: {fname}')
+                continue
+            cols = {s: stages.columns_of(fp, s) for s in sheets}
+            suggested = {s: stages.auto_mapping(fp, s) for s in sheets}
+            ans = self.channel.ask(KIND_MAPPING, {
+                'file_path': fp, 'file_name': fname,
+                'sheets': sheets, 'columns': cols, 'suggested': suggested,
+            })
+            if not isinstance(ans, dict) or ans.get('__cancelled__'):
+                self._log('用户取消处理')
+                return None
+            if ans.get('__timeout__'):
+                self._log('映射应答超时，流程终止')
+                return None
+            if ans.get('skip'):
+                self._log(f'跳过文件: {fname}')
+                continue
+            m = ans.get('mapping')
+            if not isinstance(m, dict) or 'date_col' not in m:
+                self._log(f'{fname}: 映射不完整，跳过')
+                continue
+            if ans.get('apply_all_sheets'):
+                sheet_map = {s: dict(m) for s in sheets}
+            else:
+                sheet_map = {ans.get('sheet') or sheets[0]: dict(m)}
+            mappings[fp] = {'sheets': sheet_map, 'is_single': len(sheet_map) == 1,
+                            'apply_all': bool(ans.get('apply_all_sheets'))}
+            self._log(f'映射已确认: {fname}（{len(sheet_map)} 个工作表）')
+            if ans.get('apply_all_files'):
+                reuse = mappings[fp]
+        return mappings
+
     # ---- 主流程 ----
     def run(self):
         try:
@@ -106,6 +151,11 @@ class Runner(QThread):
         if spec.mappings:
             self.mappings = spec.mappings
             self._log(f'使用显式映射: {len(self.mappings)} 个文件')
+        elif spec.use_mapping_dialog:
+            self.mappings = self._ask_mappings(files)
+            if self.mappings is None:
+                self._set_state('cancelled')
+                return
         else:
             self.mappings, notes = stages.build_mappings(files, spec.header_row, spec.delimiter)
             for n in notes:

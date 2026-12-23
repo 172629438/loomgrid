@@ -25,6 +25,7 @@ class RunSpec:
     delimiter: str = ','
     auto_mapping: bool = True          # v0.1：智能识别直接出映射，不弹映射框
     mappings: Optional[Dict[str, Any]] = None   # 显式映射（对拍/无头用）: {fp: {'sheets': {sheet: mapping}}}
+    use_mapping_dialog: bool = False   # True：逐文件问 QML 映射对话框（GUI 用）
 
 
 @dataclass

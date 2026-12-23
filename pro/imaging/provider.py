@@ -26,7 +26,7 @@ class PreviewImageProvider(QQuickImageProvider):
             self._store.pop(next(iter(self._store)))
         return key
 
-    def requestImage(self, id, size, requestedSize):    # noqa: N802（Qt 接口名）
+    def requestImage(self, id, size, requestedSize):    # noqa: N802
         key = str(id).split('?')[0].split('.')[0]
         img = QImage()
         data = self._store.get(key)

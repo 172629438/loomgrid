@@ -54,6 +54,14 @@ def _sample_df(fp, sheet, hrow=0):
         return None
 
 
+def columns_of(fp, sheet, hrow=0, delimiter=','):
+    """某文件的列名表（给映射对话框用）。"""
+    try:
+        return list(get_columns_fast(fp, sheet if sheet != 'CSV文件' else None, hrow, 'auto', delimiter) or [])
+    except Exception:
+        return []
+
+
 def auto_mapping(fp, sheet, hrow=0, delimiter=','):
     """智能识别列映射 —— 等价于 MappingDialog._run_auto_recommendation
     （_smart_classify_columns 命中） + _ok() 组装出的 result 形状。

@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 
 from lgui.requests import ReplyChannel
 from lgui.theme import theme_map
-from pro.contracts import RunSpec, KIND_PREVIEW, KIND_EXPORT_CONFIRM
+from pro.contracts import RunSpec, KIND_MAPPING, KIND_PREVIEW, KIND_EXPORT_CONFIRM
 # 注意：pro.pipeline（core.ingest / matplotlib）与 Runner 都是延迟导入（ADR-0001 §D8），
 # 窗口起来之前不付这 ~50 MB / 0.8s 的代价。
 
@@ -136,7 +136,8 @@ class AppBridge(QObject):
         if not output_dir:
             base = os.path.dirname(self._files[0])
             output_dir = os.path.join(base, 'LoomGrid输出')
-        spec = RunSpec(files=list(self._files), output_dir=output_dir)
+        spec = RunSpec(files=list(self._files), output_dir=output_dir,
+                       use_mapping_dialog=self._ui_dialogs)
         self._channel = ReplyChannel()
         self._channel.set_emit(self._emit_dialog_request)
 
@@ -218,7 +219,7 @@ class AppBridge(QObject):
         QML 对话框就位（enableUiDialogs）且 kind == preview 时：发 Qt 信号（队列）→ QML 弹窗；
         其余情况仍由桥自动按默认值答复。
         """
-        if self._ui_dialogs and kind in (KIND_PREVIEW, KIND_EXPORT_CONFIRM):
+        if self._ui_dialogs and kind in (KIND_MAPPING, KIND_PREVIEW, KIND_EXPORT_CONFIRM):
             self.dialogRequested.emit(int(token), str(kind), dict(payload or {}))
             return
         self._auto_reply(token, kind, payload)
