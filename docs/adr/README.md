@@ -5,9 +5,9 @@
 
 | 编号 | 标题 | 状态 |
 |---|---|---|
-| [0001](0001-pro-architecture.md) | Pro 架构：内核不动，表现层重写（QML + 单进程 Facade） | 已定稿（GPT 会诊待补） |
+| [0001](0001-pro-architecture.md) | Pro 架构：内核不动，表现层重写（QML + 单进程 Facade） | 已定稿 · 经 GPT 会诊复核 |
 | [0002](0002-design-system.md) | 设计系统 v1：双主题 token、组件、六态、可达性 | 已定稿 |
-| [0003](0003-pro-max-architecture.md) | Pro Max 架构：全功能线（Ultra v3.2.10 → Pro Max） | 已定稿（GPT 会诊待补） |
+| [0003](0003-pro-max-architecture.md) | Pro Max 架构：全功能线（Ultra v3.2.10 → Pro Max） | 已定稿 · 经 GPT 会诊复核 |
 | [0004](0004-motion-interaction.md) | 动效与交互设计系统（Pro Max） | 已定稿 |
 
 ## 输入（事实来源）
@@ -23,5 +23,6 @@
 ## 状态约定
 
 - **已定稿**：方向定、可据以动工。
-- **待 GPT 会诊复核**：2026-12-24 00:37 派出的 GPT-6.3 Astra（max 思考）第 01 轮因网络断连失败（见
-  `notes/refactor/gpt-session-01.md`）。网络恢复后原样重派，会诊意见回来再对本组 ADR 做一次对抗性修订。
+- **GPT 会诊复核**：2026-12-24 02:12 真·GPT-6.3 Astra（reasoning.effort=max，直连 /v1/responses 流式）
+  回了审查报告 `notes/refactor/gpt-session-02.md`（33,410 字）；00:37 首派因网络失败、01:25 重派误走
+  deepseek-flash（`gpt-session-01.md` 已更正为代笔稿）。

@@ -26,8 +26,12 @@
   换成 Ultra 版 → A01/A02 过；`_eq` 支持 NaN==NaN）→ `baseline/parity-pro-max-2026-12-24.json`
 - **Pro Max 性能** `tools/perf_pro_max.py`：**0.180s / 66.0MB** vs Ultra **1.032s / 148.4MB**（3 次中位）
   → `baseline/perf-pro-max-2026-12-24.json`
-- **GPT-6.3 Astra 第一轮会诊**：00:37 派出，网络断连失败（api.openai.com 全 SSL EOF）→
-  `notes/refactor/gpt-session-01.md`
+- **GPT-6.3 Astra 第一轮会诊**：
+  - 00:37 首次派出 → 网络断连失败（api.openai.com 全 SSL EOF）；
+  - 01:25 重派走了 deepseek-flash（子会话 model 字段可证）→ 631 行 `notes/refactor/gpt-session-01.md` 已更正为「代笔稿」；
+  - **01:44–01:58 真实调用**：直连 `POST /v1/responses`（model `gpt-6.3-astra` · reasoning.effort=max · 流式）
+    → 28,998 字审查报告 `notes/refactor/gpt-session-02.md`（含对 ADR-0001..0004 的对抗性复核）
+  - 为何直连：Hana 的 openai-responses 适配器带了 `locale` 参数 → OpenAI 400 `Unknown parameter: 'locale'`
 - 说明：Pro Max 的 `analysis/`（13 步诊断/MILP/Forecast/MPC/…）尚未动工；Pro 的 ProfessionalWindow、策略编辑器未迁
 
 ---

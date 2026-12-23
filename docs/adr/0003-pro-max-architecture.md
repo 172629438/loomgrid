@@ -170,5 +170,5 @@ Pro Max 侧 `pro_max.pipeline.headless.run_headless`。当前 **48/48 全绿**�
 
 ## 4. 待决（回填）
 
-1. GPT-6.3 Astra 第 01 轮会诊待补（同 ADR-0001）。
+1. ~~GPT-6.3 Astra 第 01 轮会诊待补~~ → 已回：`notes/refactor/gpt-session-02.md`（同 ADR-0001）。
 2. `analysis/` 的公开 API 是否对外（loomgrid-algos 3.x 加 `engineer` / `milp` 模块）——等 7/8 步定型后定。
