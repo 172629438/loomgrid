@@ -25,6 +25,7 @@
 | `fusion-understanding.md` / `ultra-understanding.md` | **逐行理解账本**：line range → 符号 → 理解（覆盖 100%） |
 | `check_coverage.py` | 账本覆盖校验：并集 == 1..N（100%），不过则退出 1 |
 | `gpt-session-*.md` | 与 GPT-6.3 Astra 的会诊记录（请求摘要 / 响应要点） |
+| `ultra-deep-1..6.md` | Ultra 6 段逐行精读原始报告（只读子代理产出，供账本复核） |
 
 ## 覆盖口径（"每一行都理解了"的判据）
 
@@ -36,9 +37,9 @@
 ## 状态
 
 - [x] 1 冻结 + 盘点（本文件 + inventory JSON）
-- [ ] 2 Fusion 逐行深读（账本）
-- [ ] 3 Ultra 逐行深读（账本）
-- [ ] 4 GPT 第一轮会诊
+- [x] 2 Fusion 逐行深读（账本）
+- [x] 3 Ultra 逐行深读（账本）
+- [ ] 4 GPT 第一轮会诊（① 00:37 派出 · 网络断连失败，见 `gpt-session-01.md`）
 - [ ] 5 Pro 架构 / 6 Pro Max 架构
 - [ ] 7 Pro 实现 + 对拍
 - [ ] 8 Pro Max 实现 + 对拍
