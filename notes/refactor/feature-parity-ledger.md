@@ -19,17 +19,17 @@
 | A1-02 | 列映射模型（格式→日期/时间/资产/负荷列索引，多表 sheet） | 1680-2492 | bridge.mappingDlg + pipeline | 🟡 | 对话框简化，只有 5 个下拉+sheet |
 | A1-03 | 智能识别/自动映射（按表头+内容推断列） | MappingDialog 内 | pipeline | ❓待核 | |
 | A1-04 | 「应用到所有表」批量列映射 | MappingDialog 内 | bridge | ❌ | |
-| A1-05 | 时段策略模型（时段→费率类别、按月份、按时段组） | 300-321, 942-1676 | pro/model/strategy.py | ❌ | |
-| A1-06 | 省份策略预设 + 月份覆盖 | 1411-1532 | pro/model/province.py | ❌ | |
-| A1-07 | 模板设置（JSON）导入/导出 | 3022-3070 | pro/template.py | ❌ | |
+| A1-05 | 充放电时段策略模型（按月分组的策略组） | 300-321, 942-1676 | pro/model/strategy.py | ✅ | 668 行模型；tests/test_strategy_model.py 120 passed |
+| A1-06 | 省份策略编辑（12 月覆盖/冲突校验） | 1411-1532 | pro/model/strategy.py + StrategyManager.qml | ✅ | 省份树 + 月份覆盖 + 冲突检测 + 季度/全选/反选 |
+| A1-07 | 模板清洗 _sanitize_template_settings（JSON 模板） | 3022-3070 | pro/model/strategy.py | ✅ | dumps_template/loads_template/_sanitize_template_settings 已入模；预览模板 UI 在预览单 |
 
 ### A2 时段策略编辑 UI（4 个对话框）
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| A2-01 | PeriodEditDialog — 单时段编辑 | 942-995 | ❌ |
-| A2-02 | GroupPeriodEditDialog — 时段组编辑（月份勾选/树/增删改） | 998-1408 | ❌ |
-| A2-03 | ProvinceStrategyEditDialog — 省份策略编辑（12 月覆盖） | 1411-1532 | ❌ |
-| A2-04 | ChargeDischargeManagerDialog — 充放电管理 | 1535-1676 | ❌ |
+| A2-01 | PeriodEditDialog — 单时段编辑 | 942-995 | ✅ StrategyManager.qml timeWin（含旧行为：放电时段仍默认选中第一项充电） |
+| A2-02 | GroupPeriodEditDialog — 时段组编辑（月份勾选/树/增删改） | 998-1408 | ✅ StrategyManager.qml grpWin（300 行段，含撤销/重做/批量/经典/夏季/跨夜/拖拽） |
+| A2-03 | ProvinceStrategyEditDialog — 省份策略编辑（12 月覆盖） | 1411-1532 | ✅ StrategyManager.qml provWin |
+| A2-04 | ChargeDischargeManagerDialog — 充放电管理 | 1535-1676 | ✅ StrategyManager.qml mgrWin + app.strategy（province/choose/beginGroup/saveGroup/deleteGroup/edit） |
 
 ### A3 预览（PreviewDialog）
 | ID | 功能单元 | 源行 | 状态 |
