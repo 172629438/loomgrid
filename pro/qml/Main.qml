@@ -267,8 +267,8 @@ ApplicationWindow {
     Dialog {
         id: previewDlg
         anchors.centerIn: Overlay.overlay
-        width: Math.min(win.width - 80, 880)
-        height: Math.min(win.height - 80, 640)
+        width: Math.min(win.width - 60, 1000)
+        height: Math.min(win.height - 60, 700)
         modal: true
         padding: 0
         closePolicy: Popup.NoAutoClose
@@ -283,6 +283,21 @@ ApplicationWindow {
         property int token: -1
         property var payload: ({})
         property var items: []
+        property int previewIdx: 0
+        property string previewSrc: ""
+
+        function refreshPreview() {
+            var opts = {
+                "multiplier": parseFloat(multField.text) || 1.0,
+                "show_daily": showDailyBox.checked,
+                "show_avg": showAvgBox.checked,
+                "show_max_demand": maxDemandBox.checked,
+                "highlight_mode": hlCombo.currentText,
+                "dark_theme": darkBox.checked
+            }
+            var s = app.renderPreview(previewIdx, opts)
+            previewSrc = s.length > 0 ? (s + "?t=" + Date.now()) : ""
+        }
 
         function openFor(tok, pl) {
             token = tok
@@ -298,7 +313,10 @@ ApplicationWindow {
                 })
             }
             items = arr
+            previewIdx = 0
+            previewSrc = ""
             open()
+            refreshPreview()
         }
 
         header: Rectangle {
@@ -349,7 +367,14 @@ ApplicationWindow {
                         delegate: Rectangle {
                             width: previewList.width
                             height: 40
-                            color: "transparent"
+                            color: previewDlg.previewIdx === modelData.idx ? theme.bgPanel : "transparent"
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    previewDlg.previewIdx = modelData.idx
+                                    previewDlg.refreshPreview()
+                                }
+                            }
                             CheckBox {
                                 id: pvCb
                                 anchors.left: parent.left
@@ -413,7 +438,35 @@ ApplicationWindow {
                         }
                     }
 
-                    Item { Layout.fillHeight: true }
+                    RowLayout {
+                        spacing: 8
+                        LgBtn { text: "刷新预览"; onClicked: previewDlg.refreshPreview() }
+                        Item { Layout.fillWidth: true }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        color: theme.bgRaised
+                        radius: theme.rad2
+                        border.width: 1
+                        border.color: theme.lineSubtle
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            fillMode: Image.PreserveAspectFit
+                            cache: false
+                            source: previewDlg.previewSrc
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: previewDlg.previewSrc.length === 0
+                            text: "预览图载入中…"
+                            color: theme.textTertiary
+                            font.pixelSize: theme.fs2
+                        }
+                    }
                 }
             }
 

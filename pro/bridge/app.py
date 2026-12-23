@@ -42,6 +42,10 @@ class AppBridge(QObject):
         self._channel = ReplyChannel()
         self._channel.set_emit(self._emit_dialog_request)
 
+        # 预览图（image://lgpreview/<key>.png）——引擎要 addImageProvider 它
+        from pro.imaging.provider import PreviewImageProvider
+        self._preview_provider = PreviewImageProvider()
+
     # ---- 属性（QML 绑定） ----
     @Property(str, notify=stateChanged)
     def state(self):
@@ -156,6 +160,41 @@ class AppBridge(QObject):
         if self._runner is not None:
             self._runner.cancel()
             self.logLine.emit('正在取消…')
+
+    # ---- 预览图 ----
+    def image_provider(self):
+        return self._preview_provider
+
+    @Slot(int, 'QVariantMap', result=str)
+    def renderPreview(self, index, opts):
+        """按当前参数渲染第 index 个分组的预览图 → image:// URL（失败返回 ''）。"""
+        runner = self._runner
+        if runner is None or not (0 <= index < len(runner.summaries)):
+            return ''
+        try:
+            from core.models import PlotOptions
+            from pro.imaging.render import render_preview_png
+
+            o = opts or {}
+            po = PlotOptions(
+                show_daily=bool(o.get('show_daily', True)),
+                show_avg=bool(o.get('show_avg', True)),
+                show_max_demand=bool(o.get('show_max_demand', False)),
+                highlight_mode=str(o.get('highlight_mode', 'none')),
+                dark_theme=bool(o.get('dark_theme', False)),
+            )
+            try:
+                mult = float(o.get('multiplier', 1.0) or 1.0)
+            except Exception:
+                mult = 1.0
+            png = render_preview_png(runner.summaries[index], runner.data_provider, po,
+                                     multiplier=mult,
+                                     title_tpl='{table_no}_{year_month}_负荷曲线')
+            key = self._preview_provider.put(png)
+            return f'image://lgpreview/{key}.png'
+        except Exception as e:
+            self.logLine.emit(f'预览渲染失败: {e}')
+            return ''
 
     # ---- 请求-应答（ADR-0001 §D4）----
     @Slot()

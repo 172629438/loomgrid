@@ -33,6 +33,8 @@ def main(argv=None):
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
+    from pro.imaging.provider import PreviewImageProvider
+    engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1
