@@ -6,6 +6,19 @@
 
 ---
 
+## 未发版 · 2026-12-23 夜（授权后补做）
+
+- **外部对拍第一轮**: `tests/verify_sam_crosscheck.py`（NREL PySAM 8.0.0 Battwatts）
+  同 case 同 dispatch → 首日指令一致 · 年放电量 0.0000%；充电量 −4.77% / 净购 −0.83% / SOC 3.50pp 来自 SAM 简化化学模型
+  · `docs/ACCURACY.md` 加「外部对拍 · 第一轮」· ROADMAP P1 改 🚧
+- **CI unit job**: ubuntu + PySide6 + `QT_QPA_PLATFORM=offscreen` → `run_all_tests --core`
+  （PASS 89 / FAIL 0 / ENV 17 / 106）；修跨平台：routes_export 的 `_FORBIDDEN_DIRS` 在 POSIX 补 /etc 等、
+  verify_config_migrate 只读断言按平台分支、verify_security 系统路径按平台取；chinese_calendar 锁 1.11.0
+- **`.github/workflows/publish.yml`**：loomgrid-algos Trusted Publishing（待 PyPI 侧配置 pending publisher）
+- 验证脚本 120 → 121
+
+---
+
 ## ultra v3.2.10 — 2026-12-23（解冻：同步几何口径 + 12-15 审查修复落 Release）
 
 > Ultra 线解冻版。v3.2.9（11-03）之后源码里已有一批 12-15 审查修复（约 500 行），
