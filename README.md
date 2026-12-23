@@ -188,7 +188,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorit
 | 你的情况 | 用这个 |
 |---|---|
 | 明天要交方案，要稳 | **[Fusion v2.3.40](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40)** |
-| 功能越多越好 | **[Ultra v3.2.9](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.9)** |
+| 功能越多越好 | **[Ultra v3.2.10](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10)** |
 | 想读源码，9.5k 行比 36k 行好读 | **[Fusion v2.3.40](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40)** |
 | 想研究三层叠加引擎的完整实现 | **[Backup v2.29](https://github.com/172629438/loomgrid/releases/tag/backup-v2.29.0)** |
 | 想看看真实项目的弯路长什么样 | **[Reference v2.29](https://github.com/172629438/loomgrid/releases/tag/reference-v2.29.0)** |
@@ -200,10 +200,10 @@ pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorit
 
 <div align="center"><sub><code>图版 06</code>　两条路线 —— 一条求「稳」，一条求「全」；不是新旧，是取舍</sub></div>
 
-| | **Fusion v2.3.40** | **Ultra v3.2.9** |
+| | **Fusion v2.3.40** | **Ultra v3.2.10** |
 |---|---|---|
 | 定位 | **生产推荐** | 功能最全 |
-| 代码量 | 9,533 行 | 36,423 行 |
+| 代码量 | 9,533 行 | 36,476 行 |
 | 架构 | 另写一遍，流式处理 | 单文件全功能 |
 | 吞吐 | Ultra 的三成 | 基准 |
 | 内存占用 | 低 | 高 |
@@ -214,7 +214,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorit
 | 13 个动效组件 | — | ✓ |
 | 稳定性 | 高（跑得久） | 中（功能密度超过测试覆盖） |
 
-> **关于版本号**：2026-10-28 做过一次版本序列重整。原 v3.2.2~v3.2.8 与 v2.3.1~v2.3.3 那些中间版本，源码从未提交进仓库、Release 上的包又打不开，按「每个版本必须有源码、必须有能打开的 exe」的标准撤销了版本号，最终代码统一重新发布为 **Ultra v3.2.2** 与 **Fusion v2.3.1**。原各版本的更新说明全部合并进新版本条目，逐条见 [CHANGELOG](CHANGELOG.md)。重整之后两条线继续迭代，现役为 **Fusion v2.3.40** 与 **Ultra v3.2.9**。
+> **关于版本号**：2026-10-28 做过一次版本序列重整。原 v3.2.2~v3.2.8 与 v2.3.1~v2.3.3 那些中间版本，源码从未提交进仓库、Release 上的包又打不开，按「每个版本必须有源码、必须有能打开的 exe」的标准撤销了版本号，最终代码统一重新发布为 **Ultra v3.2.2** 与 **Fusion v2.3.1**。原各版本的更新说明全部合并进新版本条目，逐条见 [CHANGELOG](CHANGELOG.md)。重整之后两条线继续迭代，现役为 **Fusion v2.3.40** 与 **Ultra v3.2.10**。
 
 > **为什么稳定版推荐的是行数少的那个**：Ultra 功能密度更高——MILP、四目标 Pareto、13 步诊断、13 个动效组件、三层引擎回填都在里面，能力上限高，路径也多。Fusion 是另写一遍的轻量路线，吞吐是 Ultra 的三成但内存低、跑得久。这不是谁更好，是你要「稳」还是要「全」。
 
@@ -233,7 +233,7 @@ pip install git+https://github.com/172629438/loomgrid.git   # the twelve algorit
 | 版本 | 适合 | 包体 |
 |---|---|---|
 | [**Fusion v2.3.40**](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) | **正式做方案**，稳定优先选它 | 143 MB |
-| [**Ultra v3.2.9**](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.9) | 功能最全，要 MILP / Pareto / 诊断就上 | 273 MB |
+| [**Ultra v3.2.10**](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10) | 功能最全，要 MILP / Pareto / 诊断就上 | 273 MB |
 | [Backup v2.29](https://github.com/172629438/loomgrid/releases/tag/backup-v2.29.0) | Ultra 历史快照，含三层叠加引擎原文 | 139 MB |
 | [Reference v2.29](https://github.com/172629438/loomgrid/releases/tag/reference-v2.29.0) | 早期分支，含占位方法，**不要做正式方案** | 267 MB |
 | [Fusion v1.1 ~ v2.3.0](https://github.com/172629438/loomgrid/releases) | 考古、版本对比 | 各 135 MB |
@@ -602,7 +602,7 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 | 文件 | 内部版本 | 行数 | 定位 | 状态 |
 |---|---|---:|---|---|
 | `apps/负荷曲线批量生成工具 Pro 融合版 (v2.3).py` | v2.3.40 | 9,533 | **生产推荐**，要结果稳就选它 | 稳定 |
-| `apps/负荷曲线批量生成Ultra.py` | v3.2.9 | 36,423 | 功能最全（MILP / Pareto / 13 步诊断） | 稳定 |
+| `apps/负荷曲线批量生成Ultra.py` | v3.2.9 | 36,476 | 功能最全（MILP / Pareto / 13 步诊断） | 稳定 |
 
 > **为什么稳定版推荐的是行数少的那个？**
 >
@@ -698,7 +698,7 @@ Hana 是本地运行的 AI Agent 平台：能直接读写工作目录的文件�
 
 ### Ultra：一个文件，四层
 
-36,423 行、99 个类全在一个 `.py` 里，内部按四层组织——表现（主窗口、专业分析、对话框族、图表渲染）、编排（数据加载、列型识别、分组映射、计算调度）、领域（load / tariff / space / dispatch）、底座（配置、缓存、线程、日志）。
+36,476 行、99 个类全在一个 `.py` 里，内部按四层组织——表现（主窗口、专业分析、对话框族、图表渲染）、编排（数据加载、列型识别、分组映射、计算调度）、领域（load / tariff / space / dispatch）、底座（配置、缓存、线程、日志）。
 
 层与层之间只靠函数调用，不靠 import 边界。拷一个文件到装了 Python 的机器上就能跑：不用管包结构、不用管相对导入、不用管 `__init__.py`。
 
@@ -768,8 +768,8 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 | 现役代码 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
-| **109,964** 行 | **12** 个 | **12** 个 | **31** 条 | **120** 个 |
-| Ultra 36,423 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,290 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>54 项断言 |
+| **110,017** 行 | **12** 个 | **12** 个 | **31** 条 | **120** 个 |
+| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,290 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>54 项断言 |
 
 </div>
 
@@ -781,7 +781,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 - **单文件 3.6 万行**，没有单元测试框架，验证靠脚本巡检（`tests/` 下 120 个验证脚本，其中 3 个进 CI、每次 54 项断言，含 12 项手算对拍，见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)）。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
 - **GUI 交互流程没有自动化回归测试**。核心算法有，界面点击路径靠人工。
-- **Ultra v3.2.9 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion。
+- **Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion。
 - **`legacy/` 里的历史版本仅供考古**，配置格式与现役版本不兼容，不建议使用。
 
 ---
@@ -880,7 +880,7 @@ python tests/verify_algorithms_math.py
 | [docs/METHODOLOGY_EN.md](docs/METHODOLOGY_EN.md) | 英文摘要版 Methodology（核心公式与边界） |
 | [**docs/ACCURACY.md**](docs/ACCURACY.md) | 公开精度页：18 个手算锚点与误差表（`tests/verify_accuracy.py` 可复算） |
 | [ROADMAP.md](ROADMAP.md) | 路线图：可信层 → 数据护城河 → 模型深度 → 交付层 → 社区 |
-| [`docs/深度理解报告.md`](docs/深度理解报告.md) | 七层架构、端到端调用链、充放电空间的物理定义、31 条风险清单 |
+| [`docs/深度理解报告.md`](docs/深度理解报告.md) | [历史·2026-10] 七层架构、端到端调用链、31 条风险清单（**行号已过期**，现行口径见 METHODOLOGY） |
 | [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
 | [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 54 项断言 + 120 个脚本） |
@@ -955,7 +955,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 **为什么 Fusion 版功能比 Ultra 少？**
 
-因为它是**另写一遍**，不是裁剪。9,533 行对 36,423 行，流式处理、内存占用低、启动快，代价是吞吐只有 Ultra 三成、部分高级分析没实现。想读主流程代码的话，它比 Ultra 好读得多。
+因为它是**另写一遍**，不是裁剪。9,533 行对 36,476 行，流式处理、内存占用低、启动快，代价是吞吐只有 Ultra 三成、部分高级分析没实现。想读主流程代码的话，它比 Ultra 好读得多。
 
 **为什么有些历史版本反而是「坏」的？**
 

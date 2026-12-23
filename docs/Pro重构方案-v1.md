@@ -73,7 +73,7 @@ MappingDialog._init_ui          200 行
 | 名字 | 是什么 | 状态 |
 |---|---|---|
 | **Pro** | 纯 Python（原 Fusion） | 本次重构目标 |
-| Ultra | 另一条线 | v3.2.9，待你后续升级后改名 Max |
+| Ultra | 另一条线 | v3.2.10，待你后续升级后改名 Max |
 
 ---
 

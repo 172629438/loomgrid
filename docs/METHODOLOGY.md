@@ -244,7 +244,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 2. `optimal_dispatch_lp` 的二值互斥使得 T=8760 的整年求解变慢（未量）。
 3. 效率为常数（未做负载率曲线；`battery.efficiency_curve` 提供 helper）。
 4. 退化：`_estimate_degradation` 是经验 Arrhenius+线性循环模型，不是电化学模型。
-5. `algorithms` 的 `compute_segmented_spaces` 已同步 `core` v2.3.40 几何口径；Ultra 3.2.9 仍为旧口径（KNOWN_DRIFT）。
+5. `algorithms` 的 `compute_segmented_spaces` 与 `core` v2.3.40 几何口径一致；**Ultra v3.2.10 起已同步**（v3.2.9 及以前为旧口径）。
 6. 负荷数据质量决定上限：列映射错则一路错。
 7. 单位：电能 kWh、功率 kW、价格 元/kWh、需量 元/kW/周期（月）。`soc` 数组单位 kWh（0–1 比例见 MilpResult）。
 

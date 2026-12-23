@@ -122,7 +122,7 @@ to market users, 发改办价格〔2025〕1656 号). Any price series can be pas
 2. `optimal_dispatch_lp` with T=8760 is sparse (no OOM) but its solve time is measured separately in NOTES.
 3. Constant efficiencies (use `pareto.efficiency_curve` helper for load-dependent shapes).
 4. Degradation is an empirical Arrhenius + linear-cycle model, not electrochemical.
-5. `algorithms` spaces follow core v2.3.40 geometric definition; Ultra 3.2.9 stays on the old
-   definition (known drift, registered in `verify_alg_parity`).
+5. `algorithms` spaces follow core v2.3.40 geometric definition; Ultra v3.2.10 and later are synced too
+   (v3.2.9 and earlier used the old definition).
 6. Data quality dominates accuracy: a wrong column mapping propagates all the way.
 7. Units: kWh, kW, ¥/kWh, ¥/kW-period.

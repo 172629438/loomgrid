@@ -831,11 +831,11 @@ python tools/check_layering.py -v     # 同时打印每层实际引入了什么
 | 项 | 值 |
 |---|---|
 | 最新 Commit | 见 `git log -1` |
-| Fusion 版本 | v2.3.9 |
-| Ultra 版本 | v3.2.9 |
+| Fusion 版本 | v2.3.40 |
+| Ultra 版本 | v3.2.10 |
 | Release 资产 SHA-256 | 见对应 Release 说明 |
-| 进行中 | Fusion 彻底重构（方案 D：Qt → Web），阶段 0 基线已完成 |
-| 待办 | C7 已标「预留·未实现」；C8 已修（详见 §六 第 3、4 条） |
+| 进行中 | 见 ROADMAP.md（可信层 → 数据护城河 → 模型深度 → 交付层 → 社区）；Ultra v3.2.10 已同步几何口径 |
+| 待办 | 外部对拍 SAM / HOMER（ROADMAP P1）；C7 已标「预留·未实现」；C8 已修（详见 §六 第 3、4 条） |
 
 ### C7 / C8 处置（2026-11-04）
 

@@ -47,10 +47,9 @@ MARK_DL = "<!-- dl-hint -->"
 MARK_VER = "<!-- ver-guide -->"
 
 # 当前生产版本：改版时只改这里
-# 2026-11-04：Fusion 推至 v2.3.15（测试套件 76→79 + 十五项静默缺陷修复）；
-# Ultra 仍停在 v3.2.9，那条线已冻结。
+# 2026-12-23：Ultra 推至 v3.2.10（解冻：同步几何口径 + 12-15 审查修复落 Release）
 PROD_FUSION = "fusion-v2.3.40"
-PROD_ULTRA = "ultra-v3.2.9"
+PROD_ULTRA = "ultra-v3.2.10"
 
 
 def download_hint(zip_name: str, zip_mb: float) -> str:
