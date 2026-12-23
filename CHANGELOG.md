@@ -20,10 +20,9 @@
   （Fusion 侧真跑它的 `ProcessingThread`）→ `baseline/parity-pro-2026-12-24.json`
 - **Pro 性能** `tools/perf_pro.py`：**0.182s / 65.3MB** vs Fusion **0.801s / 120.1MB**（3 次中位）
 - **Pro Max（`pro_max/`）**：v0.1 骨架（与 Pro 同骨架的独立包，不 import pro）· 入口 `python -m pro_max`
-- **Pro Max 对拍** `tools/parity_pro_max.py`：12 锚点 × 4 场景 = **38/48**
-  · 数值/文件名/报告类锚点全过；差在：A08/A10 图像字节（Ultra 绘图栈是自有的
-  `_draw_curves_core`/`_plot_curves`/`_plot_single_worker`，与 `plotting/curves.py` 不同）·
-  A1 长表示数 A01/A02 差 1（Ultra `_convert_accumulated_to_power` 96 点 vs core 95 点）
+- **Pro Max 对拍** `tools/parity_pro_max.py`：12 锚点 × 4 场景 = 38/48 → **44/48**
+  （搬 Ultra 绘图栈进 `pro_max/plot/ultra_plot.py` 后，A08/A10 在 W1/L1/T1 全过）；
+  余 4 项全在 A1 长表示数：Ultra `_convert_accumulated_to_power` 用 `diff().shift(-1)` 口径（96 点）vs core 95 点
   → `baseline/parity-pro-max-2026-12-24.json`
 - **Pro Max 性能** `tools/perf_pro_max.py`：**0.180s / 66.0MB** vs Ultra **1.032s / 148.4MB**（3 次中位）
   → `baseline/perf-pro-max-2026-12-24.json`
