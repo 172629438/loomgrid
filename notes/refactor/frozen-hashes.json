@@ -1,0 +1,22 @@
+{
+ "fusion": {
+  "sha256": "19002213126082d940c78a3e435f0600fd2cb681c4bafbe042fa1f2e6bb8c703",
+  "lines": 9533,
+  "top_nodes": 41,
+  "classes": 24,
+  "functions": 17,
+  "methods": 343,
+  "top_coverage": 8828,
+  "top_gap": 705
+ },
+ "ultra": {
+  "sha256": "99371f550c37f00270d302f9e482649fbd0f4619a47398bc43b279d12519ccf4",
+  "lines": 36476,
+  "top_nodes": 367,
+  "classes": 96,
+  "functions": 271,
+  "methods": 880,
+  "top_coverage": 33287,
+  "top_gap": 3189
+ }
+}
