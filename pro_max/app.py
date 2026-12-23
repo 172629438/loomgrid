@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""LoomGrid Pro Max 入口（ADR-0001 §D3：pro/app.py）。
+"""LoomGrid Pro Max 入口（ADR-0003 §D3：pro_max/app.py）。
 
-    python -m pro
+    python -m pro_max
 """
 from __future__ import annotations
 

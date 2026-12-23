@@ -1,10 +1,18 @@
-# GPT-6.3 Astra 会诊 · 第 01 轮（重派 · 完成）
+# 第 01 轮会诊 · 代笔稿（实为 deepseek-flash 所写 · 非 GPT-6.3 Astra）
+
+> ⚠ **更正（2026-12-24 01:40）**：本文件原标题为「GPT-6.3 Astra 会诊 · 第 01 轮（重派 · 完成）」，
+> 但核对子会话记录（`subagent-sessions/direct/2026-12-23T16-37-49-394Z_01a2a3c4-….jsonl`）发现：
+> 01:25 重派之后每条 assistant 消息的 `model` 字段都是 **deepseek-flash**（不是 gpt-6.3-astra）。
+> 所以这份 631 行的稿子**不是 GPT-6.3 Astra 写的**，是 deepseek-flash 代笔。
+> 真正由 GPT-6.3 Astra（max）写的会诊见 `notes/refactor/gpt-session-02.md`。
+> （另：本稿里写的 Pro Max 对拍 44/48 是当时的状态；之后已 48/48。）
 
 | 项 | 值 |
 |---|---|
-| 会诊者 | GPT-6.3 Astra（max 思考）· 网络恢复后重派第 01 轮 |
+| 实际执笔 | deepseek-flash（DeepSeek V4.1）— 2026-12-24 01:25–01:28 |
+| 原标 | GPT-6.3 Astra（max）第 01 轮（误标，已更正） |
+| 状态 | 代笔稿（可作参考稿；非 GPT 会诊） |
 | 时间 | 2026-12-24 |
-| 状态 | **完成**（首次派出 00:37 因网络断连失败；恢复记录与首次失败原文见附录 A） |
 | 必读输入 | `notes/refactor/README.md` · `fusion-understanding.md` · `ultra-understanding.md` · `docs/Pro重构方案-v1.md` · `README.md` |
 | 现状对照 | `docs/adr/0001..0004` · `pro/` v0.3 · `pro_max/` v0.1 · `baseline/parity-*.json` · `baseline/perf-*.json` |
 
