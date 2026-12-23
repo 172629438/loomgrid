@@ -314,7 +314,10 @@ def _eq(a, b, path=''):
     """容差比较（float 1e-9；其余严格）。返回 [] 或 ['path: a != b']。"""
     if isinstance(a, float) or isinstance(b, float):
         try:
-            if abs(float(a) - float(b)) <= TOL:
+            fa, fb = float(a), float(b)
+            if fa != fa and fb != fb:        # NaN == NaN（两边都 NaN 算一致）
+                return []
+            if abs(fa - fb) <= TOL:
                 return []
         except Exception:
             pass

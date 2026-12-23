@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-24 01:00:13",
- "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_fp2kv_du",
+ "generated_at": "2026-12-24 01:32:19",
+ "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_iopre1z5",
  "scenarios": {
   "W1": {
    "A01": {
@@ -266,5 +266,5 @@
   }
  },
  "all_ok": true,
- "elapsed_s": 12.4
+ "elapsed_s": 11.8
 }

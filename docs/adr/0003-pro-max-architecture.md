@@ -128,10 +128,12 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 
 **当前实现（`tools/parity_pro_max.py`）**：与 ADR-0001 §D9 同一套 A01–A12 锚点 × 4 场景，
 Ultra 侧真跑 Ultra 的 `ProcessingThread`（shim 模块让 spawn 子进程能 import `lg_ultra`），
-Pro Max 侧 `pro_max.pipeline.headless.run_headless`。当前 **44/48**：
-- 已过：A03–A07、A09、A11、A12 全部；A01/A02/A08/A10 在 W1/L1/T1 全过（搬了 Ultra 绘图栈后 PNG 字节一致）。
-- 差 4 项全在 A1（长表示数）：Ultra `_convert_accumulated_to_power` 是 `diff().shift(-1)` 口径（96 点）vs core 95 点；
-  非 UI 路径（长表 + convert_accumulated 在 UI 恒为 False）。
+Pro Max 侧 `pro_max.pipeline.headless.run_headless`。当前 **48/48 全绿**：
+- A08/A10 的图像字节一致 —— 搬了 Ultra 的绘图栈（`pro_max/plot/ultra_plot.py`，会诊 C7：临时保真桥）。
+- A01/A02（A1 长表示数）也过了 —— 搬了 Ultra 的 `_scan_long_chunk` + `_convert_accumulated_to_power`
+  （`pro_max/plot/ultra_ingest.py`）并在 `pro_max/pipeline/ultra_provider.py` 里把
+  `services.provider._parse_long_to_standard` 换成 Ultra 版（适配签名，只影响 Pro Max 进程）——
+  会诊 §9.4-1 的 (a) 方案。
 
 **待实现（analysis 层落地后）**：Ultra 独有的 10 条 B01–B10：
 

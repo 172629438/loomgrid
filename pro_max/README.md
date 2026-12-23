@@ -38,13 +38,12 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 ## v0.1 的边界（老实说）
 
 - 已通：选文件 → 映射 → 扫描 → 预览（含预览图）→ 导出确认 → 生成 PNG → 报告（QML 对话框全走通，冒烟 done）。
-- **对拍 44/48（Ultra 侧真跑它的 ProcessingThread）**：
-  - 12 锚点里 A03–A07、A09、A11、A12 全过；A01/A02/A08/A10 在 W1/L1/T1 全过（已把 Ultra 的绘图栈
-    原样搬进 `pro_max/plot/ultra_plot.py` —— 图像字节与 Ultra 一致）。
-  - **剩下 4 项差异全在 A1（长表示数）场景**：Ultra 的 `_convert_accumulated_to_power` 用
-    `diff().shift(-1)` 口径（归到起始时刻，96 点、首点 −1520），core 口径是 95 点；
-    这条路径 UI 上走不到（长表 + convert_accumulated 在 UI 恒为 False）。
-    要完全对齐得再搬 Ultra 的 `_scan_long_chunk`。
+- **对拍 48/48 全绿（Ultra 侧真跑它的 ProcessingThread）**：
+  - A08/A10：搬了 Ultra 的绘图栈（`pro_max/plot/ultra_plot.py`）—— 图像字节与 Ultra 一致。
+  - A01/A02（A1 长表示数）：搬了 Ultra 的 `_scan_long_chunk` + `_convert_accumulated_to_power`
+    （`pro_max/plot/ultra_ingest.py`）并在 `pro_max/pipeline/ultra_provider.py` 把
+    `services.provider._parse_long_to_standard` 换成 Ultra 版（签名适配，只影响 Pro Max 进程）。
+  - 比较器 `_eq` 支持 NaN==NaN。
 - 还没做：`pro_max/analysis/**`（EnergyStorageEngineer 13 步、MILP、Forecast、MPC、extensions …… 见 ADR-0003 §D2）。
 - 预览图渲染（`pro_max/imaging/render.py`）仍用 `plotting.curves` 的 `_draw_curves_core`（还没换 ultra_plot 版）——
   ⚠ 会诊 C8：两处渲染源不一致，统一到同一个 `_draw_curves_core` 后再上屏。
@@ -52,6 +51,6 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 ## 对拍
 
 ```bash
-python tools/parity_pro_max.py     # 12 锚点 × 4 场景（当前 44/48）
+python tools/parity_pro_max.py     # 12 锚点 × 4 场景（当前 48/48 全绿）
 python tools/perf_pro_max.py       # 启动 / RSS 对比，3 次中位
 ```

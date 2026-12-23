@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-24 01:18:48",
- "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_xbftc1ci",
+ "generated_at": "2026-12-24 01:31:48",
+ "tmp": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_4x18lb61",
  "scenarios": {
   "W1": {
    "A01": {
@@ -154,19 +154,12 @@
   },
   "A1": {
    "A01": {
-    "ok": false,
-    "diffs": [
-     "A01[0].time_points: 96 != 95",
-     "A01[0].min_val: -1520.0 != 16.0"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A02": {
-    "ok": false,
-    "diffs": [
-     "A02[0].shape[1]: 96 != 95",
-     "A02[0].sum: 1520.0 != 3040.0",
-     "A02[0].last: nan != 16.0"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A03": {
     "ok": true,
@@ -189,20 +182,16 @@
     "diffs": []
    },
    "A08": {
-    "ok": false,
-    "diffs": [
-     "A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'c535df2f598b2c4dbde98936177795c785c6c1dc7c7e56c322a391046b963ad7'"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A09": {
     "ok": true,
     "diffs": []
    },
    "A10": {
-    "ok": false,
-    "diffs": [
-     "A10[0][1]: 103972 != 91020"
-    ]
+    "ok": true,
+    "diffs": []
    },
    "A11": {
     "ok": true,
@@ -216,18 +205,14 @@
  },
  "summary": {
   "A01": {
-   "pass": 3,
-   "fail": 1,
-   "detail": [
-    "A1: ['A01[0].time_points: 96 != 95', 'A01[0].min_val: -1520.0 != 16.0']"
-   ]
+   "pass": 4,
+   "fail": 0,
+   "detail": []
   },
   "A02": {
-   "pass": 3,
-   "fail": 1,
-   "detail": [
-    "A1: ['A02[0].shape[1]: 96 != 95', 'A02[0].sum: 1520.0 != 3040.0']"
-   ]
+   "pass": 4,
+   "fail": 0,
+   "detail": []
   },
   "A03": {
    "pass": 4,
@@ -255,11 +240,9 @@
    "detail": []
   },
   "A08": {
-   "pass": 3,
-   "fail": 1,
-   "detail": [
-    "A1: [\"A08[0][1]: '2b24ba970e91de7706b9206439612c4e526e16637a872f4a8b8165975375bc9a' != 'c535df2f598b2c4dbde98936177795c785c6c1dc7c7e56c322a391046b963ad7'\"]"
-   ]
+   "pass": 4,
+   "fail": 0,
+   "detail": []
   },
   "A09": {
    "pass": 4,
@@ -267,11 +250,9 @@
    "detail": []
   },
   "A10": {
-   "pass": 3,
-   "fail": 1,
-   "detail": [
-    "A1: ['A10[0][1]: 103972 != 91020']"
-   ]
+   "pass": 4,
+   "fail": 0,
+   "detail": []
   },
   "A11": {
    "pass": 4,
@@ -284,6 +265,6 @@
    "detail": []
   }
  },
- "all_ok": false,
- "elapsed_s": 11.8
+ "all_ok": true,
+ "elapsed_s": 11.9
 }

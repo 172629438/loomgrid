@@ -22,12 +22,16 @@ from core.ingest import (
     _detect_enc,
     _parse_file_meta_worker,
     _safe_read_excel,
-    _scan_file_worker,
     _smart_classify_columns,
     _translate_error,
     get_columns_fast,
 )
 from core.models import GroupSummary
+
+from pro_max.pipeline.ultra_scan import scan_file_worker as _scan_file_worker
+from pro_max.pipeline import ultra_provider
+
+ultra_provider.install()   # 让 DataProvider 的长表解析也走 Ultra 口径（A1）
 
 
 def file_sheets(fp):
