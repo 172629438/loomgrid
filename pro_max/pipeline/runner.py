@@ -24,6 +24,16 @@ from services.export import generate_report
 from pro_max.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro_max.pipeline import stages, workers
 from pro_max.pipeline.cache import ThreadSafeCache
+from services.config import _default_scan_workers
+
+
+
+def _scan_workers():
+    """扫描线程数上限（会诊 C5）：沿用 services.config 默认（≤4），不随文件数无限上涨。"""
+    try:
+        return max(1, min(4, int(_default_scan_workers())))
+    except Exception:
+        return 1
 
 
 class Runner(QThread):
@@ -174,7 +184,7 @@ class Runner(QThread):
         shared_cache = ThreadSafeCache()
         self.summaries, _notes = stages.scan_all(
             self.mappings, shared_cache=shared_cache,
-            workers=max(1, len(files)), cancel_event=self._cancel,
+            workers=_scan_workers(), cancel_event=self._cancel,
             log=self._log, progress=None)
         if self.cancelled():
             self._set_state('cancelled')

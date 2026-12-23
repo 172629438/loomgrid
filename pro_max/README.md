@@ -30,7 +30,8 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 | `pro_max/bridge/app.py` | AppBridge（QML 唯一入口） |
 | `pro_max/imaging/` | 预览图（QQuickImageProvider + render_preview_png） |
 | `pro_max/plot/ultra_plot.py` | **Ultra 的绘图栈**（_draw_curves_core / _plot_curves / _plot_single_worker + 36 个自由依赖，
-  原样抽自 Ultra v3.2.10，由 `tools/extract_ultra_plot.py` 生成） |
+  原样抽自 Ultra v3.2.10，由 `tools/extract_ultra_plot.py` 生成）· ⚠ 会诊 C7：这是**临时保真桥**
+  （只为 A08 字节一致）——限期收敛：要么把 Ultra 的差异并入 `plotting/curves`（一个来源），要么在 A08 上登记差异后删桥 |
 | `pro_max/qml/Main.qml` | 主窗 + 映射 / 预览 / 导出确认三个对话框 |
 | `../lgui/` | 共用表现层 kit：主题 token（ADR-0002）+ ReplyChannel |
 
@@ -45,7 +46,8 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
     这条路径 UI 上走不到（长表 + convert_accumulated 在 UI 恒为 False）。
     要完全对齐得再搬 Ultra 的 `_scan_long_chunk`。
 - 还没做：`pro_max/analysis/**`（EnergyStorageEngineer 13 步、MILP、Forecast、MPC、extensions …… 见 ADR-0003 §D2）。
-- 预览图渲染（`pro_max/imaging/render.py`）仍用 `plotting.curves` 的 `_draw_curves_core`（还没换 ultra_plot 版）。
+- 预览图渲染（`pro_max/imaging/render.py`）仍用 `plotting.curves` 的 `_draw_curves_core`（还没换 ultra_plot 版）——
+  ⚠ 会诊 C8：两处渲染源不一致，统一到同一个 `_draw_curves_core` 后再上屏。
 
 ## 对拍
 

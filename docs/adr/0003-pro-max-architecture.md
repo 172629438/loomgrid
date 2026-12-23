@@ -47,6 +47,7 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 
 | 模块 | 内容 | 来自 Ultra（行段） |
 |---|---|---|
+| `_units.py` | **单一来源口径**：`combined_factor()` = DOD × 系统效率、dod 口径、时间步长换算（会诊 §9.3-5，最先落） | — |
 | `engineer.py` | `EnergyStorageEngineer` 13 步 `diagnose`、`sweep_capacity`（48 组） | 31136–31551 |
 | `finance.py` | `FinanceEngine`（NPV/IRR/payback/LCOE）、`calc_npv` / `calc_irr` / `calc_lcos` | 31588–31755 |
 | `scan.py` | `scan_capacity`、`scan_capacity_multi_scenario`、`sensitivity_analysis` | 31762–31871 |
@@ -67,6 +68,7 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 
 **约定**：`analysis` 里的模块不许 `import PySide6`；只吃 numpy/pandas/scipy/ortools 等；
 参数与返回值是 dataclass / ndarray——账本里的 `已核实` 类型签名照抄，不得「顺手改签名」。
+上表共 **17 个模块**（`engineer` … `explain`）+ `_units.py` = 18 个文件（会诊 C10：旧口径写 16，已统一）。
 
 ### D3 · 桥：按「屏」切，不按旧类切
 

@@ -73,28 +73,34 @@
 
 ### D3 · 目录与模块地图（Pro ↔ Fusion 的承接关系）
 
-| Pro 模块 | 职责 | 承接 Fusion 的旧实现（账本行号） |
-|---|---|---|
-| `pro/__main__.py` | `python -m pro` 入口 | `main()`（9447–9529） |
-| `pro/app.py` | 启动装配：frozen 判定、依赖检查、日志、字体、engine 装载 | `_app_dir` / `_asset_path` / `_check_and_install_dependencies`（67–282） |
-| `pro/contracts.py` | 数据契约（dataclass）：`RunSpec` `PreviewSpec` `ExportSpec` `ProSpec` `DialogReply` | PreviewDialog 的 25+ 字段 `result` dict；`ExportConfirmDialog._on_accept` 返回 |
-| `pro/pipeline/stages.py` | 四阶段纯函数：`parse_map` / `scan_prepare` / `preload` / `generate_charts` | `ProcessingThread._parse_and_map` / `_scan_and_prepare` / `_preload_data` / `_generate_charts`（7284–7775） |
-| `pro/pipeline/runner.py` | `Runner(QThread)`：四阶段状态机 | `ProcessingThread` |
-| `pro/pipeline/requests.py` | **请求-应答令牌** + 兜底 watchdog | `_dialog_handshake`（790–860）+ `ProcessingSignals`（776） |
-| `pro/pipeline/workers.py` | 线程池 / 进程池 | `_ManagedProcessPool`、`_execute_plot_tasks`、`_scan_file_worker`、`_plot_single_worker` |
-| `pro/pipeline/cache.py` | 共享缓存（线程安全） | `ThreadSafeCache`（890–917） |
-| `pro/bridge/app.py` | `AppBridge`：状态机、进度、ETA、取消、报告入口 | `MainWindow`（8220–9443） |
-| `pro/bridge/files.py` | `FilesBridge`：拖放列表、右键菜单、去重 | `FileListWidget`（8002–8179）、`DropOverlay`（8182–8216） |
-| `pro/bridge/mapping.py` | `MappingBridge`：列映射/编码/分隔符/表头行/自动推荐 | `MappingDialog`（1680–2492）、`ColumnRefreshTask`（864） |
-| `pro/bridge/strategy.py` | `StrategyBridge`：时段/策略组/省份策略管理器 | `PeriodEditDialog`、`GroupPeriodEditDialog`、`ProvinceStrategyEditDialog`、`ChargeDischargeManagerDialog`（942–1676） |
-| `pro/bridge/preview.py` | `PreviewBridge`：分组树、每组倍率/容量线、渲染调度 | `PreviewDialog`（3073–4674）+ `_GroupTreeController`、`_PerGroupSettings`、`_PreviewRenderScheduler`、`PreviewRenderTask` |
-| `pro/bridge/pro.py` | `ProBridge`：专业分析（A/B/C 模式）、模拟配置 | `ProfessionalWindow`（5108–6683）、`ProfessionalModeDialog`、`SimulationConfigDialog`、`PVFeedbackDialog` |
-| `pro/bridge/export.py` | `ExportBridge`：确认清单、批量改倍率/容量、输出目录 | `ExportConfirmDialog`（6777–7280） |
-| `pro/bridge/theme.py` | `ThemeBridge`：主题切换、token 下发给 QML | `build_light_palette` / `build_dark_palette` / `apply_global_stylesheet`（7827–7999） |
-| `pro/imaging/provider.py` | `QQuickImageProvider`：`image://lgpreview/<指纹>` | `_draw_curves_core` + `_PreviewRenderScheduler` 的 LRU 指纹缓存 |
-| `lgui/**` | **共用表现层 kit**：QML 组件库 22 件 + 桥基类 + `ReplyChannel`；Pro 与 Pro Max 共用（ADR-0003 §D1） | 现有 15 个 widget/对话框的公共外观 |
-| `pro/qml/Main.qml` | 主窗口壳：标题栏、侧栏、内容区、状态栏 | `MainWindow` 的 `_init_ui` |
-| `pro/qml/views/**` | Home / Mapping / Preview / Professional / Export 五屏 | 五个对话框（`_init_ui` 手写布局共 970+ 行） |
+| Pro 模块 | 职责 | 状态（v0.3 实况） | 承接 Fusion 的旧实现（账本行号） |
+|---|---|---|---|
+| `pro/__main__.py` | `python -m pro` 入口 | ✅ | `main()`（9447–9529） |
+| `pro/app.py` | 启动装配：frozen 判定、依赖检查、日志、字体、engine 装载 | ✅ | `_app_dir` / `_asset_path` / `_check_and_install_dependencies`（67–282） |
+| `pro/contracts.py` | 数据契约：`RunSpec` `PreviewSettings` `ExportDecision` | ✅（PreviewSpec / ProSpec 未建） | PreviewDialog 的 25+ 字段 `result` dict；`ExportConfirmDialog._on_accept` 返回 |
+| `pro/pipeline/stages.py` | 四阶段纯函数：`auto_mapping` / `build_mappings` / `scan_all` / `default_preview_settings` | ✅ | `ProcessingThread._parse_and_map` / `_scan_and_prepare` / `_preload_data`（7284–7775） |
+| `pro/pipeline/runner.py` | `Runner(QThread)`：四阶段状态机 + `_ask_mappings`（映射问答） | ✅ | `ProcessingThread` |
+| `lgui/requests.py` | **请求-应答令牌** `ReplyChannel`（不在 `pro/pipeline/requests.py`） | ✅ | `_dialog_handshake`（790–860）+ `ProcessingSignals`（776） |
+| `pro/pipeline/workers.py` | 进程池绘图：`run_plot_tasks` / `ManagedProcessPool` | ✅ | `_ManagedProcessPool`、`_execute_plot_tasks` |
+| `pro/pipeline/cache.py` | 共享缓存（线程安全） | ✅ | `ThreadSafeCache`（890–917） |
+| `pro/pipeline/headless.py` | 无 Qt 全流程（对拍用，新增） | ✅ | — |
+| `pro/bridge/app.py` | `AppBridge`：状态机、文件、主题、对话框路由、`renderPreview` | ✅（files/mapping/preview/export 暂都在这一个里） | `MainWindow`（8220–9443） |
+| `pro/bridge/files.py` | `FilesBridge`：拖放列表、右键菜单、去重 | ⬜ 待建 | `FileListWidget`（8002–8179）、`DropOverlay`（8182–8216） |
+| `pro/bridge/mapping.py` | `MappingBridge`：列映射/编码/分隔符/表头行/自动推荐 | ⬜ 待建（映射对话在 `runner._ask_mappings` + QML `mappingDlg`） | `MappingDialog`（1680–2492）、`ColumnRefreshTask`（864） |
+| `pro/bridge/strategy.py` | `StrategyBridge`：时段/策略组/省份策略管理器 | ⬜ 待建 | `PeriodEditDialog`、`GroupPeriodEditDialog`、`ProvinceStrategyEditDialog`、`ChargeDischargeManagerDialog`（942–1676） |
+| `pro/bridge/preview.py` | `PreviewBridge`：分组树、每组倍率/容量线、渲染调度 | ⬜ 待建（现为 QML `previewDlg` + `renderPreview`） | `PreviewDialog`（3073–4674）+ `_PreviewRenderScheduler` |
+| `pro/bridge/pro.py` | `ProBridge`：专业分析（A/B/C 模式）、模拟配置 | ⬜ 待建 | `ProfessionalWindow`（5108–6683）、`ProfessionalModeDialog`、`SimulationConfigDialog`、`PVFeedbackDialog` |
+| `pro/bridge/export.py` | `ExportBridge`：确认清单、批量改倍率/容量、输出目录 | ⬜ 待建（现为 QML `exportDlg`） | `ExportConfirmDialog`（6777–7280） |
+| `pro/bridge/theme.py` | `ThemeBridge`：主题切换、token 下发给 QML | ⬜（现为 `AppBridge.setTheme`） | `build_light_palette` / `build_dark_palette` / `apply_global_stylesheet`（7827–7999） |
+| `pro/imaging/provider.py` + `render.py` | `QQuickImageProvider`（`image://lgpreview/<key>.png`）+ `render_preview_png` | ✅ | `_draw_curves_core` + `_PreviewRenderScheduler` 的 LRU 指纹缓存 |
+| `lgui/theme.py` | 主题 token（ADR-0002） | ✅ | — |
+| `lgui/**` | **共用表现层 kit**：QML 组件库 + 桥基类 + `ReplyChannel`（Pro / Pro Max 共用） | 🟡 部分：token + ReplyChannel 已建；22 组件库未建 | 现有 15 个 widget/对话框的公共外观 |
+| `pro/qml/Main.qml` | 主窗 + 三个对话框（`mappingDlg` / `previewDlg` / `exportDlg` 内联） | ✅ | `MainWindow` 的 `_init_ui` |
+| `pro/qml/views/**` | Home / Mapping / Preview / Professional / Export 五屏 | ⬜ 待建（现全在 Main.qml 里） | 五个对话框（`_init_ui` 手写布局共 970+ 行） |
+
+> 状态列以 2026-12-24 v0.3 的代码实况为准（✅ 已建 / 🟡 部分 / ⬜ 待建）。
+> 会诊 C2 指出的漂移已按此表回写：`pro/pipeline/requests.py` → 实际在 `lgui/requests.py`；
+> 7 个 `pro/bridge/*.py` 尚未拆出（目前都在 `bridge/app.py` + `Main.qml` 里）。
 
 > **没有 `pro/api/`**：`api/`（2,612 行 FastAPI）是另一条「服务化」路线，Pro 桌面版不依赖它；它继续留在仓库里不动。
 
@@ -107,23 +113,26 @@
 
 ```
 pipeline 线程                                         Qt 主线程 / QML
-   │  req = requests.finish(kind, payload)   ← 阻塞等 reply
-   ├─ signal dialogRequested(token, kind, json) ──────►  打开对应弹层
-   │                                                    用户作答 → bridge.respond(token, json)
-   └─◄ reply 到达（或 watchdog 超时 → fallback） ◄──── reply(token, json)
+   │  req = channel.ask(kind, payload)   ← 阻塞等 reply
+   ├─ signal dialogRequested(token, kind, payload) ──────►  打开对应弹层
+   │                                                    用户作答 → bridge.answer(token, data)
+   └─◄ reply 到达（或 watchdog 超时 → fallback） ◄──── reply(token, data)
 ```
 
-- `token` 即 `itertools.count()` 的整数；`bridge.respond(token, json)` 是 QML 唯一的应答入口。
+- `token` 即 `itertools.count()` 的整数；QML 的应答入口是 `bridge.answer(token, data)`，取消是 `bridge.cancelDialog(token)`。
 - **不变量 I1**：任一 `open()` 的 token 必有一份 reply（正常、异常、超时三路都汇到同一处）。——等价于旧的 `_dialog_handshake`「绝不让线程永久等」。
-- **不变量 I2**：同一时刻只有一个 outstanding token；新的 `open()` 先 fail 老的（`Cancelled`）。
+- **不变量 I2**：同一时刻只有一个 outstanding token；新的 `ask()` 先取消老的（`Cancelled`）。
+- **超时**：`ReplyChannel.ask(timeout=600)` —— 600s 是「等用户作答」的时限（旧 `_parse_and_map` 的 60s 是 token 未设计时的权宜）；超时按 I1 返回 `{'__timeout__': True}`，由调用方决定终止。
 - 取消：`Runner.cancel()` 只 set 一个 `threading.Event`（同旧 `cancel()` 的三连 set）。
 
 ### D5 · 状态机：单一 `AppState`，QML `states:` 驱动
 
 ```
-Idle → Preparing → Mapping? → Scanning → Previewing ⇄ (ExportConfirm? → Generating) → Done
-                                                ↘ Cancelled / Failed ↖
+idle → starting → mapping → scanning → preloading → preview → confirm → generating → done
+                                                                                 ↘ failed / cancelled
 ```
+
+> 以 `pro/bridge/app.py` 的 `_set_state` 字符串为准（会诊 C6：初稿漏了 `starting` / `preloading`）。
 
 - `AppState` 是一个 `Enum`，`AppBridge.state` 是 `Property(str)`（QML 可见）。
 - 旧 `_set_ui_state(idle|processing|dialog_open)` 的「按钮可用性表」→ 改写成视图里的
