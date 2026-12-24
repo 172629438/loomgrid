@@ -13,7 +13,7 @@
 | 6 | `services/pvfeedback` 非法时刻 → 166.65h → 虚假返送 | **属实** | `pvfeedback.py:49-50` `_parse_min(...)/60.0` 不查 INVALID_MINUTES(9999) → 166.65h 直接进 `dt` 差分 |
 | 7 | `services/timeline` 线性插值不守恒 / 同点数≠同时间轴 | **属实** | `timeline.py:74-92`：只判 `arr.shape[1] == max_points` 就跳；`np.interp(new_hours, old_hours, row)` 线性插值（区间平均功率不守恒） |
 | 8 | `services/capacity` 默认计算恒 0 / `drop_zero_placeholders` 误删真实零段 | **存疑** | 注释 `capacity.py:32-37` 自认不过滤时 min_feasible/full_load 恒 0 → 前半可信；「误删真实零段」未复现 |
-| 9 | `core/spaces` 全标签无效 → 四列不等长 | **存疑** | 未复现（只读到这里没跑） |
+| 9 | `core/spaces` 全标签无效 → 四列不等长 | **属实** | `core/spaces.py:106-109`：`if hours.size == 0: … return [empty], [empty], [], []`（长 1,1,0,0；`algorithms/spaces.py:215-218` 同款） |
 | 10 | `services/tou` 省份时段表与备注冲突 | **存疑** | 要逐省核表，未做 |
 
 ## 结论
@@ -26,5 +26,4 @@
 ## 存疑条目已读位置（未复现）
 
 - #8 `services/capacity.py`：读 L32-37 注释 + L102-142（drop_zero_placeholders），未复现「误删真实零段」（`daily_demand_series` 里的过滤只看 ==0 的段）
-- #9 `algorithms/spaces.py`：读 `compute_segmented_spaces` 收尾（L305-332），未见「全标签无效 → 四列不等长」分支
 - #10 `services/tou.py`：未逐省读表（未定位到具体冲突项）

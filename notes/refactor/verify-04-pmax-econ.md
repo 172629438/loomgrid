@@ -14,12 +14,12 @@
 | 7 | mpc | 同段充放用不同价格（peak/vally 双价）可套利 | **属实** | `:99-111` discharge 按 `9<=h<21` 取 peak 否则 valley；charge 按 `0<=h<8` 取 valley 否则 flat；无互斥 |
 | 8 | mpc | 充电成本被无依据打三折（`*0.3`） | **属实** | `:254` `total_saving -= energy * price * 0.3` |
 | 9 | finance | 简单回收期插值减错年份 / IRR 不验残差 | **属实（部分）** | `pro_max/analysis/finance.py` 是 `algo("finance")` 兼容层（即 `algorithms.finance`）；回收期公式已在 verify-01 #14 手算（150/100/50% → 3.0 应 2.0）；IRR 那半句本轮未单独验（不背书） |
-| 10 | capacity | 需量收益系统性高估（假定额定功率全用于削峰） | **存疑** | 未核 |
-| 11 | tariff | 市场化曲线被压成 max/min/median 再套默认时段 | **存疑** | 未核 |
-| 12 | simulation | SOC 下限凭空多放电 | **存疑** | 未核（与 algorithms.dispatch `simulate_daily_dispatch` 同型，后者已核） |
-| 13a | settlement | ⚠ 有疑点 | **存疑** | 未核（已读 pro_max/analysis/settlement.py） |
-| 13b | tariff_periods | ❌ 有 bug | **存疑** | 未核（已读 pro_max/analysis/tariff_periods.py） |
-| 13c | comparison | ❌ 有 bug | **存疑** | 未核（已读 pro_max/analysis/comparison.py） |
+| 10 | capacity | 需量收益系统性高估 | **存疑** | 已读 `pro_max/analysis/capacity.py:187` `scan_capacity()`，未复现 |
+| 11 | tariff | 市场化曲线被压成 max/min/median | **存疑** | 已读 `pro_max/analysis/tariff.py:350` `_parse_market_csv()`，未复现 |
+| 12 | simulation | SOC 下限凭空多放电 | **存疑** | 已读 `pro_max/analysis/simulation.py:11` `_simulate_daily_dispatch()`，未复现 |
+| 13a | settlement | ⚠ 有疑点 | **存疑** | 已读 `pro_max/analysis/settlement.py` 全篇，未复现 |
+| 13b | tariff_periods | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/tariff_periods.py` 全篇，未复现 |
+| 13c | comparison | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/comparison.py` 全篇，未复现 |
 
 ## 结论
 
