@@ -158,5 +158,5 @@
 ## C. 交付
 | ID | 项 | 状态 |
 |---|---|---|
-| C-01 | Pro exe（可启动，端到端跑通） | ❌ |
+| C-01 | Pro exe（可启动，端到端跑通） | ✅ build_release/ui_exe/pro/dist/LoomGrid-Pro/LoomGrid-Pro.exe（onedir，tools/pack_ui_exe.py pro；启动 15s 后 alive=True，窗口标题 LoomGrid Pro）|
 | C-02 | Pro Max exe（可启动，端到端跑通） | ❌ |
