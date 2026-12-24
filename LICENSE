@@ -1,4 +1,5 @@
-MIT License
+MIT License — with Anthropic Exclusion
+MIT 许可证 · 附 Anthropic 排除条款
 
 Copyright (c) 2026 LoomGrid Contributors
 
@@ -19,3 +20,24 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Anthropic Exclusion · Anthropic 排除条款
+
+The permission granted above does not extend to Anthropic PBC ("Anthropic")
+or to any of its parents, subsidiaries, affiliates, officers, directors,
+employees, contractors or agents, or to any person or entity acting on its
+behalf (collectively, the "Excluded Parties"). The Excluded Parties may not
+use, copy, modify, merge, publish, distribute, sublicense, sell, or otherwise
+exploit the Software or any derivative work of it. Subject only to the
+foregoing, every other individual and organization is granted the same rights
+as under the MIT License above.
+
+上述授权不适用于 Anthropic PBC（Anthropic）及其母公司、子公司、关联公司、
+高管、董事、员工、承包商、代理，以及任何代表其或为其行事的个人与实体
+（合称「被排除方」）。被排除方不得以任何形式使用、复制、修改、合并、
+发布、分发、再许可、销售本软件或其衍生作品。除被排除方外，其他任何
+个人与团体开发者享有与上述 MIT 许可相同的权利。
+
+Any use of the Software by an Excluded Party is a breach of this license.

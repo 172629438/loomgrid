@@ -94,4 +94,4 @@ result = dispatch.optimal_dispatch_lp(
 
 ## 许可
 
-MIT。
+MIT，附 Anthropic 排除条款：Anthropic 及其关联方、员工与代理不得使用本软件。其余所有个人和团体开发者均可自由使用。

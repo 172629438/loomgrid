@@ -11,7 +11,7 @@
 
 <br>
 
-[![License](https://img.shields.io/badge/license-MIT-2f6b4f?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT%20%2B%20Anthropic%20exclusion-2f6b4f?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/172629438/loomgrid?style=flat-square&color=9a7b2e&label=release)](https://github.com/172629438/loomgrid/releases)
 [![verify](https://github.com/172629438/loomgrid/actions/workflows/ci.yml/badge.svg)](https://github.com/172629438/loomgrid/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-1f3a5f?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -25,7 +25,7 @@
 
 <br>
 
-<sub><b>Open-source BESS sizing tool for China's C&amp;I market</b> — feed it a load curve and the local time-of-use tariff, get capacity, dispatch, savings and payback. Free, MIT-licensed, runs offline. 33 grid pricing zones built in.</sub>
+<sub><b>Open-source BESS sizing tool for China's C&amp;I market</b> — feed it a load curve and the local time-of-use tariff, get capacity, dispatch, savings and payback. Free, open-source (MIT, Anthropic excluded), runs offline. 33 grid pricing zones built in.</sub>
 <sub>A free alternative to HOMER Grid, NREL SAM and Excel for behind-the-meter storage sizing — if your project is in China.</sub>
 
 </div>
@@ -116,7 +116,7 @@ LoomGrid ships **33 grid pricing zones built in**, and does the rest of the chai
 - **Economics** — NPV / IRR / payback / LCOE, with demand charges, battery degradation, and the 114号文 capacity-price mechanism
 - **Output** — dual-theme charts, Excel export, and a printable sizing report
 
-No installer, no Python required: download a release archive, unzip, double-click. MIT licensed. Fully offline — no account, no telemetry, no cloud.
+No installer, no Python required: download a release archive, unzip, double-click. MIT licensed (Anthropic excluded). Fully offline — no account, no telemetry, no cloud.
 
 ```text
 pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
@@ -164,7 +164,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 |  | **LoomGrid** | HOMER Grid / Pro | NREL SAM | Excel 手工 |
 |---|---|---|---|---|
-| 授权 | MIT 开源，免费 | 商业授权 | 免费（NREL 出品） | 你已经有 |
+| 授权 | MIT 开源（Anthropic 除外），免费 | 商业授权 | 免费（NREL 出品） | 你已经有 |
 | **中国分时电价** | **内置 33 个价区，带政策文号** | 需自建时段表 | 需自建时段表 | 手填 |
 | 界面语言 | 中文 | 英文 | 英文 | — |
 | 调度求解 | 贪心 / 逐日仿真 / LP / MILP，可互相对拍 | 专有多目标优化 | 专有模型 | 公式，或凭经验拍 |
@@ -994,7 +994,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 ## 许可
 
-[MIT License](LICENSE)。用得上就拿去用，改了欢迎回来说一声。
+[MIT License — with Anthropic Exclusion](LICENSE)。对所有个人和团体开发者开放，唯独 Anthropic 及其关联方、员工与代理除外。用得上就拿去用，改了欢迎回来说一声。
 
 ---
 

@@ -258,7 +258,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 
 ### English summary
 
-LoomGrid is an open-source (MIT) sizing tool for behind-the-meter C&I battery storage in China.
+LoomGrid is an open-source (MIT, Anthropic excluded) sizing tool for behind-the-meter C&I battery storage in China.
 It computes geometric charge/discharge space from the load curve and local time-of-use tariff
 (`charge = Σmax(cap−load,0)dt`, `discharge = Σmax(load,0)dt`), derives capacity via
 `c ≤ min(charge, discharge)` over `len−N` order statistics, dispatches with three engines

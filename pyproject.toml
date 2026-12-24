@@ -8,7 +8,7 @@ version = "3.2.4"
 description = "C&I energy storage sizing algorithms — TOU tariff periods, charge/discharge space, LP/MILP dispatch, NPV/IRR/payback, load profile generation"
 readme = { file = "PYPI-README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
-license = "MIT"
+license = "LicenseRef-MIT-with-Anthropic-Exclusion"
 authors = [{ name = "LoomGrid", email = "noreply@example.com" }]
 keywords = [
     "energy-storage",

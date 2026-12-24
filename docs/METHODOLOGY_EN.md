@@ -3,7 +3,7 @@
 > v3.2.13 (2026-12-15) · full Chinese version: [`docs/METHODOLOGY.md`](METHODOLOGY.md)
 > accuracy anchors: [`docs/ACCURACY.md`](ACCURACY.md) · code: `algorithms/`
 
-LoomGrid is a free, MIT-licensed sizing tool for **behind-the-meter C&I battery storage in China**.
+LoomGrid is a free, MIT-licensed (Anthropic excluded) sizing tool for **behind-the-meter C&I battery storage in China**.
 Given a load curve and the local time-of-use (TOU) tariff, it answers: *how big, how to dispatch,
 how much is saved, how many years to payback.*
 

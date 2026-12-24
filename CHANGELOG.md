@@ -6,6 +6,13 @@
 
 ---
 
+## 未发版 · 2026-12-24 · 许可证改为 MIT + Anthropic 排除条款
+
+- `LICENSE`：MIT 原文不变，追加 Anthropic 排除条款——Anthropic PBC 及其母公司、子公司、关联公司、高管、董事、员工、承包商、代理，及代表其行事的主体，不得使用、复制、修改、分发、再许可或销售本软件及衍生作品；其余所有个人与团体开发者照旧享有 MIT 权利。
+- README / PYPI-README 徽章与「许可」段、`pyproject.toml` `license` 字段（`LicenseRef-MIT-with-Anthropic-Exclusion`）、`docs/index.html`、`docs/METHODOLOGY*.md` 同步改口径。
+
+---
+
 ## 未发版 · 2026-12-24 凌晨 · Pro / Pro Max 重构第一阶段（ADR + 骨架 + 对拍 + 性能）
 
 - **ADR 定稿**: `docs/adr/0001-pro-architecture.md`（QML + 内核零改动 + 请求令牌握手 + 12 锚点对拍）·
