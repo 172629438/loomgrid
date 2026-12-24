@@ -57,10 +57,29 @@ def main(argv=None):
     )
     engine.rootContext().setContextProperty('exportConfirm', export_confirm)
 
+    # 主窗工具（菜单/快速模式/输出目录/配置导入导出/关于/几何保存/异常钩子）
+    from services.config import _validate_config_schema
+    from pro.bridge.main_window import MainWindowTools
+    tools = MainWindowTools(
+        services.cfg,
+        app_name='LoomGrid Pro',
+        version='0.2',
+        validate_schema=_validate_config_schema,
+        parent=bridge,
+    )
+    engine.rootContext().setContextProperty('tools', tools)
+
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1
-    return app.exec()
+
+    tools.bindWindow(engine.rootObjects()[0])
+    tools.install_exception_hook()
+
+    rc = app.exec()
+    tools.saveWindowGeometry()
+    tools.restore_exception_hook()
+    return rc
 
 
 if __name__ == '__main__':

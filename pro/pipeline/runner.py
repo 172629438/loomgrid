@@ -267,26 +267,37 @@ class Runner(QThread):
 
             # ---- 4a preview ----
             self._set_state('preview')
-            preview_payload = {
-                'summaries': summaries,
-                'output_dir': self.output_dir,
-                'resume_preview': resume_preview,
-            }
-            if resume_preview:
-                preview_payload['highlight_flags'] = wire_map(self._highlight_flags)
 
-            answer = self.channel.ask(KIND_PREVIEW, preview_payload)
-            if (self.cancelled() or not isinstance(answer, dict)
-                    or answer.get('__cancelled__')):
-                self._set_state('cancelled')
-                return False
-            if answer.get('__timeout__'):
-                self._log('预览应答超时，流程终止')
-                self._set_state('failed')
-                self.failedRun.emit('预览应答超时')
-                return False
+            if (getattr(self.spec, "quick_mode", False)
+                    and self.config_manager is not None):
+                # 快速模式：跳过预览对话框（仍走导出确认）
+                from core import models as _core_models
+                from pro.pipeline.quick_mode import build_quick_settings
+                qs = build_quick_settings(
+                    self.config_manager, self.summaries,
+                    self.output_dir, _core_models)
+                self._apply_preview_settings(qs)
+            else:
+                preview_payload = {
+                    'summaries': summaries,
+                    'output_dir': self.output_dir,
+                    'resume_preview': resume_preview,
+                }
+                if resume_preview:
+                    preview_payload['highlight_flags'] = wire_map(self._highlight_flags)
 
-            self._apply_preview_settings(answer)
+                answer = self.channel.ask(KIND_PREVIEW, preview_payload)
+                if (self.cancelled() or not isinstance(answer, dict)
+                        or answer.get('__cancelled__')):
+                    self._set_state('cancelled')
+                    return False
+                if answer.get('__timeout__'):
+                    self._log('预览应答超时，流程终止')
+                    self._set_state('failed')
+                    self.failedRun.emit('预览应答超时')
+                    return False
+
+                self._apply_preview_settings(answer)
 
             if self.cancelled():
                 self._set_state('cancelled')

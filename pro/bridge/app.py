@@ -274,10 +274,20 @@ class AppBridge(QObject):
                 "LoomGrid输出",
             )
 
+        # 快速模式：启动批次时冻结本次模式快照（tools.quickMode → 配置）
+        cfg = getattr(self, "_cfg", None)
+        quick = False
+        if cfg is not None:
+            try:
+                quick = bool(cfg.app_set("quick_mode", False))
+            except Exception:
+                quick = False
+
         spec = RunSpec(
             files=list(files),
             output_dir=output_dir,
             use_mapping_dialog=self._ui_dialogs,
+            quick_mode=quick,
         )
 
         self._channel = ReplyChannel()
@@ -292,6 +302,7 @@ class AppBridge(QObject):
         self._runner = Runner(
             spec,
             self._channel,
+            config_manager=cfg,
             parent=self,
         )
 

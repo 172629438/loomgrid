@@ -27,6 +27,26 @@ ApplicationWindow {
 
     property string logBuffer: ""
 
+    menuBar: MainMenuBar {
+        tools: tools
+        editable: !app.busy && !app.input.scanning
+        hasFiles: app.files.length > 0
+        canStart: !app.busy && !app.input.scanning && app.files.length > 0
+        darkMode: app.themeName === "deep"
+        onAddRequested: fileDialog.open()
+        onClearRequested: filePanel.requestClear()
+        onStartRequested: app.start()
+        onToggleThemeRequested: app.toggleTheme()
+        onExitRequested: win.close()
+    }
+
+    MainLogModel { id: logModel }
+
+    Connections {
+        target: tools
+        function onLogRequested(message) { logModel.appendMessage(message) }
+    }
+
     Component.onCompleted: app.enableUiDialogs()
 
     // LgBtn 已提到 pro/qml/LgBtn.qml（Main / PreviewDialog / ExportConfirmDialog 共用）
@@ -58,7 +78,7 @@ ApplicationWindow {
 
     Connections {
         target: app
-        function onLogLine(line) { win.logBuffer += line + "\n" }
+        function onLogLine(line) { win.logBuffer += line + "\n"; logModel.appendMessage(line) }
         function onDialogRequested(token, kind, payload) {
             if (kind === "preview") {
                 if (payload && payload.resume_preview === true) {
@@ -110,6 +130,7 @@ ApplicationWindow {
                 variant: "secondary"
                 onClicked: strategyManager.openManager()
             }
+            LgBtn { text: "打开输出"; variant: "ghost"; onClicked: tools.openOutput() }
             LgBtn { text: "切换主题"; variant: "ghost"; onClicked: app.toggleTheme() }
         }
     }
@@ -190,20 +211,19 @@ ApplicationWindow {
                 border.width: 1
                 border.color: theme.lineSubtle
 
-                ScrollView {
+                ListView {
+                    id: logArea
                     anchors.fill: parent
                     anchors.margins: 12
                     clip: true
-
-                    TextArea {
-                        id: logArea
-                        readOnly: true
-                        text: win.logBuffer
+                    model: logModel
+                    delegate: Text {
+                        required property string line
+                        text: line
                         color: theme.textSecondary
                         font.pixelSize: theme.fs2
-                        selectByMouse: true
-                        wrapMode: TextArea.Wrap
-                        background: null
+                        width: logArea.width
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -221,6 +241,11 @@ ApplicationWindow {
                     variant: "danger"
                     enabled: app.busy
                     onClicked: app.cancel()
+                }
+                CheckBox {
+                    text: "快速模式（跳过预览设置，仍会显示导出确认）"
+                    checked: tools.quickMode
+                    onToggled: tools.setQuickMode(checked)
                 }
                 Item { Layout.fillWidth: true }
                 Text { text: "v0.2 · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }

@@ -21,6 +21,9 @@ class PreviewAppBridge(AppBridge):
             self, services=services
         )
 
+        # 共享 Config（快速模式等配置项）：NativePreviewServices 不传时为 None
+        self._cfg = getattr(services, 'cfg', None)
+
         self._grid_engine = None
 
     @Property(QObject, constant=True)
