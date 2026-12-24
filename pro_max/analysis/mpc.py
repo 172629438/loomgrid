@@ -1,0 +1,347 @@
+"""MPC：预测、可选 SCIP 计划、贪心微调、执行反馈。"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+import numpy as np
+
+from .forecast import ForecastConfig, ForecastEngine
+
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class MPCConfig:
+    horizon_steps: int = 96
+    control_interval_min: int = 15
+    battery_capacity_kwh: float = 500
+    battery_power_kw: float = 250
+    soc_min: float = 0.05
+    soc_max: float = 0.95
+    eta_ch: float = 0.95
+    eta_dis: float = 0.95
+    peak_price: float = 1.1
+    valley_price: float = 0.3
+    flat_price: float = 0.7
+    demand_charge: float = 40
+    capacity_line: float = 0
+
+
+@dataclass
+class MPCStep:
+    action: str = "idle"
+    power_kw: float = 0.0
+    energy_kwh: float = 0.0
+    soc_before: float = 0.0
+    soc_after: float = 0.0
+    cost_saving: float = 0.0
+    predicted_load: float = 0.0
+    actual_load: float = 0.0
+
+
+@dataclass
+class MPCResult:
+    steps: list[MPCStep] | None = None
+    total_saving: float = 0.0
+    total_charge_kwh: float = 0.0
+    total_discharge_kwh: float = 0.0
+    peak_reduction_kw: float = 0.0
+    soc_trajectory: np.ndarray | None = None
+    recommendations: list | None = None
+
+
+class MPCController:
+    def __init__(self, config: MPCConfig | None = None):
+        self.config = config or MPCConfig()
+        self._engine = ForecastEngine(
+            ForecastConfig(horizon_hours=24)
+        )
+        self._soc = 0.1
+        self._history: list[MPCStep] = []
+
+    def _milp_plan(self, net_load, freq):
+        cfg = self.config
+
+        try:
+            from ortools.linear_solver import pywraplp
+
+            solver = pywraplp.Solver.CreateSolver("SCIP")
+            if not solver:
+                return None
+
+            solver.SuppressOutput()
+            n = min(cfg.horizon_steps, 96)
+
+            charge = [
+                solver.NumVar(0, cfg.battery_power_kw, f"ch_{i}")
+                for i in range(n)
+            ]
+            discharge = [
+                solver.NumVar(0, cfg.battery_power_kw, f"dis_{i}")
+                for i in range(n)
+            ]
+            states = [
+                solver.NumVar(
+                    0,
+                    cfg.battery_capacity_kwh,
+                    f"s_{i}",
+                )
+                for i in range(n + 1)
+            ]
+
+            solver.Add(
+                states[0] == cfg.battery_capacity_kwh * self._soc
+            )
+
+            revenue = solver.Sum(
+                discharge[i] * (
+                    cfg.peak_price
+                    if 9 <= (i * freq / 60) % 24 < 21
+                    else cfg.valley_price
+                )
+                - charge[i] * (
+                    cfg.valley_price
+                    if 0 <= (i * freq / 60) % 24 < 8
+                    else cfg.flat_price
+                )
+                for i in range(n)
+            )
+
+            dt = freq / 60.0
+
+            for i in range(n):
+                solver.Add(charge[i] + net_load[i] >= 0)
+                solver.Add(discharge[i] <= max(0, net_load[i]))
+
+                if i > 0:
+                    solver.Add(
+                        states[i] == states[i - 1]
+                        + charge[i] * cfg.eta_ch * dt
+                        - discharge[i] * dt / cfg.eta_dis
+                    )
+
+            solver.Add(states[n] >= states[0] * 0.8)
+            solver.Maximize(revenue)
+
+            status = solver.Solve()
+
+            if status in (
+                pywraplp.Solver.OPTIMAL,
+                pywraplp.Solver.FEASIBLE,
+            ):
+                return [
+                    (
+                        charge[i].solution_value(),
+                        discharge[i].solution_value(),
+                    )
+                    for i in range(n)
+                ]
+
+        except Exception as exc:
+            log.debug("MPC MILP 不可用，降级为贪心: %s", exc)
+
+        return None
+
+    def optimize(
+        self,
+        load_array: np.ndarray,
+        current_soc: float | None = None,
+        date_labels: list | None = None,
+        time_labels: list | None = None,
+        pv_array: np.ndarray | None = None,
+    ) -> MPCResult:
+        cfg = self.config
+
+        if current_soc is not None:
+            self._soc = current_soc
+
+        n_pts = load_array.shape[1]
+        freq = int(24 * 60 / n_pts)
+
+        cfg.control_interval_min = freq
+        cfg.horizon_steps = int(24 * 60 / freq)
+
+        self._engine.config.freq_minutes = freq
+        forecast = self._engine.fit_predict(
+            load_array,
+            date_labels,
+            time_labels,
+        )
+
+        pred = forecast.point[:cfg.horizon_steps]
+        pv_pred = np.zeros(cfg.horizon_steps)
+
+        if pv_array is not None and pv_array.size > 0:
+            pv_flat = pv_array.flatten()
+            count = min(len(pv_flat), cfg.horizon_steps)
+            pv_pred = pv_flat[-count:]
+
+            if len(pv_pred) < cfg.horizon_steps:
+                pv_pred = np.pad(
+                    pv_pred,
+                    (0, cfg.horizon_steps - len(pv_pred)),
+                )
+
+        net_load = pred - pv_pred
+        milp_plan = self._milp_plan(net_load, freq)
+
+        steps = []
+        soc = self._soc
+
+        batt_kwh = cfg.battery_capacity_kwh
+        batt_kw = cfg.battery_power_kw
+
+        total_saving = 0.0
+        total_charge = 0.0
+        total_discharge = 0.0
+
+        trajectory = np.zeros(cfg.horizon_steps + 1)
+        trajectory[0] = soc
+
+        dt = freq / 60.0
+
+        for t in range(cfg.horizon_steps):
+            load = net_load[t]
+            hour = (t * freq / 60) % 24
+
+            is_peak = (
+                9 <= hour < 12
+                or 14 <= hour < 17
+                or 18 <= hour < 21
+            )
+            is_valley = 0 <= hour < 8
+
+            price = (
+                cfg.peak_price if is_peak
+                else cfg.valley_price if is_valley
+                else cfg.flat_price
+            )
+
+            action = "idle"
+            power = 0.0
+
+            milp_ch, milp_dis = (
+                milp_plan[t]
+                if milp_plan and t < len(milp_plan)
+                else (0, 0)
+            )
+
+            if is_valley and soc < cfg.soc_max:
+                max_charge = min(
+                    batt_kw,
+                    (cfg.soc_max - soc) * batt_kwh
+                    / max(cfg.eta_ch * dt, 0.01),
+                )
+
+                pv_available = (
+                    pv_pred[t] if t < len(pv_pred) else 0
+                )
+                charge_power = min(
+                    max_charge,
+                    pv_available + milp_ch,
+                )
+
+                if charge_power > batt_kw * 0.03:
+                    action = "charge"
+                    power = charge_power
+                    energy = power * dt
+
+                    soc += energy * cfg.eta_ch / batt_kwh
+                    total_charge += energy
+                    total_saving -= energy * price * 0.3
+
+            elif is_peak and soc > cfg.soc_min:
+                max_discharge = min(
+                    batt_kw,
+                    (soc - cfg.soc_min)
+                    * batt_kwh * cfg.eta_dis
+                    / max(dt, 0.01),
+                )
+
+                discharge_power = min(
+                    load,
+                    max_discharge,
+                    milp_dis + batt_kw * 0.3,
+                )
+
+                if discharge_power > batt_kw * 0.03:
+                    action = "discharge"
+                    power = discharge_power
+                    energy = power * dt
+
+                    soc -= energy / max(
+                        cfg.eta_dis * batt_kwh, 0.01
+                    )
+
+                    total_discharge += energy
+                    total_saving += energy * price
+
+            soc = max(cfg.soc_min, min(cfg.soc_max, soc))
+            trajectory[t + 1] = soc
+
+            steps.append(MPCStep(
+                action=action,
+                power_kw=power,
+                energy_kwh=power * dt,
+                soc_before=trajectory[t],
+                soc_after=soc,
+                cost_saving=total_saving,
+                predicted_load=load,
+            ))
+
+        recommendations = [
+            f"充电: {total_charge:.0f}kWh | "
+            f"放电: {total_discharge:.0f}kWh",
+            f"预估节省: ¥{total_saving:.0f}",
+            f"终态SOC: {soc * 100:.0f}%",
+            f"策略: {'MILP+贪心' if milp_plan else '纯贪心'}",
+        ]
+
+        orig_peak = np.max(net_load)
+
+        if total_discharge > 0:
+            recommendations.append(
+                f"光伏消纳: {np.sum(pv_pred):.0f}kWh "
+                "(充电优先用光伏)"
+            )
+
+        return MPCResult(
+            steps=steps,
+            total_saving=total_saving,
+            total_charge_kwh=total_charge,
+            total_discharge_kwh=total_discharge,
+            peak_reduction_kw=(
+                orig_peak
+                - max(
+                    0,
+                    orig_peak
+                    - total_discharge / cfg.horizon_steps,
+                )
+            ),
+            soc_trajectory=trajectory,
+            recommendations=recommendations,
+        )
+
+    def record_execution(self, step: MPCStep) -> int:
+        """只记录已确认执行的步骤，不把未执行的预测计划写入历史。"""
+        self._history.append(step)
+        self._soc = step.soc_after
+        return len(self._history) - 1
+
+    def feedback(self, actual_load: float, step_idx: int = -1):
+        if 0 <= step_idx < len(self._history):
+            self._history[step_idx].actual_load = actual_load
+
+        if len(self._history) >= 24:
+            actuals = np.asarray([
+                step.actual_load for step in self._history[-24:]
+            ])
+
+            predictions = np.asarray([
+                step.predicted_load for step in self._history[-24:]
+            ])
+
+            self._engine.online_update(actuals, predictions)
