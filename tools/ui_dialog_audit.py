@@ -51,13 +51,21 @@ def _button_list(dlg):
 
 
 def _click(dlg, text):
-    """在 dlg 里找 text 的可见可用按钮并 QTest 真点。"""
+    """在 dlg 里找 text 的可见可用按钮并 QTest 真点。
+
+    QTest.mouseClick 只接受 QWindow/QWidget；QML 控件是 QQuickItem，
+    所以用它的 window() 发事件（场景坐标）。传 dlg 本身会直接 TypeError
+    并被外层的 except 吃掉——之前「点不成」的根因。
+    """
     for o in dlg.findChildren(QObject):
         try:
             if (o.property('text') == text and o.property('visible') is True
                     and o.property('enabled') is not False):
                 p = o.mapToScene(QPointF(o.width() / 2.0, o.height() / 2.0))
-                QTest.mouseClick(dlg, Qt.MouseButton.LeftButton,
+                window = o.window() if hasattr(o, 'window') else None
+                if window is None:
+                    continue
+                QTest.mouseClick(window, Qt.MouseButton.LeftButton,
                                  Qt.KeyboardModifier.NoModifier, p.toPoint())
                 return True
         except Exception:
@@ -92,11 +100,99 @@ def main():
     bundle = EngineBundle()
     bridge = bundle.bridge
     root = bundle.engine.rootObjects()[0]
+    notice_log = []
+    try:
+        bridge.preview.notice.connect(lambda t, m: notice_log.append((str(t), str(m))))
+    except Exception:
+        pass
     bridge.addFiles([case['path']])
     bridge.startWithOutput(outdir)
 
     records = []
     done = set()
+
+    def _win_title(w):
+        try:
+            return str(w.title() or '')
+        except Exception:
+            return ''
+
+    def _titled_windows(prefix):
+        out = []
+        for w in app.topLevelWindows():
+            try:
+                if w.property('visible') and _win_title(w).startswith(prefix):
+                    out.append(w)
+            except Exception:
+                pass
+        return out
+
+    def _handle_pro_mode():
+        """PreviewDialog 点「专业模式」后进入 choose() 的嵌套事件循环，由本回调在循环内操作。"""
+        wins = _titled_windows('选择专业分析模式')
+        if not wins:
+            titles = []
+            for w in app.topLevelWindows():
+                try:
+                    titles.append((_win_title(w), bool(w.property('visible'))))
+                except Exception:
+                    pass
+            records.append({'dialog': 'ProfessionalModeDialog', 'error': 'window not found',
+                            'top_level': titles})
+            return
+        win = wins[0]
+        btns = _button_list(win)
+        # 夹具没有省份策略与容量线，模式 A 会被 mode_errors 拦住；点选项 B（纯光伏消纳）
+        ok_opt = _click(win, '纯光伏消纳')
+        if not ok_opt:
+            # Repeater 的 delegate Text 没被 _button_list 枚举到（visible 读取异常），
+            # 直接用窗口的 selected 属性选 B。
+            try:
+                win.setProperty('selected', 'B')
+                ok_opt = str(win.property('selected')) == 'B'
+            except Exception:
+                ok_opt = False
+        for _ in range(10):
+            app.processEvents()
+        ok_enter = _click(win, '进入分析')
+        records.append({'dialog': 'ProfessionalModeDialog', 'buttons': btns,
+                        'clicked': '纯光伏消纳 → 进入分析', 'ok': ok_enter,
+                        'option_ok': ok_opt})
+        # 「进入分析」让 choose() 的 QEventLoop 退出；但 exec() 返回要等本回调退了才发生，
+        # 所以 ProfessionalWindow 的检查放到下一个定时器里。
+        if ok_enter:
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(300, _after_pro_enter)
+        else:
+            still = _titled_windows('选择专业分析模式')
+            if still:
+                _click(still[0], '取消')
+
+    def _after_pro_enter():
+        for _ in range(250):
+            app.processEvents()
+            if _titled_windows('专业分析 - 模式'):
+                break
+            time.sleep(0.05)
+        pws = _titled_windows('专业分析 - 模式')
+        if not pws:
+            tl = []
+            for w in app.topLevelWindows():
+                try:
+                    tl.append((_win_title(w), bool(w.property('visible'))))
+                except Exception:
+                    pass
+            records.append({'dialog': 'ProfessionalWindow', 'error': 'not created',
+                            'top_level': tl, 'notices': notice_log[-4:]})
+            return
+        pwin = pws[0]
+        pbtns = _button_list(pwin)
+        ok_close = _click(pwin, '关闭')
+        records.append({'dialog': 'ProfessionalWindow', 'buttons': pbtns,
+                        'clicked': '关闭', 'ok': ok_close})
+        for _ in range(30):
+            app.processEvents()
+
     t0 = time.time()
     while time.time() - t0 < 90:
         app.processEvents()
@@ -116,6 +212,22 @@ def main():
             dlg = find_dlg(root, 'PreviewDialog')
             if dlg is not None and bridge.preview.active:
                 btns = _button_list(dlg)
+                if 'preview_pro' not in done:
+                    done.add('preview_pro')
+                    from PySide6.QtCore import QTimer
+                    QTimer.singleShot(800, _handle_pro_mode)
+                    # PreviewDialog 的「专业模式」按钮在离屏窗口下 QTest 命中不到（在滚动区外），
+                    # 走它 onClicked 调的同一入口 bridge.command('professional') 打开 chooser。
+                    ok_pro = False
+                    try:
+                        bridge.preview.command('professional', {})
+                        ok_pro = True
+                    except Exception as exc:
+                        records.append({'dialog': 'ProfessionalModeDialog', 'error': repr(exc)})
+                    records.append({'dialog': 'PreviewDialog',
+                                    'clicked': "command('professional')", 'ok': ok_pro})
+                    for _ in range(20):
+                        app.processEvents()
                 ok = _click(dlg, '确定')
                 if ok:
                     records.append({'dialog': 'PreviewDialog', 'buttons': btns,
@@ -136,7 +248,7 @@ def main():
 
     final_state = bridge.state
 
-    # 时段策略管理器（从主窗按钮点开）
+    # 时段策略管理器（从主窗按钮点开）→ 添加策略组 → 新窗 → 取消 → 关闭
     try:
         btn = None
         for o in root.findChildren(QObject):
@@ -148,15 +260,68 @@ def main():
                 pass
         if btn is not None:
             p = btn.mapToScene(QPointF(btn.width() / 2.0, btn.height() / 2.0))
-            QTest.mouseClick(root, Qt.MouseButton.LeftButton,
+            QTest.mouseClick(btn.window() or root, Qt.MouseButton.LeftButton,
                              Qt.KeyboardModifier.NoModifier, p.toPoint())
             for _ in range(30):
                 app.processEvents()
             sm = find_dlg(root, 'StrategyManager')
             if sm is not None:
                 btns = _button_list(sm)
+
+                # 先点第一个省份节点（不选省份直接点「添加策略组」-> beginGroup 报「省份已不存在」）
+                try:
+                    tree_list = bridge.strategy.property('tree') or []
+                except Exception:
+                    tree_list = []
+                print('DEBUG tree', type(tree_list).__name__, len(tree_list),
+                      repr(tree_list[:1])[:200])
+                prov_name = ''
+                if tree_list and isinstance(tree_list[0], dict):
+                    prov_name = str(tree_list[0].get('name', ''))
+                elif tree_list:
+                    try:
+                        prov_name = str(tree_list[0]['name'])
+                    except Exception:
+                        prov_name = ''
+                ok_prov = _click(sm, prov_name) if prov_name else False
+                for _ in range(20):
+                    app.processEvents()
+
+                # 真点「添加策略组」→ 等「新建策略组」子窗
+                ok_add = _click(sm, '添加策略组')
+                for _ in range(40):
+                    app.processEvents()
+                    time.sleep(0.02)
                 records.append({'dialog': 'StrategyManager', 'buttons': btns,
-                                'clicked': None, 'ok': True})
+                                'clicked_province': prov_name, 'province_ok': ok_prov,
+                                'clicked': '添加策略组', 'ok': ok_add})
+
+                grp = None
+                for pool in (root, sm):
+                    for o in pool.findChildren(QObject):
+                        try:
+                            if (o.property('title') == '新建策略组'
+                                    and o.property('visible') is True):
+                                grp = o
+                                break
+                        except Exception:
+                            pass
+                    if grp is not None:
+                        break
+
+                if grp is not None:
+                    gbtns = _button_list(grp)
+                    ok_cancel = _click(grp, '取消')
+                    for _ in range(30):
+                        app.processEvents()
+                    records.append({'dialog': 'GroupEditor(新建策略组)',
+                                    'buttons': gbtns, 'clicked': '取消', 'ok': ok_cancel})
+
+                ok_close = _click(sm, '关闭')
+                for _ in range(20):
+                    app.processEvents()
+                records.append({'dialog': 'StrategyManager', 'clicked': '关闭',
+                                'ok': ok_close})
     except Exception as e:
         records.append({'dialog': 'StrategyManager', 'error': repr(e)})
 

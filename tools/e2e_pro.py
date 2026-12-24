@@ -68,6 +68,11 @@ class EngineBundle:
         self.bridge = PreviewAppBridge(services=self.services)
         self.engine = QQmlApplicationEngine()
         self.bridge.attach_engine(self.engine)
+        # 专业分析块（ProfessionalFlow）—— pro/app.py 入口里同样绑定；不绑会报
+        # 「专业分析窗口服务尚未初始化」（e2e 之前没走到专业模式）
+        from pro.bridge.professional_flow import ProfessionalFlow
+        self.professional_flow = ProfessionalFlow(self.engine)
+        self.services.bind_professional_flow(self.professional_flow)
         ctx = self.engine.rootContext()
         ctx.setContextProperty('app', self.bridge)
         ctx.setContextProperty('theme', theme_map('deep'))
@@ -89,6 +94,10 @@ class EngineBundle:
             raise RuntimeError('Main.qml 加载失败: ' + '; '.join(self.warnings[:3]))
 
     def close(self):
+        try:
+            self.professional_flow.close()
+        except Exception:
+            pass
         try:
             self.bridge.shutdown_preview()
         except Exception:
@@ -186,7 +195,10 @@ class Scenario:
                                 and btn.property('enabled') is not False):
                             p = btn.mapToScene(QPointF(btn.width() / 2.0,
                                                        btn.height() / 2.0))
-                            QTest.mouseClick(dlg, Qt.MouseButton.LeftButton,
+                            # QTest.mouseClick 只接受 QWindow/QWidget；QML 对话框是 QQuickItem，
+                            # 事件必须发给它所在的 window（场景坐标）。
+                            target = btn.window() if hasattr(btn, 'window') else None
+                            QTest.mouseClick(target or root, Qt.MouseButton.LeftButton,
                                              Qt.KeyboardModifier.NoModifier, p.toPoint())
                             return True
                     except Exception:

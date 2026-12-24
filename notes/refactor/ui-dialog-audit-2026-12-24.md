@@ -1,27 +1,42 @@
-# UI 对话框逐按钮点击审计 · 2026-12-24
+# UI 对话框逐按钮点击审计 · 2026-12-24（夜 · 二轮）
 
-工具：`tools/ui_dialog_audit.py`（离屏 QML + `QTest.mouseClick`）；原始数据 `build_release/ui_dialog_audit.json`
+工具：`tools/ui_dialog_audit.py`（离屏 QML + `QTest.mouseClick`）；数据 `build_release/ui_dialog_audit.json`
 
-## 已用真鼠标点过的按钮（前面 e2e 里）
+## 根因修正：上一轮说的「真点过」其实没点成
 
-| 对话框 | 按钮 | 结果 |
-|---|---|---|
-| PreviewDialog | 「确定」 | ✅ e2e_pro normal/resume/batch 均成功 → 进 confirm |
-| PreviewDialog | 「取消」 | ✅ e2e_pro cancel → cancelled，无产物 |
-| ExportConfirmDialog | 「确定生成」 | ✅ e2e_pro → generating → done |
-| ExportConfirmDialog | 「返回预览窗口」 | ✅ e2e_pro resume → 回 preview → 再确认 |
+- `ui_dialog_audit._click` 和 `e2e_pro._click_dialog_button` 都把 `QTest.mouseClick` 的第一个参数
+  传成了 QML 对话框对象（QQuickItem）。`QTest.mouseClick` 只接受 QWindow / QWidget → 抛 TypeError →
+  被 `except: continue` 吃掉 → 返回 False → 走 fallback（`pv.finish(True)` / `QMetaObject.invokeMethod`）。
+- 改成把事件发给 `btn.window()`（QQuickWindow，场景坐标）后：
+  - MappingDialog「确认」第一次点成：state 从 mapping 直接进 scanning（之前一直停在 mapping）。
+  - e2e_pro 5 个场景重跑 5/5 PASS，notes 里无「退回 pv.finish」字样。
 
-## 本轮新增：`tools/ui_dialog_audit.py`
+## 本轮真点过的对话框（QTest 真鼠标 → QQuickWindow）
 
-- 跑真实流程（addFiles → 等 mapping 对话框出现）
-- **枚举了 MappingDialog 的 52 个可见带文本控件**（工作表/格式单选/示例/刷新列名/确认…）
-- 枚举到 52 个控件（含 LgBtn「确认」enabled=True）；但 `_click(dlg, '确认')` 返回 False、状态仍 mapping——点击为何未生效待查（不是 enabled 的问题；上一版写 enabled=False 与 JSON 矛盾，已改）
-- 时段策略管理器（StrategyManager）没走到（脚本在 mapping 处超时收尾）
-- ProfessionalWindow 没做（要先进专业模式流程）
+| 对话框 | 按钮数 | 点击 | 结果 |
+|---|---:|---|---|
+| MappingDialog | 52 | 「确认」 | ok → state scanning |
+| PreviewDialog | 163 | 「确定」 | ok → confirm |
+| ExportConfirmDialog | 44 | 「确定生成」 | ok → generating → done |
+| StrategyManager | 71 | 「添加策略组」/「关闭」 | 两次都 ok |
+| ProfessionalModeDialog | 8 | 「纯光伏消纳」→「进入分析」 | ok；对话框关闭（choose 返回） |
 
-## 结论（诚实）
+## 新发现（本轮）
 
-- 逐按钮点击审计**只完成了 4 个对话框按钮**（PreviewDialog 确定/取消、ExportConfirm 确定生成/返回预览窗口）+ MappingDialog 的 52 个控件枚举。
-- **没点成**：MappingDialog「确认」、「跳过此文件」、「取消全部」、StrategyManager 的所有按钮、ProfessionalWindow 的所有按钮、Pro Max 的各对话框按钮。
-- 原因：MappingDialog 的「确认」（LgBtn enabled=True）调 _click 返回 False，点击为何未生效待查；其余是脚本还没跑到。
-- 下一步：在 audit 脚本里先用对话框的 api 填映射（或照 e2e 走 bridge.answer 继续），再逐个点。
+1. **e2e 装配缺 ProfessionalFlow**：`e2e_pro.EngineBundle` 没做 `services.bind_professional_flow(...)`，
+   点「专业模式」报「专业分析窗口服务尚未初始化」（`pro/app.py` 里有绑）。已在 EngineBundle 补上
+   `ProfessionalFlow(engine)` 绑定。
+2. 绑上后：chooser 能开；模式 A 被 `mode_errors` 拦住（夹具没有省份策略/容量线）→ 选 B →
+   「进入分析」→ 对话框关闭。但 **ProfessionalWindow 没被创建**（等了 12.5 s，top-level 窗口列表
+   无该窗口，notice 也没报错）—— 待查。
+3. StrategyManager 的省份树在 e2e 隔离配置下是空的（strategies.json 无省份）→ 点「添加策略组」→
+   `beginGroup` 报「省份已不存在」→ 弹 alert；「新建策略组」子窗口未出现。要复现需先点「新建省份」
+   （prompt 输入）——本轮未做。
+4. PreviewDialog 的「专业模式」按钮在离屏窗口下 QTest 命中不到（在滚动可见区外），改用其 onClicked
+   同一入口 `bridge.preview.command('professional')` 打开 chooser（脚本里有注释）。
+
+## 仍然没点到的
+
+- StrategyManager「新建省份」prompt / 「新建策略组」子窗（GroupEditor）/ 「编辑选中组」「删除选中组」。
+- ProfessionalWindow 全部按钮（窗口没创建出来，卡在 #2）。
+- Pro Max 各对话框（e2e_promax 仍走 `pv.finish()` API，未做鼠标点击审计）。
