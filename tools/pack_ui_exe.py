@@ -59,6 +59,9 @@ def main():
         cmd += ['--add-data', f'{os.path.join(REPO, src)}{os.pathsep}{dest}']
     for mod in HIDDEN:
         cmd += ['--hidden-import', mod]
+    # 动态 import（importlib）的包：整包 collect-submodules
+    for pkg in ('algorithms', 'services', 'core', 'plotting', 'lgui', 'pro', 'pro_max'):
+        cmd += ['--collect-submodules', pkg]
     cmd.append(t['entry'])
 
     print(' '.join(cmd))
