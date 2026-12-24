@@ -172,6 +172,8 @@ def greedy_dispatch_annual(
     soc_min_frac: float = 0.1,
     soc_max_frac: float = 0.95,
     dt_hours: float = 0.25,
+    eta_charge: float | None = None,
+    eta_discharge: float | None = None,
 ) -> dict:
     """v2.19 SSS: 纯Python贪心调度引擎 - 逐时遍历,新能源优先.
 
@@ -193,6 +195,8 @@ def greedy_dispatch_annual(
         soc_min_frac: SOC下限比例
         soc_max_frac: SOC上限比例
         dt_hours: 时间步长(h), 默认0.25=15分钟
+        eta_charge, eta_discharge: K7 效率口径 split 模式（直接给充/放效率）；
+            两者都省略时用 eta_roundtrip 开方（roundtrip 模式，旧行为）
 
     Returns:
         {soc, grid_import, bess_charge, bess_discharge, curtailment,
@@ -219,8 +223,22 @@ def greedy_dispatch_annual(
     soc_min = soc_min_frac * E
     soc_max = soc_max_frac * E
     soc = soc_init_frac * E
-    eta_c = eta_roundtrip ** 0.5
-    eta_d = eta_roundtrip ** 0.5
+
+    # K7 效率口径共存：roundtrip（默认，往返效率开方）| split（充/放效率直接给）
+    if (eta_charge is None) != (eta_discharge is None):
+        raise ValueError("eta_charge 与 eta_discharge 必须同时给或同时省略")
+
+    if eta_charge is not None:
+        eta_c = float(eta_charge)
+        eta_d = float(eta_discharge)
+    else:
+        eta_c = eta_roundtrip ** 0.5
+        eta_d = eta_roundtrip ** 0.5
+
+    if not (0.0 < eta_c <= 1.0) or not (0.0 < eta_d <= 1.0):
+        raise ValueError(
+            f"充电/放电效率必须在 (0, 1] 之间: eta_c={eta_c}, eta_d={eta_d}"
+        )
 
     soc_arr = np.zeros(n)
     grid_import = np.zeros(n)
