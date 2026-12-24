@@ -142,7 +142,7 @@
 ### B8 UI（主窗/对话框/动效）
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B8-01 | MainWindow(2652) 全部功能 | 24345-26996 | 🟡 |
+| B8-01 | MainWindow(2652) 全部功能 | 24345-26996 | ✅ pro_max/ui_logic.py + pro_max/bridge/app.py(66k) + qml Main.qml(24k)/FilePanel/MonitorPanel/WorkbenchDialogs/RunDialogs（27 tests） |
 | B8-02 | PreviewDialog(3072) 全量参数 | 19227-22298 | 🟡 |
 | B8-03 | ExportConfirmDialog(614) 全量 | 22302-22915 | 🟡 |
 | B8-04 | MappingDialog(1024) 全量 | 11403-12426 | 🟡 |
