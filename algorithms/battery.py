@@ -23,44 +23,13 @@ R_GAS = 8.314
 T_REF = 298.15
 
 
-def rainflow_count(series) -> dict:
-    """ASTM E1049-85 turning-point 3-point 简化法 rainflow 计数。
+def rainflow_count(series, capacity_ref=1.0) -> dict:
+    """雨流计数。SOC 为比例时 capacity_ref=1；为 kWh 时传额定容量。
 
-    Args:
-        series: 一维序列（SOC kWh、载荷 kW、… 单位不限；同一单位即可）
-
-    Returns:
-        {'cycles': [幅度...],        # 完整循环的 range（单位同输入）
-         'half_cycles': [幅度...],   # 残余半循环
-         'n_full': int, 'efc': float} # EFC = n_full + 0.5×n_half
+    v3.2.5fix: 原三点法闭合规则错（[0,1,0.8] 得 cycles=[0.2] 丢了残余）；
+    现改用四点栈实现，EFC 按原始轨迹的双向吞吐量 /(2×capacity_ref) 算。
     """
-    x = [float(v) for v in series]
-    if len(x) < 2:
-        return {"cycles": [], "half_cycles": [], "n_full": 0, "efc": 0.0}
-    # 1) 取转折点（去单调中点）
-    tp = [x[0]]
-    for v in x[1:]:
-        if v == tp[-1]:
-            continue
-        if len(tp) == 1 or (tp[-1] - tp[-2]) * (v - tp[-1]) < 0:
-            tp.append(v)
-        else:
-            tp[-1] = v
-    # 2) 3 点计数：若 |c−b| ≤ |b−a| → b→c 是一个完整循环
-    cycles = []
-    stack = []
-    for p in tp:
-        stack.append(p)
-        while len(stack) >= 3:
-            a, b, c = stack[-3], stack[-2], stack[-1]
-            if abs(c - b) <= abs(b - a):
-                cycles.append(abs(c - b))
-                del stack[-2:]
-            else:
-                break
-    half = [abs(stack[i + 1] - stack[i]) for i in range(len(stack) - 1)]
-    return {"cycles": cycles, "half_cycles": half,
-            "n_full": len(cycles), "efc": float(len(cycles) + 0.5 * len(half))}
+    return rainflow_count_4point(series, capacity_ref=capacity_ref)
 
 
 def soh_curve_from_cycles(efc_per_year: float, years: int = 10,
@@ -99,34 +68,58 @@ def _turning_points(x):
     return tp
 
 
-def rainflow_count_4point(series) -> dict:
-    """ASTM E1049-85 四点法 rainflow 计数。
+def rainflow_count_4point(series, capacity_ref=1.0) -> dict:
+    """四点雨流计数；EFC 按原始 SOC 轨迹的双向吞吐量计算。
 
-    规则（4 个相邻转折点 A-B-C-D）：若 |C−B| ≤ |B−A| 且 |C−B| ≤ |D−C|
-    （即 B-C 落在 A-D 内），则 B-C 是一个完整循环 → 计数并删掉 B、C，从头再来。
-    剩下的转折点相邻幅度算半循环。EFC = n_full + 0.5×n_half。
-
-    与 `rainflow_count`（turning-point 3 点法）是同一标准下的两种实现；
-    两者对同一序列的 EFC 应一致（测试里互相印证）。
+    v3.2.5fix: 原实现反复从头扫描删元素（O(n²)）且 EFC 只数循环次数不要幅度；
+    现在用栈式四点闭合 + EFC = Σ|ΔSOC| / (2·capacity_ref)。
     """
+    capacity_ref = float(capacity_ref)
+    if not math.isfinite(capacity_ref) or capacity_ref <= 0:
+        raise ValueError("capacity_ref 必须是有限正数")
+
     x = [float(v) for v in series]
+    if not all(math.isfinite(v) for v in x):
+        raise ValueError("SOC 序列不能包含 NaN 或 Inf")
+
     if len(x) < 2:
-        return {"cycles": [], "half_cycles": [], "n_full": 0, "efc": 0.0}
-    pts = _turning_points(x)
+        return {
+            "cycles": [],
+            "half_cycles": [],
+            "n_full": 0,
+            "efc": 0.0,
+        }
+
+    # EFC 独立于雨流闭合及残余半循环的分类。
+    throughput = math.fsum(
+        abs(b - a) for a, b in zip(x, x[1:])
+    )
+    efc = throughput / (2.0 * capacity_ref)
+
     cycles = []
-    changed = True
-    while changed and len(pts) >= 4:
-        changed = False
-        i = 0
-        while i <= len(pts) - 4:
-            a, b, c, d = pts[i], pts[i + 1], pts[i + 2], pts[i + 3]
+    stack = []
+
+    for p in _turning_points(x):
+        stack.append(p)
+
+        while len(stack) >= 4:
+            a, b, c, d = stack[-4:]
             r = abs(c - b)
-            if r <= abs(b - a) and r <= abs(d - c):
-                cycles.append(r)
-                del pts[i + 1:i + 3]
-                changed = True
+
+            if r > abs(b - a) or r > abs(d - c):
                 break
-            i += 1
-    half = [abs(pts[i + 1] - pts[i]) for i in range(len(pts) - 1)]
-    return {"cycles": cycles, "half_cycles": half,
-            "n_full": len(cycles), "efc": float(len(cycles) + 0.5 * len(half))}
+
+            cycles.append(r)
+            del stack[-3:-1]
+
+    half = [
+        abs(b - a)
+        for a, b in zip(stack, stack[1:])
+    ]
+
+    return {
+        "cycles": cycles,
+        "half_cycles": half,
+        "n_full": len(cycles),
+        "efc": float(efc),
+    }
