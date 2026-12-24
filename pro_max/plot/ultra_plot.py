@@ -2119,6 +2119,7 @@ def _plot_curves(dates, load, time_labels, title, outpath, opts=None, bill=None,
         gc.collect()
 
 def _plot_single_worker(data, title_template, filename_template, output_dir, classify, opts, bill, price_periods, multiplier, cancel_event=None, output_format='png'):
+    reserved_path = None
     try:
         if cancel_event and cancel_event.is_set():
             return False, "已取消"
@@ -2134,17 +2135,26 @@ def _plot_single_worker(data, title_template, filename_template, output_dir, cla
         out_dir = os.path.join(output_dir, asset_name) if classify else output_dir
         os.makedirs(out_dir, exist_ok=True)
         outpath = os.path.join(out_dir, fname)
-        # v2.28: 重名自动加序号
-        if os.path.exists(outpath):
-            base, ext = os.path.splitext(fname)
-            counter = 1
-            while os.path.exists(outpath):
-                fname = f"{base}_{counter}{ext}"
-                outpath = os.path.join(out_dir, fname)
-                counter += 1
-                if counter > 999:
-                    break
-
+        # 重名自动加序号（原子占位，移植自 Fusion v2.3.9fix P1-6）：
+        # 原来用 os.path.exists 判断重名，两个绘图进程会同时认为同名文件不存在，
+        # 后写者覆盖先写者（批量出图丢图）。改为 O_CREAT|O_EXCL 只有一个进程拿到该名。
+        base, ext = os.path.splitext(outpath)
+        reserved = None
+        for counter in range(0, 1000):
+            cand = outpath if counter == 0 else f"{base}_{counter}{ext}"
+            try:
+                fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                continue
+            except OSError:
+                break
+            os.close(fd)
+            reserved = cand
+            break
+        if reserved is None:
+            return False, "文件名冲突已达上限，无法生成: " + outpath
+        outpath = reserved
+        reserved_path = outpath
         dates = data['date_labels']
         load = np.asarray(data['load_array']) * multiplier
         time_labels = data['time_labels']
@@ -2159,7 +2169,14 @@ def _plot_single_worker(data, title_template, filename_template, output_dir, cla
                                opts.to_dict() if hasattr(opts, 'to_dict') else opts,
                                bill, periods, ctitle=title, cancel_event=cancel_event, output_format=output_format)
         if success:
+            reserved_path = None
             return True, outpath
         return False, "绘图函数返回失败"
     except Exception as e:
         return False, _translate_error(type(e), str(e))
+    finally:
+        # 失败/取消时把占位的空文件清掉，不留 0 字节 png
+        if reserved_path:
+            with suppress(Exception):
+                os.remove(reserved_path)
+
