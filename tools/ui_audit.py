@@ -30,9 +30,18 @@ if ROOT not in sys.path:
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 
-HANDLER_RE = re.compile(r'^\s*on(Clicked|Triggered|Toggled|Activated|Accepted|Checked)\s*:')
+# 交互类信号（用户能触发的；不含 WidthChanged 这类纯属性变化）
+SIGNALS = (
+    'Clicked', 'DoubleClicked', 'Pressed', 'Released', 'Toggled', 'Activated',
+    'Triggered', 'Accepted', 'Rejected', 'Canceled', 'TextEdited',
+    'EditingFinished', 'Committed', 'Wheel', 'PositionChanged', 'Tapped',
+    'Chosen', 'Dropped', 'Entered', 'MovementStarted', 'ValueModified',
+    'Opened', 'Closed', 'ValueChanged',
+)
+HANDLER_RE = re.compile(r'^\s*on([A-Z][A-Za-z0-9_]*)\s*:')
 TEXT_RE = re.compile(r'\btext\s*:\s*"((?:[^"\\]|\\.)*)"')
-BLOCK_OPEN_RE = re.compile(r'^[\w.]+\s*\{')
+CALL_RE = re.compile(r'([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(')
+STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 # ----------------------------------------------------------------------
@@ -43,22 +52,58 @@ def _read(path):
         return f.read().splitlines()
 
 
-def _guess_text(lines, idx, limit=60):
-    """从 handler 所在行向上找最近的 text: "..."（同一控件块内）。"""
-    for j in range(idx, max(-1, idx - limit), -1):
-        m = TEXT_RE.search(lines[j])
-        if m:
-            return m.group(1)
+def _brace_starts(lines):
+    """每行「所在块」的起始行号（QML 的 { } 深度栈，忽略引号里的花括号）。"""
+    starts = []
+    stack = []
+    for idx, line in enumerate(lines):
+        starts.append(stack[-1] if stack else None)
+        for ch in STRING_RE.sub('""', line):
+            if ch == '{':
+                stack.append(idx)
+            elif ch == '}':
+                if stack:
+                    stack.pop()
+    return starts
+
+
+def _block_text(lines, starts, i):
+    """handler 所在块（最多向上 3 层）里的 text: "..."（支持跨行三元式）。"""
+    b = starts[i]
+    for _ in range(3):
+        if b is None:
+            break
+        for j in range(b, i + 1):
+            m = TEXT_RE.search(lines[j])
+            if m:
+                return m.group(1)
+            if re.search(r'\btext\s*:', lines[j]):
+                chunk = ' '.join(lines[j:j + 3])
+                strs = re.findall(r'"((?:[^"\\]|\\.)*)"', chunk)
+                if strs:
+                    return ' / '.join(strs)[:60]
+        b = starts[b]
     return ''
 
 
-def _guess_block(lines, idx, limit=60):
-    """向上找控件类型（最近的块开头，如 LgBtn { / Button { / MenuItem {）。"""
-    for j in range(idx, max(-1, idx - limit), -1):
-        m = BLOCK_OPEN_RE.match(lines[j].strip())
-        if m:
-            return lines[j].strip().split()[0].rstrip('{').strip()
-    return ''
+def _block_owner(lines, starts, i):
+    b = starts[i]
+    if b is None:
+        return ''
+    m = re.match(r'\s*([\w.]+)\s*\{', lines[b])
+    return m.group(1) if m else ''
+
+
+def _handler_body(lines, i, after):
+    block = (after == '' or after == '{')
+    if block:
+        buf = []
+        for k in range(i + 1, min(len(lines), i + 40)):
+            buf.append(lines[k].strip())
+            if lines[k].strip().startswith('}'):
+                break
+        return ' '.join(buf), True
+    return after, False
 
 
 def static_scan(app_dir):
@@ -71,38 +116,44 @@ def static_scan(app_dir):
             path = os.path.join(root_, fn)
             rel = os.path.relpath(path, ROOT).replace('\\', '/')
             lines = _read(path)
+            starts = _brace_starts(lines)
             for i, line in enumerate(lines):
                 m = HANDLER_RE.search(line)
-                if not m:
+                if not m or m.group(1) not in SIGNALS:
                     continue
                 after = line.split(':', 1)[1].strip() if ':' in line else ''
-                body = after
-                block = False
-                if after == '' or after == '{':
-                    block = True
-                    buf = []
-                    for k in range(i + 1, min(len(lines), i + 30)):
-                        buf.append(lines[k].strip())
-                        if lines[k].strip().startswith('}'):
-                            break
-                    body = ' '.join(buf)
-                norm = body.replace(' ', '')
+                body, block = _handler_body(lines, i, after)
+                inner = body.strip()
+                if block:
+                    if inner.startswith('{'):
+                        inner = inner[1:]
+                    if inner.endswith('}'):
+                        inner = inner[:-1]
+                norm = inner.replace(' ', '')
                 flag = ''
-                if norm in ('', '{}'):
+                if norm == '':
                     flag = '空handler'
-                elif body.strip().startswith('console.log') and ';' not in body[:-1]:
+                elif norm.startswith('console.log') and norm.count(';') <= 1:
                     flag = '仅console.log'
-                elif body.strip() == 'console.log':
-                    flag = '仅console.log'
+                cm = None
+                for _m in CALL_RE.finditer(inner):
+                    if _m.group(1) not in ('function', 'if', 'for', 'while',
+                                           'switch', 'return', 'catch'):
+                        cm = _m
+                        break
+                call = cm.group(1) if cm else ''
+                conclusion = flag or (('调用 ' + call) if call else '表达式（无函数调用）')
                 rows.append({
                     'file': rel,
                     'line': i + 1,
                     'signal': m.group(1),
-                    'text': _guess_text(lines, i),
-                    'owner': _guess_block(lines, i),
+                    'text': _block_text(lines, starts, i),
+                    'owner': _block_owner(lines, starts, i),
                     'snippet': (after or body)[:120],
                     'block': block,
+                    'call': call,
                     'flag': flag,
+                    'conclusion': conclusion,
                 })
     return rows
 
@@ -222,6 +273,77 @@ def dynamic_main(app):
             rec['result'] = '异常: %r' % (e,)
         results.append(rec)
 
+    # ---- 菜单栏：点开第一个 MenuBarItem → 可见 MenuItem 数应变多 ----
+    # 放最前面：后面的「时段策略」会弹模态框，弹了之后别的控件点不到。
+    def _vis_menu_items():
+        out = []
+        for o in root.findChildren(QObject):
+            try:
+                if (o.metaObject().className().startswith('MenuItem')
+                        and o.property('visible') is True and o.property('text')):
+                    out.append(o)
+            except Exception:
+                pass
+        return out
+
+    mb = next((c for c in controls if c['cls'] == 'MenuBarItem'), None)
+    rec = {'label': '菜单栏展开', 'note': '点第一个 MenuBarItem → 数可见 MenuItem'}
+    if mb is None:
+        rec['result'] = '没找到 MenuBarItem'
+    else:
+        try:
+            before = len(_vis_menu_items())
+            _phys_click(mb['obj'])
+            for _ in range(30):
+                appobj.processEvents()
+            after = len(_vis_menu_items())
+            rec.update({'text': mb['text'], 'before': before, 'after': after,
+                        'result': '有反馈' if after > before else '点下去没有变化'})
+            QTest.keyClick(root, Qt.Key.Key_Escape)
+            for _ in range(20):
+                appobj.processEvents()
+        except Exception as e:
+            rec['result'] = '异常: %r' % (e,)
+    results.append(rec)
+
+    if app == 'pro':
+        # 菜单「视图」→「暗色主题」：走真正的鼠标点击
+        rec2 = {'label': '菜单 视图→暗色主题'}
+        try:
+            vb = next((c for c in controls
+                       if c['cls'] == 'MenuBarItem' and c['text'] == '视图'), None)
+            if vb is None:
+                rec2['result'] = '没找到 视图 菜单'
+            else:
+                before = bridge.themeName
+                _phys_click(vb['obj'])
+                for _ in range(30):
+                    appobj.processEvents()
+                target = None
+                for o in _vis_menu_items():
+                    if str(o.property('text')).strip() == '暗色主题':
+                        target = o
+                        break
+                if target is None:
+                    rec2['result'] = '没找到 暗色主题 菜单项'
+                else:
+                    _phys_click(target)
+                    for _ in range(30):
+                        appobj.processEvents()
+                    after = bridge.themeName
+                    rec2.update({'before': before, 'after': after,
+                                 'result': '有反馈' if before != after else '点下去没有变化'})
+                    if before != after:
+                        bridge.toggleTheme()
+                        for _ in range(20):
+                            appobj.processEvents()
+                    QTest.keyClick(root, Qt.Key.Key_Escape)
+                    for _ in range(20):
+                        appobj.processEvents()
+        except Exception as e:
+            rec2['result'] = '异常: %r' % (e,)
+        results.append(rec2)
+
     if app == 'pro':
         _click('切换主题', lambda c: c['text'] == '切换主题' and c['visible'],
                lambda w: bridge.themeName,
@@ -229,6 +351,7 @@ def dynamic_main(app):
         _click('快速模式开关', lambda c: c['cls'] == 'CheckBox' and '快速' in c['text'] and c['visible'],
                lambda w: bool(bundle.tools.quickMode),
                restore=lambda: bundle.tools.setQuickMode(False))
+        # 放最后：会弹模态框
         _click('时段策略', lambda c: c['text'] == '时段策略' and c['visible'],
                lambda w: sum(1 for o in bundle.engine.rootObjects()[0].findChildren(QObject)
                              if o.property('visible') is True and
