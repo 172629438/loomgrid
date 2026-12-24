@@ -511,7 +511,8 @@ class StorageOptimizer:
             for i in range(n_points)
         ]
 
-        solver.Add(soc[0] == c_kwh * 0.1)
+        dt = 24.0 / max(n_points, 1)
+        initial_soc = c_kwh * 0.1
 
         for i in range(n_points):
             demand = (
@@ -545,15 +546,13 @@ class StorageOptimizer:
                     - max(0, demand - pv)
                 )
 
-            if i > 0:
-                solver.Add(
-                    soc[i]
-                    == soc[i - 1]
-                    + (
-                        charge[i] + pv_charge[i]
-                    ) * efficiency
-                    - discharge[i] / efficiency
-                )
+            prev_soc = initial_soc if i == 0 else soc[i - 1]
+            solver.Add(
+                soc[i]
+                == prev_soc
+                + (charge[i] + pv_charge[i]) * efficiency * dt
+                - discharge[i] * dt / efficiency
+            )
 
             if valley[i]:
                 solver.Add(discharge[i] == 0)
@@ -567,12 +566,10 @@ class StorageOptimizer:
             for i in range(n_points)
         )
 
-        solver.Maximize(objective)
+        solver.Maximize(objective * dt)
 
         if solver.Solve() != pywraplp.Solver.OPTIMAL:
             return -1, -1, -1
-
-        dt = 24.0 / max(n_points, 1)
 
         dc = sum(
             charge[i].solution_value()
