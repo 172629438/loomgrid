@@ -59,3 +59,30 @@
 
 - 09 的 professional_plot / professional_simulation / professional_ports / mapping_io 四个的「首条」没抓到（GPT 原文的条目结构不同）。
 - 以上都只是「主条目抽查」，不是逐条；每条 P0/P1 的其余子句未逐句对照。
+
+---
+
+## GPT 自查裁定（gpt-selfcheck-02.md，2026-12-24 23:29）
+
+32 条 ❌ 主条经 GPT 二次自查（只给了它我的抽查记录，没给源码）：
+
+| 处理结果 | 数量 |
+|---|---:|
+| 同意，保留主条 | 3 |
+| 同意但降级／补证 | 18 |
+| 反驳原判 | 1 |
+| 撤回原判 | 10 |
+
+- 无条件保留 3 条：**curve_fit**（L1082 删全 NaN 列不恢复时间轴）、**forecast**（L242 `_naive` 历史 60 → horizon 7 空切片）、**curve_fusion**（L480–499 无匹配月份回退全量 + `d[:2]` 截取）。
+- 反驳 1 条：extensions（联合 LP 功率约束符号其实对，是原审查错）。
+- 撤回 10 条：engineer、preview_settings、mapping、professional_plot、professional_simulation、professional_ports、mapping_io、model、exports、actions。
+- 降级 18 条里「技术机制成立、需补证」6 条：loadsim_model、loadsim、report、park_sim、data_ingest、export_confirm。
+- 其余 12 条归为口径／策略问题，不当 bug 改。
+
+### 已修（3 条保留主条 + 同源副本）
+
+- `pro_max/analysis/curve_fit.py` + `pro_max/plot/ultra_plot.py` `compute_fitted_curves`：删全 NaN 列拟合后按原列位置还原（被删列填 NaN）。
+- `pro_max/analysis/forecast.py` `_naive`：改取 `train[-horizon:]` 作平铺模板，不再出现 `train[-horizon:horizon*2]` 空切片。
+- `pro_max/analysis/curve_fusion.py` `_slice_to_month`：无匹配月份返回空结果（0 行）；月份解析改用统一 `_month_of()`，带年份/无年份标签都认。
+- 测试：`test_nan_column_removed_in_fit` 改断言 24 列 + 第 4 列 NaN；新增 `test_naive_long_history_no_empty_slice`、`test_slice_missing_month_returns_empty`、`test_slice_raw_b_with_year_labels`。
+
