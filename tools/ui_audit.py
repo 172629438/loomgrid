@@ -100,16 +100,34 @@ def _block_owner(lines, starts, i):
 
 
 def _handler_body(lines, i, after):
-    # 含 `function(mouse) {` / `(m) => {` 也是块体
-    block = (after == '' or '{' in after and '}' not in after)
-    if block:
-        buf = []
-        for k in range(i + 1, min(len(lines), i + 40)):
-            buf.append(lines[k].strip())
-            if lines[k].strip().startswith('}'):
+    # 块体：按花括号深度读完整个块（不能遇首个 `}` 就停——嵌套 if/for 会截断）；
+    # `root.run("title", {` 这种 handler 行里已经带着调用，after 要保留。
+    # `onX:` 后面直接换行的（function(mouse) { ... }）从下一行开始读。
+    if after == '' or after == '{':
+        buf = [after] if after else []
+        depth = 1 if after == '{' else 0
+        started = (after == '{')
+        k = i + 1
+        while k < len(lines) and k < i + 120:
+            line = lines[k].strip()
+            buf.append(line)
+            depth += line.count('{') - line.count('}')
+            if '{' in line:
+                started = True
+            k += 1
+            if started and depth <= 0:
                 break
         return ' '.join(buf), True
-    return after, False
+    depth = after.count('{') - after.count('}')
+    if depth <= 0 and '{' not in after:
+        return after, False
+    buf = [after]
+    k = i + 1
+    while k < len(lines) and depth > 0 and k < i + 120:
+        buf.append(lines[k].strip())
+        depth += lines[k].count('{') - lines[k].count('}')
+        k += 1
+    return ' '.join(buf), True
 
 
 def static_scan(app_dir):

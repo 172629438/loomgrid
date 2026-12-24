@@ -2,15 +2,15 @@
 
 口径：每行一个交互 handler（onClicked / onPressed / onToggled / onTriggered / onTextEdited / onDropped ...）。
 结论 = 静态判定：调用 <目标>（最多 3 个，→ 连接）；表达式（无函数调用）；空handler；仅console.log。
-文案 = 本控件块（花括号深度栈）内的 text:；跨行三元支持；ToolTip.text 不算；没有 text 的控件留空（不再向上层借）。
+文案 = 本控件块（花括号深度栈）内的 text:；跨行三元支持；ToolTip.text 不算；没有 text 的控件留空（不向上层借）。
 动态点击结果见 ui-audit-2026-12-24.md。
 
 ## pro（290 个交互 handler）
 
 | # | 文件:行 | 信号 | 控件 | 文案 | handler | 结论 |
 |---|---|---|---|---|---|---|
-| 1 | pro/qml/DropOverlay.qml:26 | onEntered | DropArea |  | function(drag) { | 表达式（无函数调用） |
-| 2 | pro/qml/DropOverlay.qml:40 | onDropped | DropArea |  | function(drop) { | 表达式（无函数调用） |
+| 1 | pro/qml/DropOverlay.qml:26 | onEntered | DropArea |  | function(drag) { | 调用 root.api.canDrop → drag.acceptProposedAction |
+| 2 | pro/qml/DropOverlay.qml:40 | onDropped | DropArea |  | function(drop) { | 调用 urls.push → drop.acceptProposedAction → root.api.dropFiles |
 | 3 | pro/qml/ExportConfirmDialog.qml:271 | onActivated | Shortcut |  | dlg.cancelGeneration() | 调用 dlg.cancelGeneration |
 | 4 | pro/qml/ExportConfirmDialog.qml:624 | onMovementStarted | ListView |  | dlg.flushEditor() | 调用 dlg.flushEditor |
 | 5 | pro/qml/ExportConfirmDialog.qml:696 | onClicked | MouseArea |  | function(mouse) { | 调用 dlg.flushEditor → dlg.api.pick → Boolean |
@@ -52,8 +52,8 @@
 | 41 | pro/qml/FileListPanel.qml:204 | onClicked | LgBtn | 添加文件 | root.addRequested() | 调用 root.addRequested |
 | 42 | pro/qml/FileListPanel.qml:214 | onClicked | LgBtn | 移除选中 | root.removeSelection() | 调用 root.removeSelection |
 | 43 | pro/qml/FileListPanel.qml:224 | onClicked | LgBtn | 清空 | root.requestClear() | 调用 root.requestClear |
-| 44 | pro/qml/FileListPanel.qml:247 | onClicked | MouseArea |  | function(mouse) { | 调用 root.clearSelection |
-| 45 | pro/qml/FileListPanel.qml:421 | onClicked | MouseArea |  | function(mouse) { | 调用 root.openItemMenu |
+| 44 | pro/qml/FileListPanel.qml:247 | onClicked | MouseArea |  | function(mouse) { | 调用 root.clearSelection → mapToItem → emptyMenu.popup |
+| 45 | pro/qml/FileListPanel.qml:421 | onClicked | MouseArea |  | function(mouse) { | 调用 root.openItemMenu → root.selectIndex |
 | 46 | pro/qml/FileListPanel.qml:436 | onDoubleClicked | MouseArea |  | function(mouse) { | 调用 root.api.openLocation |
 | 47 | pro/qml/FileListPanel.qml:552 | onTriggered | MenuItem | 打开文件所在位置 | root.api.openLocation( | 调用 root.api.openLocation |
 | 48 | pro/qml/FileListPanel.qml:566 | onTriggered | MenuItem | 移除选中的  | root.removeSelection() | 调用 root.removeSelection |
@@ -127,25 +127,25 @@
 | 116 | pro/qml/PreviewDialog.qml:600 | onAccepted | TextField |  | inputDialog.accept() | 调用 inputDialog.accept |
 | 117 | pro/qml/PreviewDialog.qml:604 | onAccepted | Dialog | newFolder / 输入文件夹名称: / 输 | { | 调用 root.run |
 | 118 | pro/qml/PreviewDialog.qml:648 | onClicked | CheckBox |  | { | 调用 Object.assign |
-| 119 | pro/qml/PreviewDialog.qml:660 | onAccepted | Dialog | 勾选表号: | { | 调用 selected.push |
+| 119 | pro/qml/PreviewDialog.qml:660 | onAccepted | Dialog | 勾选表号: | { | 调用 selected.push → root.run |
 | 120 | pro/qml/PreviewDialog.qml:700 | onWheel | WheelHandler |  | function(event) { | 调用 root.zoomBy |
 | 121 | pro/qml/PreviewDialog.qml:760 | onTextEdited | TextField |  | { | 调用 root.run |
 | 122 | pro/qml/PreviewDialog.qml:776 | onActivated | ComboBox |  | function(index) { | 调用 root.run → Qt.callLater |
 | 123 | pro/qml/PreviewDialog.qml:895 | onClicked | ToolButton | ▾ / ▸ | { | 调用 root.run |
-| 124 | pro/qml/PreviewDialog.qml:918 | onClicked | CheckBox |  | { | 调用 root.run |
-| 125 | pro/qml/PreviewDialog.qml:976 | onClicked | MouseArea |  | function(mouse) { | 调用 root.run |
+| 124 | pro/qml/PreviewDialog.qml:918 | onClicked | CheckBox |  | { | 调用 root.run → root.navigate |
+| 125 | pro/qml/PreviewDialog.qml:976 | onClicked | MouseArea |  | function(mouse) { | 调用 root.run → root.navigate → keySurface.forceActiveFocus |
 | 126 | pro/qml/PreviewDialog.qml:998 | onDoubleClicked | MouseArea |  | { | 调用 root.run |
 | 127 | pro/qml/PreviewDialog.qml:1028 | onClicked | B | 全选 | root.run( | 调用 root.run |
 | 128 | pro/qml/PreviewDialog.qml:1036 | onClicked | B | 全不选 | root.run( | 调用 root.run |
 | 129 | pro/qml/PreviewDialog.qml:1045 | onClicked | B | ↩ 恢复勾选 | root.run("undoCheck") | 调用 root.run |
-| 130 | pro/qml/PreviewDialog.qml:1065 | onClicked | B | 按表号多选... | { | 调用 root.info |
+| 130 | pro/qml/PreviewDialog.qml:1065 | onClicked | B | 按表号多选... | { | 调用 root.info → assetDialog.open |
 | 131 | pro/qml/PreviewDialog.qml:1082 | onClicked | B | 扫描摘要 | root.run("summary") | 调用 root.run |
 | 132 | pro/qml/PreviewDialog.qml:1122 | onClicked | B | ◀ | { | 调用 root.navigate |
 | 133 | pro/qml/PreviewDialog.qml:1140 | onClicked | B | ▶ | { | 调用 root.navigate |
 | 134 | pro/qml/PreviewDialog.qml:1175 | onClicked | B | 导出中间宽表 (检查数据透视) | root.run("midwide") | 调用 root.run |
 | 135 | pro/qml/PreviewDialog.qml:1195 | onActivated | ComboBox |  | function(index) { | 调用 root.run → textAt |
 | 136 | pro/qml/PreviewDialog.qml:1212 | onClicked | B | 保存为模板 | { | 调用 root.input |
-| 137 | pro/qml/PreviewDialog.qml:1226 | onClicked | B | 导出模板... | { | 调用 root.info |
+| 137 | pro/qml/PreviewDialog.qml:1226 | onClicked | B | 导出模板... | { | 调用 root.info → exportDialog.open |
 | 138 | pro/qml/PreviewDialog.qml:1249 | onClicked | B | 导入模板... | importDialog.open() | 调用 importDialog.open |
 | 139 | pro/qml/PreviewDialog.qml:1284 | onCommitted | PreviewNumber |  | function(newValue) { | 调用 root.run |
 | 140 | pro/qml/PreviewDialog.qml:1292 | onClicked | HelpButton |  | root.help("multiplier") | 调用 root.help |
@@ -184,16 +184,16 @@
 | 173 | pro/qml/PreviewDialog.qml:1849 | onClicked | HelpButton |  | root.help("province") | 调用 root.help |
 | 174 | pro/qml/PreviewDialog.qml:1855 | onClicked | B | 管理策略 | root.run("manage") | 调用 root.run |
 | 175 | pro/qml/PreviewDialog.qml:1863 | onClicked | B | 专业模式 | root.run("professional") | 调用 root.run |
-| 176 | pro/qml/PreviewDialog.qml:1895 | onClicked | B | 浏览... | { | 表达式（无函数调用） |
+| 176 | pro/qml/PreviewDialog.qml:1895 | onClicked | B | 浏览... | { | 调用 folderDialog.open |
 | 177 | pro/qml/PreviewDialog.qml:1910 | onClicked | B | 新建文件夹 | { | 调用 root.input |
 | 178 | pro/qml/PreviewDialog.qml:1924 | onClicked | B | 打开 | root.run("openOutput") | 调用 root.run |
 | 179 | pro/qml/PreviewDialog.qml:1933 | onClicked | CheckBox | 按表号创建子文件夹 | { | 调用 root.run |
 | 180 | pro/qml/PreviewDialog.qml:1960 | onTextEdited | TextField |  | { | 调用 root.run |
-| 181 | pro/qml/PreviewDialog.qml:1973 | onClicked | B | 表号-年月 | root.run("title", { | 表达式（无函数调用） |
-| 182 | pro/qml/PreviewDialog.qml:1983 | onClicked | B | 年月 | root.run("title", { | 表达式（无函数调用） |
+| 181 | pro/qml/PreviewDialog.qml:1973 | onClicked | B | 表号-年月 | root.run("title", { | 调用 root.run |
+| 182 | pro/qml/PreviewDialog.qml:1983 | onClicked | B | 年月 | root.run("title", { | 调用 root.run |
 | 183 | pro/qml/PreviewDialog.qml:2014 | onTextEdited | TextField |  | { | 调用 root.run |
-| 184 | pro/qml/PreviewDialog.qml:2027 | onClicked | B | 表号-年月 | root.run("filename", { | 表达式（无函数调用） |
-| 185 | pro/qml/PreviewDialog.qml:2037 | onClicked | B | 年月 | root.run("filename", { | 表达式（无函数调用） |
+| 184 | pro/qml/PreviewDialog.qml:2027 | onClicked | B | 表号-年月 | root.run("filename", { | 调用 root.run |
+| 185 | pro/qml/PreviewDialog.qml:2037 | onClicked | B | 年月 | root.run("filename", { | 调用 root.run |
 | 186 | pro/qml/PreviewDialog.qml:2095 | onClicked | B | 适应窗口 | root.fitImage() | 调用 root.fitImage |
 | 187 | pro/qml/PreviewDialog.qml:2100 | onClicked | B | + | root.zoomBy(1.2) | 调用 root.zoomBy |
 | 188 | pro/qml/PreviewDialog.qml:2105 | onClicked | B | − | root.zoomBy(0.8) | 调用 root.zoomBy |
@@ -267,8 +267,8 @@
 | 256 | pro/qml/strategy/StrategyManager.qml:1071 | onClicked | Act | Q | grpWin.quarter(q) | 调用 grpWin.quarter |
 | 257 | pro/qml/strategy/StrategyManager.qml:1101 | onToggled | CheckBox | 月 | { | 调用 grpWin.setMonth |
 | 258 | pro/qml/strategy/StrategyManager.qml:1329 | onPressed | MouseArea |  | function(mouse) { | 调用 periodTable.forceActiveFocus → periodTable.rowAt → grpWin.clearSelection |
-| 259 | pro/qml/strategy/StrategyManager.qml:1365 | onPositionChanged | MouseArea |  | function(mouse) { | 调用 Math.abs → grpWin.selection.indexOf |
-| 260 | pro/qml/strategy/StrategyManager.qml:1384 | onReleased | MouseArea |  | function(mouse) { | 调用 grpWin.step → grpWin.selection.slice |
+| 259 | pro/qml/strategy/StrategyManager.qml:1365 | onPositionChanged | MouseArea |  | function(mouse) { | 调用 Math.abs → grpWin.selection.indexOf → periodTable.gapAt |
+| 260 | pro/qml/strategy/StrategyManager.qml:1384 | onReleased | MouseArea |  | function(mouse) { | 调用 grpWin.step → grpWin.selection.slice → grpWin.selectRow |
 | 261 | pro/qml/strategy/StrategyManager.qml:1402 | onCanceled | MouseArea |  | { | 表达式（无函数调用） |
 | 262 | pro/qml/strategy/StrategyManager.qml:1409 | onDoubleClicked | MouseArea |  | function(mouse) { | 调用 periodTable.rowAt → grpWin.selectRow → grpWin.editSelected |
 | 263 | pro/qml/strategy/StrategyManager.qml:1418 | onWheel | MouseArea |  | function(wheel) { | 调用 Math.max → Math.min |
@@ -466,8 +466,8 @@
 | 160 | pro_max/qml/PreviewDataPanel.qml:29 | onTextEdited | TextField |  | root.b.filterTree(text) | 调用 root.b.filterTree |
 | 161 | pro_max/qml/PreviewDataPanel.qml:39 | onActivated | ComboBox |  | root.b.sortTree(currentText) | 调用 root.b.sortTree |
 | 162 | pro_max/qml/PreviewDataPanel.qml:126 | onClicked | ToolButton | ▾ / ▸ /  | root.b.toggleAsset( | 调用 root.b.toggleAsset |
-| 163 | pro_max/qml/PreviewDataPanel.qml:148 | onClicked | CheckBox |  | { | 调用 root.b.checkAsset |
-| 164 | pro_max/qml/PreviewDataPanel.qml:182 | onTapped | TapHandler |  | { | 调用 root.b.toggleAsset |
+| 163 | pro_max/qml/PreviewDataPanel.qml:148 | onClicked | CheckBox |  | { | 调用 root.b.checkAsset → root.b.checkGroup → root.b.navigate |
+| 164 | pro_max/qml/PreviewDataPanel.qml:182 | onTapped | TapHandler |  | { | 调用 root.b.toggleAsset → root.b.navigate |
 | 165 | pro_max/qml/PreviewDataPanel.qml:221 | onTapped | TapHandler |  | { | 调用 root.b.navigate |
 | 166 | pro_max/qml/PreviewDataPanel.qml:244 | onClicked | Button | 全选 | root.b.selectAll(true) | 调用 root.b.selectAll |
 | 167 | pro_max/qml/PreviewDataPanel.qml:250 | onClicked | Button | 全不选 | root.b.selectAll(false) | 调用 root.b.selectAll |
@@ -516,7 +516,7 @@
 | 210 | pro_max/qml/PreviewPopups.qml:302 | onRejected | Dialog |  | root.inputCallback = null | 表达式（无函数调用） |
 | 211 | pro_max/qml/PreviewPopups.qml:353 | onClicked | CheckBox |  | { | 调用 Object.assign |
 | 212 | pro_max/qml/PreviewPopups.qml:372 | onAccepted | Dialog | 勾选表号，将其追加到当前已勾选分组。 | { | 调用 root.b.addAssets → Object.values |
-| 213 | pro_max/qml/PreviewPopups.qml:384 | onAccepted | Native.FileDialog |  | { | 调用 root.ui.host.localPath → root.b.exportTemplate |
+| 213 | pro_max/qml/PreviewPopups.qml:384 | onAccepted | Native.FileDialog |  | { | 调用 root.ui.host.localPath → root.b.exportTemplate → root.b.exportFile |
 | 214 | pro_max/qml/PreviewPopups.qml:410 | onAccepted | Native.FileDialog |  | { | 调用 root.ui.host.localPath → path.replace → replace |
 | 215 | pro_max/qml/PreviewPopups.qml:436 | onAccepted | Native.FolderDialog |  | { | 调用 root.b.setOutputDir → root.ui.host.localPath |
 | 216 | pro_max/qml/PreviewPopups.qml:450 | onAccepted | Native.ColorDialog |  | { | 调用 root.b.setField → selectedColor.toString |
@@ -542,7 +542,7 @@
 | 236 | pro_max/qml/ProfessionalWindow.qml:173 | onActivated | Shortcut |  | bridge.calculateCapacity() | 调用 bridge.calculateCapacity |
 | 237 | pro_max/qml/ProfessionalWindow.qml:179 | onActivated | Shortcut |  | bridge.updateEconomics() | 调用 bridge.updateEconomics |
 | 238 | pro_max/qml/ProfessionalWindow.qml:185 | onActivated | Shortcut |  | bridge.runFullFlow() | 调用 bridge.runFullFlow |
-| 239 | pro_max/qml/ProfessionalWindow.qml:295 | onEditingFinished |  |  | { | 调用 text.trim → currentValue.toFixed |
+| 239 | pro_max/qml/ProfessionalWindow.qml:295 | onEditingFinished |  |  | { | 调用 text.trim → currentValue.toFixed → Number |
 | 240 | pro_max/qml/ProfessionalWindow.qml:338 | onClicked |  | ▾   / ▸   | { | 调用 win.bridge.savePanel |
 | 241 | pro_max/qml/ProfessionalWindow.qml:356 | onClicked |  |  | win.run(actionName) | 调用 win.run |
 | 242 | pro_max/qml/ProfessionalWindow.qml:418 | onActivated | ComboBox |  | { | 调用 bridge.switchEngine |
@@ -581,7 +581,7 @@
 | 275 | pro_max/qml/ProfessionalWindow.qml:1773 | onClicked | ActionButton | 关闭 | win.close() | 调用 win.close |
 | 276 | pro_max/qml/ProfessionalWindow.qml:1785 | onAccepted | FileDialog |  | bridge.exportFile( | 调用 bridge.exportFile |
 | 277 | pro_max/qml/ProfessionalWindow.qml:1804 | onAccepted | FileDialog |  | bridge.runAction( | 调用 bridge.runAction |
-| 278 | pro_max/qml/ProfessionalWindow.qml:1856 | onAccepted | Dialog |  | { | 调用 chapters.itemAt → selected.push |
+| 278 | pro_max/qml/ProfessionalWindow.qml:1856 | onAccepted | Dialog |  | { | 调用 chapters.itemAt → selected.push → bridge.generateProposal |
 | 279 | pro_max/qml/ProfessionalWindow.qml:1941 | onClicked | ActionButton | 复制 | { | 调用 resultText.selectAll → resultText.copy → resultText.deselect |
 | 280 | pro_max/qml/ProfessionalWindow.qml:1957 | onClicked | ActionButton | 导出HTML | win.showExport("proposal") | 调用 win.showExport |
 | 281 | pro_max/qml/ProfessionalWindow.qml:1964 | onClicked | ActionButton | 关闭 | resultDialog.close() | 调用 resultDialog.close |
@@ -602,7 +602,7 @@
 | 296 | pro_max/qml/WorkbenchDialogs.qml:192 | onClosed | Modal |  | Qt.callLater(root.pump) | 调用 Qt.callLater |
 | 297 | pro_max/qml/WorkbenchDialogs.qml:226 | onClicked | Button | 否 | root.respond(false) | 调用 root.respond |
 | 298 | pro_max/qml/WorkbenchDialogs.qml:233 | onClicked | Button | 是 / 确定 | root.respond(true) | 调用 root.respond |
-| 299 | pro_max/qml/WorkbenchDialogs.qml:247 | onAccepted | Modal |  | app.saveSettings({ | 调用 logPath.text.trim |
+| 299 | pro_max/qml/WorkbenchDialogs.qml:247 | onAccepted | Modal |  | app.saveSettings({ | 调用 app.saveSettings → logPath.text.trim |
 | 300 | pro_max/qml/WorkbenchDialogs.qml:347 | onClicked | Button | 浏览 | { | 调用 app.fileUrl → folderPicker.open |
 | 301 | pro_max/qml/WorkbenchDialogs.qml:401 | onClicked | Button | 查看手册 | root.openManual() | 调用 root.openManual |
 | 302 | pro_max/qml/WorkbenchDialogs.qml:410 | onClicked | Button | 进入工作台 | { | 调用 app.setWelcomeVisible → welcomeDlg.close → Qt.callLater |
@@ -614,12 +614,12 @@
 | 308 | pro_max/qml/WorkbenchDialogs.qml:589 | onClicked | Button | Excel 明细 | app.openPath(root.result.excel) | 调用 app.openPath |
 | 309 | pro_max/qml/WorkbenchDialogs.qml:596 | onClicked | Button | 重试失败项 | { | 调用 resultDlg.close → Math.max → retryEncoding.find |
 | 310 | pro_max/qml/WorkbenchDialogs.qml:610 | onClicked | Button | 返回预览 | { | 调用 resultDlg.close → app.invokeTool |
-| 311 | pro_max/qml/WorkbenchDialogs.qml:626 | onAccepted | Modal |  | app.invokeTool("retry", { | 表达式（无函数调用） |
+| 311 | pro_max/qml/WorkbenchDialogs.qml:626 | onAccepted | Modal |  | app.invokeTool("retry", { | 调用 app.invokeTool |
 | 312 | pro_max/qml/WorkbenchDialogs.qml:680 | onClicked | Button | 添加项目目录… | { | 调用 folderPicker.open |
 | 313 | pro_max/qml/WorkbenchDialogs.qml:712 | onClicked | Button | 移除 | { | 调用 root.batchDirs.slice → rows.splice |
 | 314 | pro_max/qml/WorkbenchDialogs.qml:728 | onClicked | Button | 取消 | batchDlg.close() | 调用 batchDlg.close |
 | 315 | pro_max/qml/WorkbenchDialogs.qml:736 | onClicked | Button | 开始批量处理 | { | 调用 root.batchDirs.slice → batchDlg.close → app.invokeTool |
-| 316 | pro_max/qml/WorkbenchDialogs.qml:753 | onAccepted | Native.FolderDialog |  | { | 调用 app.localPath → root.batchDirs.indexOf |
+| 316 | pro_max/qml/WorkbenchDialogs.qml:753 | onAccepted | Native.FolderDialog |  | { | 调用 app.localPath → root.batchDirs.indexOf → root.batchDirs.concat |
 | 317 | pro_max/qml/auxiliary/AuxiliaryWindow.qml:76 | onActivated | Shortcut |  | root.cancelDialog() | 调用 root.cancelDialog |
 | 318 | pro_max/qml/auxiliary/AuxiliaryWindow.qml:169 | onClicked | Button | 取消 | noticePopup.close() | 调用 noticePopup.close |
 | 319 | pro_max/qml/auxiliary/AuxiliaryWindow.qml:176 | onClicked | Button | 确定 | { | 调用 noticePopup.close → action |
@@ -643,7 +643,7 @@
 | 337 | pro_max/qml/auxiliary/SimulationConfigDialog.qml:383 | onClicked | Button | 取消 | root.cancelDialog() | 调用 root.cancelDialog |
 | 338 | pro_max/qml/auxiliary/SimulationConfigDialog.qml:397 | onClicked | Button | 确定 | { | 调用 root.api.acceptSimulation → root.notify |
 | 339 | pro_max/qml/motion/AnimatedDialog.qml:77 | onOpened | B.Dialog |  | { | 调用 animator.appear |
-| 340 | pro_max/qml/motion/BlueprintTransition.qml:118 | onTriggered | FrameAnimation |  | { | 调用 Math.min → root.settle |
+| 340 | pro_max/qml/motion/BlueprintTransition.qml:118 | onTriggered | FrameAnimation |  | { | 调用 Math.min → root.settle → diagram.requestPaint |
 | 341 | pro_max/qml/motion/MappingProgressTransition.qml:209 | onTriggered | FrameAnimation |  | root.advance(Math.min(frameTime, 0.1)) | 调用 root.advance → Math.min |
 | 342 | pro_max/qml/motion/MappingProgressTransition.qml:238 | onClosed | Stage |  | { | 表达式（无函数调用） |
 | 343 | pro_max/qml/motion/ParticleOverlay.qml:220 | onTriggered | FrameAnimation |  | { | 调用 Math.min → root.advance |
@@ -656,18 +656,18 @@
 | 350 | pro_max/qml/motion/Toast.qml:115 | onTriggered | Timer |  | root.dismiss() | 调用 root.dismiss |
 | 351 | pro_max/qml/motion/Toast.qml:251 | onClicked | B.ToolButton | × | root.dismiss() | 调用 root.dismiss |
 | 352 | pro_max/qml/motion/ToastManager.qml:115 | onClosed | Toast |  | root.removeById(toastId) | 调用 root.removeById |
-| 353 | pro_max/qml/motion/TourOverlay.qml:271 | onTapped | Stage |  | function(px, py) { | 调用 skip |
+| 353 | pro_max/qml/motion/TourOverlay.qml:271 | onTapped | Stage |  | function(px, py) { | 调用 skip → nextStep |
 | 354 | pro_max/qml/motion/TourOverlay.qml:299 | onClosed | Stage |  | { | 调用 travelAnim.stop |
 | 355 | pro_max/qml/motion/TourOverlay.qml:322 | onTriggered | Timer |  | root.refreshTarget() | 调用 root.refreshTarget |
 | 356 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:351 | onActivated | Shortcut |  | root.undo() | 调用 root.undo |
 | 357 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:363 | onActivated | Shortcut |  | root.redo() | 调用 root.redo |
-| 358 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:372 | onTriggered | Timer |  | { | 表达式（无函数调用） |
+| 358 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:372 | onTriggered | Timer |  | { | 调用 Math.max → Math.min → root.updateDropSlot |
 | 359 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:526 | onClicked | CheckBox | 全选所有月份 | { | 调用 root.perform |
 | 360 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:565 | onClicked | CheckBox | 月 | { | 调用 root.setMonth |
 | 361 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:717 | onClicked | MouseArea |  | function(mouse) { | 调用 root.selectRow |
 | 362 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:724 | onDoubleClicked | MouseArea |  | function(mouse) { | 调用 root.editSelected |
 | 363 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:771 | onPressed | MouseArea |  | function(mouse) { | 调用 mapToItem → root.startDrag |
-| 364 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:784 | onPositionChanged | MouseArea |  | function(mouse) { if (!pressed) { return } | 表达式（无函数调用） |
+| 364 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:784 | onPositionChanged | MouseArea |  | function(mouse) { if (!pressed) { return }  let point = mapT | 调用 mapToItem → root.updateDropSlot |
 | 365 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:801 | onReleased | MouseArea |  | root.finishDrag() | 调用 root.finishDrag |
 | 366 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:803 | onCanceled | MouseArea |  | root.cancelDrag() | 调用 root.cancelDrag |
 | 367 | pro_max/qml/strategy/GroupPeriodEditDialog.qml:946 | onClicked | StrategyButton | 添加 | periodEditor.openPeriod(-1) | 调用 periodEditor.openPeriod |
@@ -697,8 +697,8 @@
 | 391 | pro_max/qml/strategy/StrategyManager.qml:395 | onTriggered | MenuItem | 编辑时段策略 | { | 调用 root.editProvince |
 | 392 | pro_max/qml/strategy/StrategyManager.qml:407 | onTriggered | MenuItem | 删除省份 | { | 调用 root.deleteProvince |
 | 393 | pro_max/qml/strategy/StrategyManager.qml:423 | onTriggered | MenuItem | 编辑策略组 | { | 调用 root.editProvince |
-| 394 | pro_max/qml/strategy/StrategyManager.qml:604 | onClicked | MouseArea |  | function(mouse) { | 表达式（无函数调用） |
-| 395 | pro_max/qml/strategy/StrategyManager.qml:630 | onDoubleClicked | MouseArea |  | function(mouse) { | 表达式（无函数调用） |
+| 394 | pro_max/qml/strategy/StrategyManager.qml:604 | onClicked | MouseArea |  | function(mouse) { | 调用 provinceMenu.popup → groupMenu.popup |
+| 395 | pro_max/qml/strategy/StrategyManager.qml:630 | onDoubleClicked | MouseArea |  | function(mouse) { | 调用 root.editProvince |
 | 396 | pro_max/qml/strategy/StrategyManager.qml:704 | onClicked | MouseArea |  | { | 调用 root.toggleProvince |
 | 397 | pro_max/qml/strategy/StrategyManager.qml:767 | onClicked | StrategyButton | 新建省份 | root.newProvince() | 调用 root.newProvince |
 | 398 | pro_max/qml/strategy/StrategyManager.qml:777 | onClicked | StrategyButton | 编辑省份 | root.editProvince( | 调用 root.editProvince |
