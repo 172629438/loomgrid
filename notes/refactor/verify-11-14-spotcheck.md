@@ -84,3 +84,28 @@
 - pro_max/pipeline/stages.py — 模块导入时改 services.provider 解析函数
 - pro_max/pipeline/ultra_provider.py — 全局 monkey patch 无隔离
 - pro_max/pipeline/workers.py — 取消时非等待式关进程池（P0）
+
+
+## GPT 自查（gpt-selfcheck-03.md）
+
+- 36 条主条：**同意 0 / 同意（降级）0 / 反驳 0 / 撤回 36** → 全部「待补证」（不等于 36 条都没问题）。
+- GPT 的说法：标识符 grep 命中只能证明相关标识符存在，证明不了「遗漏类 / 时序类 / 生命周期类」缺陷成立；
+  建议把「属实（抽查）」改称「定位成功（语义待核验）」。
+- 它列的 8 个原 P0（虽撤回、但优先补证）：pro_max/bridge/app.py、pro_max/bridge/preview.py、pro_max/bridge/professional.py、
+  pro_max/bridge/professional_link.py、pro/pipeline/runner.py、pro/pipeline/workers.py、pro_max/pipeline/runner.py、pro_max/pipeline/workers.py。
+
+## 我读源码坐实的一条 P0：生成中取消 → 仍 done
+
+`pro/pipeline/runner.py::_run()`：`paths, failed = self._generate_charts()` → `generate_report(...)` → `_set_state('done')` → `finishedRun.emit(...)`，
+中间**没有** `if self.cancelled(): return`；`_generate_charts()` 里 `workers.run_plot_tasks(...)` 返回后也不查取消。
+Pro 的 AppBridge `_on_state` 直接 `_set_state(state)`（没有 cancelling 拦截）→ 取消后最终状态被设成 done。
+`pro_max/pipeline/runner.py::_run()` 同款（pro_max AppBridge 有 cancelling 不覆盖 state，但 `_terminal` 仍会被置成 done）。
+
+**已修**：两个 runner 在 `_generate_charts()` 返回后加
+
+```python
+if self.cancelled():
+    self._log('已取消，不再生成报告')
+    self._set_state('cancelled')
+    return
+```

@@ -428,6 +428,11 @@ def run_scenario(name):
     if any('处理线程异常' in l for l in sc.logs):
         errs.append('日志里出现「处理线程异常」')
 
+    # 严格模式：真点按钮不应走 fallback（『退回 pv.finish』/『未找到…按钮』）
+    fallback = [n for n in sc.notes if '退回' in n or '未找到' in n]
+    if fallback:
+        errs.append('真点走了 fallback: %s' % fallback[:2])
+
     result['ok'] = not errs
     result['errors'] = errs
     # 产物只留路径摘要，避免报告过大

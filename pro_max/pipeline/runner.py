@@ -255,6 +255,12 @@ class Runner(QThread):
         paths, failed = self._generate_charts()
         self.failed_tasks.extend(failed)
 
+        # 生成中点了取消：不拦截的话后面会继续出报告并 set_state('done')
+        if self.cancelled():
+            self._log('已取消，不再生成报告')
+            self._set_state('cancelled')
+            return
+
         # 报告（与旧 MainWindow._on_generation_finished 同样走 services.export.generate_report）
         report_path = None
         try:
