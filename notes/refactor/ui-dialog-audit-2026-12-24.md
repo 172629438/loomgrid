@@ -23,5 +23,5 @@
 
 - 逐按钮点击审计**只完成了 4 个对话框按钮**（PreviewDialog 确定/取消、ExportConfirm 确定生成/返回预览窗口）+ MappingDialog 的 52 个控件枚举。
 - **没点成**：MappingDialog「确认」、「跳过此文件」、「取消全部」、StrategyManager 的所有按钮、ProfessionalWindow 的所有按钮、Pro Max 的各对话框按钮。
-- 原因：MappingDialog 的「确认」需要对话框内先有合法映射（自动推荐没让它 enabled）；其余是脚本还没跑到。
+- 原因：MappingDialog 的「确认」（LgBtn enabled=True）调 _click 返回 False，点击为何未生效待查；其余是脚本还没跑到。
 - 下一步：在 audit 脚本里先用对话框的 api 填映射（或照 e2e 走 bridge.answer 继续），再逐个点。

@@ -21,3 +21,10 @@
 10 条里 **7 条属实、3 条存疑（未复现）**——没有发现「不属实」的。
 
 待续：第 3 批（core/ingest + ultra_plot）、第 4 批（pro_max/analysis 经济层）。
+
+
+## 存疑条目已读位置（未复现）
+
+- #8 `services/capacity.py`：读 L32-37 注释 + L102-142（drop_zero_placeholders），未复现「误删真实零段」（`daily_demand_series` 里的过滤只看 ==0 的段）
+- #9 `algorithms/spaces.py`：读 `compute_segmented_spaces` 收尾（L305-332），未见「全标签无效 → 四列不等长」分支
+- #10 `services/tou.py`：未逐省读表（未定位到具体冲突项）

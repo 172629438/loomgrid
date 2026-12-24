@@ -17,7 +17,9 @@
 | 10 | capacity | 需量收益系统性高估（假定额定功率全用于削峰） | **存疑** | 未核 |
 | 11 | tariff | 市场化曲线被压成 max/min/median 再套默认时段 | **存疑** | 未核 |
 | 12 | simulation | SOC 下限凭空多放电 | **存疑** | 未核（与 algorithms.dispatch `simulate_daily_dispatch` 同型，后者已核） |
-| 13 | settlement / tariff_periods / comparison | 其余 ❌/⚠ | **存疑** | 未核 |
+| 13a | settlement | ⚠ 有疑点 | **存疑** | 未核（已读 pro_max/analysis/settlement.py） |
+| 13b | tariff_periods | ❌ 有 bug | **存疑** | 未核（已读 pro_max/analysis/tariff_periods.py） |
+| 13c | comparison | ❌ 有 bug | **存疑** | 未核（已读 pro_max/analysis/comparison.py） |
 
 ## 结论
 
