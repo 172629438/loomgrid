@@ -175,6 +175,10 @@ ApplicationWindow {
         }
 
         function onDialogRequested(token, kind, payload) {
+            // B8-02：preview 由 PreviewDialog 自己接（host.dialogRequested）
+            if (kind === "preview")
+                return
+
             runDialogs.openFor(token, kind, payload)
         }
 
@@ -891,6 +895,12 @@ ApplicationWindow {
 
     RunDialogs {
         id: runDialogs
+    }
+
+    PreviewDialog {
+        id: previewDialog
+        host: app
+        transientParent: win
     }
 
     Popup {

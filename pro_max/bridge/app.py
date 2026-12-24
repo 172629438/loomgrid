@@ -206,6 +206,16 @@ class AppBridge(QObject):
         )
         self._preview_sched.ready.connect(self._on_preview_ready)
 
+        # B8-02：全量预览窗口的桥（PreviewDialog.qml）
+        from pro_max.bridge.preview import PreviewBridge
+        self._preview_ui = PreviewBridge(self, parent=self)
+        self.dismissRunDialogs.connect(self._preview_ui.stop)
+        self._preview_bank_registered = False
+
+    @Property(QObject, constant=True)
+    def preview(self):
+        return self._preview_ui
+
     # ---------- QML 属性 ----------
 
     @Property(str, notify=stateChanged)
@@ -319,6 +329,12 @@ class AppBridge(QObject):
         engine.rootContext().setContextProperty(
             "theme", theme_map(self._theme_name),
         )
+
+        if not getattr(self, "_preview_bank_registered", False):
+            engine.addImageProvider(
+                "b8preview", self._preview_ui.image_provider(),
+            )
+            self._preview_bank_registered = True
 
     def image_provider(self):
         return self._preview_provider
@@ -1242,6 +1258,23 @@ class AppBridge(QObject):
             "kind": kind,
             "payload": payload,
         }
+
+        if kind == KIND_PREVIEW:
+            # B8-02：全量预览窗口 —— 会话模型在 PreviewBridge 里建，QML 只拿少量元数据
+            try:
+                self._preview_ui.begin(ui_token, payload, self._runner)
+            except Exception as exc:
+                self._log(f"初始化预览窗口失败：{exc}", "error")
+                self._channel.reply(int(token), {"__cancelled__": True})
+                self._pending_dialog = None
+                self.cancel()
+                return
+
+            self.dialogRequested.emit(ui_token, kind, {
+                "count": len(payload.get("summaries") or []),
+                "output_dir": payload.get("output_dir") or self._output_dir,
+            })
+            return
 
         self.dialogRequested.emit(
             ui_token, kind, self._qml_value(payload),
@@ -2191,6 +2224,11 @@ class AppBridge(QObject):
                 self._logger.warning("预览调度器关闭失败：%s", exc)
 
         self._pool.shutdown(wait=False, cancel_futures=True)
+
+        try:
+            self._preview_ui.shutdown()
+        except Exception:
+            pass
 
         if self._log_handler:
             self._logger.removeHandler(self._log_handler)
