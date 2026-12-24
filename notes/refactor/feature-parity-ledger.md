@@ -15,10 +15,10 @@
 ### A1 数据/文档模型
 | ID | 功能单元 | 源行 | Pro 归属 | 状态 | 证据/备注 |
 |---|---|---|---|---|---|
-| A1-01 | 文件导入（csv/xlsx/xls/txt，扩展名判定） | 294-321 | pipeline/ingest | 🟡 | 只支持有限格式，是否含 txt/xls 待核 |
-| A1-02 | 列映射模型（格式→日期/时间/资产/负荷列索引，多表 sheet） | 1680-2492 | bridge.mappingDlg + pipeline | 🟡 | 对话框简化，只有 5 个下拉+sheet |
-| A1-03 | 智能识别/自动映射（按表头+内容推断列） | MappingDialog 内 | pipeline | ❓待核 | |
-| A1-04 | 「应用到所有表」批量列映射 | MappingDialog 内 | bridge | ❌ | |
+| A1-01 | 文件导入（csv/xlsx/xls 等，扩展名判定 + 文件夹递归 6 层/5000 上限） | 294-321 | pro/model/file_input.py + pro/bridge/file_input.py | ✅ FileInputBridge.addFiles/dropFiles（递归扫描） |
+| A1-02 | 列映射模型（格式→日期/时间/资产/负荷列索引，多表 sheet） | 1680-2492 | pro/model/mapping.py + pro/bridge/mapping.py + pro/qml/MappingDialog.qml | ✅ MappingState 纯逻辑 + MappingBridge(22k) + 43k QML（全量 813 行旧对话框） |
+| A1-03 | 智能识别/自动映射（按表头+内容推断列） | MappingDialog 内 | pipeline | ✅ MappingBridge.recognize（core.ingest._smart_classify_columns）+ 模糊匹配高亮 |
+| A1-04 | 「应用到所有表/所有文件」批量列映射 | MappingDialog 内 | bridge | ✅ MappingBridge.confirm(save, allSheets, allFiles) + __apply_to_all_sheets/__apply_to_all_files 标志 |
 | A1-05 | 充放电时段策略模型（按月分组的策略组） | 300-321, 942-1676 | pro/model/strategy.py | ✅ | 668 行模型；tests/test_strategy_model.py 120 passed |
 | A1-06 | 省份策略编辑（12 月覆盖/冲突校验） | 1411-1532 | pro/model/strategy.py + StrategyManager.qml | ✅ | 省份树 + 月份覆盖 + 冲突检测 + 季度/全选/反选 |
 | A1-07 | 模板清洗 _sanitize_template_settings（JSON 模板） | 3022-3070 | pro/model/strategy.py | ✅ | dumps_template/loads_template/_sanitize_template_settings 已入模；预览模板 UI 在预览单 |
@@ -60,10 +60,10 @@
 ### A6 主窗与交互
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| A6-01 | FileListWidget 文件列表（右键菜单等） | 8002-8179 | 🟡 |
-| A6-02 | DropOverlay 全窗拖放 | 8182-8216 | ❌ |
+| A6-01 | FileListWidget 文件列表（多选/右键菜单/全选/Delete/清空确认） | 8002-8179 | ✅ pro/qml/FileListPanel.qml + FileInputBridge(app.input) |
+| A6-02 | DropOverlay 全窗拖放 | 8182-8216 | ✅ pro/qml/DropOverlay.qml（app.input.dropFiles） |
 | A6-03 | MainWindow 菜单/工具栏/状态栏/配置/关于 | 8220-9443 | 🟡 |
-| A6-04 | HelpIcon + HELP_TEXTS 帮助体系 | 608-654, 655-775 | ❌ |
+| A6-04 | HelpIcon + HELP_TEXTS 帮助体系 | 608-654, 655-775 | ✅ pro/qml/HelpIcon.qml + pro/resources/help_texts.json（18 条，tools/extract_legacy_help.py 从 Fusion 原文提取）|
 | A6-05 | 深浅主题 palette | 7827-7999 | ✅ |
 | A6-06 | main() 入口 + 管理员重启 + UIPI 处理 | 9447-9533, 7781-7826 | 🟡 |
 | A6-07 | 依赖自检 `_check_and_install_dependencies` | 217-282 | ❓待核 |

@@ -119,60 +119,12 @@ ApplicationWindow {
         anchors.margins: 16
         spacing: 16
 
-        // 左：文件
-        Rectangle {
+        // 左：文件（FileListPanel：多选 / 右键菜单 / 全选 / Delete / 清空确认）
+        FileListPanel {
+            id: filePanel
             Layout.preferredWidth: 380
             Layout.fillHeight: true
-            color: theme.bgPanel
-            radius: theme.rad2
-            border.width: 1
-            border.color: theme.lineSubtle
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
-
-                Text { text: "文件"; color: theme.textSecondary; font.pixelSize: theme.fs2 }
-
-                RowLayout {
-                    spacing: 8
-                    LgBtn { text: "添加文件"; variant: "primary"; onClicked: fileDialog.open() }
-                    LgBtn { text: "清空"; onClicked: app.clearFiles() }
-                    Item { Layout.fillWidth: true }
-                }
-
-                ListView {
-                    id: fileList
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: app.files
-                    spacing: 4
-                    delegate: Rectangle {
-                        width: fileList.width
-                        height: 30
-                        color: theme.bgRaised
-                        radius: theme.rad1
-                        Text {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideMiddle
-                            text: modelData
-                            color: theme.textPrimary
-                            font.pixelSize: theme.fs2
-                        }
-                    }
-                }
-
-                Text {
-                    text: app.files.length + " 个文件"
-                    color: theme.textTertiary
-                    font.pixelSize: theme.fs2
-                }
-            }
+            onAddRequested: fileDialog.open()
         }
 
         // 右：状态 + 日志
@@ -261,7 +213,7 @@ ApplicationWindow {
                 LgBtn {
                     text: "开始生成"
                     variant: "primary"
-                    enabled: !app.busy && app.files.length > 0
+                    enabled: !app.busy && !app.input.scanning && app.files.length > 0
                     onClicked: app.start()
                 }
                 LgBtn {
@@ -295,261 +247,14 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    MappingDialog {
         id: mappingDlg
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(win.width - 60, 920)
-        height: Math.min(win.height - 60, 660)
-        modal: true
-        padding: 0
-        closePolicy: Popup.NoAutoClose
-
-        background: Rectangle {
-            color: theme.bgPanel
-            radius: theme.rad3
-            border.width: 1
-            border.color: theme.lineStrong
-        }
-
-        property int token: -1
-        property var payload: ({})
-        property var sheets: []
-        property var colsBySheet: ({})
-        property var sugBySheet: ({})
-        property var cols: []
-        property int sheetIndex: 0
-        property var loadItems: []
-        property var timeChoices: [""]
-        property var assetChoices: [""]
-
-        function idxOf(list, v) {
-            for (var i = 0; i < list.length; i++) if (list[i] === v) return i
-            return 0
-        }
-
-        function loadSheet(k) {
-            sheetIndex = k
-            var sname = sheets[k]
-            cols = colsBySheet[sname] || []
-            var sug = sugBySheet[sname] || ({})
-            timeChoices = [""].concat(cols)
-            assetChoices = [""].concat(cols)
-
-            dateCombo.currentIndex = Math.max(0, idxOf(cols, sug.date_col || (cols[0] || "")))
-            timeCombo.currentIndex = Math.max(0, idxOf(timeChoices, sug.time_col || ""))
-            assetCombo.currentIndex = Math.max(0, idxOf(assetChoices, sug.asset_col || ""))
-            var lc = sug.load_col || []
-            if (!Array.isArray(lc)) lc = [lc]
-            loadCombo.currentIndex = Math.max(0, idxOf(cols, lc[0] || ""))
-
-            var fmt = sug.format_type || "long"
-            fmtLong.checked = (fmt === "long")
-            fmtWide.checked = (fmt === "wide" || fmt === "wide_transposed")
-            fmtAcc.checked = (fmt === "accumulated")
-
-            var items = []
-            for (var i = 0; i < cols.length; i++) {
-                items.push({ name: cols[i], checked: lc.indexOf(cols[i]) >= 0 })
-            }
-            loadItems = items
-        }
-
-        function openFor(tok, pl) {
-            token = tok
-            payload = pl
-            sheets = pl.sheets || []
-            colsBySheet = pl.columns || ({})
-            sugBySheet = pl.suggested || ({})
-            loadSheet(0)
-            open()
-        }
-
-        header: Rectangle {
-            height: 44
-            color: theme.bgPanel
-            Rectangle {
-                anchors.left: parent.left; anchors.right: parent.right
-                anchors.bottom: parent.bottom; height: 1; color: theme.lineSubtle
-            }
-            Text {
-                anchors.left: parent.left; anchors.leftMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                text: "配置字段映射 · 阶段 1/4"
-                color: theme.textPrimary; font.pixelSize: theme.fs4; font.bold: true
-            }
-            Text {
-                anchors.right: parent.right; anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                text: mappingDlg.payload.file_name || ""
-                color: theme.textTertiary; font.pixelSize: theme.fs2
-            }
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 8
-
-            ColumnLayout {
-                Layout.margins: 16
-                Layout.fillWidth: true
-                spacing: 10
-
-                RowLayout {
-                    spacing: 12
-                    Text { text: "工作表"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
-                    ComboBox {
-                        id: sheetCombo
-                        model: mappingDlg.sheets
-                        font.pixelSize: theme.fs3
-                        enabled: mappingDlg.sheets.length > 1
-                        onActivated: mappingDlg.loadSheet(currentIndex)
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: mappingDlg.cols.length + " 列"
-                        color: theme.textTertiary; font.pixelSize: theme.fs2
-                    }
-                }
-
-                RowLayout {
-                    spacing: 16
-                    Text { text: "数据格式"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
-                    RadioButton { id: fmtLong; text: "长表"; checked: true }
-                    RadioButton { id: fmtWide; text: "宽表（多列时刻）" }
-                    RadioButton { id: fmtAcc; text: "示数表（自动差分）" }
-                    Item { Layout.fillWidth: true }
-                }
-
-                RowLayout {
-                    spacing: 12
-                    Text { text: "日期列"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
-                    ComboBox {
-                        id: dateCombo
-                        model: mappingDlg.cols
-                        Layout.preferredWidth: 200
-                        font.pixelSize: theme.fs3
-                    }
-                    Text { text: "时间列"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
-                    ComboBox {
-                        id: timeCombo
-                        model: mappingDlg.timeChoices
-                        Layout.preferredWidth: 200
-                        font.pixelSize: theme.fs3
-                    }
-                }
-
-                RowLayout {
-                    spacing: 12
-                    Text { text: "资产列"; color: theme.textSecondary; font.pixelSize: theme.fs3 }
-                    ComboBox {
-                        id: assetCombo
-                        model: mappingDlg.assetChoices
-                        Layout.preferredWidth: 200
-                        font.pixelSize: theme.fs3
-                    }
-                    Text {
-                        text: "负荷列"; color: theme.textSecondary; font.pixelSize: theme.fs3
-                        visible: fmtLong.checked
-                    }
-                    ComboBox {
-                        id: loadCombo
-                        model: mappingDlg.cols
-                        Layout.preferredWidth: 200
-                        font.pixelSize: theme.fs3
-                        visible: fmtLong.checked
-                    }
-                }
-
-                Rectangle {
-                    visible: !fmtLong.checked
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 140
-                    color: theme.bgRaised
-                    radius: theme.rad2
-                    border.width: 1
-                    border.color: theme.lineSubtle
-
-                    ListView {
-                        id: loadList
-                        anchors.fill: parent
-                        anchors.margins: 6
-                        clip: true
-                        model: mappingDlg.loadItems
-                        delegate: CheckBox {
-                            width: loadList.width
-                            text: modelData.name
-                            checked: modelData.checked
-                            onToggled: modelData.checked = checked
-                        }
-                    }
-                }
-
-                RowLayout {
-                    spacing: 12
-                    CheckBox { id: applyAllSheets; text: "应用到所有工作表" }
-                    CheckBox { id: applyAllFiles; text: "应用到所有文件" }
-                    Item { Layout.fillWidth: true }
-                    LgBtn {
-                        text: "智能识别"
-                        onClicked: mappingDlg.loadSheet(mappingDlg.sheetIndex)
-                    }
-                }
-
-                Item { Layout.fillHeight: true }
-            }
-
-            RowLayout {
-                Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 12
-                spacing: 10
-                LgBtn {
-                    text: "跳过此文件"
-                    onClicked: {
-                        app.answer(mappingDlg.token, { "skip": true })
-                        mappingDlg.close()
-                    }
-                }
-                Item { Layout.fillWidth: true }
-                LgBtn {
-                    text: "取消"
-                    onClicked: {
-                        app.cancelDialog(mappingDlg.token)
-                        mappingDlg.close()
-                    }
-                }
-                LgBtn {
-                    text: "确定"
-                    variant: "primary"
-                    onClicked: {
-                        var fmt = fmtAcc.checked ? "accumulated" : (fmtWide.checked ? "wide" : "long")
-                        var loads
-                        if (fmt === "long") {
-                            loads = [loadCombo.currentText]
-                        } else {
-                            loads = []
-                            for (var i = 0; i < mappingDlg.loadItems.length; i++) {
-                                if (mappingDlg.loadItems[i].checked) loads.push(mappingDlg.loadItems[i].name)
-                            }
-                        }
-                        if (loads.length === 0 || loads[0] === "") return
-                        var m = {
-                            "date_col": dateCombo.currentText,
-                            "time_col": timeCombo.currentText || null,
-                            "asset_col": assetCombo.currentText || null,
-                            "load_col": loads,
-                            "format_type": fmt,
-                            "header_row": 0,
-                            "delimiter": ",",
-                            "convert_accumulated": fmt === "accumulated"
-                        }
-                        app.answer(mappingDlg.token, {
-                            "mapping": m,
-                            "sheet": mappingDlg.sheets[mappingDlg.sheetIndex],
-                            "apply_all_sheets": applyAllSheets.checked,
-                            "apply_all_files": applyAllFiles.checked
-                        })
-                        mappingDlg.close()
-                    }
-                }
-            }
-        }
     }
+
+    DropOverlay {
+        id: windowDropOverlay
+        anchors.fill: parent
+        accepting: !app.busy && !app.input.scanning
+    }
+
 }
