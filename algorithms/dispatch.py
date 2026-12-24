@@ -138,7 +138,8 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
             load = load_array[d, t]
             if np.isnan(load): continue
             if seg_code_t == 1:
-                charge_power = min(power_kw, (soc_high - soc) / dt) if soc < soc_high else 0
+                # v3.2.5fix: 可充上限要除 η（soc 增量是 power*dt*η），原来少除→充电保守
+                charge_power = min(power_kw, (soc_high - soc) / (dt * efficiency)) if soc < soc_high else 0
                 # v2.16: 变压器负载校验 - 当前负荷+充电功率不得超过变压器安全上限
                 if xfmr_limit is not None and charge_power > 0:
                     available_headroom = max(0, xfmr_limit - load)
@@ -148,7 +149,8 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
                 soc += charge_power * dt * efficiency
                 charge_kwh[d] += charge_power * dt
             elif seg_code_t == 2:
-                discharge_power = min(power_kw, (soc - soc_low) / dt) if soc > soc_low else 0
+                # v3.2.5fix: 可放上限要乘 η（soc 减量是 power*dt/η），原来不乘→超放后靠 clamp 补能
+                discharge_power = min(power_kw, (soc - soc_low) * efficiency / dt) if soc > soc_low else 0
                 soc -= discharge_power * dt / efficiency
                 discharge_kwh[d] += discharge_power * dt
             soc = max(soc_low, min(soc_high, soc))
