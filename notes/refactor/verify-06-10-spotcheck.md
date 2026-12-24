@@ -86,3 +86,13 @@
 - `pro_max/analysis/curve_fusion.py` `_slice_to_month`：无匹配月份返回空结果（0 行）；月份解析改用统一 `_month_of()`，带年份/无年份标签都认。
 - 测试：`test_nan_column_removed_in_fit` 改断言 24 列 + 第 4 列 NaN；新增 `test_naive_long_history_no_empty_slice`、`test_slice_missing_month_returns_empty`、`test_slice_raw_b_with_year_labels`。
 
+### 已修（6 条机制成立项里 4 条）
+
+- `pro_max/analysis/report.py` `from_diagnosis`：8 个 `report.get(k, {})` 改 `report.get(k) or {}`，`risks` 同（值为 None 时 `"key" in None` 会炸）。
+- `pro_max/analysis/data_ingest.py` `_resolve`：`ModuleNotFoundError.name` 是父包名时也继续下一候选。
+- `pro_max/analysis/park_sim.py` `simulate_park`：资产曲线维度不一致直接 `ValueError`，不再按列静默截断。
+- `pro_max/dialog_sessions.py` + `pro/model/export_confirm.py`：倍率/容量 `float()` 后补 `math.isfinite`，NaN/Inf 不再入表（`batch_billing` 也补）。
+- 测试 +6：`test_report_from_diagnosis_none_sections`、`test_non_finite_inline_value_rejected`、`test_non_finite_billing_rejected`、`test_batch_non_finite_capacity_rejected`、`test_non_finite_multiplier_rejected`、`test_non_finite_billing_rejected`。
+- 未改：loadsim_model / loadsim（固定日电量 vs 保留周末季节变化的模型取舍，GPT 也归入口径问题）。
+
+
