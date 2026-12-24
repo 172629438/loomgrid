@@ -286,6 +286,28 @@ def run_scenario(name):
         p2, m2 = _make_case(tmp, 'long')
         files, mapping = [p1, p2], {os.path.basename(p1): m1, os.path.basename(p2): m2}
         sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'badfile':
+        # 好文件 + 坏数据混批：坏文件不能把整批拖崩
+        p1, m1 = _make_case(tmp, 'wide')
+        bad = fx.make_bad_garbage(tmp)
+        files = [p1, bad['path']]
+        mapping = {os.path.basename(p1): m1,
+                   os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'badonly':
+        # 只有坏数据：应给出失败反馈，不能静默当成功
+        bad = fx.make_bad_empty(tmp)
+        files = [bad['path']]
+        mapping = {os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'retry':
+        # 失败后重试：先拿坏数据跑失败 → 清列表换好文件 → 再 start 应能 done
+        bad = fx.make_bad_empty(tmp)
+        p1, m1 = _make_case(tmp, 'wide')
+        files = [bad['path']]
+        mapping = {os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+        sc._retry_good = (p1, m1)
     else:
         p1, m1 = _make_case(tmp, 'wide')
         files, mapping = [p1], {os.path.basename(p1): m1}
@@ -303,6 +325,18 @@ def run_scenario(name):
         app.processEvents()
         sc.poll()
         st = sc.bundle.bridge.state
+
+        if (name == 'retry' and st == 'failed'
+                and getattr(sc, '_retry_phase', 0) == 0):
+            sc._retry_phase = 1
+            sc.notes.append('first run failed → clearFiles + add good file + start again')
+            good_path, good_mapping = sc._retry_good
+            sc.mapping_by_name = {os.path.basename(good_path): good_mapping}
+            sc.bundle.bridge.clearFiles()
+            sc.bundle.bridge.addFiles([good_path])
+            sc.bundle.bridge.startWithOutput(outdir)
+            continue
+
         if st in ('done', 'failed', 'cancelled') or getattr(sc, 'abandoned', False):
             break
         time.sleep(0.05)
@@ -345,6 +379,18 @@ def run_scenario(name):
     if name == 'cancel':
         need(st == 'cancelled', '取消后应为 cancelled，实际 %s' % st)
         need(not pngs, '取消后不应有 PNG，实际 %d 个' % len(pngs))
+    elif name == 'badfile':
+        need(st == 'done', '坏文件混批后最终状态应为 done，实际 %s' % st)
+        need(len(pngs) == 1, '好文件应生成 1 张 PNG，实际 %d' % len(pngs))
+        need(len(htmls) >= 1, '坏文件混批后好文件应出报告')
+    elif name == 'badonly':
+        need(len(pngs) == 0, '坏数据不应生成 PNG，实际 %d 个' % len(pngs))
+        need(st in ('failed', 'done', 'cancelled'),
+             '坏数据后状态异常 %s' % st)
+    elif name == 'retry':
+        need(st == 'done', '重试后最终状态应为 done，实际 %s' % st)
+        need('failed' in sc.states, '第一轮应以 failed 结束')
+        need(len(pngs) >= 1, '重试成功后应有 PNG')
     else:
         need(st == 'done', '最终状态应为 done，实际 %s' % st)
         need(len(pngs) >= 1, '没有 PNG 产物')
@@ -376,7 +422,7 @@ def run_scenario(name):
              '快速模式不该弹预览对话框')
         need('confirm' in sc.states, '快速模式没有走导出确认')
 
-    if not any(s == 'mapping' for s in sc.states):
+    if not any(s == 'mapping' for s in sc.states) and name != 'badonly':
         errs.append('没看到 mapping 阶段')
 
     if any('处理线程异常' in l for l in sc.logs):
@@ -416,7 +462,7 @@ def main(argv):
         return 0 if r.get('ok') else 1
 
     import subprocess
-    names = args or ['normal', 'resume', 'quick', 'cancel', 'batch']
+    names = args or ['normal', 'resume', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry']
     results = []
     for n in names:
         print('▶ %s ...' % n, flush=True)
