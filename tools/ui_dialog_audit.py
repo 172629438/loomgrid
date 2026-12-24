@@ -325,6 +325,13 @@ def main():
         print('   enabled:', [b['text'] for b in btns if b['enabled']][:20])
         print('   disabled:', [b['text'] for b in btns if not b['enabled']][:20])
     print('report', path)
+
+    # 离屏 QML 引擎不关，解释器退出时会 0xC0000005 硬崩；先正常收尾。
+    try:
+        bundle.close()
+    except Exception:
+        pass
+
     return 0
 
 
