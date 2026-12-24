@@ -178,6 +178,16 @@ class ProfessionalBridge(QObject):
 
         self._signals = _JobSignals()
 
+        # B8-07：辅助对话框（模式选择 / 模拟配置 / 光伏反馈 / PV 月份匹配）
+        from pro_max.bridge.auxiliary import AuxiliaryBridge
+
+        self._auxiliary = AuxiliaryBridge(
+            self,
+            mode_factory=self._make_mode_dialog,
+            simulation_factory=self._make_simulation_dialog,
+            feedback_factory=self._make_feedback_dialog,
+        )
+
         self._signals.finished.connect(
             self._on_finished,
             Qt.ConnectionType.QueuedConnection,
@@ -1098,3 +1108,67 @@ class ProfessionalBridge(QObject):
     def update_asset_summaries(self) -> None:
         # Preview 侧更新自身状态后再调用。
         self.reload()
+
+
+    # ---------- B8-07 auxiliary ----------
+
+    def _aux_context(self):
+        provider = getattr(self, "_context_provider", None)
+        if provider is None:
+            return None
+        try:
+            return provider()
+        except Exception:
+            return None
+
+    @Property(QObject, constant=True)
+    def auxiliary(self):
+        return self._auxiliary
+
+    def _make_mode_dialog(self):
+        from pro_max.dialog_models import ProfessionalModeModel
+        ctx = self._aux_context()
+        if ctx is None:
+            return None
+        return ProfessionalModeModel(
+            config_manager=ctx.config_manager,
+            settings_model=ctx.settings_model,
+            summaries=list(ctx.summaries),
+            current_province=ctx.province_name,
+            current_idx=0,
+        )
+
+    def _make_simulation_dialog(self):
+        try:
+            from pro_max.dialog_models import SimulationConfigModel
+            from pro_max.bridge.auxiliary import SimulationSession
+        except Exception:
+            return None
+        ctx = self._aux_context()
+        if ctx is None:
+            return None
+        try:
+            monthly = getattr(ctx, "monthly_data", None) or {}
+            years = sorted({str(k)[:4] for k in monthly}) if monthly else []
+            model = SimulationConfigModel(years, monthly, None)
+            return SimulationSession(model=model, use_simulation=False, restore_original=lambda: None)
+        except Exception:
+            return None
+
+    def _make_feedback_dialog(self):
+        try:
+            from pro_max.dialog_models import PVFeedbackModel
+        except Exception:
+            return None
+        ctx = self._aux_context()
+        if ctx is None:
+            return None
+        try:
+            from core.timegrid import _parse_min, _normalize_time_column_name
+            return PVFeedbackModel(
+                monthly_data=getattr(ctx, "monthly_data", None) or {},
+                global_multiplier=float(ctx.global_multiplier),
+                minute_of=lambda v: _parse_min(_normalize_time_column_name(str(v))) / 60.0,
+            )
+        except Exception:
+            return None

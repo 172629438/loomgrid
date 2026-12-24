@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import "auxiliary" as Aux
 
 ApplicationWindow {
     id: win
@@ -1964,5 +1965,11 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    Aux.AuxiliaryHost {
+        api: bridge.auxiliary
+        skin: win.skin
+        ownerWindow: win
     }
 }

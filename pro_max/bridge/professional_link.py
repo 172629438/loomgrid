@@ -87,6 +87,9 @@ class ProfessionalLink:
             parent=preview,
         )
 
+        # B8-07：专业桥拿上下文供应商（auxiliary 工厂用）
+        self.bridge._context_provider = self._context_provider
+
     def _indices(
         self,
         context: PreviewProfessionalContext,
