@@ -21,7 +21,7 @@ def main(argv=None):
     os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 
     from lgui.theme import theme_map
-    from pro.bridge.app import AppBridge
+    from pro.bridge.preview_app import PreviewAppBridge
 
     argv = list(sys.argv if argv is None else argv)
     app = QGuiApplication(argv)
@@ -29,8 +29,10 @@ def main(argv=None):
     app.setOrganizationName('LoomGrid')
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
-    bridge = AppBridge()
+    bridge = PreviewAppBridge()
     engine = QQmlApplicationEngine()
+    # attach_engine 要在 load 之前：它注册 image provider（lggrid）。
+    bridge.attach_engine(engine)
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     from pro.imaging.provider import PreviewImageProvider
@@ -38,7 +40,6 @@ def main(argv=None):
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1
-    bridge.attach_engine(engine)
     return app.exec()
 
 

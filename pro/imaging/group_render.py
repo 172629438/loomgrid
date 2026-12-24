@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+from __future__ import annotations
+
+import io
+import threading
+
+
+# matplotlib 的 rc_context 和部分字体资源是进程共享的。
+_DRAW_LOCK = threading.RLock()
+
+
+def render_group(
+    *,
+    api,
+    summary,
+    provider,
+    options,
+    multiplier,
+    billing,
+    periods,
+    title,
+    cancelled,
+    provider_lock,
+):
+    import numpy as np
+    import matplotlib as mpl
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    if cancelled.is_set():
+        return None
+
+    with provider_lock:
+        data = provider.get_group_data(summary)
+
+        if not data:
+            message = provider.get_load_error(summary)
+            raise ValueError(
+                f"无法加载数据: {message}\n"
+                f"文件:{summary.file_path}\n"
+                f"工作表:{summary.sheet_name}\n"
+                f"月份:{summary.month_str}"
+            )
+
+        dates = list(data.get("date_labels", []))
+        times = list(data["time_labels"])
+        load_array = np.array(data["load_array"]) * multiplier
+
+        ctx = {
+            "year_month": data.get("month_str", ""),
+            "table_no": data.get("table_no", ""),
+            "asset": data.get("asset", ""),
+            "sheet": data.get("sheet", ""),
+        }
+
+    if cancelled.is_set():
+        return None
+
+    if load_array.ndim != 2 or load_array.size == 0:
+        raise ValueError(f"数据形状异常 {load_array.shape}")
+
+    with _DRAW_LOCK:
+        if cancelled.is_set():
+            return None
+
+        with mpl.rc_context({
+            "font.sans-serif": [api._get_cached_font()],
+            "axes.unicode_minus": False,
+        }):
+            opts = api.PlotOptions(
+                fit_types=[],
+                **options,
+            )
+
+            fig = Figure(figsize=(10, 6), dpi=100)
+            FigureCanvasAgg(fig)
+
+            try:
+                ax = fig.add_subplot(111)
+
+                if options["dark_theme"]:
+                    fig.patch.set_facecolor("#1e1e1e")
+                    ax.set_facecolor("#2e2e2e")
+
+                plot_title = (
+                    api.parse_title_template(title, ctx)
+                    if title else api.generate_default_title(ctx)
+                )
+
+                api._draw_curves_core(
+                    ax,
+                    dates,
+                    load_array,
+                    times,
+                    plot_title,
+                    opts.to_dict(),
+                    billing,
+                    periods,
+                )
+
+                if cancelled.is_set():
+                    return None
+
+                fig.tight_layout()
+
+                with io.BytesIO() as buffer:
+                    fig.savefig(buffer, format="png", dpi=100)
+                    png = buffer.getvalue()
+
+                if cancelled.is_set():
+                    return None
+
+                return png, dates
+
+            finally:
+                fig.clear()
+
+
+def calculate_peaks(summaries, provider, multipliers, provider_lock):
+    import numpy as np
+
+    result = {}
+
+    for idx, multiplier in multipliers.items():
+        with provider_lock:
+            data = provider.get_group_data(summaries[idx])
+
+            if not data:
+                continue
+
+            array = np.array(data["load_array"]) * multiplier
+
+        if array.size == 0:
+            continue
+
+        # 不改为 max(0, ...)，也不擅自取绝对值。
+        result[idx] = float(np.nanmax(array))
+
+    return result
+
+
+def export_midwide(summary, provider, output_dir, provider_lock):
+    import os
+    import pandas as pd
+
+    with provider_lock:
+        data = provider.get_group_data(summary)
+
+        if not data:
+            raise ValueError("当前分组无有效数据")
+
+        frame = pd.DataFrame(
+            data["load_array"],
+            index=data["date_labels"],
+            columns=data["time_labels"],
+        ).copy()
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    month = summary.month_str.replace("-", "")
+    asset = summary.asset_value or "未命名"
+
+    path = os.path.join(
+        output_dir,
+        f"中间宽表_{asset}_{month}.xlsx",
+    )
+
+    frame.index.name = "日期"
+    frame.to_excel(path)
+
+    return path
