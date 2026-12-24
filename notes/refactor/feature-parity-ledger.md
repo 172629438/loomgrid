@@ -51,11 +51,11 @@
 ### A5 专业分析
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| A5-01 | PVFeedbackDialog — 光伏反馈 | 4679-4758 | ❌ |
-| A5-02 | ProfessionalModeDialog — 专业模式选择 | 4761-4868 | ❌ |
-| A5-03 | SimulationConfigDialog — 模拟配置 | 4870-5106 | ❌ |
-| A5-04 | ProfessionalWindow — 专业分析主窗（1,576 行） | 5108-6683 | ❌ |
-| A5-05 | `_ManagedProcessPool` / `_execute_plot_tasks` 并行出图 | 6689-6773 | ❌ |
+| A5-01 | PVFeedbackDialog — 光伏反馈 | 4679-4758 | ✅ pro/qml/PVFeedbackDialog.qml + ProfessionalBridge.pv/openPV/selectPVMonth |
+| A5-02 | ProfessionalModeDialog — 专业模式选择 | 4761-4868 | ✅ pro/qml/ProfessionalModeDialog.qml + ProfessionalFlow.choose（ModeBridge） |
+| A5-03 | SimulationConfigDialog — 模拟配置 | 4870-5106 | ✅ pro/qml/SimulationConfigDialog.qml + ProfessionalBridge.simulation* |
+| A5-04 | ProfessionalWindow — 专业分析主窗（1,576 行） | 5108-6683 | ✅ pro/qml/ProfessionalWindow.qml + pro/model/professional*.py + pro/bridge/professional.py |
+| A5-05 | `_ManagedProcessPool` / `_execute_plot_tasks` 并行出图 | 6689-6773 | ✅ pro/jobs/professional_pool.py + pro/bridge/professional_jobs.py |
 
 ### A6 主窗与交互
 | ID | 功能单元 | 源行 | 状态 |

@@ -30,6 +30,8 @@ __all__ = [
     "DEFAULT_HOLIDAY_COLOR",
     "DEFAULT_WEEKEND_LINE_WIDTH",
     "DEFAULT_HOLIDAY_LINE_WIDTH",
+    "BESS_DOD_DEFAULT",
+    "BESS_SYS_EFF_DEFAULT",
     "PeriodType",
     "CurveLabel",
     "ColorConst",
@@ -43,6 +45,10 @@ DEFAULT_WEEKEND_COLOR = '#FF8C00'
 DEFAULT_HOLIDAY_COLOR = '#DC143C'
 DEFAULT_WEEKEND_LINE_WIDTH = 1.8
 DEFAULT_HOLIDAY_LINE_WIDTH = 2.0
+
+# 储能综合可用系数默认值（Fusion v2.3.40 335/343 行）：DOD 95% × 系统效率 93%
+BESS_DOD_DEFAULT = 0.95
+BESS_SYS_EFF_DEFAULT = 0.93
 
 
 class PeriodType(str, Enum):

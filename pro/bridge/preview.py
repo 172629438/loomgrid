@@ -307,7 +307,7 @@ class PreviewBridge(QObject):
         self._period_fp = {}
 
         self._pending_template = None
-        self._professional = None
+        self._professional_owner = None
         self._facade = None
 
         self._preload_seen = set()
@@ -502,6 +502,11 @@ class PreviewBridge(QObject):
             if self.services is None:
                 from pro.bridge.preview_services_native import NativePreviewServices
                 self.services = NativePreviewServices()
+
+            if self._professional_owner is None:
+                from pro.bridge.professional_owner import ProfessionalOwner
+                self._professional_owner = ProfessionalOwner(self.services, self)
+                self._professional_owner.error.connect(self._professional_error)
 
             runner = self.app._runner
 
@@ -1157,6 +1162,24 @@ class PreviewBridge(QObject):
             if summary.asset_value == asset
         ]
 
+    def _professional_error(self, message):
+        self.notice.emit("专业分析", str(message))
+
+    def _professional_context(self):
+        """专业分析块（ProfessionalOwner）要的上下文：当前资产/策略/参数快照。"""
+        s = self.session
+        options = self.services.api.PlotOptions(fit_types=[], **s.options)
+        return {
+            "summaries": self._asset_summaries(),
+            "provider": self.provider,
+            "config_manager": self.services.cfg,
+            "settings_model": s.settings,
+            "province_name": s.province or "无",
+            "plot_options": options.to_dict(),
+            "global_multiplier": s.settings.global_multiplier,
+            "current_idx": s.current,
+        }
+
     def _professional_mode(self):
         s = self.session
 
@@ -1166,82 +1189,25 @@ class PreviewBridge(QObject):
             )
             return
 
-        summaries = self._asset_summaries()
-
-        if not summaries:
+        if not self._asset_summaries():
             self.notice.emit(
                 "提示", "未找到该表号下的数据。"
             )
             return
 
-        mode = self.services.choose_professional(
-            self._facade,
-            summaries,
-            s.province,
-            s.current,
-        )
-
-        if not mode:
-            return
-
-        self._close_professional()
-
-        window = self.services.professional_window(
-            mode,
-            self._facade,
-            summaries,
-            self.provider,
-            s.province,
-            s.options,
-            s.settings.global_multiplier,
-        )
-
-        self._professional = window
-        window.destroyed.connect(
-            self._professional_closed
-        )
-        window.show()
-
-    def _professional_closed(self, *_):
-        self._professional = None
+        self._professional_owner.open(self._professional_context())
 
     def _sync_professional(self):
-        window = self._professional
+        owner = self._professional_owner
 
-        if window is None or not window.isVisible():
+        if owner is None or owner.window is None:
             return
 
-        s = self.session
-
-        options = self.services.api.PlotOptions(
-            fit_types=[], **s.options
-        )
-
-        window.update_asset_summaries(
-            self._asset_summaries(),
-            s.province or "无",
-            options.to_dict(),
-            s.settings.global_multiplier,
-        )
+        owner.sync(self._professional_context())
 
     def _close_professional(self):
-        window = self._professional
-        self._professional = None
-
-        if window is None:
-            return
-
-        try:
-            window.destroyed.disconnect(
-                self._professional_closed
-            )
-        except (RuntimeError, TypeError):
-            pass
-
-        try:
-            window.close()
-        except RuntimeError:
-            pass
+        if self._professional_owner is not None:
+            self._professional_owner.close()
 
     def _help(self, topic):
         help_text = {

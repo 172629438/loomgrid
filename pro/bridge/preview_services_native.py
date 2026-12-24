@@ -110,12 +110,56 @@ class NativePreviewServices:
     def day_type(self, value, *, enable_holiday):
         return _timegrid._get_day_type(value, enable_holiday=enable_holiday)
 
-    # ---- 未迁能力（第 5 单接 ProfessionalWindow；策略编辑走 app.strategy） ----
+    # ---- 专业分析（第 5 单：ProfessionalFlow → ProfessionalModeDialog + ProfessionalWindow） ----
+    def bind_professional_flow(self, flow):
+        self._professional_flow = flow
+
+    def _require_professional_flow(self):
+        flow = getattr(self, "_professional_flow", None)
+        if flow is None:
+            raise RuntimeError("专业分析窗口服务尚未初始化")
+        return flow
+
+    def choose_professional(
+        self,
+        config_manager,
+        settings_model,
+        summaries,
+        current_province,
+        current_idx=None,
+        parent=None,
+    ):
+        return self._require_professional_flow().choose(
+            config_manager=config_manager,
+            settings_model=settings_model,
+            summaries=summaries,
+            current_province=current_province,
+            current_idx=current_idx,
+        )
+
+    def professional_window(
+        self,
+        mode,
+        summaries,
+        provider,
+        config_manager,
+        settings_model,
+        province_name,
+        plot_options,
+        global_multiplier,
+        parent=None,
+    ):
+        return self._require_professional_flow().create_window(
+            mode=mode,
+            summaries=summaries,
+            provider=provider,
+            config_manager=config_manager,
+            settings_model=settings_model,
+            province_name=province_name,
+            plot_options=plot_options,
+            global_multiplier=global_multiplier,
+        )
+
+    # ---- 策略管理（Pro 走 app.strategy 的 StrategyManager.qml，不在预览服务里） ----
     def manage_strategies(self):
         return False, None
-
-    def choose_professional(self, settings, summaries, province, current_idx):
-        return None
-
-    def professional_window(self, *args, **kwargs):
-        raise NotImplementedError("专业分析窗口尚未迁入 Pro（第 5 单）")

@@ -29,10 +29,19 @@ def main(argv=None):
     app.setOrganizationName('LoomGrid')
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
-    bridge = PreviewAppBridge()
+    from pro.bridge.preview_services_native import NativePreviewServices
+
+    services = NativePreviewServices()
+    bridge = PreviewAppBridge(services=services)
     engine = QQmlApplicationEngine()
     # attach_engine 要在 load 之前：它注册 image provider（lggrid）。
     bridge.attach_engine(engine)
+
+    # 专业分析块（ProfessionalFlow）→ 绑到同一份 services 上
+    from pro.bridge.professional_flow import ProfessionalFlow
+    professional_flow = ProfessionalFlow(engine)
+    services.bind_professional_flow(professional_flow)
+    app.aboutToQuit.connect(professional_flow.close)
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     from pro.imaging.provider import PreviewImageProvider
