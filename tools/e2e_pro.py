@@ -170,6 +170,31 @@ class Scenario:
             self.bundle.tools.setQuickMode(True)
         b.startWithOutput(self.outdir)
 
+    def _click_dialog_button(self, dialog_cls_prefix, text):
+        """在指定类型对话框里用 QTest 真鼠标点一个按钮（比 invokeMethod 更像用户）。"""
+        try:
+            from PySide6.QtCore import QPointF, Qt
+            from PySide6.QtTest import QTest
+            root = self.bundle.engine.rootObjects()[0]
+            dlgs = [o for o in root.findChildren(QObject)
+                    if o.metaObject().className().startswith(dialog_cls_prefix)]
+            for dlg in dlgs:
+                for btn in dlg.findChildren(QObject):
+                    try:
+                        if (btn.property('text') == text
+                                and btn.property('visible') is True
+                                and btn.property('enabled') is not False):
+                            p = btn.mapToScene(QPointF(btn.width() / 2.0,
+                                                       btn.height() / 2.0))
+                            QTest.mouseClick(dlg, Qt.MouseButton.LeftButton,
+                                             Qt.KeyboardModifier.NoModifier, p.toPoint())
+                            return True
+                    except Exception:
+                        continue
+        except Exception as e:
+            self.notes.append('click_dialog_button err %r' % (e,))
+        return False
+
     def poll(self):
         b = self.bundle.bridge
         pv = b.preview
@@ -183,7 +208,10 @@ class Scenario:
                 if self._pv_wait >= 3:
                     self._pv_wait = 0
                     self._pv_finishing = True
-                    pv.finish(True)
+                    # 真点「确定」按钮（找不到才退回 pv.finish）
+                    if not self._click_dialog_button('PreviewDialog', '确定'):
+                        self.notes.append('未找到预览对话框的「确定」按钮，退回 pv.finish(True)')
+                        pv.finish(True)
         if (b.state == 'confirm' and self.bundle.export_confirm.totalCount > 0
                 and not getattr(self, '_confirm_busy', False)):
             self.confirm_seen += 1
@@ -200,9 +228,13 @@ class Scenario:
             try:
                 if self.scenario == 'resume' and not self.resumed:
                     self.resumed = True
-                    QMetaObject.invokeMethod(dlg, 'backToPreview')
+                    clicked = self._click_dialog_button('ExportConfirmDialog', '返回预览窗口')
+                    if not clicked:
+                        QMetaObject.invokeMethod(dlg, 'backToPreview')
                 else:
-                    QMetaObject.invokeMethod(dlg, 'acceptGeneration')
+                    clicked = self._click_dialog_button('ExportConfirmDialog', '确定生成')
+                    if not clicked:
+                        QMetaObject.invokeMethod(dlg, 'acceptGeneration')
             except Exception as e:
                 self.notes.append('invoke failed: %r' % (e,))
                 self._confirm_fails = getattr(self, '_confirm_fails', 0) + 1
@@ -219,8 +251,10 @@ class Scenario:
                     self.notes.append('preview state pv.active=%s' % bool(pv.active))
                 if pv.active:
                     self._cancel_tried = True
-                    pv.finish(False)
-                    self.notes.append('called pv.finish(False)')
+                    if not self._click_dialog_button('PreviewDialog', '取消'):
+                        self.notes.append('未找到预览对话框的「取消」按钮，退回 pv.finish(False)')
+                        pv.finish(False)
+                    self.notes.append('clicked preview cancel')
 
 
 def run_scenario(name):

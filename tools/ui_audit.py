@@ -68,21 +68,23 @@ def _brace_starts(lines):
 
 
 def _block_text(lines, starts, i):
-    """handler 所在块（最多向上 3 层）里的 text: "..."（支持跨行三元式）。"""
+    """handler 所在块（仅本块，不向上继承）里的 text: "..."（支持跨行三元）。
+
+    向上层走会把「同容器第一个控件的文案」安到后面没 text 的控件（Shortcut/FileDialog）头上。
+    另外要避开 ToolTip.text / placeholderText 这类：要求 text 前面不是 . 或字母。
+    """
     b = starts[i]
-    for _ in range(3):
-        if b is None:
-            break
-        for j in range(b, i + 1):
-            m = TEXT_RE.search(lines[j])
-            if m:
-                return m.group(1)
-            if re.search(r'\btext\s*:', lines[j]):
-                chunk = ' '.join(lines[j:j + 3])
-                strs = re.findall(r'"((?:[^"\\]|\\.)*)"', chunk)
-                if strs:
-                    return ' / '.join(strs)[:60]
-        b = starts[b]
+    if b is None:
+        return ''
+    for j in range(b, i + 1):
+        m = TEXT_RE.search(lines[j])
+        if m and re.search(r'(?<![\w.])text\s*:', lines[j]):
+            return m.group(1)
+        if re.search(r'(?<![\w.])text\s*:', lines[j]):
+            chunk = ' '.join(lines[j:j + 3])
+            strs = re.findall(r'"((?:[^"\\]|\\.)*)"', chunk)
+            if strs:
+                return ' / '.join(strs)[:60]
     return ''
 
 
@@ -90,12 +92,16 @@ def _block_owner(lines, starts, i):
     b = starts[i]
     if b is None:
         return ''
+    m = re.match(r'\s*(?:[\w]+\s*:\s*)?([A-Z][\w.]*)\s*\{', lines[b])
+    if m:
+        return m.group(1)
     m = re.match(r'\s*([\w.]+)\s*\{', lines[b])
     return m.group(1) if m else ''
 
 
 def _handler_body(lines, i, after):
-    block = (after == '' or after == '{')
+    # 含 `function(mouse) {` / `(m) => {` 也是块体
+    block = (after == '' or '{' in after and '}' not in after)
     if block:
         buf = []
         for k in range(i + 1, min(len(lines), i + 40)):
@@ -135,13 +141,17 @@ def static_scan(app_dir):
                     flag = '空handler'
                 elif norm.startswith('console.log') and norm.count(';') <= 1:
                     flag = '仅console.log'
-                cm = None
+                calls = []
                 for _m in CALL_RE.finditer(inner):
-                    if _m.group(1) not in ('function', 'if', 'for', 'while',
-                                           'switch', 'return', 'catch'):
-                        cm = _m
+                    _name = _m.group(1)
+                    if _name in ('function', 'if', 'for', 'while',
+                                 'switch', 'return', 'catch'):
+                        continue
+                    if _name not in calls:
+                        calls.append(_name)
+                    if len(calls) >= 3:
                         break
-                call = cm.group(1) if cm else ''
+                call = ' → '.join(calls)
                 conclusion = flag or (('调用 ' + call) if call else '表达式（无函数调用）')
                 rows.append({
                     'file': rel,
