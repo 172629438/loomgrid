@@ -243,7 +243,94 @@ def _parse_min(t) -> int:
     return INVALID_MINUTES
 
 
-def _to_hour(v):
+def _to_hour(v, *, strict=False):
+    """时段端点转小时；strict=True 时拒绝非法值，不回退到午夜。"""
+    if not strict:
+        return _to_hour_legacy(v)
+
+    import math
+    from numbers import Real
+
+    def fail():
+        raise ValueError(f"非法时段端点: {v!r}")
+
+    def checked(hh, mm=0, ss=0):
+        if not all(math.isfinite(x) for x in (hh, mm, ss)):
+            fail()
+        if not (0 <= hh <= 24 and 0 <= mm < 60 and 0 <= ss < 60):
+            fail()
+        if hh == 24 and (mm != 0 or ss != 0):
+            fail()
+        return hh + mm / 60.0 + ss / 3600.0
+
+    if isinstance(v, bool):
+        fail()
+
+    if isinstance(v, Real):
+        return checked(float(v))
+
+    if hasattr(v, 'hour'):
+        try:
+            return checked(
+                float(v.hour),
+                float(getattr(v, 'minute', 0)),
+                float(getattr(v, 'second', 0)),
+            )
+        except (TypeError, ValueError, OverflowError):
+            fail()
+
+    if not isinstance(v, str):
+        fail()
+
+    s = v.strip().replace('：', ':').replace('．', '.')
+    s = ''.join(
+        chr(ord(ch) - 0xFEE0) if 0xFF10 <= ord(ch) <= 0xFF19 else ch
+        for ch in s
+    )
+
+    if s in ('零点', '零点钟', '零时'):
+        return 0.0
+
+    pm = False
+    for prefix in ('凌晨', '早上', '上午', '中午', '下午', '晚上', '白天', '夜里'):
+        if s.startswith(prefix):
+            pm = prefix in ('下午', '晚上')
+            s = s[len(prefix):].strip()
+            break
+
+    m = re.fullmatch(
+        r'(\d{1,2})\s*[时点]\s*(半|\d{1,2}\s*分?)?',
+        s,
+    )
+    if m:
+        hh = int(m.group(1))
+        tail = m.group(2)
+        mm = (30 if tail == '半'
+              else int(re.sub(r'\D', '', tail)) if tail
+              else 0)
+        if pm and hh < 12:
+            hh += 12
+        return checked(hh, mm)
+
+    m = re.fullmatch(r'(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?', s)
+    if m:
+        hh = int(m.group(1))
+        mm = int(m.group(2))
+        ss = int(m.group(3) or 0)
+        if pm and hh < 12:
+            hh += 12
+        return checked(hh, mm, ss)
+
+    if re.fullmatch(r'(?:\d+(?:\.\d*)?|\.\d+)', s):
+        value = float(s)
+        if pm and value < 12:
+            value += 12
+        return checked(value)
+
+    fail()
+
+
+def _to_hour_legacy(v):
     """将时段端点统一转为小时数(float)。
 
     支持 float/int、"HH:MM"、"HH:MM:SS"、datetime.time，以及中文写法
