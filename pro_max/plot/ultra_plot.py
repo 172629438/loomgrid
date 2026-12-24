@@ -1458,7 +1458,18 @@ def compute_fitted_curves(load_array, algorithm='none', **kwargs):
     valid_cols = ~np.all(np.isnan(arr), axis=0)
     if not np.any(valid_cols):
         return [], empty_meta
+    n_cols_full = arr.shape[1]
     arr = arr[:, valid_cols]
+
+    def _restore_full_width(curves):
+        """把拟合曲线放回原列位置；被剔除的全 NaN 时间列填 NaN，避免时间轴错位。"""
+        restored = []
+        for curve, label in curves:
+            full = np.full(n_cols_full, np.nan, dtype=np.float64)
+            full[valid_cols] = np.asarray(curve, dtype=np.float64).reshape(-1)
+            restored.append((full, label))
+        return restored
+
     n_days = arr.shape[0]
     empty_meta['n_days'] = n_days  # v2.9e: 在 n_days 可用后更新
     auto_k = kwargs.get('auto_k', False)
@@ -1512,7 +1523,7 @@ def compute_fitted_curves(load_array, algorithm='none', **kwargs):
             pct = kwargs.get('fit_percentile', 90.0)
             curves = _fit_percentile_envelope(arr, percentile=pct)
             w = [1.0 / len(curves)] * len(curves) if curves else []
-            return curves, {**empty_meta, 'weights': w}
+            return _restore_full_width(curves), {**empty_meta, 'weights': w}
 
         if algorithm == 'kmedoids':
             k = kwargs.get('fit_n_clusters', 3)
@@ -1528,7 +1539,7 @@ def compute_fitted_curves(load_array, algorithm='none', **kwargs):
                 labels = np.argmin(np.array([np.nansum((arr-ci)**2, axis=1) for ci in c_arr]).T, axis=1)
                 sil = float(round(_silhouette_score(arr, labels), 3))
                 dbi = float(round(_davies_bouldin_index(arr, labels), 3))
-            return curves, {**empty_meta, 'weights': w, 'silhouette': sil, 'dbi': dbi, 'best_k': k}
+            return _restore_full_width(curves), {**empty_meta, 'weights': w, 'silhouette': sil, 'dbi': dbi, 'best_k': k}
 
         if algorithm == 'gmm':
             k = kwargs.get('fit_n_clusters', 3)
@@ -1544,13 +1555,13 @@ def compute_fitted_curves(load_array, algorithm='none', **kwargs):
                 labels = np.argmin(np.array([np.nansum((arr-ci)**2, axis=1) for ci in c_arr]).T, axis=1)
                 sil = float(round(_silhouette_score(arr, labels), 3))
                 dbi = float(round(_davies_bouldin_index(arr, labels), 3))
-            return curves, {**empty_meta, 'weights': weights, 'silhouette': sil, 'dbi': dbi, 'best_k': k}
+            return _restore_full_width(curves), {**empty_meta, 'weights': weights, 'silhouette': sil, 'dbi': dbi, 'best_k': k}
 
         if algorithm == 'svd':
             nc = kwargs.get('fit_n_components', 0.90)
             curves = _fit_svd_reconstruct(arr, n_components=nc)
             w = [1.0 / len(curves)] * len(curves) if curves else []
-            return curves, {**empty_meta, 'weights': w}
+            return _restore_full_width(curves), {**empty_meta, 'weights': w}
 
         if algorithm == 'dtw_kmedoids':
             k = kwargs.get('fit_n_clusters', 3)
@@ -1559,13 +1570,13 @@ def compute_fitted_curves(load_array, algorithm='none', **kwargs):
                 k = best_k
             curves = _fit_dtw_kmedoids(arr, k=k)
             w = [1.0 / len(curves)] * len(curves) if curves else []
-            return curves, {**empty_meta, 'weights': w}
+            return _restore_full_width(curves), {**empty_meta, 'weights': w}
 
         if algorithm == 'ahc_dtw':
             k = kwargs.get('fit_n_clusters', 3)
             curves = _fit_ahc_dtw(arr, k=k)
             w = [1.0 / len(curves)] * len(curves) if curves else []
-            return curves, {**empty_meta, 'weights': w}
+            return _restore_full_width(curves), {**empty_meta, 'weights': w}
 
         log.warning(f"未知拟合算法: {algorithm}")
         return [], empty_meta

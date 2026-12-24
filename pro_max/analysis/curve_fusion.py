@@ -478,7 +478,13 @@ def _slice_to_month(
     month_str,
     is_raw_b=False,
 ):
-    """切片指定月份，未找到匹配时保留原始数据。"""
+    """切片指定月份。
+
+    目标月份没有匹配行时返回空结果（0 行），不再回退为全量数据——
+    回退全量会让下游把别的月份（B 的第 1 行起）当成目标月去融合。
+    is_raw_b 仅为兼容旧签名保留：带年份（YYYY-MM-DD）与无年份（MM-DD）
+    的标签都由 _month_of 统一解析，不再用 d[:2] 硬截。
+    """
     if data is None or "date_labels" not in data:
         return data
 
@@ -490,31 +496,30 @@ def _slice_to_month(
     if len(date_labels) == 0 or load_array.size == 0:
         return data
 
-    if is_raw_b:
-        target_mm = (
-            month_str[-2:]
-            if len(month_str) >= 2
-            else month_str
-        )
+    match = re.search(r"(\d{1,2})\s*$", str(month_str).strip())
 
-        mask = [
-            d[:2] == target_mm
-            for d in date_labels
-        ]
+    if match is None:
+        target_month = None
     else:
-        mask = [
-            str(d).startswith(month_str[:7])
-            for d in date_labels
-        ]
+        target_month = int(match.group(1))
+
+    def _month_of(label):
+        text = str(label).strip()
+        m = re.match(r"^\d{4}[\-/.]?(\d{1,2})", text) or re.match(
+            r"^(\d{1,2})[\-/.]", text
+        )
+        if m is None:
+            return None
+        try:
+            return int(m.group(1))
+        except ValueError:
+            return None
 
     indices = [
         i
-        for i, matched in enumerate(mask)
-        if matched
+        for i, label in enumerate(date_labels)
+        if target_month is not None and _month_of(label) == target_month
     ]
-
-    if not indices:
-        return data
 
     result = dict(data)
     result["load_array"] = load_array[indices]

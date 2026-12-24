@@ -164,6 +164,18 @@ class TestForecast(AnalysisCase):
         )
         self.assertEqual(error, 1.5)
 
+    def test_naive_long_history_no_empty_slice(self):
+        # 历史 60 点、预测 7 点：旧写法 train[-7:14] 切出空数组
+        pred, error = ForecastEngine._naive(
+            np.arange(60, dtype=float),
+            7,
+        )
+        np.testing.assert_array_equal(
+            pred,
+            np.arange(53, 60, dtype=float),
+        )
+        self.assertEqual(error, 0.0)
+
     def test_inverse_error_ensemble(self):
         engine = ForecastEngine()
 

@@ -238,9 +238,17 @@ class ForecastEngine:
     @staticmethod
     def _naive(train, horizon):
         # 保留 Ultra 原始切片，不改为新的季节持久模型。
+        # 修正：train[-horizon:horizon*2] 在 len(train) >= horizon*3 时会切出空数组，
+        # 改为直接取最近 horizon 个点作平铺模板。
+        train = np.asarray(train, dtype=np.float64)
+        template = train[-horizon:] if horizon > 0 else train[:0]
+
+        if len(template) == 0:
+            return np.zeros(horizon, dtype=np.float64), float("nan")
+
         pred = np.tile(
-            train[-horizon:min(len(train), horizon * 2)],
-            int(np.ceil(horizon / len(train[-horizon:]))),
+            template,
+            int(np.ceil(horizon / len(template))),
         )[:horizon]
 
         if len(train) > horizon:

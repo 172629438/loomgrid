@@ -1091,7 +1091,19 @@ def compute_fitted_curves(
     if not np.any(valid_cols):
         return [], meta
 
+    n_cols_full = arr.shape[1]
     arr = arr[:, valid_cols]
+
+    def _restore_full_width(curves):
+        """把拟合曲线放回原列位置；被剔除的全 NaN 时间列填 NaN，避免时间轴错位。"""
+        restored = []
+
+        for curve, label in curves:
+            full = np.full(n_cols_full, np.nan, dtype=np.float64)
+            full[valid_cols] = np.asarray(curve, dtype=np.float64).reshape(-1)
+            restored.append((full, label))
+
+        return restored
 
     n_days = arr.shape[0]
     meta["n_days"] = n_days
@@ -1112,7 +1124,7 @@ def compute_fitted_curves(
             )
 
             meta["weights"] = _equal_weights(curves)
-            return curves, meta
+            return _restore_full_width(curves), meta
 
         if algorithm in ("kmedoids", "gmm"):
             k = kwargs.get("fit_n_clusters", 3)
@@ -1144,7 +1156,7 @@ def compute_fitted_curves(
                 best_k=k,
             )
 
-            return curves, meta
+            return _restore_full_width(curves), meta
 
         if algorithm == "svd":
             curves = _fit_svd_reconstruct(
@@ -1156,7 +1168,7 @@ def compute_fitted_curves(
             )
 
             meta["weights"] = _equal_weights(curves)
-            return curves, meta
+            return _restore_full_width(curves), meta
 
         if algorithm == "dtw_kmedoids":
             k = kwargs.get("fit_n_clusters", 3)
@@ -1173,14 +1185,14 @@ def compute_fitted_curves(
 
             # 原版 DTW 不填 best_k、silhouette、dbi。
             meta["weights"] = _equal_weights(curves)
-            return curves, meta
+            return _restore_full_width(curves), meta
 
         if algorithm == "ahc_dtw":
             k = kwargs.get("fit_n_clusters", 3)
             curves = _fit_ahc_dtw(arr, k=k)
 
             meta["weights"] = _equal_weights(curves)
-            return curves, meta
+            return _restore_full_width(curves), meta
 
         log.warning("未知拟合算法: %s", algorithm)
         return [], meta

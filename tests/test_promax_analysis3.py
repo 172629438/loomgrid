@@ -1534,7 +1534,7 @@ class TestDateAndMonthHelpers(unittest.TestCase):
             ["07-01"],
         )
 
-    def test_slice_missing_month_returns_original(self):
+    def test_slice_missing_month_returns_empty(self):
         data = {
             "date_labels": ["2025-06-01"],
             "load_array": np.ones((1, 24)),
@@ -1542,7 +1542,24 @@ class TestDateAndMonthHelpers(unittest.TestCase):
 
         result = fusion._slice_to_month(data, "2025-09")
 
-        self.assertIs(result, data)
+        # 目标月无匹配时返回空结果，不再回退全量数据
+        self.assertEqual(result["date_labels"], [])
+        self.assertEqual(result["load_array"].shape, (0, 24))
+        self.assertEqual(len(data["date_labels"]), 1)
+
+    def test_slice_raw_b_with_year_labels(self):
+        data = {
+            "date_labels": ["2025-06-01", "2025-07-01"],
+            "load_array": np.array([[10], [20]]),
+        }
+
+        result = fusion._slice_to_month(
+            data,
+            "07",
+            is_raw_b=True,
+        )
+
+        self.assertEqual(result["date_labels"], ["2025-07-01"])
 
     def test_slice_none(self):
         self.assertIsNone(

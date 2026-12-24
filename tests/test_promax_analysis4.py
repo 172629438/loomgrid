@@ -1154,7 +1154,10 @@ def test_nan_column_removed_in_fit(load_matrix):
     )
 
     assert meta["n_days"] == 30
-    assert len(curves[0][0]) == 23
+    # 全 NaN 列不参与拟合，但结果要放回原列位置（24 点），第 4 列为 NaN
+    assert len(curves[0][0]) == 24
+    assert np.isnan(curves[0][0][4])
+    assert not np.isnan(curves[0][0][5])
 
 
 def test_kmedoids_real_curves_and_determinism(load_matrix):
