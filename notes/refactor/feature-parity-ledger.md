@@ -150,7 +150,7 @@
 | B8-06 | 策略编辑 4 对话框（Period/Group/Province/ChargeDischarge） | 9878-10898 | ✅ pro_max/model/strategy.py + bridge/strategy_bridge.py + qml/strategy/{StrategyManager,StrategyWindow,PeriodEditDialog,GroupPeriodEditDialog,ProvinceStrategyEditDialog,StrategyButton}.qml（strategyApi + PreviewDialog 充放电策略管理入口） |
 | B8-07 | PVFeedbackDialog / ProfessionalModeDialog / SimulationConfigDialog / PVMonthMatchDialog | 13634-14165 | ✅ pro_max/dialog_models.py + bridge/auxiliary.py + qml/auxiliary/6 件；ProfessionalBridge.auxiliary + AuxiliaryHost 挂 ProfessionalWindow（53 tests；Preview 侧 pvDialogs 入口未接） |
 | B8-08 | 动效：SplashAnimation/TourOverlay/Toast/Particles/WindowAnimator/Ripple/Glow | 842-991, 3493-4073, 27706-29326 | ✅ pro_max/qml/motion/ 16 件（RippleButton/GlowProgressBar/ParticleOverlay/WindowAnimator/Toast/ToastManager/AnimatedDialog/Stage/SplashAnimation+Splash.js/TourOverlay/MappingProgressTransition/BlueprintTransition/Effects/Motion/Ink.js）；20 tests + 142 subtests（主窗接线片段未落） |
-| B8-09 | 性能：_PreviewRenderScheduler(419) / 绑核 / GPU / 渲染子进程 | 12763-13630 | ❌ |
+| B8-09 | 性能：_PreviewRenderScheduler(419) / 绑核 / GPU / 渲染子进程 | 12763-13630 | ✅ pro_max/imaging/{performance,render_worker,preview_scheduler}.py + bridge/preview_scheduler.py（44 tests；app.py 启动接入 configure_startup_performance；preview.py 的 build_preview_scheduler 未接） |
 
 
 ---

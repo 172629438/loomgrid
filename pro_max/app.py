@@ -20,6 +20,22 @@ def main(argv=None):
     # Qt Quick Controls 的统一基础样式（默认平台样式会跟 palette 打架）
     os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 
+    # B8-09：启动性能（freeze_support + 绑核/优先级/GPU）。失败不致命。
+    from multiprocessing import freeze_support
+    freeze_support()
+    try:
+        from pro_max.imaging.performance import (
+            CpuPerformanceOptions,
+            GpuPerformanceOptions,
+            configure_startup_performance,
+        )
+        configure_startup_performance(
+            cpu=CpuPerformanceOptions(enabled=True),
+            gpu=GpuPerformanceOptions(enabled=True),
+        )
+    except Exception:
+        pass
+
     from lgui.theme import theme_map
     from pro_max.bridge.app import AppBridge
 
