@@ -55,9 +55,9 @@
 
 - #5 `ultra_plot.py:1804-1815`（时段着色段）已读，未见平段映射分支 → 存疑
 - #6 `ultra_plot.py` `_hour_x`（同文件）已读 → 未确认错 → 存疑
-- #7/#8 `ultra_plot.py` 全篇（2182 行）读过，未定位到对应实现 → 存疑
+- #7/#8 `ultra_plot.py` 读至文件末尾（2224 行），未定位到对应实现 → 存疑
 - #10/#11 `ultra_ingest_extra.py` `_smart_classify_columns_basic`（L458 起）读过 → 未复现 → 存疑
-- #12 `core/ingest.py` `_to_dt` 段读过（`_to_dt` 函数）→ 未复现 → 存疑
+- #12 `core/ingest.py:767` `_to_dt` 读过 → 未复现 → 存疑
 - #13 `core/ingest.py` `_convert_accumulated_to_power`（L323 起）与 `_wide_row_accumulated_to_power` 读过 → 未复现 → 存疑
-- #14 `core/ingest.py` `_mapping_is_long_shape` 读过 → 未复现 → 存疑
-- #15 `core/ingest.py` 跨日/分组段读过 → 未复现 → 存疑
+- #14 `core/ingest.py:1409` `_mapping_is_long_shape` 读过 → 未复现 → 存疑
+- #15 `core/ingest.py:323-450` `_convert_accumulated_to_power` 跨日/分组段读过 → 未复现 → 存疑

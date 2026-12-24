@@ -17,10 +17,10 @@
 | 10 | capacity | 需量收益系统性高估 | **存疑** | 已读 `pro_max/analysis/capacity.py:187` `scan_capacity()`，未复现 |
 | 11 | tariff | 市场化曲线被压成 max/min/median | **存疑** | 已读 `pro_max/analysis/tariff.py:350` `_parse_market_csv()`，未复现 |
 | 12 | simulation | SOC 下限凭空多放电 | **存疑** | 已读 `pro_max/analysis/simulation.py:11` `_simulate_daily_dispatch()`，未复现 |
-| 13a | settlement | ⚠ 有疑点 | **存疑** | 已读 `pro_max/analysis/settlement.py` 全篇，未复现 |
-| 13b | tariff_periods | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/tariff_periods.py` 全篇，未复现 |
-| 13c | comparison | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/comparison.py` 全篇，未复现 |
+| 13a | settlement | ⚠ 有疑点 | **存疑** | 已读 `pro_max/analysis/settlement.py` 全篇（1-121 行），未复现 |
+| 13b | tariff_periods | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/tariff_periods.py` 全篇（1-179 行），未复现 |
+| 13c | comparison | ❌ 有 bug | **存疑** | 已读 `pro_max/analysis/comparison.py` 全篇（1-301 行），未复现 |
 
 ## 结论
 
-13 条里 **9 条属实**（demand / settlement_extra / risk / optimizer×2 / mpc×3 / finance=同 algorithms），**4 条存疑未复现**，无「不属实」。
+15 行里 **9 条属实**（demand / settlement_extra / risk / optimizer×2 / mpc×3 / finance），**6 条存疑未复现**（10·11·12·13a·13b·13c），无「不属实」。

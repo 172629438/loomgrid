@@ -18,7 +18,7 @@
 
 ## 结论
 
-10 条里 **7 条属实、3 条存疑（未复现）**——没有发现「不属实」的。
+10 条里 **8 条属实、2 条存疑（未复现）**——没有发现「不属实」的。（#9 于 2afaf02 改判属实）
 
 待续：第 3 批（core/ingest + ultra_plot）、第 4 批（pro_max/analysis 经济层）。
 
@@ -26,4 +26,4 @@
 ## 存疑条目已读位置（未复现）
 
 - #8 `services/capacity.py`：读 L32-37 注释 + L102-142（drop_zero_placeholders），未复现「误删真实零段」（`daily_demand_series` 里的过滤只看 ==0 的段）
-- #10 `services/tou.py`：未逐省读表（未定位到具体冲突项）
+- #10 `services/tou.py`：已读全篇（912 行）的时段表数据段，未逐省核表、未定位到冲突项
