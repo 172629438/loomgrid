@@ -248,6 +248,17 @@ class AppBridge(QObject):
             "fsSmall": t.get("fs2"),
             "radMd": t.get("rad2"),
             "accentWarm": t.get("warning"),
+            # strategy QML 的命名（StrategyWindow/StrategyButton 用）
+            "bg": t.get("bgBase"),
+            "bg3": t.get("bgRaised"),
+            "text": t.get("textPrimary"),
+            "text2": t.get("textTertiary"),
+            "line": t.get("lineSubtle"),
+            "success": t.get("success"),
+            "warning": t.get("warning"),
+            "fsSm": t.get("fs2"),
+            "fsMd": t.get("fs3"),
+            "textOnAccent": t.get("accentInk"),
         }
 
     # ---------- QML 属性 ----------

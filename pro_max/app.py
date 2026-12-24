@@ -35,6 +35,24 @@ def main(argv=None):
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     from pro_max.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
+    # B8-06：策略编辑（strategyApi）
+    from pro_max.bridge.strategy_bridge import install_strategy_bridge
+    from services.config import Config as _StrategyConfig
+    from core.timegrid import parse_flexible_time, _fmt_hour, _valid_periods
+    from core.models import PeriodType
+    from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
+
+    _strategy_cfg = _StrategyConfig()
+    install_strategy_bridge(
+        engine,
+        _strategy_cfg,
+        parse_flexible_time=parse_flexible_time,
+        fmt_hour=_fmt_hour,
+        valid_periods=_valid_periods,
+        period_type=PeriodType,
+        tariff_db=PROVINCE_TARIFF_DB,
+    )
+
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1

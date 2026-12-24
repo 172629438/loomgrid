@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import QtCore
+import "strategy" as Strategy
 
 ApplicationWindow {
     id: root
@@ -291,6 +292,12 @@ ApplicationWindow {
                     }
                 }
             }
+
+            Strategy.StrategyButton {
+                text: "充放电策略管理"
+                skin: root.host.skin
+                onClicked: strategyManager.openManager()
+            }
         }
     }
 
@@ -515,5 +522,12 @@ ApplicationWindow {
         id: professionalWindow
         bridge: root.b.professional
         skin: root.host.skin
+    }
+
+    Strategy.StrategyManager {
+        id: strategyManager
+        api: strategyApi
+        skin: root.host.skin
+        transientParent: root
     }
 }
