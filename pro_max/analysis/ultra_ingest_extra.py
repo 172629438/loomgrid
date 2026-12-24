@@ -125,6 +125,11 @@ def _detect_transposed_wide(df: 'pd.DataFrame', cols, max_sample=100):
         if valid_ratio >= 0.8:
             date_cols = []
             for c in cols[time_idx+1:]:
+                # v3.2.5fix(P1): 纯时刻列名不是日期列。pd.to_datetime('00:15') 会成功
+                # （自动补当天日期），导致普通宽表（日期列 + 96 个 HH:MM 时间列）被误判
+                # 成 wide_transposed；此处用 fullmatch 只排纯时刻形态，不伤带日期的列名。
+                if re.fullmatch(r'\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?', str(c).strip()):
+                    continue
                 try:
                     _get_pd().to_datetime(c, errors='raise')
                     date_cols.append(c)

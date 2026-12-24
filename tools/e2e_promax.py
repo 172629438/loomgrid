@@ -130,6 +130,7 @@ class Scenario:
         self._pv_finishing = False
         self._pv_wait = 0
         self._handled = set()
+        self.auto_detects = []
 
     def build(self, config_path):
         self.bundle = EngineBundle(config_path)
@@ -175,6 +176,11 @@ class Scenario:
                 self.notes.append('未知文件映射请求: %s' % fname)
                 b.cancelDialog(token)
                 return
+            st = mp.state
+            self.auto_detects.append({
+                'file': fname, 'format': st.get('format'), 'date': st.get('date'),
+                'time': st.get('time'), 'loads': len(st.get('loads') or []),
+            })
             self._apply_mapping_truth(mp, m)
             self._handled.add(token)
             self.answers.append(['mapping', token])
@@ -287,6 +293,7 @@ def run_scenario(name):
         'warnings': list(sc.bundle.warnings)[:5],
         'logs_tail': sc.logs[-12:],
         'notes': sc.notes,
+        'auto_detects': sc.auto_detects,
         'outputs': [],
     }
     for root_, _dirs, fs in os.walk(outdir):
@@ -331,6 +338,10 @@ def run_scenario(name):
     if name in ('normal', 'batch'):
         need('preview' in sc.states, '没有 preview 阶段')
         need('confirm' in sc.states, '没有 confirm 阶段')
+    if name == 'normal' and sc.auto_detects:
+        ad = sc.auto_detects[0]
+        need(ad['format'] == 'wide', '宽表自动识别应为 wide，实际 %s' % ad['format'])
+        need(ad['date'] == '日期', '宽表自动识别的日期列应为「日期」，实际 %r' % ad['date'])
     if name == 'quick':
         need(not any(a[0] == 'preview' for a in sc.answers), '快速模式不该弹预览对话框')
         need('confirm' in sc.states, '快速模式没有走导出确认')

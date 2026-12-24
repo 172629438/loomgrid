@@ -948,6 +948,11 @@ def _detect_transposed_wide(df: pd.DataFrame, cols, max_sample=100):
                 continue
             date_cols = []
             for c in cols[time_idx+1:]:
+                # v2.3.34fix(P1): 纯时刻列名不是日期列——pd.to_datetime('00:15') 会成功
+                # （自动补当天日期），普通宽表（日期列 + 96 个 HH:MM 时刻列）会被误判
+                # 成 wide_transposed（date_col 变 00:15）。仅排纯时刻形态，不伤带日期的列名。
+                if re.fullmatch(r'\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?', str(c).strip()):
+                    continue
                 try:
                     pd.to_datetime(c, errors='raise')
                     date_cols.append(c)

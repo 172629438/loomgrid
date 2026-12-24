@@ -2143,18 +2143,17 @@ def _plot_single_worker(data, title_template, filename_template, output_dir, cla
         for counter in range(0, 1000):
             cand = outpath if counter == 0 else f"{base}_{counter}{ext}"
             try:
-                fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
             except FileExistsError:
                 continue
-            except OSError:
-                break
+            # 先记录占位文件，确保后续异常也能进入 finally 清理
+            reserved_path = cand
             os.close(fd)
             reserved = cand
             break
         if reserved is None:
             return False, "文件名冲突已达上限，无法生成: " + outpath
         outpath = reserved
-        reserved_path = outpath
         dates = data['date_labels']
         load = np.asarray(data['load_array']) * multiplier
         time_labels = data['time_labels']
