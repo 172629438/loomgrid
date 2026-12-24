@@ -93,7 +93,7 @@ def _safe_soc_normalize(soc_raw: np.ndarray, capacity_kwh: float) -> np.ndarray:
     return np.zeros_like(soc_raw)
 
 
-def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig) -> MilpResult:
+def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> MilpResult:
     """
     MILP 8760h 全局最优容量规划.
 
@@ -109,11 +109,28 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig) -> MilpResult:
     import time; t0 = time.time()
     from ortools.linear_solver import pywraplp
 
-    devices = config.devices or [MilpDevice(capacity=261.248, max_c_rate=0.5)]
+    # v3.2.5fix: 空设备列表不再静默造一个 0 价设备（原来与 __post_init__ 注释矛盾）
+    devices = config.devices
+    if not devices:
+        raise ValueError("MILP 容量规划至少需要一种真实设备")
     device_n = len(devices)
-    # 默认效率取第一台,多设备备选时各台效率可不同(当前用于SOC约束,单设备场景无影响)
-    eta_ch = devices[0].eta_ch
-    eta_dis = devices[0].eta_dis
+    if any(not (0 < d.eta_ch <= 1 and 0 < d.eta_dis <= 1)
+           for d in devices):
+        raise ValueError("设备充放电效率必须在 (0, 1] 内")
+
+    if dt is None:
+        if "datetime" in df.columns and len(df) >= 2:
+            ts = pd.to_datetime(df["datetime"], errors="raise")
+            gaps = ts.diff().iloc[1:].dt.total_seconds().to_numpy()
+            if (not np.isfinite(gaps).all() or np.any(gaps <= 0)
+                    or not np.allclose(gaps, gaps[0], rtol=0, atol=1e-6)):
+                raise ValueError("datetime 必须递增且等间隔，或显式指定 dt")
+            dt = float(gaps[0] / 3600.0)
+        else:
+            dt = 1.0  # 兼容旧版无 datetime 的小时数据
+    dt = float(dt)
+    if not np.isfinite(dt) or dt <= 0:
+        raise ValueError("dt 必须为正数（小时）")
     months = sorted(df["month"].unique())
     n = len(df)
     n_to_M = df["month"].tolist()
@@ -141,10 +158,17 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig) -> MilpResult:
     C_expr = solver.Sum(Z[j] * devices[j].capacity for j in range(device_n))
     P_expr = solver.Sum(Z[j] * devices[j].max_c_rate * devices[j].capacity for j in range(device_n))
 
-    benefit0 = _no_storage_benefit(df, config.demands_price)
+    net0 = df["consume"].astype(float) - df["produce"].astype(float)
+    buy0 = net0.clip(lower=0)
+    sell0 = (-net0).clip(lower=0)
+    benefit0 = float(
+        ((sell0 * df["FiT"] - buy0 * df["price"]) * dt).sum()
+        - sum(float(peak) * config.demands_price.get(m, 0)
+              for m, peak in buy0.groupby(df["month"]).max().items())
+    )
 
-    export_income = solver.Sum(float(df.iloc[i]["FiT"]) * X_OUT[i] for i in range(n))
-    purchase_cost = solver.Sum(float(df.iloc[i]["price"]) * X_IN[i] for i in range(n))
+    export_income = solver.Sum(float(df.iloc[i]["FiT"]) * X_OUT[i] * dt for i in range(n))
+    purchase_cost = solver.Sum(float(df.iloc[i]["price"]) * X_IN[i] * dt for i in range(n))
     demand_cost = solver.Sum(D[m] * config.demands_price.get(m, 0) for m in months)
     shell_cost = solver.Sum(Z[j] * devices[j].price * 0.4 for j in range(device_n))  # 壳体≈40%总价
     cell_cost = solver.Sum(Z[j] * devices[j].price * 0.6 for j in range(device_n))   # 电芯≈60%总价
@@ -193,16 +217,36 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig) -> MilpResult:
         # 储能功率约束
         solver.Add(Y_CH[i] <= P_expr)
         solver.Add(Y_DIS[i] <= P_expr)
-        # v3.1fix: 放电≤SOC*eta_dis (原bug: 除eta_dis会高估5%)
-        if i == 0:
-            solver.Add(SOC[i] == config.soc_initial * C_expr)
+        if device_n == 1:
+            ch_j = [Y_CH[i]]
+            dis_j = [Y_DIS[i]]
         else:
-            solver.Add(SOC[i] == SOC[i-1]
-                        + eta_ch * Y_CH[i-1]
-                        - Y_DIS[i-1] / eta_dis)
+            ch_j = [solver.NumVar(0, UB, f"yc_{i}_{j}")
+                    for j in range(device_n)]
+            dis_j = [solver.NumVar(0, UB, f"yd_{i}_{j}")
+                     for j in range(device_n)]
+            solver.Add(Y_CH[i] == solver.Sum(ch_j))
+            solver.Add(Y_DIS[i] == solver.Sum(dis_j))
+            for j, dev in enumerate(devices):
+                p_j = Z[j] * dev.capacity * dev.max_c_rate
+                solver.Add(ch_j[j] <= p_j)
+                solver.Add(dis_j[j] <= p_j)
+
+        energy_in = dt * solver.Sum(
+            ch_j[j] * dev.eta_ch for j, dev in enumerate(devices)
+        )
+        energy_out = dt * solver.Sum(
+            dis_j[j] / dev.eta_dis for j, dev in enumerate(devices)
+        )
+
+        # SOC[i] 为时段起点，末时段直接递推至初始电量。
+        if i == 0:
+            solver.Add(SOC[0] == config.soc_initial * C_expr)
         solver.Add(SOC[i] >= config.soc_min * C_expr)
         solver.Add(SOC[i] <= config.soc_max * C_expr)
-        solver.Add(Y_DIS[i] <= SOC[i] * eta_dis)  # v3.1fix
+        solver.Add(energy_out <= SOC[i])
+        next_soc = SOC[i + 1] if i + 1 < n else config.soc_initial * C_expr
+        solver.Add(next_soc == SOC[i] + energy_in - energy_out)
         # 充放电来源约束
         solver.Add(Y_CH[i] <= prod + X_IN[i])
         # 强制充放标记
@@ -216,11 +260,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig) -> MilpResult:
                 solver.Add(Y_CH[i] == 0)
                 solver.Add(Y_DIS[i] == 0)
 
-    # 循环约束: 末态SOC=初始SOC
-    solver.Add(SOC[n-1]
-               + eta_ch * Y_CH[n-1]
-               - Y_DIS[n-1] / eta_dis
-               == config.soc_initial * C_expr)
+    # 末态闭环已并入逐时 SOC 递推。
 
     # 选型约束
     if config.device_count > 0:
