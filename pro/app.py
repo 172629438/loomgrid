@@ -37,6 +37,17 @@ def main(argv=None):
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     from pro.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
+
+    # 生成确认清单（ExportConfirmDialog）的桥：QML 上下文属性 exportConfirm
+    from plotting.naming import generate_filename, _sanitize_name
+    from pro.bridge.export_confirm import ExportConfirmBridge
+    export_confirm = ExportConfirmBridge(
+        generate_filename=generate_filename,
+        sanitize_name=_sanitize_name,
+        parent=engine,
+    )
+    engine.rootContext().setContextProperty('exportConfirm', export_confirm)
+
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1

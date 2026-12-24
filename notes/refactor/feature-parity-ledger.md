@@ -43,10 +43,10 @@
 ### A4 导出确认（ExportConfirmDialog）
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| A4-01 | 确认清单/逐项勾选 | 6777-7280 | 🟡 |
-| A4-02 | 批量改倍率/容量线 | 同上 | ❌ |
-| A4-03 | 筛选、自定义项、全选/反选 | 同上 | ❌ |
-| A4-04 | 改输出目录 | 同上 | ❌ |
+| A4-01 | 确认清单/逐项勾选（8 列表格：勾选/表号/月份/倍率/容量/路径预览/高亮/状态） | 6777-7280 | ✅ pro/qml/ExportConfirmDialog.qml + pro/bridge/export_confirm.py + pro/model/export_confirm.py |
+| A4-02 | 批量改倍率/容量线（批量倍率/容量对话框、重置自定义） | 同上 | ✅ ExportConfirmBridge.batch/resetCustom + QML multDialog/billDialog |
+| A4-03 | 筛选（仅显示自定义项）、全选/全不选/反选、高亮 | 同上 | ✅ ExportConfirmSession.visible_rows/select_all/deselect_all/invert + setHighlight |
+| A4-04 | 改输出目录（编辑/浏览/新建/打开）+ 返回预览窗口循环 | 同上 | ✅ setOutputDir(300ms刷新)/createFolder/openCurrentDir + Runner._preview_confirm_loop+__return_to_preview__ |
 
 ### A5 专业分析
 | ID | 功能单元 | 源行 | 状态 |

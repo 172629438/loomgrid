@@ -24,6 +24,11 @@ from services.export import generate_report
 from pro.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro.pipeline import stages, workers
 from pro.pipeline.cache import ThreadSafeCache
+from pro.model.export_confirm import (
+    apply_confirm_billings,
+    int_key_map,
+    wire_map,
+)
 from services.config import _default_scan_workers
 
 
@@ -208,45 +213,11 @@ class Runner(QThread):
             self._set_state('cancelled')
             return
 
-        # ---- 4 preview (ask) ----
-        self._set_state('preview')
-        answer = self.channel.ask(KIND_PREVIEW, {
-            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
-            'output_dir': self.output_dir,
-        })
-        if not isinstance(answer, dict) or answer.get('__cancelled__'):
-            self._set_state('cancelled')
+        # ---- 4 preview <-> confirm（可 「返回预览窗口」往返）----
+        if not self._preview_confirm_loop():
             return
-        if answer.get('__timeout__'):
-            self._log('预览应答超时，流程终止')
-            self._set_state('failed')
-            self.failedRun.emit('预览应答超时')
-            return
-        self._apply_preview_settings(answer)
 
-        # ---- 4b export confirm (ask) ----
-        self._set_state('confirm')
-        payload = {
-            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
-            'selected_indices': list(self.selected_indices),
-            'output_dir': self.output_dir,
-            'filename_template': self.filename_template,
-            'title_template': self.title_template,
-            'global_multiplier': self.global_multiplier,
-            'highlight_flags': dict(self._highlight_flags),
-        }
-        answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, payload)
-        if not isinstance(answer2, dict) or answer2.get('__cancelled__'):
-            self._set_state('cancelled')
-            return
-        if answer2.get('__timeout__'):
-            self._log('导出确认超时，流程终止')
-            self._set_state('failed')
-            self.failedRun.emit('导出确认超时')
-            return
-        self._apply_export_decision(answer2)
-        if not self.selected_indices:
-            self._log('未选择任何图表，取消生成。')
+        if self.cancelled():
             self._set_state('cancelled')
             return
 
@@ -272,6 +243,100 @@ class Runner(QThread):
             'summaries': [stages.summary_to_dict(s) for s in self.summaries],
         })
 
+    # ---- 预览 ↔ 确认循环 ----
+    def _dialog_summaries(self):
+        """预览与生成确认共用的分组数据（文件名上下文含 asset_value/month_str/sheet_name）。"""
+        result = []
+        for summary in self.summaries:
+            item = dict(stages.summary_to_dict(summary))
+            item['asset_value'] = summary.asset_value
+            item['month_str'] = summary.month_str
+            item['sheet_name'] = summary.sheet_name
+            result.append(item)
+        return result
+
+    def _preview_confirm_loop(self):
+        """预览与确认之间允许往返（「返回预览窗口」），不重复扫描与加载。"""
+        summaries = self._dialog_summaries()
+        resume_preview = False
+
+        while True:
+            if self.cancelled():
+                self._set_state('cancelled')
+                return False
+
+            # ---- 4a preview ----
+            self._set_state('preview')
+            preview_payload = {
+                'summaries': summaries,
+                'output_dir': self.output_dir,
+                'resume_preview': resume_preview,
+            }
+            if resume_preview:
+                preview_payload['highlight_flags'] = wire_map(self._highlight_flags)
+
+            answer = self.channel.ask(KIND_PREVIEW, preview_payload)
+            if (self.cancelled() or not isinstance(answer, dict)
+                    or answer.get('__cancelled__')):
+                self._set_state('cancelled')
+                return False
+            if answer.get('__timeout__'):
+                self._log('预览应答超时，流程终止')
+                self._set_state('failed')
+                self.failedRun.emit('预览应答超时')
+                return False
+
+            self._apply_preview_settings(answer)
+
+            if self.cancelled():
+                self._set_state('cancelled')
+                return False
+
+            # ---- 4b export confirm ----
+            self._set_state('confirm')
+            confirm_payload = {
+                'summaries': summaries,
+                'selected_indices': list(self.selected_indices),
+                'output_dir': self.output_dir,
+                'filename_template': self.filename_template,
+                'title_template': self.title_template,
+                'classify_by_asset': self.classify_by_asset,
+                'global_multiplier': self.global_multiplier,
+                'per_group_multiplier': wire_map(self.per_group_multiplier),
+                'per_group_billing': wire_map(self.per_group_billing),
+                'billing_dict': wire_map(self.billing_dict),
+                'highlight_flags': wire_map(self._highlight_flags),
+            }
+            answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, confirm_payload)
+            if (self.cancelled() or not isinstance(answer2, dict)
+                    or answer2.get('__cancelled__')):
+                self._set_state('cancelled')
+                return False
+            if answer2.get('__timeout__'):
+                self._log('导出确认超时，流程终止')
+                self._set_state('failed')
+                self.failedRun.emit('导出确认超时')
+                return False
+
+            # 返回预览：只回传高亮；不应用确认清单里的倍率/容量/目录/勾选
+            if answer2.get('__return_to_preview__'):
+                if 'highlight_flags' in answer2:
+                    self._highlight_flags = {
+                        int(idx): bool(value)
+                        for idx, value in int_key_map(answer2.get('highlight_flags')).items()
+                    }
+                    self.settings['highlight_flags'] = dict(self._highlight_flags)
+                resume_preview = True
+                self._log('已返回预览窗口。')
+                continue
+
+            self._apply_export_decision(answer2)
+            if not self.selected_indices:
+                self._log('未选择任何图表，取消生成。')
+                self._set_state('cancelled')
+                return False
+            return True
+
     # ---- 设置回填 ----
     def _apply_preview_settings(self, settings):
         self.settings = dict(settings)
@@ -287,29 +352,52 @@ class Runner(QThread):
             dark_theme=settings.get('dark_theme', False),
         )
         self.global_multiplier = settings.get('global_multiplier', 1.0)
-        self.per_group_multiplier = settings.get('per_group_multiplier', {}) or {}
-        self.per_group_billing = settings.get('per_group_billing', {}) or {}
-        self.billing_dict = settings.get('billing_dict', {}) or {}
+        self.per_group_multiplier = int_key_map(settings.get('per_group_multiplier'))
+        self.per_group_billing = {
+            int(idx): dict(value)
+            for idx, value in int_key_map(settings.get('per_group_billing')).items()
+            if value is not None
+        }
+        self.billing_dict = {
+            int(idx): dict(value)
+            for idx, value in int_key_map(settings.get('billing_dict')).items()
+            if value is not None
+        }
         self.title_template = settings.get('title_template', self.title_template)
         self.filename_template = settings.get('filename_template', self.filename_template)
         self.output_dir = settings.get('output_dir', self.output_dir) or self.output_dir
         self.classify_by_asset = settings.get('classify_by_asset', False)
         self.price_periods = settings.get('price_periods', {}) or {}
-        self.selected_indices = list(settings.get('selected_indices', []))
-        self._highlight_flags = settings.get(
-            'highlight_flags', {i: True for i in self.selected_indices}) or {}
+        self.selected_indices = [int(idx) for idx in settings.get('selected_indices', [])]
+        flags = settings.get('highlight_flags')
+        if flags is None:
+            self._highlight_flags = {idx: True for idx in self.selected_indices}
+        else:
+            self._highlight_flags = {
+                int(idx): bool(value)
+                for idx, value in int_key_map(flags).items()
+            }
 
     def _apply_export_decision(self, decision):
         if 'indices' in decision:
-            self.selected_indices = list(decision.get('indices', self.selected_indices))
-        if decision.get('multipliers'):
-            for k, v in decision['multipliers'].items():
-                self.per_group_multiplier[int(k)] = v
-        if decision.get('billings'):
-            for k, v in decision['billings'].items():
-                self.per_group_billing[int(k)] = v
-        if decision.get('highlight_flags'):
-            self._highlight_flags = {int(k): v for k, v in decision['highlight_flags'].items()}
+            self.selected_indices = [int(idx) for idx in decision.get('indices', [])]
+        if 'multipliers' in decision:
+            for idx, value in int_key_map(decision.get('multipliers')).items():
+                self.per_group_multiplier[idx] = value
+        if 'billings' in decision:
+            # 确认清单的容量是「本次勾选图表的完整最终结果」——
+            # 只 update 会让已清除的容量在生成时又冒出来，所以要按勾选集合整体重写。
+            apply_confirm_billings(
+                selected_indices=self.selected_indices,
+                billings=decision.get('billings'),
+                per_group_billing=self.per_group_billing,
+                billing_dict=self.billing_dict,
+            )
+        if 'highlight_flags' in decision:
+            self._highlight_flags = {
+                int(idx): bool(value)
+                for idx, value in int_key_map(decision.get('highlight_flags')).items()
+            }
         if decision.get('output_dir'):
             self.output_dir = decision['output_dir']
 

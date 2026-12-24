@@ -293,6 +293,8 @@ class PreviewBridge(QObject):
         self._token = None
         self._channel = None
         self._pending_reply = None
+        # 导出确认「返回预览窗口」时保留上次确定过的会话（新 token 重绑）
+        self._retained_session = None
 
         self._url = ""
         self._error = ""
@@ -543,6 +545,8 @@ class PreviewBridge(QObject):
                 ),
                 defaults=self.services.defaults,
             )
+
+            self._retained_session = None
 
             self._facade = SettingsFacade(
                 self.session.settings, self
@@ -1650,6 +1654,10 @@ class PreviewBridge(QObject):
         else:
             result = {"__cancelled__": True}
 
+        if accepted:
+            # 导出确认可以「返回预览窗口」：保留本次会话，回来后 resumeFor 重绑新 token。
+            self._retained_session = self.session
+
         self._pending_reply = (
             self._channel,
             self._token,
@@ -1659,6 +1667,85 @@ class PreviewBridge(QObject):
         self._shutdown()
         self.dismiss.emit()
         self._flush_reply()
+
+    @Slot(int, "QVariantMap", result=bool)
+    def resumeFor(self, token, highlight_flags=None):
+        """导出确认「返回预览窗口」：复用上次 confirm 时的会话，绑新 token 重新激活。
+
+        - 不重建 PreviewSession（保留已确认的预览设置与各分组勾选/倍率/容量）
+        - highlight_flags：确认清单里改过的高亮，回写并用于刷新界面
+        """
+        if self._retained_session is None or self._active:
+            return False
+
+        try:
+            self.session = self._retained_session
+            self._retained_session = None
+
+            # highlight_flags 由 Runner 的 _highlight_flags 权威持有（确认清单改动会先回写它，
+            # 再带着 resume_preview 重新 ask）；此处不重复存一份。
+            self._serial += 1
+            self._token = int(token)
+            self._channel = self.app._channel
+
+            self._facade = SettingsFacade(
+                self.session.settings, self
+            )
+            self._facade.settingsChanged.connect(
+                self._professional_settings_changed
+            )
+
+            self._templates = list(
+                self.services.cfg.get_template_names()
+            )
+            self._provinces = list(
+                self.services.cfg.provinces()
+            )
+            self._holiday_available = (
+                self.services.holiday_available()
+            )
+            self._install_text = (
+                "" if self._holiday_available else
+                "⚠ 节假日识别需要安装 chinesecalendar 库"
+            )
+            self._retry = False
+            self._pending_template = None
+            self._aux_busy = False
+            self._preload_seen.clear()
+
+            self._rebuild_periods()
+
+            self._url = ""
+            self._error = ""
+            self._dates = None
+            self._date_html = ""
+
+            self._active = True
+
+            self._tree.reset_marks()
+            self._tree.rebuild(self.session.selection)
+            self._tree.set_current(self.session.current)
+
+            self.activeChanged.emit()
+            self.changed.emit()
+            self.imageChanged.emit()
+            self.holidayChanged.emit()
+            self.cacheChanged.emit()
+
+            if self.session.valid:
+                self._schedule(self.session.current)
+                self._restart_preload()
+
+            return True
+
+        except Exception:
+            log.exception("重开预览窗口失败")
+            return False
+
+    @Slot()
+    def releaseRetained(self):
+        """最终生成/取消之后，释放保留的预览会话。"""
+        self._retained_session = None
 
     @Slot()
     def _flush_reply(self):
