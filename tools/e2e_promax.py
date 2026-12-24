@@ -137,8 +137,15 @@ class Scenario:
         b = self.bundle.bridge
         b.logLine.connect(self.logs.append)
         b.dialogRequested.connect(self.on_dialog)
+        b.question.connect(self._on_question)
         b.stateChanged.connect(self._on_state)
         b.setWelcomeVisible(False)
+
+    def _on_question(self, token, title, text, default_yes):
+        # 确认类弹窗（清空列表、超大文件…）：离屏测试里没人点，统一答「是」
+        self.notes.append('question(answered yes): %s' % title)
+        self.answers.append(['question', int(token)])
+        self.bundle.bridge.respond(int(token), True)
 
     def _on_state(self):
         s = self.bundle.bridge.state
@@ -169,6 +176,14 @@ class Scenario:
                 return
             mp = b.runDialogs.mappingPanel
             if not mp.state.get('ready'):
+                # 坏文件读不出列名：桥会置 _pending_skip 并发 notice；QML 的 noticeAcknowledged
+                # 会调 acknowledge() → skip。离屏测试里没人点，这里替它点。
+                if getattr(mp, '_pending_skip', False):
+                    self._handled.add(token)
+                    self.answers.append(['mapping_skip', token])
+                    self.notes.append(
+                        'bad file → acknowledge → skip: %s' % (payload.get('file_name') or ''))
+                    mp.acknowledge()
                 return  # 异步读表还没就绪
             fname = payload.get('file_name') or ''
             m = self.mapping_by_name.get(fname)
@@ -250,6 +265,7 @@ class Scenario:
 
 
 def run_scenario(name):
+    fx = _fixtures()
     tmp = tempfile.mkdtemp(prefix='lg_e2e_pmax_%s_' % name)
     outdir = os.path.join(tmp, 'out')
     os.makedirs(outdir, exist_ok=True)
@@ -260,6 +276,25 @@ def run_scenario(name):
         p2, m2 = _make_case(tmp, 'long')
         files, mapping = [p1, p2], {os.path.basename(p1): m1, os.path.basename(p2): m2}
         sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'badfile':
+        p1, m1 = _make_case(tmp, 'wide')
+        bad = fx.make_bad_garbage(tmp)
+        files = [p1, bad['path']]
+        mapping = {os.path.basename(p1): m1,
+                   os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'badonly':
+        bad = fx.make_bad_empty(tmp)
+        files = [bad['path']]
+        mapping = {os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+    elif name == 'retry':
+        bad = fx.make_bad_empty(tmp)
+        p1, m1 = _make_case(tmp, 'wide')
+        files = [bad['path']]
+        mapping = {os.path.basename(bad['path']): bad['mapping']}
+        sc = Scenario(name, files, outdir, 'batch')
+        sc._retry_good = (p1, m1)
     else:
         p1, m1 = _make_case(tmp, 'wide')
         files, mapping = [p1], {os.path.basename(p1): m1}
@@ -276,6 +311,32 @@ def run_scenario(name):
         app.processEvents()
         sc.poll()
         st = sc.bundle.bridge.state
+
+        if (name == 'retry' and st == 'failed'
+                and getattr(sc, '_retry_phase', 0) == 0):
+            sc._retry_phase = 1
+            sc.notes.append('first run failed → clearFiles + add good file + start again')
+            # 等终态收尾（_finish_timer 40ms）把 busy 放掉，否则 clearFiles/addFiles 会被 locked 拒掉
+            tw = time.time()
+            while time.time() - tw < 5 and sc.bundle.bridge.busy:
+                app.processEvents()
+                time.sleep(0.02)
+            good_path, good_mapping = sc._retry_good
+            sc.mapping_by_name = {os.path.basename(good_path): good_mapping}
+            sc.bundle.bridge.clearFiles()
+            sc.bundle.bridge.addFiles([good_path])
+            # Pro Max 的 addFiles 是异步的：等好文件真进了列表且不 busy 再 start
+            tw = time.time()
+            while time.time() - tw < 15:
+                app.processEvents()
+                files_now = list(sc.bundle.bridge.files or [])
+                if (any(str(p).endswith(os.path.basename(good_path)) for p in files_now)
+                        and not sc.bundle.bridge.busy):
+                    break
+                time.sleep(0.05)
+            sc.bundle.bridge.startWithOutput(outdir)
+            continue
+
         if st in ('done', 'failed', 'cancelled'):
             break
         time.sleep(0.05)
@@ -314,6 +375,16 @@ def run_scenario(name):
     if name == 'cancel':
         need(st == 'cancelled', '取消后应为 cancelled，实际 %s' % st)
         need(not pngs, '取消后不应有 PNG，实际 %d 个' % len(pngs))
+    elif name == 'badfile':
+        need(st == 'done', '坏文件混批后最终状态应为 done，实际 %s' % st)
+        need(len(pngs) == 1, '好文件应生成 1 张 PNG，实际 %d' % len(pngs))
+    elif name == 'badonly':
+        need(len(pngs) == 0, '坏数据不应生成 PNG，实际 %d 个' % len(pngs))
+        need(st in ('failed', 'done', 'cancelled'), '坏数据后状态异常 %s' % st)
+    elif name == 'retry':
+        need(st == 'done', '重试后最终状态应为 done，实际 %s' % st)
+        need('failed' in sc.states, '第一轮应以 failed 结束')
+        need(len(pngs) >= 1, '重试成功后应有 PNG')
     else:
         need(st == 'done', '最终状态应为 done，实际 %s' % st)
         need(len(pngs) >= 1, '没有 PNG 产物')
@@ -345,7 +416,7 @@ def run_scenario(name):
     if name == 'quick':
         need(not any(a[0] == 'preview' for a in sc.answers), '快速模式不该弹预览对话框')
         need('confirm' in sc.states, '快速模式没有走导出确认')
-    if not any(s == 'mapping' for s in sc.states):
+    if not any(s == 'mapping' for s in sc.states) and name != 'badonly':
         errs.append('没看到 mapping 阶段')
     if any('处理线程异常' in l for l in sc.logs):
         errs.append('日志里出现「处理线程异常」')
@@ -377,7 +448,7 @@ def main(argv):
         return 0 if r.get('ok') else 1
 
     import subprocess
-    names = args or ['normal', 'quick', 'cancel', 'batch']
+    names = args or ['normal', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry']
     results = []
     for n in names:
         print('▶ %s ...' % n, flush=True)
