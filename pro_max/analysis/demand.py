@@ -208,11 +208,12 @@ def calc_sliding_window(
     power: pd.Series,
     window_minutes: int,
 ) -> pd.Series:
-    if len(power) == 0:
-        return power
+    """滑动窗口需量（完整窗口才算）。
 
-    if len(power) < 2:
-        log.warning("功率序列少于 2 个点，需量计算可能不准确")
+    v3.2.5fix: 原 rolling(min_periods=1) 让单个采样点单独成为 15 分钟需量
+    （5 分钟数据 [90,0,0] → 90 kW 而不是 30）。现在要求窗口填满，且用时间轴判缺。
+    """
+    if len(power) == 0:
         return power
 
     if not isinstance(power.index, pd.DatetimeIndex):
@@ -221,19 +222,49 @@ def calc_sliding_window(
             "for demand calculation"
         )
 
-    dt = (
-        power.index[1] - power.index[0]
-    ).total_seconds() / 60
+    window = pd.Timedelta(minutes=window_minutes)
+    if pd.isna(window) or window <= pd.Timedelta(0):
+        raise ValueError("window_minutes 必须为正数")
 
-    steps = max(
-        1,
-        int(round(window_minutes / dt)),
-    )
+    if len(power) < 2:
+        return pd.Series(
+            float("nan"),
+            index=power.index,
+            name=power.name,
+            dtype=float,
+        )
 
-    return power.rolling(
+    gaps = power.index[1:] - power.index[:-1]
+    if gaps.isna().any() or gaps.min() <= pd.Timedelta(0):
+        raise ValueError("功率时间轴必须严格递增")
+
+    dt = gaps.min()
+
+    # 采样区间自身已覆盖整个需量窗。
+    if dt >= window:
+        return power.copy()
+
+    full, remainder = divmod(window.value, dt.value)
+    steps = full + int(remainder > 0)
+
+    result = power.rolling(
         window=steps,
-        min_periods=1,
-    ).mean()
+        min_periods=steps,
+    ).sum()
+
+    if remainder:
+        # 最早一个采样区间只取实际覆盖的部分。
+        fraction = remainder / dt.value
+        result = result - power.shift(steps - 1) * (1.0 - fraction)
+
+    result = result * (dt.value / window.value)
+
+    # 缺时间戳不能被 rolling 当成相邻采样点。
+    stamps = power.index.to_series()
+    span = stamps - stamps.shift(steps - 1)
+    result = result.where(span == dt * (steps - 1))
+
+    return result
 
 
 def calc_demand(
