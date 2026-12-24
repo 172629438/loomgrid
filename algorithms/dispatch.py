@@ -298,7 +298,8 @@ def greedy_dispatch_annual(
 def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
                          soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
-                         month_index=None, transformer_capacity=None) -> dict:
+                         month_index=None, transformer_capacity=None,
+                         revenue_basis='incremental') -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -368,21 +369,34 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         n_peak = len(months)
     else:
         n_peak = 1 if demand_limit is not None else 0
-    # 变量: ch[0..T-1] | dis[T..2T-1] | soc[2T..3T-1] | y[3T..4T-1] | peak(4T..4T+n_peak-1)
-    n_vars = 4 * T + n_peak
-    peak_idx = 4 * T
+    # v3.2.5fix: 购售电分开建模（grid_in/grid_out + 方向互斥），不再用 max(buy,sell) 当所有放电收益。
+    # revenue_basis: 'incremental'=无储能电费−有储能电费（默认）；'net'=−有储能电费
+    if revenue_basis not in ('incremental', 'net'):
+        raise ValueError("revenue_basis 必须为 'incremental' 或 'net'")
+    if T == 0 or not np.isfinite(dt) or dt <= 0:
+        raise ValueError("负荷不能为空，dt 必须为正数")
 
-    # 目标系数 (milp 最小化 -> 取负最大化收益)
-    # v3.2fix(2026-10-27): 原实现放电收益只按 sell_price 算。sell_price=0（纯自用）
-    # 时放电无收益，LP 就不碰电池——物理上放电替代购电，省的是 buy_price。
-    # 按「自用优先」取 max(buy, sell)。
-    c = np.zeros(n_vars)
+    load_arr = np.asarray(load_kw, dtype=float)
     buy = np.asarray(buy_price, dtype=float)
     sell = np.asarray(sell_price, dtype=float)
-    benefit = np.maximum(buy, sell)
-    for t in range(T):
-        c[t] = buy[t] * dt                    # ch 成本
-        c[T + t] = -benefit[t] * dt           # dis 收益（负=最大化）
+    if any(a.shape != (T,) or not np.isfinite(a).all()
+           for a in (load_arr, buy, sell)):
+        raise ValueError("负荷与购售电价格必须是等长且有限的一维数组")
+
+    # ch | dis | soc | y | grid_in | grid_out | grid_mode | peak
+    gi = 4 * T
+    go = 5 * T
+    gm = 6 * T
+    peak_idx = 7 * T
+    n_vars = peak_idx + n_peak
+
+    # 按每时段物理功率范围确定紧 Big-M。
+    max_in = np.maximum(load_arr + Pmax, 0.0)
+    max_out = np.maximum(Pmax - load_arr, 0.0)
+
+    c = np.zeros(n_vars)
+    c[gi:go] = buy * dt
+    c[go:gm] = -sell * dt
     if n_peak:
         c[peak_idx:peak_idx + n_peak] = demand_rate
 
@@ -393,16 +407,23 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     lb[T:2 * T] = 0.0; ub[T:2 * T] = Pmax
     lb[2 * T:3 * T] = soc_min * E; ub[2 * T:3 * T] = soc_max * E
     lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
+    ub[gi:go] = max_in
+    ub[go:gm] = max_out
+    ub[gm:peak_idx] = 1.0
+    # 方向已由物理边界确定的时段，固定二值变量。
+    lb[gm:peak_idx] = (max_out == 0).astype(float)
+    ub[gm:peak_idx] = ((max_in > 0) | (max_out == 0)).astype(float)
     if n_peak:
         lb[peak_idx:peak_idx + n_peak] = 0.0
         ub[peak_idx:peak_idx + n_peak] = float(demand_limit) if demand_limit is not None else np.inf
 
-    # 整型: y[t] 是二值
+    # 整型: 电池充放方向、电网购售方向
     integrality = np.zeros(n_vars)
     integrality[3 * T:4 * T] = 1
+    integrality[gm:peak_idx] = 1
 
-    # 约束行数: T(递推) + 1(终值) + 2T(互斥) + T(需量, 若带)
-    n_rows = 3 * T + 1 + (T if n_peak else 0) + (T if transformer_capacity is not None else 0)
+    # 新增 T 行电网平衡 + 2T 行购售互斥
+    n_rows = 6 * T + 1 + (T if n_peak else 0) + (T if transformer_capacity is not None else 0)
     A = lil_matrix((n_rows, n_vars))
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
@@ -436,9 +457,29 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         A[r, 3 * T + t] = Pmax
         con_ub[r] = Pmax
         r += 1
+    for t in range(T):
+        # grid_in - grid_out - ch + dis = load
+        A[r, gi + t] = 1.0
+        A[r, go + t] = -1.0
+        A[r, t] = -1.0
+        A[r, T + t] = 1.0
+        con_lb[r] = con_ub[r] = load_arr[t]
+        r += 1
+
+        # grid_in <= max_in * grid_mode
+        A[r, gi + t] = 1.0
+        A[r, gm + t] = -max_in[t]
+        con_ub[r] = 0.0
+        r += 1
+
+        # grid_out <= max_out * (1 - grid_mode)
+        A[r, go + t] = 1.0
+        A[r, gm + t] = max_out[t]
+        con_ub[r] = max_out[t]
+        r += 1
+
     if n_peak:
         # load[t] - dis[t] + ch[t] <= peak_month(t)
-        load_arr = np.asarray(load_kw, dtype=float)
         for t in range(T):
             A[r, t] = 1.0
             A[r, T + t] = -1.0
@@ -463,15 +504,32 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     if res.x is not None and res.status in (0, 1):
         x = res.x
         ch = x[:T]; dis = x[T:2 * T]; soc = x[2 * T:3 * T]
-        revenue = float(-res.fun)
+        grid_in = np.maximum(x[gi:go], 0.0)
+        grid_out = np.maximum(x[go:gm], 0.0)
+        base_in = np.maximum(load_arr, 0.0)
+        base_out = np.maximum(-load_arr, 0.0)
+
+        baseline = float(np.sum(base_in * buy - base_out * sell) * dt)
+        operating_cost = float(np.sum(grid_in * buy - grid_out * sell) * dt)
+
+        extra = {'grid_in': grid_in, 'grid_out': grid_out}
+        peak = float(grid_in.max())
         if n_peak:
-            peaks = np.asarray(x[peak_idx:peak_idx + n_peak], dtype=float)
-            peak = float(peaks.max())
-            extra = ({'peak_demands': {str(months[j]): round(float(peaks[j]), 1)
-                                       for j in range(n_peak)}} if months is not None else {})
-        else:
-            peak = float(max(load_kw))
-            extra = {}
+            groups = _midx if _midx is not None else np.zeros(T, dtype=int)
+            peaks = np.zeros(n_peak)
+            base_peaks = np.zeros(n_peak)
+            np.maximum.at(peaks, groups, grid_in)
+            np.maximum.at(base_peaks, groups, base_in)
+            baseline += float(base_peaks.sum() * demand_rate)
+            operating_cost += float(peaks.sum() * demand_rate)
+            if months is not None:
+                extra['peak_demands'] = {
+                    str(months[j]): round(float(peaks[j]), 1)
+                    for j in range(n_peak)
+                }
+
+        revenue = (baseline - operating_cost
+                   if revenue_basis == 'incremental' else -operating_cost)
         _opt = (res.status == 0)
         out = {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
                'peak_demand': round(peak, 1), 'feasible': True, 'optimal': _opt,
