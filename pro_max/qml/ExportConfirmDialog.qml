@@ -629,6 +629,7 @@ RunPanelWindow {
 
         title: "确认"
         modal: true
+        width: 400
 
         standardButtons: Dialog.Yes | Dialog.No
 

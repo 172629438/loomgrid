@@ -212,9 +212,43 @@ class AppBridge(QObject):
         self.dismissRunDialogs.connect(self._preview_ui.stop)
         self._preview_bank_registered = False
 
+        # B8-03/04：全量 mapping / export_confirm 对话框的路由（RunDialogRouter）
+        from pro_max.bridge.run_dialogs import RunDialogRouter
+        self._dialog_router = RunDialogRouter(
+            tools=self._dialog_tools(),
+            decode=self._decode_run_dialog,
+            answer=self._dialog_answer,
+            cancel=self._dialog_cancel,
+            parent=self,
+        )
+        self._dialog_kind = None
+
     @Property(QObject, constant=True)
     def preview(self):
         return self._preview_ui
+
+    @Property(QObject, constant=True)
+    def runDialogs(self):
+        return self._dialog_router
+
+    @Property("QVariantMap", notify=themeChanged)
+    def skin(self):
+        # RunPanelWindow / MappingDialog / ExportConfirmDialog 用的 skin 别名
+        t = theme_map(self._theme_name)
+        return {
+            "bg0": t.get("bgBase"),
+            "bg1": t.get("bgPanel"),
+            "bg2": t.get("bgRaised"),
+            "text0": t.get("textPrimary"),
+            "text1": t.get("textSecondary"),
+            "accent": t.get("accent"),
+            "line0": t.get("lineSubtle"),
+            "danger": t.get("danger"),
+            "fsBody": t.get("fs3"),
+            "fsSmall": t.get("fs2"),
+            "radMd": t.get("rad2"),
+            "accentWarm": t.get("warning"),
+        }
 
     # ---------- QML 属性 ----------
 
@@ -1181,6 +1215,104 @@ class AppBridge(QObject):
     def enableUiDialogs(self):
         self._ui_dialogs = True
 
+    # ---------- B8-03/04 运行对话框（RunDialogRouter 回调） ----------
+
+    def _dialog_tools(self):
+        from pro_max.dialog_sessions import DialogTools
+        from core.timegrid import _normalize_time_column_name, _parse_min, INVALID_MINUTES
+
+        import pandas as _pd
+        from plotting.naming import generate_filename, _sanitize_name
+        from pro_max.analysis import data_ingest as _di
+        from pro_max.analysis import ultra_ingest_extra as _ux
+
+        return DialogTools(
+            generate_filename=generate_filename,
+            sanitize_name=_sanitize_name,
+            get_columns_fast=_di.get_columns_fast,
+            get_pd=lambda: _pd,
+            detect_enc=_di._detect_enc,
+            smart_classify_columns=_di._smart_classify_columns,
+            detect_wide_matrix=_di._detect_wide_matrix,
+            normalize_time_column_name=_normalize_time_column_name,
+            parse_min=_parse_min,
+            invalid_minutes=int(INVALID_MINUTES),
+            looks_like_date=_ux._looks_like_date,
+        )
+
+    def _decode_run_dialog(self, kind, payload):
+        raw = dict(payload or {})
+        if kind == "mapping":
+            sheets = list(raw.get("sheets") or [])
+            return {
+                "fp": raw.get("file_path") or raw.get("fp") or "",
+                "sheet": raw.get("sheet") or (sheets[0] if sheets else ""),
+                "cfg": raw.get("cfg"),
+                "hrow": int(raw.get("header_row", raw.get("hrow", 0)) or 0),
+                "multi_sheet": len(sheets) > 1,
+                "enc": raw.get("enc"),
+                "delimiter": raw.get("delimiter", ","),
+                "batch_multi_file": bool(raw.get("batch_multi_file", len(self.files) > 1)),
+                "initial_format_type": raw.get("initial_format_type"),
+                "initial_mapping": raw.get("initial_mapping"),
+            }
+        if kind == "export_confirm":
+            return {
+                "all_summaries": raw.get("summaries") or raw.get("all_summaries") or [],
+                "selected_indices": list(raw.get("selected_indices") or []),
+                "filename_tpl": raw.get("filename_template", "") or raw.get("filename_tpl", ""),
+                "title_tpl": raw.get("title_template", "") or raw.get("title_tpl", ""),
+                "output_dir": raw.get("output_dir") or self._output_dir,
+                "classify": bool(raw.get("classify", raw.get("classify_by_asset", False))),
+                "per_group_multiplier": raw.get("per_group_multiplier"),
+                "per_group_billing": raw.get("per_group_billing"),
+                "billing_dict": raw.get("billing_dict"),
+                "global_multiplier": float(raw.get("global_multiplier", 1.0) or 1.0),
+                "config_manager": raw.get("config_manager"),
+                "highlight_flags": raw.get("highlight_flags"),
+            }
+        raise ValueError(f"不支持的运行对话框: {kind}")
+
+    def _dialog_answer(self, kind, result, back):
+        pending = self._pending_dialog
+        if not pending or self._channel is None:
+            return
+        raw_token = pending.get("raw_token")
+        self._pending_dialog = None
+        try:
+            if kind == "mapping":
+                if result == "skip":
+                    self._channel.reply(raw_token, {"skip": True})
+                    return
+                m = dict(result or {})
+                apply_sheets = bool(m.pop("__apply_to_all_sheets", False))
+                apply_files = bool(m.pop("__apply_to_all_files", False))
+                m.pop("__base_mapping", None)
+                sheets = list((pending.get("payload") or {}).get("sheets") or [])
+                self._channel.reply(raw_token, {
+                    "mapping": m,
+                    "sheet": sheets[0] if sheets else "",
+                    "apply_all_sheets": apply_sheets,
+                    "apply_all_files": apply_files,
+                })
+                return
+            if kind == "export_confirm":
+                r = dict(result or {})
+                if back:
+                    r["__return_to_preview__"] = True
+                self._channel.reply(raw_token, r)
+                return
+        except Exception as exc:
+            self._log(f"对话框答复失败：{exc}", "error")
+
+    def _dialog_cancel(self, kind):
+        pending = self._pending_dialog
+        if not pending:
+            return
+        self._pending_dialog = None
+        if self._channel is not None:
+            self._channel.reply(pending.get("raw_token"), {"__cancelled__": True})
+
     def _handle_dialog(self, token, kind, payload):
         if self._channel is None:
             return
@@ -1258,6 +1390,16 @@ class AppBridge(QObject):
             "kind": kind,
             "payload": payload,
         }
+
+        if kind in ("mapping", "export_confirm"):
+            # B8-03/04：全量对话框走 RunDialogRouter（QML 的 MappingDialog / ExportConfirmDialog）
+            try:
+                self._dialog_router.dispatch(kind, payload)
+            except Exception as exc:
+                self._log(f"对话框初始化失败：{exc}", "error")
+                self._pending_dialog = None
+                self._channel.reply(int(token), {"__cancelled__": True})
+            return
 
         if kind == KIND_PREVIEW:
             # B8-02：全量预览窗口 —— 会话模型在 PreviewBridge 里建，QML 只拿少量元数据

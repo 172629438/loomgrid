@@ -903,6 +903,18 @@ ApplicationWindow {
         transientParent: win
     }
 
+    MappingDialog {
+        id: mappingDialog
+        api: app.runDialogs.mappingPanel
+        skin: app.skin
+    }
+
+    ExportConfirmDialog {
+        id: exportConfirmDialog
+        api: app.runDialogs.exportPanel
+        skin: app.skin
+    }
+
     Popup {
         id: toastPopup
 

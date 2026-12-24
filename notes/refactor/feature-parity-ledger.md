@@ -144,8 +144,8 @@
 |---|---|---|---|
 | B8-01 | MainWindow(2652) 全部功能 | 24345-26996 | ✅ pro_max/ui_logic.py + pro_max/bridge/app.py(66k) + qml Main.qml(24k)/FilePanel/MonitorPanel/WorkbenchDialogs/RunDialogs（27 tests） |
 | B8-02 | PreviewDialog(3072) 全量参数 | 19227-22298 | ✅ pro_max/preview_model.py + bridge/preview.py(45k) + qml PreviewDialog + 4 面板 + PreviewChart + PreviewPopups（32 tests） |
-| B8-03 | ExportConfirmDialog(614) 全量 | 22302-22915 | 🟡 |
-| B8-04 | MappingDialog(1024) 全量 | 11403-12426 | 🟡 |
+| B8-03 | ExportConfirmDialog(614) 全量 | 22302-22915 | ✅ pro_max/dialog_sessions.py(ExportSession) + bridge/run_dialogs.py(RunDialogRouter/exportPanel) + qml/ExportConfirmDialog.qml（接线：_handle_dialog→router.dispatch→_dialog_answer） |
+| B8-04 | MappingDialog(1024) 全量 | 11403-12426 | ✅ MappingSession + mappingPanel + qml/MappingDialog.qml + MappingSampleDialog.qml（同接 RunDialogRouter） |
 | B8-05 | ProfessionalWindow(4669) 全量 | 14182-18850 | ❌ |
 | B8-06 | 策略编辑 4 对话框（Period/Group/Province/ChargeDischarge） | 9878-10898 | ❌ |
 | B8-07 | PVFeedbackDialog / ProfessionalModeDialog / SimulationConfigDialog | 13634-14031 | ❌ |
