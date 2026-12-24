@@ -34,11 +34,11 @@
 ### A3 预览（PreviewDialog）
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| A3-01 | 分组树（勾选/搜索/排序）`_GroupTreeController` | 2499-2697 | ❌ |
-| A3-02 | 每组独立设置 `_PerGroupSettings`（倍率/容量线/样式） | 2700-2790 | ❌ |
-| A3-03 | 异步渲染调度 `PreviewRenderTask` / `_PreviewRenderScheduler` | 2793-3017 | 🟡 有简化 |
-| A3-04 | PreviewDialog 全量控件（1,602 行） | 3073-4674 | 🟡 |
-| A3-05 | 模板清洗 `_sanitize_template_settings` | 3022-3070 | ❌ |
+| A3-01 | 分组树（勾选/搜索/排序）`_GroupTreeController` | 2499-2697 | ✅ pro/bridge/preview.py PreviewTreeModel + PreviewDialog.qml treeList（三态/搜索/排序/2s 恢复）|
+| A3-02 | 每组独立设置 `_PerGroupSettings`（倍率/容量线/样式） | 2700-2790 | ✅ pro/model/preview_settings.py GroupSelection/PerGroupSettings |
+| A3-03 | 异步渲染调度 `PreviewRenderTask` / `_PreviewRenderScheduler` | 2793-3017 | ✅ pro/imaging/group_scheduler.py（代次/LRU/取消）+ group_render.py |
+| A3-04 | PreviewDialog 全量控件（1,602 行） | 3073-4674 | ✅ pro/qml/PreviewDialog.qml 2300 行 + PreviewNumber.qml；旧简化块已删（Main.qml -262 行）|
+| A3-05 | 模板清洗 `_sanitize_template_settings` | 3022-3070 | ✅ pro/model/preview_settings.py sanitize_template_settings + 模板列表/保存/导入导出 |
 
 ### A4 导出确认（ExportConfirmDialog）
 | ID | 功能单元 | 源行 | 状态 |
