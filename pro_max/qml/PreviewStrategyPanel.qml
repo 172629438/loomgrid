@@ -317,7 +317,7 @@ ScrollView {
 
                             Layout.fillWidth: true
 
-                            text: modelData + "×"
+                            text: modelData + "倍"
 
                             onClicked: {
                                 mult.text = Number(

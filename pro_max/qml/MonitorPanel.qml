@@ -285,7 +285,7 @@ Item {
                     Button {
                         id: pauseButton
                         visible: root.logExpanded
-                        text: checked ? "继续" : "暂停"
+                        text: checked ? "恢复日志滚动" : "暂停日志滚动"
                         checkable: true
 
                         onToggled: app.pauseLogs(checked)

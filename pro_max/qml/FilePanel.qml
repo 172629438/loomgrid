@@ -441,7 +441,7 @@ Rectangle {
             Layout.fillWidth: true
 
             CheckBox {
-                text: "快速模式"
+                text: "快速模式（跳过预览）"
                 checked: app.quickMode
                 enabled: !app.locked
 

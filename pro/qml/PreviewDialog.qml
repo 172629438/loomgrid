@@ -1352,7 +1352,7 @@ ApplicationWindow {
                                         spacing: 8
 
                                         CheckBox {
-                                            text: "启用容量线（仅控制编辑权限）"
+                                            text: "允许编辑容量线"
 
                                             checked: !!root.v.billEnabled
 
