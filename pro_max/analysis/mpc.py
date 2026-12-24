@@ -62,6 +62,21 @@ class MPCController:
         self._soc = 0.1
         self._history: list[MPCStep] = []
 
+    def _tariff(self, hour):
+        cfg = self.config
+        is_peak = (
+            9 <= hour < 12
+            or 14 <= hour < 17
+            or 18 <= hour < 21
+        )
+        is_valley = 0 <= hour < 8
+        price = (
+            cfg.peak_price if is_peak
+            else cfg.valley_price if is_valley
+            else cfg.flat_price
+        )
+        return is_peak, is_valley, price
+
     def _milp_plan(self, net_load, freq):
         cfg = self.config
 
@@ -73,57 +88,61 @@ class MPCController:
                 return None
 
             solver.SuppressOutput()
-            n = min(cfg.horizon_steps, 96)
+            n = min(cfg.horizon_steps, len(net_load))
+            if n <= 0:
+                return None
+
+            dt = freq / 60.0
+            capacity = cfg.battery_capacity_kwh
+            power = cfg.battery_power_kw
 
             charge = [
-                solver.NumVar(0, cfg.battery_power_kw, f"ch_{i}")
+                solver.NumVar(0, power, f"ch_{i}")
                 for i in range(n)
             ]
             discharge = [
-                solver.NumVar(0, cfg.battery_power_kw, f"dis_{i}")
+                solver.NumVar(0, power, f"dis_{i}")
+                for i in range(n)
+            ]
+            mode = [
+                solver.BoolVar(f"mode_{i}")
                 for i in range(n)
             ]
             states = [
                 solver.NumVar(
-                    0,
-                    cfg.battery_capacity_kwh,
+                    cfg.soc_min * capacity,
+                    cfg.soc_max * capacity,
                     f"s_{i}",
                 )
                 for i in range(n + 1)
             ]
 
-            solver.Add(
-                states[0] == cfg.battery_capacity_kwh * self._soc
-            )
+            solver.Add(states[0] == capacity * self._soc)
 
-            revenue = solver.Sum(
-                discharge[i] * (
-                    cfg.peak_price
-                    if 9 <= (i * freq / 60) % 24 < 21
-                    else cfg.valley_price
-                )
-                - charge[i] * (
-                    cfg.valley_price
-                    if 0 <= (i * freq / 60) % 24 < 8
-                    else cfg.flat_price
-                )
+            prices = [
+                self._tariff((i * freq / 60) % 24)[2]
                 for i in range(n)
-            )
-
-            dt = freq / 60.0
+            ]
 
             for i in range(n):
-                solver.Add(charge[i] + net_load[i] >= 0)
-                solver.Add(discharge[i] <= max(0, net_load[i]))
+                solver.Add(charge[i] <= power * mode[i])
+                solver.Add(discharge[i] <= power * (1 - mode[i]))
+                solver.Add(
+                    discharge[i] <= max(0.0, float(net_load[i]))
+                )
 
-                if i > 0:
-                    solver.Add(
-                        states[i] == states[i - 1]
-                        + charge[i] * cfg.eta_ch * dt
-                        - discharge[i] * dt / cfg.eta_dis
-                    )
+                solver.Add(
+                    states[i + 1] == states[i]
+                    + charge[i] * cfg.eta_ch * dt
+                    - discharge[i] * dt / cfg.eta_dis
+                )
 
             solver.Add(states[n] >= states[0] * 0.8)
+
+            revenue = solver.Sum(
+                (discharge[i] - charge[i]) * prices[i] * dt
+                for i in range(n)
+            )
             solver.Maximize(revenue)
 
             status = solver.Solve()
@@ -207,18 +226,7 @@ class MPCController:
             load = net_load[t]
             hour = (t * freq / 60) % 24
 
-            is_peak = (
-                9 <= hour < 12
-                or 14 <= hour < 17
-                or 18 <= hour < 21
-            )
-            is_valley = 0 <= hour < 8
-
-            price = (
-                cfg.peak_price if is_peak
-                else cfg.valley_price if is_valley
-                else cfg.flat_price
-            )
+            is_peak, is_valley, price = self._tariff(hour)
 
             action = "idle"
             power = 0.0
@@ -229,7 +237,12 @@ class MPCController:
                 else (0, 0)
             )
 
-            if is_valley and soc < cfg.soc_max:
+            planned = milp_plan is not None and t < len(milp_plan)
+            want_charge = milp_ch > 1e-8 if planned else is_valley
+            want_discharge = milp_dis > 1e-8 if planned else is_peak
+            threshold = 1e-8 if planned else batt_kw * 0.03
+
+            if want_charge and soc < cfg.soc_max:
                 max_charge = min(
                     batt_kw,
                     (cfg.soc_max - soc) * batt_kwh
@@ -241,19 +254,19 @@ class MPCController:
                 )
                 charge_power = min(
                     max_charge,
-                    pv_available + milp_ch,
+                    milp_ch if planned else pv_available,
                 )
 
-                if charge_power > batt_kw * 0.03:
+                if charge_power > threshold:
                     action = "charge"
                     power = charge_power
                     energy = power * dt
 
                     soc += energy * cfg.eta_ch / batt_kwh
                     total_charge += energy
-                    total_saving -= energy * price * 0.3
+                    total_saving -= energy * price
 
-            elif is_peak and soc > cfg.soc_min:
+            elif want_discharge and soc > cfg.soc_min:
                 max_discharge = min(
                     batt_kw,
                     (soc - cfg.soc_min)
@@ -264,10 +277,10 @@ class MPCController:
                 discharge_power = min(
                     load,
                     max_discharge,
-                    milp_dis + batt_kw * 0.3,
+                    milp_dis if planned else batt_kw * 0.3,
                 )
 
-                if discharge_power > batt_kw * 0.03:
+                if discharge_power > threshold:
                     action = "discharge"
                     power = discharge_power
                     energy = power * dt

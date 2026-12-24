@@ -399,7 +399,7 @@ class TestMPC(AnalysisCase):
         self.assertEqual(result.total_charge_kwh, 20)
         self.assertAlmostEqual(
             result.steps[0].cost_saving,
-            -20 * 0.3 * 0.3,
+            -20 * 0.3,  # v3.2.5fix: 充电成本不再打三折（旧期望 -20*0.3*0.3）
         )
 
     def test_milp_guidance(self):
