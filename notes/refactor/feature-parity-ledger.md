@@ -106,38 +106,38 @@
 ### B4 需量与储能经济
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B4-01 | 需量计算（固定窗/滑窗/需量电费/对比） | 33383-33539 | ❌ |
-| B4-02 | 用户侧 BESS 调度 / 套利 / 贪心年度 / LP 最优调度 | 33564-34560 | 🟡 算法层已有 algorithms/dispatch.py + spaces.py |
-| B4-03 | 循环分析 analyze_battery_cycles / 报告 | 34127-34234 | ❌ |
-| B4-04 | 投资与财务（NREL 成本 / ITC / 投资 / 回收期 / NPV/IRR/LCOs） | 33803-33987, 31656-31755 | 🟡 算法层已有 algorithms/finance.py |
-| B4-05 | 容量扫描 scan_capacity / 敏感性 / 多方案 | 31762-31871 | 🟡 算法层已有 algorithms/sensitivity.py + pareto.py |
-| B4-06 | 需量对比 compare_demand / 收益 calc_capacity_revenue | 33990-34119, 2410-2469 | ❌ |
+| B4-01 | 需量计算（固定窗/滑窗/需量电费/对比） | 33383-33539 | ✅ pro_max/analysis/demand.py |
+| B4-02 | 用户侧 BESS 调度 / 套利 / 贪心年度 / LP 最优调度 | 33564-34560 | ✅ pro_max/analysis/dispatch.py（复用 algorithms.dispatch） |
+| B4-03 | 循环分析 analyze_battery_cycles / 报告 | 34127-34234 | ✅ pro_max/analysis/extensions.py + algorithms/battery.rainflow_count |
+| B4-04 | 投资与财务（NREL 成本 / ITC / 投资 / 回收期 / NPV/IRR/LCOs） | 33803-33987, 31656-31755 | ✅ pro_max/analysis/finance.py + capacity.py（复用 algorithms.finance） |
+| B4-05 | 容量扫描 scan_capacity / 敏感性 / 多方案 | 31762-31871 | ✅ pro_max/analysis/capacity.py + risk.py（复用 algorithms.sensitivity/pareto） |
+| B4-06 | 需量对比 compare_demand / 收益 calc_capacity_revenue | 33990-34119, 2410-2469 | ✅ pro_max/analysis/demand.py |
 
 ### B5 预测 / MPC / MILP / Pareto
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B5-01 | ForecastEngine 预测 | 34629-35070 | ❌ |
-| B5-02 | MPCController 滚动优化 | 35079-35262 | ❌ |
-| B5-03 | MILP：solve_milp_capacity / MilpConfig / bridge_ultra_to_milp | 32769-33135 | 🟡 算法层已有 algorithms/milp.py |
-| B5-04 | Pareto 多目标 | — | 🟡 算法层已有 algorithms/pareto.py |
-| B5-05 | extensions：rainflow / SARIMA / 联合 LP / 退化 / 序贯 | 35679-36443 | 🟡 rainflow→algorithms/battery.py；Monte Carlo→sensitivity.py；其余未剥 |
+| B5-01 | ForecastEngine 预测 | 34629-35070 | ✅ pro_max/analysis/forecast.py |
+| B5-02 | MPCController 滚动优化 | 35079-35262 | ✅ pro_max/analysis/mpc.py |
+| B5-03 | MILP：solve_milp_capacity / MilpConfig / bridge_ultra_to_milp | 32769-33135 | ✅ pro_max/analysis/dispatch.py（复用 algorithms.milp） |
+| B5-04 | Pareto 多目标 | — | ✅ algorithms/pareto.py + pro_max/analysis/capacity.py |
+| B5-05 | extensions：rainflow / SARIMA / 联合 LP / 退化 / 序贯 | 35679-36443 | ✅ pro_max/analysis/extensions.py + extension_html.py |
 
 ### B6 结算与报告
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B6-01 | 年度结算 / 月结算 / 回本时间线 | 35265-35349 | ❌ |
-| B6-02 | generate_html_report | 29905-30199 | ❌ |
-| B6-03 | Monte Carlo / 敏感性 / 日调度模拟 | 30210-30414 | ❌ |
-| B6-04 | 项目存取 save_project / load_project | 29785-29902 | 🟡 算法层已有 algorithms/casefile.py |
-| B6-05 | 方案对比 / 场景对比 / 敏感度滑块 / 工作流 | 30569-30918, 32672-32699 | ❌ |
+| B6-01 | 年度结算 / 月结算 / 回本时间线 | 35265-35349 | ✅ pro_max/analysis/settlement.py + settlement_extra.py |
+| B6-02 | generate_html_report | 29905-30199 | ✅ pro_max/analysis/html_report.py + extension_html.py |
+| B6-03 | Monte Carlo / 敏感性 / 日调度模拟 | 30210-30414 | ✅ pro_max/analysis/risk.py（Ultra 30230-30338 原口径）+ simulation.py |
+| B6-04 | 项目存取 save_project / load_project | 29785-29902 | ✅ pro_max/analysis/project.py（复用 algorithms.casefile） |
+| B6-05 | 方案对比 / 场景对比 / 敏感度滑块 / 工作流 | 30569-30918, 32672-32699 | ✅ pro_max/analysis/comparison.py + events.py(WorkflowOrchestrator) |
 
 ### B7 负荷模拟
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B7-01 | LoadSimulationDialog(782) / LoadSimDialog / ParkSimDialog | 23559-24340, 32234-32669 | 🟡 算法层已有 algorithms/loadgen.py；UI 未迁 |
-| B7-02 | generate_load_profile / 特征提取 / 光伏叠加 / PVGIS | 23193-23550, 30421-30552 | ❌ |
-| B7-03 | 曲线融合 resample_load_data / fuse_load_curves / PVMonthMatchDialog | 18853-19180, 14035-14165 | ❌ |
-| B7-04 | 储能工程师/数据总线/财务/优化/报告引擎 | 31136-32179 | ❌ |
+| B7-01 | LoadSimulationDialog(782) / LoadSimDialog / ParkSimDialog（模型） | 23559-24340, 32234-32669 | ✅ pro_max/analysis/loadsim_model.py + park_sim.py（窗口 UI 归 B8） |
+| B7-02 | generate_load_profile / 特征提取 / 光伏叠加 / PVGIS | 23193-23550, 30421-30552 | ✅ pro_max/analysis/loadsim.py + pv.py |
+| B7-03 | 曲线融合 resample_load_data / fuse_load_curves / PVMonthMatchDialog | 18853-19180, 14035-14165 | ✅ pro_max/analysis/curve_fusion.py + pv_month_match.py |
+| B7-04 | 储能工程师/数据总线/财务/优化/报告引擎 | 31136-32179 | ✅ pro_max/analysis/engineer.py + events.py + finance.py + optimizer.py + report.py |
 
 ### B8 UI（主窗/对话框/动效）
 | ID | 功能单元 | 源行 | 状态 |
