@@ -158,40 +158,10 @@ def main():
         records.append({'dialog': 'ProfessionalModeDialog', 'buttons': btns,
                         'clicked': '纯光伏消纳 → 进入分析', 'ok': ok_enter,
                         'option_ok': ok_opt})
-        # 「进入分析」让 choose() 的 QEventLoop 退出；但 exec() 返回要等本回调退了才发生，
-        # 所以 ProfessionalWindow 的检查放到下一个定时器里。
-        if ok_enter:
-            from PySide6.QtCore import QTimer
-            QTimer.singleShot(300, _after_pro_enter)
-        else:
+        if not ok_enter:
             still = _titled_windows('选择专业分析模式')
             if still:
                 _click(still[0], '取消')
-
-    def _after_pro_enter():
-        for _ in range(250):
-            app.processEvents()
-            if _titled_windows('专业分析 - 模式'):
-                break
-            time.sleep(0.05)
-        pws = _titled_windows('专业分析 - 模式')
-        if not pws:
-            tl = []
-            for w in app.topLevelWindows():
-                try:
-                    tl.append((_win_title(w), bool(w.property('visible'))))
-                except Exception:
-                    pass
-            records.append({'dialog': 'ProfessionalWindow', 'error': 'not created',
-                            'top_level': tl, 'notices': notice_log[-4:]})
-            return
-        pwin = pws[0]
-        pbtns = _button_list(pwin)
-        ok_close = _click(pwin, '关闭')
-        records.append({'dialog': 'ProfessionalWindow', 'buttons': pbtns,
-                        'clicked': '关闭', 'ok': ok_close})
-        for _ in range(30):
-            app.processEvents()
 
     t0 = time.time()
     while time.time() - t0 < 90:
@@ -226,6 +196,22 @@ def main():
                         records.append({'dialog': 'ProfessionalModeDialog', 'error': repr(exc)})
                     records.append({'dialog': 'PreviewDialog',
                                     'clicked': "command('professional')", 'ok': ok_pro})
+                    # command 返回时 chooser 已关、ProfessionalWindow 已创建（探针实测）；
+                    # 要立即枚举并点「关闭」——再等下去点「确定」会把预览会话关掉，窗口也跟着没。
+                    if ok_pro:
+                        pws = _titled_windows('专业分析 - 模式')
+                        if pws:
+                            pwin = pws[0]
+                            pbtns = _button_list(pwin)
+                            ok_close = _click(pwin, '关闭')
+                            records.append({'dialog': 'ProfessionalWindow', 'buttons': pbtns,
+                                            'clicked': '关闭', 'ok': ok_close})
+                            for _ in range(30):
+                                app.processEvents()
+                        else:
+                            records.append({'dialog': 'ProfessionalWindow',
+                                            'error': 'not created',
+                                            'notices': notice_log[-4:]})
                     for _ in range(20):
                         app.processEvents()
                 ok = _click(dlg, '确定')

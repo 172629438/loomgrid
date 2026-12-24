@@ -20,6 +20,7 @@
 | ExportConfirmDialog | 44 | 「确定生成」 | ok → generating → done |
 | StrategyManager | 71 | 「添加策略组」/「关闭」 | 两次都 ok |
 | ProfessionalModeDialog | 8 | 「纯光伏消纳」→「进入分析」 | ok；对话框关闭（choose 返回） |
+| ProfessionalWindow | 65 | 「关闭」 | ok（command 返回后立刻枚举，窗口已创建） |
 
 ## 新发现（本轮）
 
@@ -27,8 +28,9 @@
    点「专业模式」报「专业分析窗口服务尚未初始化」（`pro/app.py` 里有绑）。已在 EngineBundle 补上
    `ProfessionalFlow(engine)` 绑定。
 2. 绑上后：chooser 能开；模式 A 被 `mode_errors` 拦住（夹具没有省份策略/容量线）→ 选 B →
-   「进入分析」→ 对话框关闭。但 **ProfessionalWindow 没被创建**（等了 12.5 s，top-level 窗口列表
-   无该窗口，notice 也没报错）—— 待查。
+   「进入分析」→ 对话框关闭 → **ProfessionalWindow 创建并显示**（65 个按钮，点「关闭」ok）。
+   之前报「not created」是 audit 时序问题：等的时候先点了 PreviewDialog「确定」，预览会话一关窗口也跟着没了。
+   改在 `command('professional')` 返回后立即枚举 → 拿到了。
 3. StrategyManager 的省份树在 e2e 隔离配置下是空的（strategies.json 无省份）→ 点「添加策略组」→
    `beginGroup` 报「省份已不存在」→ 弹 alert；「新建策略组」子窗口未出现。要复现需先点「新建省份」
    （prompt 输入）——本轮未做。
@@ -38,5 +40,4 @@
 ## 仍然没点到的
 
 - StrategyManager「新建省份」prompt / 「新建策略组」子窗（GroupEditor）/ 「编辑选中组」「删除选中组」。
-- ProfessionalWindow 全部按钮（窗口没创建出来，卡在 #2）。
 - Pro Max 各对话框（e2e_promax 仍走 `pv.finish()` API，未做鼠标点击审计）。
