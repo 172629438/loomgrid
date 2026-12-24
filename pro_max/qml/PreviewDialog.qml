@@ -263,6 +263,34 @@ ApplicationWindow {
                 Layout.preferredWidth: 24
                 Layout.preferredHeight: 24
             }
+
+            // B8-05：专业分析入口（Ultra ProfessionalWindow）
+            Button {
+                text: "专业分析"
+                enabled: root.b.active
+
+                onClicked: profMenu.open()
+
+                Menu {
+                    id: profMenu
+                    y: parent.height
+
+                    MenuItem {
+                        text: "模式 A · 需量管理"
+                        onTriggered: root.b.openProfessional("A")
+                    }
+
+                    MenuItem {
+                        text: "模式 B · 纯光伏消纳"
+                        onTriggered: root.b.openProfessional("B")
+                    }
+
+                    MenuItem {
+                        text: "模式 C · 光伏 + 峰谷"
+                        onTriggered: root.b.openProfessional("C")
+                    }
+                }
+            }
         }
     }
 
@@ -481,5 +509,11 @@ ApplicationWindow {
     PreviewPopups {
         id: popups
         ui: root
+    }
+
+    ProfessionalWindow {
+        id: professionalWindow
+        bridge: root.b.professional
+        skin: root.host.skin
     }
 }

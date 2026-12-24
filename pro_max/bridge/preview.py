@@ -186,6 +186,15 @@ class PreviewBridge(QObject):
 
         self._tree = PreviewTreeModel(self)
 
+        # B8-05：专业分析窗口接线
+        from pro_max.bridge.professional_link import ProfessionalLink
+
+        self._professional_link = ProfessionalLink(
+            preview=self,
+            services=self._build_professional_services(),
+            context_provider=self._professional_context,
+        )
+
         self._bank = PreviewImageBank(
             max_images=int(
                 self._services.get("preview_cache_size", 24)
@@ -499,6 +508,74 @@ class PreviewBridge(QObject):
         self.progressChanged.emit()
 
         self._first_timer.start()
+
+    # ---------- B8-05 专业分析窗口 ----------
+
+    @Property(QObject, constant=True)
+    def professional(self):
+        return self._professional_link.bridge
+
+    @Slot(str)
+    def openProfessional(self, mode):
+        try:
+            self._professional_link.bridge.open(str(mode))
+        except Exception as exc:
+            self.message.emit("专业分析", str(exc))
+
+    def _build_professional_services(self):
+        from pro_max.professional.services import ProfessionalServices
+        from core.periods import _segment_periods
+        from core.spaces import compute_segmented_spaces
+
+        return ProfessionalServices(
+            segment_periods=_segment_periods,
+            segmented_spaces=compute_segmented_spaces,
+        )
+
+    def _professional_context(self):
+        from pro_max.bridge.professional_link import PreviewProfessionalContext
+
+        s = self._session
+        if s is None:
+            raise RuntimeError("预览会话尚未建立")
+
+        form = dict(getattr(s, "form", {}) or {})
+        settings = s.settings
+
+        return PreviewProfessionalContext(
+            summaries=list(s.summaries),
+            provider=self._provider,
+            config_manager=self._pro_config_adapter(),
+            settings_model=settings,
+            province_name=str(form.get("province_name") or "无"),
+            plot_options=form,
+            global_multiplier=float(getattr(settings, "global_multiplier", 1.0) or 1.0),
+            indices=None,
+            cleaned_data=getattr(s, "cleaned", None),
+            engine="professional",
+        )
+
+    def _pro_config_adapter(self):
+        cfg = getattr(self.app, "_cfg", None)
+
+        class _Cfg:
+            def __init__(self, data):
+                self._data = data if isinstance(data, dict) else {}
+
+            def app_set(self, key, default=None):
+                return self._data.get(key, default)
+
+            def set_app(self, key, value):
+                self._data[key] = value
+
+            def get_periods_for_all_months(self, province):
+                try:
+                    from services.tou import periods_for
+                    return {m: periods_for(province, m) for m in range(1, 13)}
+                except Exception:
+                    return {}
+
+        return _Cfg(cfg)
 
     @Slot()
     def stop(self):
