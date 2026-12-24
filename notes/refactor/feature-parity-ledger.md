@@ -80,28 +80,28 @@
 ### B1 数据与解析
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B1-01 | 文件读取：编码探测 / CSV 分隔符 / Excel 引擎 / 分块读 | 6298-6727 | ❌ |
-| B1-02 | 宽表矩阵 / 转置判定 / 累计量→功率换算 | 6803-6962, 6092-6215 | ❌ |
-| B1-03 | 智能列分类 _smart_classify_columns + basic | 7049-7260 | ❌ |
-| B1-04 | 长表解析 _parse_long_to_standard / 丢行审计 | 6217-6288 | ❌ |
-| B1-05 | 数据体检 _screen_load_data_quality / MAD 清洗 / 完整性 | 4562-4751 | ❌ |
-| B1-06 | 负荷指纹 analyze_load_fingerprint / 行业匹配 | 5972-6088, 32714 | 🟡 算法层已有 algorithms/diagnostics.py |
-| B1-07 | 日类型（节假日）/ 24h belong / 时间归一 | 4258-4317, 5779-5841 | ❌ |
+| B1-01 | 文件读取：编码探测 / CSV 分隔符 / Excel 引擎 / 分块读 | 6298-6727 | ✅ pro_max/analysis/data_ingest.py + ultra_ingest_extra.py（core.ingest + Ultra 补件） |
+| B1-02 | 宽表矩阵 / 转置判定 / 累计量→功率换算 | 6803-6962, 6092-6215 | ✅ ultra_ingest_extra.py（Ultra 版 _detect_wide_matrix/_detect_transposed_wide/_wide_row_accumulated_to_power） |
+| B1-03 | 智能列分类 _smart_classify_columns + basic | 7049-7260 | ✅ data_ingest（core.ingest 的 _smart_classify_columns + ultra_ingest_extra._smart_classify_columns_basic） |
+| B1-04 | 长表解析 _parse_long_to_standard / 丢行审计 | 6217-6288 | ✅ pro_max/plot/ultra_ingest.py + data_ingest.py |
+| B1-05 | 数据体检 _screen_load_data_quality / MAD 清洗 / 完整性 | 4562-4751 | ✅ pro_max/analysis/data_quality.py |
+| B1-06 | 负荷指纹 analyze_load_fingerprint / 行业匹配 | 5972-6088, 32714 | ✅ algorithms/diagnostics.py + data_ingest._DIAGNOSTIC_API |
+| B1-07 | 日类型（节假日）/ 24h belong / 时间归一 | 4258-4317, 5779-5841 | ✅ pro_max/analysis/time_fit.py |
 
 ### B2 时段与电价
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B2-01 | 时段规范化 _normalize_periods / _valid_periods / 跨夜展开 | 4872-4971 | 🟡 算法层已有 algorithms/periods.py |
-| B2-02 | tariff_to_strategy / 省份预设 get_province_presets | 3238-3304 | ❌ |
-| B2-03 | 电价库：外部库加载 / 新鲜度检查 / 市场价导入 | 1808-1839, 2210-2382 | ❌ |
+| B2-01 | 时段规范化 _normalize_periods / _valid_periods / 跨夜展开 | 4872-4971 | ✅ pro_max/analysis/tariff_periods.py（+ algorithms.periods） |
+| B2-02 | tariff_to_strategy / 省份预设 get_province_presets | 3238-3304 | ✅ pro_max/analysis/tariff.py |
+| B2-03 | 电价库：外部库加载 / 新鲜度检查 / 市场价导入 | 1808-1839, 2210-2382 | ✅ pro_max/analysis/tariff_data.py + tariff.py |
 
 ### B3 曲线拟合与绘图
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
-| B3-01 | compute_fitted_curves（分位包络/kmedoids/GMM/SVD/DTW/AHC） | 4984-5718 | ❌ |
-| B3-02 | 聚类评估 silhouette / davies_bouldin / auto_select_k | 5462-5574 | ❌ |
-| B3-03 | 绘图 _draw_curves_core / _plot_curves / PlotOptions | 9213-9591, 3431-3489 | 🟡 |
-| B3-04 | 标题模板 / 文件名生成 | 5734-5763 | ❌ |
+| B3-01 | compute_fitted_curves（分位包络/kmedoids/GMM/SVD/DTW/AHC） | 4984-5718 | ✅ pro_max/analysis/curve_fit.py |
+| B3-02 | 聚类评估 silhouette / davies_bouldin / auto_select_k | 5462-5574 | ✅ pro_max/analysis/curve_fit.py |
+| B3-03 | 绘图 _draw_curves_core / _plot_curves / PlotOptions | 9213-9591, 3431-3489 | ✅ pro_max/analysis/curve_plot.py + pro_max/plot/ultra_plot.py |
+| B3-04 | 标题模板 / 文件名生成 | 5734-5763 | ✅ pro_max/analysis/curve_naming.py |
 
 ### B4 需量与储能经济
 | ID | 功能单元 | 源行 | 状态 |
