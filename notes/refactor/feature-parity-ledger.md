@@ -62,12 +62,12 @@
 |---|---|---|---|
 | A6-01 | FileListWidget 文件列表（多选/右键菜单/全选/Delete/清空确认） | 8002-8179 | ✅ pro/qml/FileListPanel.qml + FileInputBridge(app.input) |
 | A6-02 | DropOverlay 全窗拖放 | 8182-8216 | ✅ pro/qml/DropOverlay.qml（app.input.dropFiles） |
-| A6-03 | MainWindow 菜单/工具栏/状态栏/配置/关于 | 8220-9443 | 🟡 |
+| A6-03 | MainWindow 菜单/工具栏/状态栏/配置/关于 | 8220-9443 | ✅ MainMenuBar.qml + MainWindowTools(app.bridge/main_window.py) + MainLogModel + 打开输出/快速模式 |
 | A6-04 | HelpIcon + HELP_TEXTS 帮助体系 | 608-654, 655-775 | ✅ pro/qml/HelpIcon.qml + pro/resources/help_texts.json（18 条，tools/extract_legacy_help.py 从 Fusion 原文提取）|
 | A6-05 | 深浅主题 palette | 7827-7999 | ✅ |
-| A6-06 | main() 入口 + 管理员重启 + UIPI 处理 | 9447-9533, 7781-7826 | 🟡 |
-| A6-07 | 依赖自检 `_check_and_install_dependencies` | 217-282 | ❓待核 |
-| A6-08 | 批处理 ProcessingThread | 7284-7775 | 🟡 |
+| A6-06 | main() 入口 + 管理员重启 + UIPI 处理 | 9447-9533, 7781-7826 | ✅ pro/app.py（UIPI → _relaunch_as_normal、异常钩子、bindWindow、退出清理）+ pro/main_support.py |
+| A6-07 | 依赖自检 `_check_and_install_dependencies` | 217-282 | ✅ pro/main_support.py dependency_status/missing_modules + pro/app.py 启动自检 |
+| A6-08 | 批处理 ProcessingThread（多文件批次/快速模式/重新生成） | 7284-7775 | ✅ Runner._preview_confirm_loop + quick_mode.build_quick_settings + batch_policy.py + generation_report.py |
 
 ---
 

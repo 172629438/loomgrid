@@ -20,6 +20,23 @@ def main(argv=None):
     # Qt Quick Controls 的统一基础样式（默认平台样式会跟 palette 打架）
     os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 
+    # 管理员身份下 Windows 拖放会被 UIPI 拦（Fusion 的 _uipi_blocks_drop）：
+    # 打包版自动以普通权限重启；非打包环境只忽略。
+    from pro import main_support
+    if main_support._uipi_blocks_drop() and main_support.can_relaunch_as_normal():
+        if main_support._relaunch_as_normal():
+            return 0
+
+    # 依赖自检（可选依赖缺失只提示，不阻断启动）
+    try:
+        missing = main_support.missing_modules(
+            ('scipy', 'chardet', 'chinese_calendar', 'psutil')
+        )
+        if missing:
+            print('[依赖自检] 缺失可选依赖: ' + ', '.join(missing), file=sys.stderr)
+    except Exception:
+        pass
+
     from lgui.theme import theme_map
     from pro.bridge.preview_app import PreviewAppBridge
 
