@@ -15,7 +15,7 @@
 
 - 跑真实流程（addFiles → 等 mapping 对话框出现）
 - **枚举了 MappingDialog 的 52 个可见带文本控件**（工作表/格式单选/示例/刷新列名/确认…）
-- 「确认」按钮 `enabled=False`（`dlg.editable` 未真——需要用户在对话框里选好列；自动推荐没有直接给到可确认状态）→ **没点成**，状态停在 mapping
+- 枚举到 52 个控件（含 LgBtn「确认」enabled=True）；但 `_click(dlg, '确认')` 返回 False、状态仍 mapping——点击为何未生效待查（不是 enabled 的问题；上一版写 enabled=False 与 JSON 矛盾，已改）
 - 时段策略管理器（StrategyManager）没走到（脚本在 mapping 处超时收尾）
 - ProfessionalWindow 没做（要先进专业模式流程）
 

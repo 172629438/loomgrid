@@ -240,6 +240,9 @@ def _parse_min(t) -> int:
         return minutes
 
     time_match = _TIME_HHMM_RE.search(key)
+    # v3.2.5fix: "-1:00" 不能从 search 里抓出 "1:00"（负号前导非法）
+    if time_match and time_match.start() > 0 and key[time_match.start() - 1] == '-':
+        time_match = None
     if time_match:
         key = time_match.group(1)
         if ':' in key:

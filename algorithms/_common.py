@@ -452,7 +452,8 @@ def _normalize_periods(periods):
             continue
         if t is None:
             continue
-        out.append({'start': _to_hour(s), 'end': _to_hour(e), 'type': _canon_period_type(t)})
+        # v3.2.5fix: 算法内部用 strict 校验，非法端点直接报错（不再静默变 00:00）
+        out.append({'start': _to_hour(s, strict=True), 'end': _to_hour(e, strict=True), 'type': _canon_period_type(t)})
     return out
 
 

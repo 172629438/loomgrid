@@ -143,7 +143,7 @@ def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mo
                     if cap is None:
                         space += np.zeros(n_days)
                     else:
-                        space += np.sum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
+                        space += np.nansum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
                 elif mode in ('B', 'C'):
                     if rated_power is None or rated_power <= 0:
                         space += np.zeros(n_days)
@@ -154,10 +154,10 @@ def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mo
                         # 纯物理量，能搬多少就显示多少。效率是另一层的事，
                         # 在专业模式窗口里以 DOD（可自定义 50%~100%）引入，
                         # 作用于容量（可用容量 = 安装容量 × DOD），不作用于空间。
-                        charge_space = np.sum(np.minimum(rated_power, neg_load) * seg_dt, axis=1)
+                        charge_space = np.nansum(np.minimum(rated_power, neg_load) * seg_dt, axis=1)
                         # v3.0fix: Mode B/C 充电同时受容量线约束
                         if cap and cap > 0:
-                            cap_space = np.sum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
+                            cap_space = np.nansum(np.maximum(cap - sub_load, 0) * seg_dt, axis=1)
                             charge_space = np.minimum(charge_space, cap_space)
                         space += charge_space
                 else:
@@ -177,7 +177,7 @@ def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mo
                         # 实测：峰段负荷 100/300/800，容量线 300——
                         # 旧写法恒得 1187.5 kWh，与负荷完全无关；
                         # 按几何定义应为 412.5 / 1187.5 / 2962.5。
-                        space += np.sum(pos_sub_load * seg_dt, axis=1)
+                        space += np.nansum(pos_sub_load * seg_dt, axis=1)
                 elif mode in ('B', 'C'):
                     if rated_power is None or rated_power <= 0:
                         space += np.zeros(n_days)
@@ -185,7 +185,7 @@ def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mo
                         # 额定功率是物理功率上限，保留；
                         # 但容量线不限制放电——v2.3.40 去掉了原来的
                         # min(放电, Σ min(负荷, 容量线)) 那层约束。
-                        discharge_space = np.sum(np.minimum(rated_power, pos_sub_load) * seg_dt, axis=1)
+                        discharge_space = np.nansum(np.minimum(rated_power, pos_sub_load) * seg_dt, axis=1)
                         space += discharge_space
                 else:
                     space += np.zeros(n_days)
@@ -201,7 +201,8 @@ def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mo
                 # 实际修的是「非本方向的占位零不该显示成列」。
                 space += np.zeros(n_days)
 
-        space = np.nan_to_num(space, nan=0.0)
+        # v3.2.5fix: 同 algorithms/spaces —— 上面用 nansum，一个 NaN 不再把整段归零
+        space = np.where(np.isnan(space), 0.0, space)
         # v2.3.1fix(N4): 四个列表必须同长（segs 与 labels 一一对应），
         # 原实现只向单侧追加，导致 charge/discharge 列表不等长，下游按索引取值错位。
         if seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):

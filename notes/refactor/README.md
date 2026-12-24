@@ -52,7 +52,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| erify-01-algorithms.md 等 4 份 | 我对四批 GPT 深审 P0 的逐条复查（属实/存疑+证据） |
+| verify-01-algorithms.md 等 4 份 | 我对四批 GPT 深审 P0 的逐条复查（属实/存疑+证据） |
 | gpt-selfcheck-01.md | 把复查发回 GPT 自查（确认 23 / 撤回 18 / 降级口径 9） |
 | gpt-koujing-01.md + koujing-decisions-2026-12-24.md | 口径 K1–K10 讨论：全部建议共存 |
 | gpt-review-05..10.md + 两篇 digest | 补审：pro_max/analysis 其余 22 模块 + pro/model · pro_max/professional 18 模块 |
