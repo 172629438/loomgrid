@@ -27,6 +27,6 @@
 | 07 | _shared | ❌ |
 | 07 | _source | ⚠ |
 
-统计：22 个模块 → **15 ❌ + 7 ⚠**（尚无逐条复查，待走 GPT 自查/我的复查流程）。
+统计：22 个模块 → **16 ❌ + 6 ⚠**（尚无逐条复查，待走 GPT 自查/我的复查流程）。
 
 未审（仍待）：`pro_max/professional`、`pro_max/model`、`pro/preview_model`、`pro_min`、`preview_model.py`、`services/*` 之外……
