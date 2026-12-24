@@ -1689,56 +1689,98 @@ def _get_day_type(date_str: str, enable_holiday: bool = False) -> str:
     return 'weekday'
 
 def _calc_sliding_window_demand(load_array, time_labels, window_minutes=WINDOW_MINUTES_DEFAULT):
+    """按区间平均功率计算完整滑动窗口的最大需量。
+
+    v3.2.5fix: 原实现两个错 —— 窗口多含一个采样区间、不足完整窗宽的平均也参评。
+    这里改为：标签=区间起点（区间平均功率），累计电量边界求值，
+    只让「完整覆盖 window 且无缺失」的窗口参加最大值。
     """
-    计算滑动窗口需量.在 window_minutes 宽度滑动窗口内取平均功率,
-    窗口随时间向前滑动,始终覆盖最近的 window_minutes 分钟区间.
-    数据点窄于窗口时才滑动平均,否则退化为逐点 max.
-    OPT: cumsum 预计算 + 双指针,O(n_days x n_points),消除 Python 内层循环.
-    输入: load_array (n_days, n_points), time_labels
-    输出: (max_demand: float, daily_max: np.ndarray)
-    注意: 若时间标签未排序,内部会做排序副本,不修改调用者数据.
-    """
-    n_days, n_points = load_array.shape
-    if n_points < 2:
-        return (float(np.nanmax(load_array)) if n_days > 0 and n_points > 0 else 0.0), np.full(n_days, np.nan)
-    # 向量化时间预计算
-    hours = np.array([_parse_min(t) / 60.0 for t in time_labels], dtype=np.float64)
-    if not np.all(np.diff(hours) >= 0):
-        sort_idx = np.argsort(hours)
-        hours = hours[sort_idx]
-        # 用 fancy indexing 产生副本,不修改调用者的 load_array
-        load_array = load_array[:, sort_idx].copy()
-    window_hours = window_minutes / 60.0
-    dts = np.diff(hours)
-    dts = np.append(dts, dts[-1] if len(dts) > 0 else window_hours / n_points)
-    dts_clipped = np.clip(dts, 1e-12, window_hours)
-    vals_all = np.asarray(load_array, dtype=np.float64)
-    nan_mask = np.isnan(vals_all)
-    # OPT: cumsum 预计算,消除 per-point 累加循环
-    energy_all = np.where(nan_mask, 0.0, vals_all * dts_clipped[np.newaxis, :])
-    time_all = np.where(nan_mask, 0.0, dts_clipped[np.newaxis, :])
-    cum_energy = np.pad(np.cumsum(energy_all, axis=1), ((0, 0), (1, 0)))
-    cum_time = np.pad(np.cumsum(time_all, axis=1), ((0, 0), (1, 0)))
-    daily_max = np.zeros(n_days)
+    vals = np.asarray(load_array, dtype=np.float64)
+    n_days, n_points = vals.shape
+    daily_max = np.full(n_days, np.nan)
+
+    window = float(window_minutes)
+    if not np.isfinite(window) or window <= 0:
+        raise ValueError("window_minutes 必须为正数")
+
+    if len(time_labels) != n_points:
+        raise ValueError("时间标签数量与负荷点数不一致")
+
+    if n_points < 2 or n_days == 0:
+        return 0.0, daily_max
+
+    minutes = np.asarray(
+        [_parse_min(t) for t in time_labels],
+        dtype=np.float64,
+    )
+
+    if not np.isfinite(minutes).all():
+        raise ValueError("存在非法时间标签")
+
+    order = np.argsort(minutes, kind="stable")
+    minutes = minutes[order]
+    vals = vals[:, order]
+
+    gaps = np.diff(minutes)
+    if np.any(gaps <= 0):
+        raise ValueError("时间标签存在重复时刻")
+
+    # 最后一个采样区间沿用前一个采样间隔。
+    edges = np.r_[minutes, minutes[-1] + gaps[-1]]
+    widths = np.diff(edges)
+
+    if edges[-1] - edges[0] < window:
+        return 0.0, daily_max
+
+    # 分段常功率下，窗口平均值的极值必出现在
+    # 左边界或右边界与采样边界重合的位置。
+    starts = np.unique(np.r_[edges, edges - window])
+    starts = starts[
+        (starts >= edges[0])
+        & (starts + window <= edges[-1])
+    ]
+    ends = starts + window
+
     for d in range(n_days):
-        if nan_mask[d].all():
-            daily_max[d] = np.nan
+        row = vals[d]
+        valid = np.isfinite(row)
+
+        if not valid.any():
             continue
-        left = 0
-        max_avg = 0.0
-        n_pts = len(hours)
-        for right in range(n_pts):
-            # 双指针:当窗口宽度超过 window_hours 时收缩左边界
-            while right > left and hours[right] - hours[left] > window_hours:
-                left += 1
-            te = cum_energy[d, right + 1] - cum_energy[d, left]
-            tt = cum_time[d, right + 1] - cum_time[d, left]
-            if tt > 1e-12:
-                avg = te / tt
-                max_avg = max(max_avg, avg)
-        daily_max[d] = max_avg
-    max_demand = np.nanmax(daily_max) if n_days > 0 else 0.0
+
+        energy = np.r_[
+            0.0,
+            np.cumsum(np.where(valid, row, 0.0) * widths),
+        ]
+        missing = np.r_[
+            0.0,
+            np.cumsum((~valid) * widths),
+        ]
+
+        # 对累计量求区间差，不对功率做线性插值。
+        amount = (
+            np.interp(ends, edges, energy)
+            - np.interp(starts, edges, energy)
+        )
+        missing_time = (
+            np.interp(ends, edges, missing)
+            - np.interp(starts, edges, missing)
+        )
+
+        complete = missing_time <= 1e-9
+        if complete.any():
+            daily_max[d] = max(
+                0.0,
+                float(np.max(amount[complete]) / window),
+            )
+
+    max_demand = (
+        float(np.nanmax(daily_max))
+        if np.isfinite(daily_max).any()
+        else 0.0
+    )
     return max_demand, daily_max
+
 
 def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill=None, periods=None,
                       precomputed_day_types=None, cancel_event=None):
