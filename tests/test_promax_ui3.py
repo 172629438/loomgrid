@@ -135,6 +135,31 @@ class ExportSessionTests(unittest.TestCase):
         self.assertEqual(text, "82.5000")
         self.assertEqual(s.mult[9], 82.5)
 
+    def test_non_finite_inline_value_rejected(self):
+        s = self.build(per_group_multiplier={9: 82.5})
+
+        text = s.edit(9, "mult", "nan")
+
+        self.assertEqual(text, "82.5000")
+        self.assertEqual(s.mult[9], 82.5)
+
+    def test_non_finite_billing_rejected(self):
+        s = self.build()
+
+        s.edit(9, "bill", "inf")
+
+        self.assertEqual(s.rows[9].bill_text, "")
+        self.assertNotIn(9, s.bill)
+
+    def test_batch_non_finite_capacity_rejected(self):
+        s = self.build()
+        s.mark(2)
+
+        with self.assertRaises(ValueError):
+            s.batch_billing("nan")
+
+        self.assertNotIn(2, s.bill)
+
     def test_inline_precision_retained_on_accept(self):
         s = self.build()
 

@@ -1646,3 +1646,23 @@ def test_report_from_diagnosis(load, api):
     assert "推荐配置" in text
     assert "经济指标" in text
     assert "简单ROI" in text
+
+
+def test_report_from_diagnosis_none_sections():
+    ctx = ReportEngine.from_diagnosis(
+        {
+            "data_profile": None,
+            "consumer": None,
+            "demand": None,
+            "load_quality": None,
+            "spaces": None,
+            "recommendation": None,
+            "economics": None,
+            "tariff": None,
+            "risks": None,
+        }
+    )
+
+    assert ctx["overview"] == {}
+    assert ctx["advice"] == []
+    assert "储能配置方案建议书" in ReportEngine.generate(ctx)

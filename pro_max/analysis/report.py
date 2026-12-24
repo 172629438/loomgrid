@@ -107,14 +107,14 @@ class ReportEngine:
                 }
             }
 
-        profile = report.get("data_profile", {})
-        consumer = report.get("consumer", {})
-        demand = report.get("demand", {})
-        quality = report.get("load_quality", {})
-        spaces = report.get("spaces", {})
-        rec = report.get("recommendation", {})
-        economics = report.get("economics", {})
-        tariff = report.get("tariff", {})
+        profile = report.get("data_profile") or {}
+        consumer = report.get("consumer") or {}
+        demand = report.get("demand") or {}
+        quality = report.get("load_quality") or {}
+        spaces = report.get("spaces") or {}
+        rec = report.get("recommendation") or {}
+        economics = report.get("economics") or {}
+        tariff = report.get("tariff") or {}
 
         def rename(source, fields):
             return {
@@ -171,7 +171,7 @@ class ReportEngine:
             )
         )
 
-        advice = list(report.get("risks", []))
+        advice = list(report.get("risks") or [])
 
         if tariff.get("stale_warning"):
             advice.insert(

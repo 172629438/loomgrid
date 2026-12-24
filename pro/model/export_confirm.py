@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
@@ -376,6 +377,10 @@ class ExportConfirmSession:
                 row.multiplier_text = self._formatted_multiplier(idx)
                 return False
 
+            if not math.isfinite(value):
+                row.multiplier_text = self._formatted_multiplier(idx)
+                return False
+
             self.per_group_multiplier[idx] = value
             row.multiplier_text = str(text)
             row.custom_multiplier = True
@@ -392,6 +397,10 @@ class ExportConfirmSession:
                 try:
                     value = float(text)
                 except (ValueError, TypeError):
+                    row.billing_text = self._formatted_billing(idx)
+                    return False
+
+                if not math.isfinite(value):
                     row.billing_text = self._formatted_billing(idx)
                     return False
 
@@ -455,6 +464,9 @@ class ExportConfirmSession:
                 value = float(text)
             except (ValueError, TypeError):
                 # 旧版批量容量遇到非法输入时跳过，不写入。
+                return False
+
+            if not math.isfinite(value):
                 return False
         else:
             value = None

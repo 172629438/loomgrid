@@ -88,9 +88,13 @@ def simulate_park(
             date_labels = data["date_labels"]
             time_labels = data["time_labels"]
         else:
-            # 与旧园区算法一致，仅对齐时间点列数。
-            shp = min(total_load.shape[1], arr.shape[1])
-            total_load[:, :shp] += arr[:, :shp]
+            # 各资产必须同采样点数才能逐点相加；维度不一致直接报错，不再静默截断。
+            if arr.shape != total_load.shape:
+                raise ValueError(
+                    f"资产 {asset.get('name', index)} 的曲线维度 {arr.shape} "
+                    f"与首个资产 {total_load.shape} 不一致"
+                )
+            total_load += arr
 
     if total_load is None:
         raise ValueError("未生成有效园区负荷")

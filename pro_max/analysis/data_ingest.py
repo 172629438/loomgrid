@@ -79,9 +79,11 @@ def _resolve(name: str) -> tuple[str, Any]:
         try:
             module = import_module(module_name)
         except ModuleNotFoundError as exc:
-            # 仅跳过候选模块自身不存在的情况。
+            # 仅跳过候选模块自身（或其父包）不存在的情况。
             # 若模块内部缺失依赖，必须透出真实错误。
-            if exc.name == module_name:
+            if exc.name == module_name or (
+                exc.name and module_name.startswith(exc.name + ".")
+            ):
                 continue
             raise
 

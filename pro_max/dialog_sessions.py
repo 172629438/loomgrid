@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -251,6 +252,8 @@ class ExportSession:
         if field == "mult":
             try:
                 value = float(text)
+                if not math.isfinite(value):
+                    raise ValueError("倍率必须是有限数值")
             except (TypeError, ValueError):
                 row.mult_text = f"{self.effective_multiplier(i):.4f}"
             else:
@@ -267,6 +270,8 @@ class ExportSession:
 
             try:
                 value = float(text)
+                if not math.isfinite(value):
+                    raise ValueError("容量必须是有限数值")
             except (TypeError, ValueError):
                 row.bill_text = self._effective_bill_text(i)
             else:
@@ -312,6 +317,9 @@ class ExportSession:
             value = float(text)
         except ValueError:
             raise ValueError(f"无法解析为数字: '{text}'") from None
+
+        if not math.isfinite(value):
+            raise ValueError("容量必须是有限数值")
 
         if value < 0:
             raise ValueError("容量值不能为负数")

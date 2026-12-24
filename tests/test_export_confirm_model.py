@@ -358,6 +358,26 @@ class ExportConfirmModelTest(unittest.TestCase):
 
         self.assertFalse(session.row(2).custom_multiplier)
 
+    def test_non_finite_multiplier_rejected(self):
+        session = self.make_session()
+
+        self.assertFalse(
+            session.edit(2, "multiplier", "nan")
+        )
+        self.assertEqual(
+            session.row(2).multiplier_text,
+            "2.0000",
+        )
+
+    def test_non_finite_billing_rejected(self):
+        session = self.make_session()
+        before = session.row(2).billing_text
+
+        self.assertFalse(
+            session.edit(2, "billing", "inf")
+        )
+        self.assertEqual(session.row(2).billing_text, before)
+
     def test_single_multiplier_keeps_legacy_float_range(self):
         session = self.make_session()
 
