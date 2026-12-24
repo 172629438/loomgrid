@@ -46,3 +46,15 @@
 - [x] 7 Pro 实现 + 对拍（48/48）+ 性能（0.182s / 65.3MB）
 - [x] 8 Pro Max 实现 + 对拍（48/48）+ 性能（0.180s / 66.0MB）
 - [x] 9 文档 / 命名收尾（README 命名块 + 入口）
+
+
+## 2026-12-24 夜 · 复查 → GPT 自查 → 修复 → 补审
+
+| 文件 | 用途 |
+|---|---|
+| erify-01-algorithms.md 等 4 份 | 我对四批 GPT 深审 P0 的逐条复查（属实/存疑+证据） |
+| gpt-selfcheck-01.md | 把复查发回 GPT 自查（确认 23 / 撤回 18 / 降级口径 9） |
+| gpt-koujing-01.md + koujing-decisions-2026-12-24.md | 口径 K1–K10 讨论：全部建议共存 |
+| gpt-review-05..10.md + 两篇 digest | 补审：pro_max/analysis 其余 22 模块 + pro/model · pro_max/professional 18 模块 |
+| ui-dialog-audit-2026-12-24.md | UI 对话框逐按钮点击审计（部分完成） |
+| ISSUES-2026-12-24.md | 问题总台账（已修 23 条 + 未决） |
