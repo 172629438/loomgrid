@@ -34,47 +34,140 @@ __all__ = ["unify_time_resolution"]
 
 
 def unify_time_resolution(monthly_data: dict) -> dict:
-    """把所有月份插值到点数最多的那个粒度。**原地修改并返回**。
+    """按区间平均功率进行电量守恒重采样，原地修改并返回。
 
-    monthly_data: {month_str: {"load_array": ndarray(天×点), "time_labels": [str], ...}}
-    返回同一个 dict（便于链式调用）。
+    v3.2.5fix: 原实现只判点数、用 np.interp 线性插值（不保电量守恒）。
+    现在：比较真实时间轴；同点数也不同轴要重采样；区间重叠法保总量。
     """
     if not monthly_data:
         return monthly_data
 
-    max_points = max(v["load_array"].shape[1] for v in monthly_data.values())
-    ref_labels = None
-    for v in monthly_data.values():
-        if v["load_array"].shape[1] == max_points:
-            ref_labels = v["time_labels"]
-            break
-    if ref_labels is None or max_points < 2:
+    def _axis(data):
+        arr = np.asarray(data["load_array"], dtype=float)
+        labels = list(data["time_labels"])
+
+        if arr.ndim != 2 or arr.shape[1] != len(labels):
+            raise ValueError("负荷数组与时间标签数量不一致")
+
+        minutes = np.asarray(
+            [_parse_min(t) for t in labels],
+            dtype=float,
+        )
+
+        if not np.isfinite(minutes).all():
+            raise ValueError("存在非法时间标签")
+
+        order = np.argsort(minutes, kind="stable")
+        minutes = minutes[order]
+        labels = [labels[i] for i in order]
+        arr = arr[:, order]
+
+        if len(minutes) >= 2 and np.any(np.diff(minutes) <= 0):
+            raise ValueError("时间标签存在重复时刻")
+
+        return arr, labels, minutes
+
+    def _edges(minutes):
+        # 标签作为区间起点，末区间沿用末个采样间隔。
+        return np.r_[
+            minutes,
+            minutes[-1] + minutes[-1] - minutes[-2],
+        ]
+
+    axes = {
+        month: _axis(data)
+        for month, data in monthly_data.items()
+    }
+
+    ref_month = max(axes, key=lambda m: len(axes[m][2]))
+    _, ref_labels, ref_minutes = axes[ref_month]
+
+    if len(ref_minutes) < 2:
         return monthly_data
 
-    new_hours = np.array([_parse_min(t) / 60.0 for t in ref_labels])
+    target = _edges(ref_minutes)
+    target_widths = np.diff(target)
+
     for month, data in monthly_data.items():
-        arr = data["load_array"]
-        if arr.shape[1] == max_points:
+        arr, labels, minutes = axes[month]
+
+        # 同点数也必须比较实际时间轴。
+        if np.array_equal(minutes, ref_minutes):
+            data["load_array"] = arr
+            data["time_labels"] = list(ref_labels)
             continue
-        old_hours = np.array([_parse_min(t) / 60.0 for t in data["time_labels"]])
-        new_arr = np.zeros((arr.shape[0], max_points))
-        for i in range(arr.shape[0]):
-            row = arr[i, :]
-            valid = row[~np.isnan(row)]
-            if valid.size == 0:
-                # 整行都是 NaN（源数据真有缺失）——保留 NaN，不伪造
-                new_arr[i, :] = np.nan
-                continue
-            # 与主程序 v2.3.23 对齐：区间外用「最近的有效值」填充。
-            # 原来的 left/right=nan 会让参考点数更密的那一侧边缘变 NaN，
-            # 而 compute_segmented_spaces 用 nansum，NaN 被当 0——
-            # 落在那个区间的充放时段空间会算成 0，容量建议跟着偏小。
-            new_arr[i, :] = np.interp(
-                new_hours, old_hours, row,
-                left=float(valid[0]), right=float(valid[-1]))
+
+        new_arr = np.full(
+            (arr.shape[0], len(ref_minutes)),
+            np.nan,
+            dtype=float,
+        )
+
+        if len(minutes) == 1:
+            new_arr[:] = arr[:, :1]
+
+        elif len(minutes) >= 2:
+            source = _edges(minutes)
+            widths = np.diff(source)
+
+            periodic = (
+                np.isclose(source[-1] - source[0], 1440.0)
+                and np.isclose(target[-1] - target[0], 1440.0)
+            )
+
+            if periodic:
+                # 允许完整日之间存在采样相位差。
+                periods, offset = np.divmod(
+                    target - source[0], 1440.0
+                )
+                sample_at = source[0] + offset
+            else:
+                sample_at = np.clip(
+                    target, source[0], source[-1]
+                )
+
+            for i, row in enumerate(arr):
+                valid = np.isfinite(row)
+                if not valid.any():
+                    continue
+
+                energy = np.r_[
+                    0.0,
+                    np.cumsum(np.where(valid, row, 0.0) * widths),
+                ]
+                missing = np.r_[
+                    0.0,
+                    np.cumsum((~valid) * widths),
+                ]
+
+                # 插值对象是累计电量，不是平均功率。
+                e = np.interp(sample_at, source, energy)
+                m = np.interp(sample_at, source, missing)
+
+                if periodic:
+                    e += periods * energy[-1]
+                    m += periods * missing[-1]
+                else:
+                    # 兼容旧版：源区间外按最近有效功率延伸。
+                    good = row[valid]
+                    e += np.minimum(
+                        target - source[0], 0.0
+                    ) * good[0]
+                    e += np.maximum(
+                        target - source[-1], 0.0
+                    ) * good[-1]
+
+                complete = np.diff(m) <= 1e-9
+                new_arr[i, complete] = (
+                    np.diff(e)[complete]
+                    / target_widths[complete]
+                )
+
         data["load_array"] = new_arr
-        data["time_labels"] = ref_labels
-        log.info("月份 %s 时间分辨率已统一为 %d 点（边缘用最近有效值）",
-                 month, max_points)
+        data["time_labels"] = list(ref_labels)
+        log.info(
+            "月份 %s 已按区间电量统一为 %d 点",
+            month, len(ref_labels),
+        )
 
     return monthly_data
