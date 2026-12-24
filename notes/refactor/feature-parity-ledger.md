@@ -143,7 +143,7 @@
 | ID | 功能单元 | 源行 | 状态 |
 |---|---|---|---|
 | B8-01 | MainWindow(2652) 全部功能 | 24345-26996 | ✅ pro_max/ui_logic.py + pro_max/bridge/app.py(66k) + qml Main.qml(24k)/FilePanel/MonitorPanel/WorkbenchDialogs/RunDialogs（27 tests） |
-| B8-02 | PreviewDialog(3072) 全量参数 | 19227-22298 | 🟡 |
+| B8-02 | PreviewDialog(3072) 全量参数 | 19227-22298 | ✅ pro_max/preview_model.py + bridge/preview.py(45k) + qml PreviewDialog + 4 面板 + PreviewChart + PreviewPopups（32 tests） |
 | B8-03 | ExportConfirmDialog(614) 全量 | 22302-22915 | 🟡 |
 | B8-04 | MappingDialog(1024) 全量 | 11403-12426 | 🟡 |
 | B8-05 | ProfessionalWindow(4669) 全量 | 14182-18850 | ❌ |
