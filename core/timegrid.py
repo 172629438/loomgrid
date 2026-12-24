@@ -230,6 +230,10 @@ def _parse_min(t) -> int:
     if re.fullmatch(r'\d{1,2}:\d{2}', key):
         parts = key.split(':')
         h, m = int(parts[0]), int(parts[1])
+        # v3.2.5fix: 08:60 / 12:99 / 24:15 这些非法时刻以前都被当合法（540/819/1455）
+        if not ((0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0)):
+            TIME_CACHE.put(key, (INVALID_MINUTES, key))
+            return INVALID_MINUTES
         minutes = h * 60 + m
         lbl = f"{h:02d}:{m:02d}"
         TIME_CACHE.put(key, (minutes, lbl))
@@ -242,6 +246,9 @@ def _parse_min(t) -> int:
             parts = key.split(':')
             try:
                 h, m = int(parts[0]), int(parts[1]) if len(parts) >= 2 else 0
+                if not ((0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0)):
+                    TIME_CACHE.put(key, (INVALID_MINUTES, key))
+                    return INVALID_MINUTES
                 minutes = h * 60 + m
                 lbl = f"{h:02d}:{m:02d}"
                 TIME_CACHE.put(key, (minutes, lbl))
@@ -256,6 +263,9 @@ def _parse_min(t) -> int:
         parts = key.split(':')
         try:
             h, m = int(parts[0]), int(parts[1]) if len(parts) >= 2 else 0
+            if not ((0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0)):
+                TIME_CACHE.put(key, (INVALID_MINUTES, key))
+                return INVALID_MINUTES
             minutes = h * 60 + m
             lbl = f"{h:02d}:{m:02d}"
             TIME_CACHE.put(key, (minutes, lbl))

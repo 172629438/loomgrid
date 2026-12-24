@@ -60,9 +60,13 @@ def run_monte_carlo(
         kwargs = {p: samples[p][i] for p in param_uncertainties}
         try:
             econ = base_econ_fn(**kwargs)
-            irr_arr[i] = econ.get("irr", 0)
-            npv_arr[i] = econ.get("npv", 0)
-            payback_arr[i] = econ.get("payback_years", 99)
+            # v3.2.5fix: 缺失指标不再用 0/99 当真实值参与统计（会把失败结果算成正常样本）
+            _irr = econ.get("irr")
+            _npv = econ.get("npv")
+            _payback = econ.get("payback_years")
+            irr_arr[i] = np.nan if _irr is None else _irr
+            npv_arr[i] = np.nan if _npv is None else _npv
+            payback_arr[i] = np.nan if _payback is None else _payback
         except Exception as _e:
             failed_count += 1
             log.debug("Monte Carlo 第%d次模拟失败: %s", i, _e)
@@ -114,9 +118,9 @@ def run_sensitivity_analysis(base_econ_fn, param_ranges):
                 econ = base_econ_fn(**{param: value})
                 sweep.append((
                     round(value, 3),
-                    econ.get("irr", 0),
-                    econ.get("npv", 0),
-                    econ.get("payback_years", 0),
+                    econ.get("irr"),
+                    econ.get("npv"),
+                    econ.get("payback_years"),
                 ))
             except Exception as exc:
                 log.debug(

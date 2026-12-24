@@ -88,13 +88,15 @@ def _calc_monthly_settlement(
     peak_prices = [p for p in price_daily if p > avg_price]
     valley_prices = [p for p in price_daily if p <= avg_price]
 
+    # v3.2.5fix: 峰价/谷价样本为空时不能再凭空造价差（原 avg_price*1.2 / *0.7 →
+    # 恒定正电价也能扇出 20% 套利）；没峰没谷就是没价差。
     avg_peak = (
         sum(peak_prices) / max(len(peak_prices), 1)
-        if peak_prices else avg_price * 1.2
+        if peak_prices else avg_price
     )
     avg_valley = (
         sum(valley_prices) / max(len(valley_prices), 1)
-        if valley_prices else avg_price * 0.7
+        if valley_prices else avg_price
     )
 
     price_spread = max(0.0, avg_peak - avg_valley)

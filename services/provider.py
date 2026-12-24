@@ -144,8 +144,15 @@ class DataProvider:
 
         _cache_key 已经包含 format_type / date_col / load_col / time_col /
         mtime / header_row / delimiter，直接复用它。
+
+        v2.3.34fix: 还得包含月份与资产——同一个文件同一张映射会拆出多个月份/资产的分组，
+        只用文件级键会让它们抢同一个缓存槽（跨月/跨资产串数据）。
         """
-        return self._cache_key(summary.file_path, summary.sheet_name, summary.mapping)
+        return (
+            self._cache_key(summary.file_path, summary.sheet_name, summary.mapping),
+            getattr(summary, 'month_str', None),
+            getattr(summary, 'asset_value', None),
+        )
 
     def get_group_data(self, summary: GroupSummary):
         key = self._group_key(summary)

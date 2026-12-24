@@ -1813,6 +1813,7 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
         if has_weekend:
             ax.axvspan(0, n_times - 1, alpha=WEEKEND_BG_ALPHA, color='gray', zorder=1)
 
+    too_many = False  # v3.2.5fix: replace_with_fit=True 时下面分支不赋值，后面的读取会 UnboundLocalError
     if show_daily and not replace_with_fit:
         too_many = n_dates > max_legend_dates and highlight_mode not in ('grouped', 'none')
         from matplotlib.collections import LineCollection

@@ -46,8 +46,17 @@ log = logging.getLogger(__name__)
 
 def _dt_weights(time_labels: list[str]) -> np.ndarray:
     """每个采样点代表的时长（小时）。整格差分，与 Fusion 一致。"""
-    hours = np.array([_parse_min(_normalize_time_column_name(str(t))) / 60.0
-                      for t in time_labels], dtype=float)
+    mins = np.array([_parse_min(_normalize_time_column_name(str(t)))
+                     for t in time_labels], dtype=float)
+    # v3.2.5fix: 非法时刻以前直接 /60 → 9999/60=166.65h 进入差分，制造巨额虚假电量。
+    # 非法标签不能当真实时刻：用最近的有效时刻插补（全无效时等分 24h）。
+    valid = (mins >= 0) & (mins <= 1440)
+    if len(mins) and not valid.all():
+        if not valid.any():
+            return np.full(len(mins), 24.0 / max(len(mins), 1))
+        _idx = np.arange(len(mins))
+        mins = np.interp(_idx, _idx[valid], mins[valid])
+    hours = mins / 60.0
     n = hours.size
     dt = np.zeros(n, dtype=float)
     if n >= 2:

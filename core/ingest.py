@@ -402,7 +402,10 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
             # 而负跳变判据拦不住（141.67 是正的）。
             # 间隔过大本身就是「数据有缺口」的信号，该判不可信而不是
             # 搵个好看的数字——否则用户会把 142 当成真实负荷。
-            safe_delta = delta_hours_shifted.clip(lower=0.05)
+            # v3.2.5fix: 重复时间（delta=0）以前被 clip 到 0.05h（3 分钟）→ 凭空造出伪功率，
+            # 而且会把合法的 <3 分钟采样（如 1 分钟）一起抬高 → 功率系统性低估。
+            # 现在 delta<=0 的点置 NaN（无定义），正 delta 原样用。
+            safe_delta = delta_hours_shifted.where(delta_hours_shifted > 0)
             power = raw_diff / safe_delta
             _too_long = delta_hours_shifted > 3.0
             if _too_long.any():
