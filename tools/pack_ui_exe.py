@@ -36,6 +36,15 @@ HIDDEN = [
     'openpyxl', 'xlrd', 'scipy',
 ]
 
+# 环境里装着一堆与本程序无关的重依赖（torch / cv2 / transformers …），PyInstaller 的依赖图
+# 会把它们整包拖进来：2026-12-26 构建 1.4 GB（解压后）。本程序 import 面里没有它们
+# （grep 实测）→ 显式排除，产物回到正常体积。
+EXCLUDE = [
+    'torch', 'torchvision', 'torchaudio', 'cv2', 'transformers',
+    'onnxruntime', 'llvmlite', 'numba', 'sklearn', 'jedi', 'pygame',
+    'IPython', 'sympy',
+]
+
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in TARGETS:
@@ -59,6 +68,8 @@ def main():
         cmd += ['--add-data', f'{os.path.join(REPO, src)}{os.pathsep}{dest}']
     for mod in HIDDEN:
         cmd += ['--hidden-import', mod]
+    for mod in EXCLUDE:
+        cmd += ['--exclude-module', mod]
     # 动态 import（importlib）的包：整包 collect-submodules
     for pkg in ('algorithms', 'services', 'core', 'plotting', 'lgui', 'pro', 'pro_max'):
         cmd += ['--collect-submodules', pkg]
