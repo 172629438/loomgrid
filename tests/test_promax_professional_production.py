@@ -103,6 +103,24 @@ def test_calc_capacity_revenue_grid_side_only():
     assert r["annual_revenue"] > 0
 
 
+def test_pv_algorithm_wired():
+    """G-03：PV 算法体系迁入并接上（pv_output + pv_cities + 省→城）。"""
+    s = build_professional_services()
+    assert s.pv_output is not None
+    assert len(s.pv_cities) > 10
+    assert s.province_default_city
+    result = s.pv_output("上海", 7, 100.0, 0.8, 0)
+    assert result["power_kw"] and result["daily_kwh"] > 0
+
+
+def test_apply_pv_end_to_end():
+    model = _model()
+    model.options.update({"pv_capacity": 100.0, "pv_city": "上海", "pv_algorithm": 0})
+    model.apply_pv()
+    assert model.pv_profile
+    assert model.pv_metadata.get("total_kwh", 0) > 0
+
+
 def test_tariff_prices_unknown_province_is_none():
     s = build_professional_services()
     assert s.tariff_prices("不存在的省") is None

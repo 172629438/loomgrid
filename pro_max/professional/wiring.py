@@ -124,4 +124,15 @@ def build_professional_services():
     adapters.bind_mpc(services, MPCConfig, MPCController)
     adapters.bind_monte_carlo(services, run_monte_carlo)
 
+    # G-03：PV 算法体系（Ultra L2472–3237 原样迁入 pv_algorithm.py）
+    from pro_max.analysis import pv_algorithm as _pv
+
+    adapters.bind_pv(
+        services,
+        _pv.calc_pv_hourly_output,
+        _pv,
+        _pv.CITY_LAT_LON,
+        _pv.PROVINCE_DEFAULT_CITY,
+    )
+
     return services

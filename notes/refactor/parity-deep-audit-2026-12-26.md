@@ -60,12 +60,16 @@
     不作修正（口径降级，已记）
 - 留：`bind_monte_carlo` 已绑，其 evaluate 走 economic_summary → Monte Carlo 现在可算（未做端到端单测）
 
-### G-03【未修 · 下一步】PV 算法体系（KLEIN/HAURWITZ/ERBS/MONTHLY_AVG/PVLIB + 32 城辐照库）没迁
+### G-03【已修】PV 算法体系（KLEIN/HAURWITZ/ERBS/MONTHLY_AVG/PVLIB + 32 城辐照库）没迁
 
-- Ultra L2472–3200 的 `PVAlgorithm` 枚举、`_PV_KLEIN_CURVES`（32 城×12 月）、`calc_pv_hourly_output` 在
+- Ultra L2472–3237 的 `PVAlgorithm` 枚举、`_PV_KLEIN_CURVES`（32 城×12 月）、`calc_pv_hourly_output` 在
   pro_max 没有（`grep KLEIN` 只有 adapters.py 的引用）；`pro_max/analysis/pv.py::simulate_pv_profile` 是
   简化模型（CITY_SUNSHINE_HOURS）。
-- 后果：`adapters.bind_pv` 不能调；`services.pv_output=None` → QML 的「光伏」区不可用（`serviceAvailable`）。
+- 修（2026-12-26）：`pro_max/analysis/pv_algorithm.py` 原样迁入 Ultra L2472–3237（89 KB，含全部常数/数据/函数），
+  并补 module-level `KLEIN/HAURWITZ/ERBS/MONTHLY_AVG/PVLIB` 别名（adapters.bind_pv 要的写法）；
+  wiring 里 `adapters.bind_pv(services, calc_pv_hourly_output, pv_algorithm, CITY_LAT_LON, PROVINCE_DEFAULT_CITY)`
+  → `services.pv_output / pv_cities / province_default_city` 全接。
+- 测试：`test_promax_professional_production.py` +2（pv wired / `apply_pv` 端到端）
 
 ### G-04 另见「名字未匹配」的其它候选项（逐条判定）
 
