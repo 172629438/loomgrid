@@ -225,6 +225,27 @@ def test_all_qml_actions_available():
     assert len(names) == 24, sorted(names)
 
 
+def test_rainflow_annual_cycles_helper():
+    """G-0x：economic_summary 的 rainflow 循环修正（从 daily_cycles*365 口径升级）。"""
+    from types import SimpleNamespace
+
+    from pro_max.professional.economics import _rainflow_annual_cycles
+
+    # 全平深度 → 雨流无循环 → 0（不会把 annual_cycles 抬上去）
+    flat = {"m": SimpleNamespace(charge=[np.array([95.0, 95.0])],
+                                 discharge=[np.array([95.0, 95.0])])}
+    assert _rainflow_annual_cycles(flat, 100.0, 0.95) == 0.0
+
+    # 起伏深度 → efc > 0 → 年等效循环 > 0
+    wave = {"m": SimpleNamespace(charge=[np.array([95.0, 0.0, 95.0, 0.0])],
+                                  discharge=[np.array([95.0, 0.0, 95.0, 0.0])])}
+    out = _rainflow_annual_cycles(wave, 100.0, 0.95)
+    assert out > 0
+
+    # 没有空间数据 → 0
+    assert _rainflow_annual_cycles({}, 100.0, 0.95) == 0.0
+
+
 def test_all_actions_end_to_end(tmp_path):
     """24 个 action 全部经 run_action 跑通（dict 且 title/text 非空）—— 含 G-01 的 6 个老 adapter。"""
     import re

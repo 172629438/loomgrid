@@ -14,6 +14,46 @@ from pro_max.analysis.capacity_revenue import calc_capacity_revenue
 from pro_max.analysis.data_quality import _analyze_demand_characteristics
 
 
+def _rainflow_annual_cycles(spaces, cap, dod) -> float:
+    """v3.2fix：rainflow 日深度序列 → 年等效循环（Ultra `calc_economic_summary` 同口径）。
+
+    Ultra：对每日 min(充,放) 深度做 rainflow.extract_cycles →
+    total_equiv = Σ count × min(range/(cap*dod), 1) → rf_annual = total_equiv × 365 / 天数。
+    这里用仓库自带的 rainflow_count（四点栈）的 efc（双向吞吐 /(2×容量)）作 total_equiv。
+    无数据 / 全平序列 → 返回 0.0。
+    """
+    daily_depths = []
+
+    values = spaces.values() if isinstance(spaces, dict) else spaces
+
+    for res in values:
+        charge_segs = getattr(res, "charge", None) or []
+        discharge_segs = getattr(res, "discharge", None) or []
+        if not (charge_segs and discharge_segs):
+            continue
+        n_days = min(
+            len(charge_segs[0]) if charge_segs else 0,
+            len(discharge_segs[0]) if discharge_segs else 0,
+        )
+        for day in range(n_days):
+            ch = sum(float(s[day]) for s in charge_segs if day < len(s))
+            dh = sum(float(s[day]) for s in discharge_segs if day < len(s))
+            daily_depths.append(min(ch, dh))
+
+    if not daily_depths:
+        return 0.0
+
+    from algorithms.battery import rainflow_count
+
+    rf = rainflow_count(
+        np.asarray(daily_depths, dtype=float),
+        capacity_ref=max(cap * dod, 1.0),
+    )
+    efc = float(rf.get("efc", 0.0) or 0.0)
+
+    return efc * 365.0 / max(len(daily_depths), 1)
+
+
 def _work_as_dict(model) -> dict:
     """model.work_data() 的 MonthData → Ultra 的 dict 形态（给 _analyze_demand_characteristics）。"""
     out = {}
@@ -153,6 +193,14 @@ def economic_summary(model, **overrides) -> dict:
         if cap > 0 and dod > 0 else 1
     )
     annual_cycles = daily_cycles * 365
+
+    # v3.2fix：rainflow 电池循环计数 —— 比总量÷容量更精确（Ultra 同口径）
+    try:
+        rf_annual = _rainflow_annual_cycles(model.spaces, cap, dod)
+        if rf_annual > 0:
+            annual_cycles = max(annual_cycles, rf_annual)
+    except Exception:
+        pass
 
     cycle_life_years = rated_cycle_life / max(annual_cycles, 0.01)
     battery_life_years = min(cycle_life_years, CALENDAR_LIFE_MAX)
