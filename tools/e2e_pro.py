@@ -155,6 +155,7 @@ class Scenario:
         self.confirm_seen = 0
         self.resumed = False
         self.finished = False
+        self.finished_count = 0
         self._pv_wait = 0
         self._pv_finishing = False
         self._confirm_busy = False
@@ -184,6 +185,11 @@ class Scenario:
         self.bundle.bridge.logLine.connect(self.logs.append)
         self.bundle.bridge.dialogRequested.connect(self.on_dialog)
         self.bundle.bridge.stateChanged.connect(self._on_state)
+        self.bundle.bridge.finished.connect(self._on_finished_sig)
+
+    def _on_finished_sig(self, _result):
+        # 生命周期不变量：每次任务只能发一次最终结果信号
+        self.finished_count += 1
 
     def _on_state(self):
         s = self.bundle.bridge.state
@@ -245,7 +251,9 @@ class Scenario:
                     self._pv_wait = 0
                     self._pv_finishing = True
                     # 真点「确定」按钮（找不到才退回 pv.finish）
-                    if not self._click_dialog_button('PreviewDialog', '确定'):
+                    if self._click_dialog_button('PreviewDialog', '确定'):
+                        self.notes.append('preview 确定 via QTest click')
+                    else:
                         self.notes.append('未找到预览对话框的「确定」按钮，退回 pv.finish(True)')
                         pv.finish(True)
         if (b.state == 'confirm' and self.bundle.export_confirm.totalCount > 0
@@ -265,11 +273,15 @@ class Scenario:
                 if self.scenario == 'resume' and not self.resumed:
                     self.resumed = True
                     clicked = self._click_dialog_button('ExportConfirmDialog', '返回预览窗口')
-                    if not clicked:
+                    if clicked:
+                        self.notes.append('export confirm 返回预览 via QTest click')
+                    else:
                         QMetaObject.invokeMethod(dlg, 'backToPreview')
                 else:
                     clicked = self._click_dialog_button('ExportConfirmDialog', '确定生成')
-                    if not clicked:
+                    if clicked:
+                        self.notes.append('export confirm 确定生成 via QTest click')
+                    else:
                         QMetaObject.invokeMethod(dlg, 'acceptGeneration')
             except Exception as e:
                 self.notes.append('invoke failed: %r' % (e,))
@@ -287,7 +299,9 @@ class Scenario:
                     self.notes.append('preview state pv.active=%s' % bool(pv.active))
                 if pv.active:
                     self._cancel_tried = True
-                    if not self._click_dialog_button('PreviewDialog', '取消'):
+                    if self._click_dialog_button('PreviewDialog', '取消'):
+                        self.notes.append('preview 取消 via QTest click')
+                    else:
                         self.notes.append('未找到预览对话框的「取消」按钮，退回 pv.finish(False)')
                         pv.finish(False)
                     self.notes.append('clicked preview cancel')
@@ -366,6 +380,7 @@ def run_scenario(name):
         time.sleep(0.05)
 
     # 收尾：再跑一小轮让 finished/清理 完成
+    final_at_break = sc.bundle.bridge.state
     for _ in range(10):
         app.processEvents()
         time.sleep(0.02)
@@ -456,6 +471,24 @@ def run_scenario(name):
     fallback = [n for n in sc.notes if '退回' in n or '未找到' in n]
     if fallback:
         errs.append('真点走了 fallback: %s' % fallback[:2])
+
+    # ---- 生命周期不变量（gpt-review-16 建议 3） ----
+    terminal = [s for s in sc.states if s in ('done', 'failed', 'cancelled')]
+    need(not bool(getattr(sc.bundle.bridge, 'busy', False)), '终态后 busy 未释放')
+    need(st == final_at_break,
+         '终态后在事件泵里又变了: %s → %s' % (final_at_break, st))
+    if st == 'done':
+        need(sc.finished_count == 1,
+             'done 应只发一次 finished，实际 %d' % sc.finished_count)
+    else:
+        need(sc.finished_count == 0,
+             '%s 不应发 finished，实际 %d' % (st, sc.finished_count))
+    if name == 'retry':
+        need(terminal.count('failed') == 1 and terminal.count('done') == 1,
+             '重试场景应为 failed→done 各一次，实际 %s' % terminal)
+    else:
+        need(len(terminal) == 1, '应为唯一终态，实际 %s' % terminal)
+        need(sc.states.count(st) == 1, '终态 %s 重复出现' % st)
 
     result['ok'] = not errs
     result['errors'] = errs

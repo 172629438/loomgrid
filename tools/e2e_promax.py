@@ -131,6 +131,7 @@ class Scenario:
         self._pv_wait = 0
         self._handled = set()
         self.auto_detects = []
+        self.finished_count = 0
 
     def build(self, config_path):
         self.bundle = EngineBundle(config_path)
@@ -139,9 +140,24 @@ class Scenario:
         b.dialogRequested.connect(self.on_dialog)
         b.question.connect(self._on_question)
         b.stateChanged.connect(self._on_state)
+        b.finished.connect(self._on_finished_sig)
         b.setWelcomeVisible(False)
 
+    def _on_finished_sig(self, _result):
+        # 生命周期不变量：每次任务只能发一次最终结果信号
+        self.finished_count += 1
+
     def _on_question(self, token, title, text, default_yes):
+        # 拒绍分支（deny 场景）：第一次「确认清空」答否，并顺手验「已消费 token 二次 respond 不生效」
+        if (self.scenario == 'deny' and title == '确认清空'
+                and not getattr(self, '_deny_answered', False)):
+            self._deny_answered = True
+            self.notes.append('question(answered no): %s' % title)
+            self.answers.append(['question_no', int(token)])
+            self.bundle.bridge.respond(int(token), False)
+            self.bundle.bridge.respond(int(token), True)  # 二次：已消费，不应生效
+            self._deny_after = len(self.bundle.bridge.files)
+            return
         # 确认类弹窗（清空列表、超大文件…）：离屏测试里没人点，统一答「是」
         self.notes.append('question(answered yes): %s' % title)
         self.answers.append(['question', int(token)])
@@ -294,6 +310,12 @@ class Scenario:
         b = self.bundle.bridge
         pv = b.preview
 
+        if self.scenario == 'deny' and not getattr(self, '_deny_sent', False):
+            if len(b.files) >= len(self.files) and not b.busy:
+                self._deny_sent = True
+                b.clearFiles()  # → question 信号 → _on_question 答「否」
+            return
+
         if not getattr(self, '_launched', False):
             if len(b.files) >= len(self.files) and not b.busy:
                 self._launched = True
@@ -302,7 +324,7 @@ class Scenario:
 
         self._handle_pending()
 
-        if pv.active and self.scenario in ('normal', 'batch'):
+        if pv.active and self.scenario in ('normal', 'batch', 'deny'):
             if not self._pv_finishing and not pv.busy:
                 self._pv_wait += 1
                 if self._pv_wait >= 3:
@@ -355,6 +377,10 @@ def run_scenario(name):
         mapping = {os.path.basename(bad['path']): bad['mapping']}
         sc = Scenario(name, files, outdir, 'batch')
         sc._retry_good = (p1, m1)
+    elif name == 'deny':
+        p1, m1 = _make_case(tmp, 'wide')
+        files, mapping = [p1], {os.path.basename(p1): m1}
+        sc = Scenario(name, files, outdir, 'deny')
     else:
         p1, m1 = _make_case(tmp, 'wide')
         files, mapping = [p1], {os.path.basename(p1): m1}
@@ -400,6 +426,8 @@ def run_scenario(name):
         if st in ('done', 'failed', 'cancelled'):
             break
         time.sleep(0.05)
+
+    final_at_break = sc.bundle.bridge.state
 
     for _ in range(10):
         app.processEvents()
@@ -476,10 +504,44 @@ def run_scenario(name):
     if name == 'quick':
         need(not any(a[0] == 'preview' for a in sc.answers), '快速模式不该弹预览对话框')
         need('confirm' in sc.states, '快速模式没有走导出确认')
+    if name == 'deny':
+        need(getattr(sc, '_deny_answered', False), '未触发「确认清空」问题')
+        need(len(sc.bundle.bridge.files) >= 1, '拒绝清空后文件列表被清掉了')
+        need(('question_no',) and any(a[0] == 'question_no' for a in sc.answers),
+             '没记录到拒绝清空')
     if not any(s == 'mapping' for s in sc.states) and name != 'badonly':
         errs.append('没看到 mapping 阶段')
     if any('处理线程异常' in l for l in sc.logs):
         errs.append('日志里出现「处理线程异常」')
+
+    # 严格模式：真点按钮不应走 fallback（与 e2e_pro 同口径）
+    fallback = [n for n in sc.notes if 'fallback' in str(n)]
+    if fallback:
+        errs.append('真点走了 fallback: %s' % fallback[:2])
+
+    # ---- 生命周期不变量（gpt-review-16 建议 3） ----
+    terminal = [s for s in sc.states if s in ('done', 'failed', 'cancelled')]
+    need(not bool(getattr(sc.bundle.bridge, 'busy', False)), '终态后 busy 未释放')
+    need(st == final_at_break,
+         '终态后在事件泵里又变了: %s → %s' % (final_at_break, st))
+    if st == 'done':
+        need(sc.finished_count == 1,
+             'done 应只发一次 finished，实际 %d' % sc.finished_count)
+    else:
+        need(sc.finished_count == 0,
+             '%s 不应发 finished，实际 %d' % (st, sc.finished_count))
+    if name == 'retry':
+        need(terminal.count('failed') == 1 and terminal.count('done') == 2,
+             'Pro Max 重试场景应为 failed×1 → done×2（done→reporting→done），实际 %s' % terminal)
+    elif name == 'cancel':
+        need(terminal.count('cancelled') == 1, '取消场景应只有一个 cancelled，实际 %s' % terminal)
+    elif name == 'badonly':
+        need(terminal.count('failed') == 1, '坏数据应只有一个 failed，实际 %s' % terminal)
+    else:
+        # Pro Max 正常路径状态序列是 ...→done→reporting→done（两次 done 夹 reporting）
+        need(terminal.count('done') == 2 and terminal[-2:] == ['done', 'done']
+             or terminal == ['done'],
+             '应为 ...done→reporting→done，实际 %s' % terminal)
 
     result['ok'] = not errs
     result['errors'] = errs
@@ -508,7 +570,7 @@ def main(argv):
         return 0 if r.get('ok') else 1
 
     import subprocess
-    names = args or ['normal', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry']
+    names = args or ['normal', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry', 'deny']
     results = []
     for n in names:
         print('▶ %s ...' % n, flush=True)
