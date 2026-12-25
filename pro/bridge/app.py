@@ -92,6 +92,7 @@ class AppBridge(QObject):
         self._engine = None
         self._runner = None
         self._retry_context = None
+        self._output_dir = ""
         self._ui_dialogs = False
 
         self._channel = ReplyChannel()
@@ -293,6 +294,10 @@ class AppBridge(QObject):
             quick_mode=quick,
             retry_context=retry_context,
         )
+
+        # 重试失败项要用（retryFailed → _start(self._output_dir)）：D-1 e2e retryfail 抓出
+        # 这个属性从未被赋值（retryFailed 一调就 AttributeError）
+        self._output_dir = output_dir
 
         self._channel = ReplyChannel()
 

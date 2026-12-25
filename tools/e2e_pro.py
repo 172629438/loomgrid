@@ -261,7 +261,7 @@ class Scenario:
         if _sig != getattr(self, '_last_sig', None):
             self._last_sig = _sig
             self.notes.append('sig state=%s active=%s busy=%s' % _sig)
-        if pv.active and self.scenario in ('normal', 'resume', 'batch'):
+        if pv.active and self.scenario in ('normal', 'resume', 'batch', 'retryfail'):
             if not self._pv_finishing:
                 self._pv_wait += 1
                 if self._pv_wait >= 3:
@@ -373,6 +373,28 @@ def run_scenario(name):
     sc.build()
     sc.start()
 
+    # D-1 retryfail：注入一次「单组失败」→ 完成窗 canRetryFailed → retryFailed()
+    _retryfail_calls = []
+    _rf_orig = None
+    if name == 'retryfail':
+        import pro.pipeline.workers as _W
+        _rf_orig = _W.run_plot_tasks
+        _rf_state = {'fired': False}
+
+        def _rf_fake_tasks(worker_args, cancel_event, progress_queue,
+                           total_charts, actual_workers=1, log=None,
+                           progress=None, eta=None, indices=None):
+            _retryfail_calls.append(list(indices or []))
+            if not _rf_state['fired']:
+                _rf_state['fired'] = True
+                bad = int((indices or [0])[0])
+                return [], ['图表失败: 注入失败'], [(bad, '图表失败: 注入失败')]
+            return _rf_orig(worker_args, cancel_event, progress_queue,
+                            total_charts, actual_workers=actual_workers,
+                            log=log, progress=progress, eta=eta, indices=indices)
+
+        _W.run_plot_tasks = _rf_fake_tasks
+
     t0 = time.time()
     deadline = t0 + TIMEOUT_SEC
     app = QGuiApplication.instance()
@@ -380,6 +402,14 @@ def run_scenario(name):
         app.processEvents()
         sc.poll()
         st = sc.bundle.bridge.state
+
+        if (name == 'retryfail' and st == 'done'
+                and getattr(sc, '_retry_phase', 0) == 0
+                and getattr(sc.bundle.bridge, 'canRetryFailed', False)):
+            sc._retry_phase = 1
+            sc.notes.append('注入失败 → canRetryFailed=True → retryFailed()')
+            sc.bundle.bridge.retryFailed()
+            continue
 
         if (name == 'retry' and st == 'failed'
                 and getattr(sc, '_retry_phase', 0) == 0):
@@ -447,6 +477,14 @@ def run_scenario(name):
         need(st == 'done', '重试后最终状态应为 done，实际 %s' % st)
         need('failed' in sc.states, '第一轮应以 failed 结束')
         need(len(pngs) >= 1, '重试成功后应有 PNG')
+    elif name == 'retryfail':
+        need(st == 'done', 'retryfail 最终应为 done，实际 %s' % st)
+        need(len(pngs) >= 1, 'retryfail 重试后应有 PNG')
+        need(len(_retryfail_calls) >= 2,
+             'run_plot_tasks 应被调 >=2 次，实际 %s' % _retryfail_calls)
+        if len(_retryfail_calls) >= 2:
+            need(_retryfail_calls[1] == [0],
+                 '重试应只带失败 index [0]，实际 %s' % _retryfail_calls[1])
     else:
         need(st == 'done', '最终状态应为 done，实际 %s' % st)
         need(len(pngs) >= 1, '没有 PNG 产物')
@@ -495,14 +533,18 @@ def run_scenario(name):
     need(st == final_at_break,
          '终态后在事件泵里又变了: %s → %s' % (final_at_break, st))
     if st == 'done':
-        need(sc.finished_count == 1,
-             'done 应只发一次 finished，实际 %d' % sc.finished_count)
+        _want_finished = 2 if name == 'retryfail' else 1
+        need(sc.finished_count == _want_finished,
+             'done 应只发 %d 次 finished，实际 %d' % (_want_finished, sc.finished_count))
     else:
         need(sc.finished_count == 0,
              '%s 不应发 finished，实际 %d' % (st, sc.finished_count))
     if name == 'retry':
         need(terminal.count('failed') == 1 and terminal.count('done') == 1,
              '重试场景应为 failed→done 各一次，实际 %s' % terminal)
+    elif name == 'retryfail':
+        need(terminal.count('done') == 2,
+             'retryfail 应为 done×2（首次带失败 → 重试成功），实际 %s' % terminal)
     else:
         need(len(terminal) == 1, '应为唯一终态，实际 %s' % terminal)
         need(sc.states.count(st) == 1, '终态 %s 重复出现' % st)
@@ -511,6 +553,9 @@ def run_scenario(name):
     if name in ('cancel', 'badonly'):
         need(not sc.generation_dialogs,
              '不应弹完成窗，实际 %d' % len(sc.generation_dialogs))
+    elif name == 'retryfail':
+        need(len(sc.generation_dialogs) >= 1,
+             'retryfail 应弹完成窗，实际 %d' % len(sc.generation_dialogs))
     else:
         need(len(sc.generation_dialogs) == 1,
              '完成窗应弹一次，实际 %d' % len(sc.generation_dialogs))
@@ -555,7 +600,7 @@ def main(argv):
         return 0 if r.get('ok') else 1
 
     import subprocess
-    names = args or ['normal', 'resume', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry']
+    names = args or ['normal', 'resume', 'quick', 'cancel', 'batch', 'badfile', 'badonly', 'retry', 'retryfail']
     results = []
     for n in names:
         print('▶ %s ...' % n, flush=True)

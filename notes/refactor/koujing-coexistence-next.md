@@ -84,3 +84,9 @@ GPT 推荐：首批只接 K4 + K5，其余 K 延期（K8 保持 form 链；K2/K1
 - K4：`app_services._demand(array, time_labels, demand_policy=None)` → `DemandConfig(demand_policy=...)`；
   `pro_max/bridge/preview.py::maxDemand` 仅当 `_convention_explicit` 有 `demand_policy` 时才传（默认不传，旧行为）。
 - 测试 `P03WiringTests` 3 条。pytest 1267 passed。
+
+## 2026-12-26 C2 / C3 / E 收尾
+
+- C2-3 K8 undo/redo 原子恢复（SettingChange.form_before/after）、C2-6 demand 虚拟日期轴只做 sliding、D-3 旧回调单测、D-1 e2e retryfail（顺带修 retryFailed 的 `_output_dir` AttributeError）→ `promax-c2c3-defer-2026-12-26.md`
+- C1 capabilities 6 位 False 判定 → `promax-c1-capabilities-2026-12-26.md`
+- GPT 裁定（做/不做逐条）：`gpt-c2c3e-triage-2026-12-26.md`
