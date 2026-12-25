@@ -135,3 +135,31 @@
 3. 其它真缺：电池选型对比 / 批量项目 / TourOverlay / 四目标 action 的注册（哪些属于 adapters 未绑）
 4. ledger 三条自注未接（B8-07 pvDialogs 入口 / B8-08 主窗动效 / B8-09 preview_scheduler）逐条结论
 5. 回归 + 提交
+
+---
+
+## 5. 本轮已修清单（2026-12-26）
+
+| 编号 | 内容 | 提交 |
+|---|---|---|
+| G-01 | ProfessionalServices 生产装配：wiring.py + 6 adapters + 4 services（+4 测试） | 26ee8cd |
+| G-02 | economic_summary 移植（+ calc_capacity_revenue 114 号文） | ff2c4ab |
+| G-03 | PV 算法体系迁入 pv_algorithm.py + bind_pv | 03ff151 |
+| G-05 部分 | sensitivity / peakCompare / cycle 三个 extra action | a8bc4e9 |
+| 文档 | ledger 三条自注结论 + ledger B8-05 注记 + 报告 | 545dd0a |
+
+## 6. 未修 / 口子（留档）
+
+- G-05 余下 **12 个 action 未注册**：algorithmCompare、battery、demandReduction、deviceCompare、htmlReport、importPv、
+  milp、optimization、pareto、pvFeedback、scenarioCompare、simulation（QML 里这些按钮 `serviceAvailable` 仍为 false → disabled）
+- B8-08 主窗动效接线未落（motion 组件在，Main.qml 没 import）
+- economic_summary 未带 rainflow 修正（annual_cycles 用 daily_cycles*365；口径降级已记）
+- 未迁：batch_process_projects / compare_battery_options / mute_warning
+- 性能 helper（_compute_cache_key 等 6 个）未迁（不影响结果）
+- Monte Carlo、diagnostic_summary 未做端到端单测（已绑；diagnose 在 dispatch 测试中间接覆盖）
+
+## 7. 回归（2026-12-26）
+
+- `python tools/parity_pro.py` → **PARITY_PRO: ALL GREEN**；`python tools/parity_pro_max.py` → **PARITY_PRO_MAX: ALL GREEN**
+- `python tools/acceptance_bundle.py --with-walkthrough` → **all commands rc=0**：
+  pytest **1286 passed**、e2e_pro **9/9**、e2e_promax **8/8**、user_walkthrough **PASS**
