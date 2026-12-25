@@ -11,7 +11,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._shared import source
+from ._shared import bind_source, source
+from .loadsim import industry_templates as _industry_templates
+
+# 冷启动（<14 天）会 source("INDUSTRY_TEMPLATES")；此前未绑定，forecast/mpc 在小样本上直接报
+# 「缺少共享符号 INDUSTRY_TEMPLATES」。这里绑上 loadsim 的 25 个行业模板。
+bind_source(INDUSTRY_TEMPLATES=_industry_templates())
 
 
 log = logging.getLogger(__name__)
@@ -558,12 +563,16 @@ class ForecastEngine:
             )
             tomorrow = day + dt.timedelta(days=1)
 
-            if is_holiday(day):
-                adjustment[index] = 0.45
-            elif is_holiday(tomorrow) and day.weekday() < 5:
-                adjustment[index] = 1.18
-            elif not is_workday(day):
-                adjustment[index] = 0.60
+            try:
+                if is_holiday(day):
+                    adjustment[index] = 0.45
+                elif is_holiday(tomorrow) and day.weekday() < 5:
+                    adjustment[index] = 1.18
+                elif not is_workday(day):
+                    adjustment[index] = 0.60
+            except (ValueError, NotImplementedError):
+                # chinese_calendar 的节假日表只到 2026 年；168h 预测跨年（2027）时会抛 NotImplementedError
+                continue
 
         return point * adjustment, today
 

@@ -129,6 +129,7 @@ def test_extra_actions_run():
     for name in ("sensitivity", "peakCompare", "cycle"):
         res = run_action(model, name, {}, lambda a, b: None, threading.Event())
         assert res.get("title"), name
+        assert res.get("text"), name
 
 
 def test_tariff_prices_unknown_province_is_none():
@@ -168,6 +169,8 @@ def test_extra_actions_batch_b():
 
     res = run_action(model, "milp", {}, lambda a, b: None, threading.Event())
     assert res["status"] in ("optimal", "feasible")
+    assert res.get("title") == "MILP精准规划"
+    assert res.get("text")
     assert model.options.config_capacity > 0
 
 
@@ -185,6 +188,7 @@ def test_extra_actions_batch_c(tmp_path):
 
     # 无 path → 说明文本（不抛错）
     res = run_action(model, "importPv", {}, lambda a, b: None, threading.Event())
+    assert res.get("title") == "导入光伏数据"
     assert "路径" in res["text"]
 
     # 有 path（日期列 + 96 点数值）→ 导入并设置 pv_profile
@@ -197,6 +201,7 @@ def test_extra_actions_batch_c(tmp_path):
     res = run_action(
         model, "importPv", {"path": str(csv_path)}, lambda a, b: None, threading.Event()
     )
+    assert res.get("title") == "导入光伏数据"
     assert "已导入" in res["text"]
     assert model.pv_profile
 
@@ -218,3 +223,25 @@ def test_all_qml_actions_available():
 
     assert not missing, missing
     assert len(names) == 24, sorted(names)
+
+
+def test_all_actions_end_to_end(tmp_path):
+    """24 个 action 全部经 run_action 跑通（dict 且 title/text 非空）—— 含 G-01 的 6 个老 adapter。"""
+    import re
+    from pathlib import Path
+
+    from pro_max.professional.actions import run_action
+
+    qml = (
+        Path(__file__).resolve().parents[1] / "pro_max" / "qml" / "ProfessionalWindow.qml"
+    ).read_text(encoding="utf-8")
+    names = set(re.findall(r'actionName:\s*"([^"]+)"', qml))
+    names |= set(re.findall(r'win\.run\("([^"]+)"\)', qml))
+
+    model = _model()
+    for name in sorted(names):
+        payload = {"output_dir": str(tmp_path)} if name == "htmlReport" else {}
+        res = run_action(model, name, payload, lambda a, b: None, threading.Event())
+        assert isinstance(res, dict), name
+        assert res.get("title"), name
+        assert res.get("text"), name
