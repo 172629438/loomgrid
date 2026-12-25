@@ -297,3 +297,69 @@ class K2WiredTests(unittest.TestCase):
         unify_time_resolution(data2)  # 默认 start：旧行为不变
         self.assertEqual(data2["2026-07"]["time_labels"],
                          ["00:15", "00:30", "00:45", "01:00"])
+
+
+class K5WiredTests(unittest.TestCase):
+    """K5 24:00 归月接主链：resolve_24h_ym + 两份 _parse_long_to_standard 的 __ym__。"""
+
+    CASES = [
+        # (原始时间文本, 物理 dt, auto/next_day 的 __ym__, prev_day 的 __ym__)
+        ("2026-04-30 24:00", "2026-05-01 00:00", "2026-05", "2026-04"),
+        ("2025-12-31 24:00", "2026-01-01 00:00", "2026-01", "2025-12"),
+        ("2024-02-29 24:00", "2024-03-01 00:00", "2024-03", "2024-02"),
+        ("2026-01-15 24:00", "2026-01-16 00:00", "2026-01", "2026-01"),
+        ("2026-01-01 00:00", "2026-01-01 00:00", "2026-01", "2026-01"),
+    ]
+
+    def test_k5_resolve_24h_ym_cases(self):
+        import pandas as pd
+
+        from core.timegrid import resolve_24h_ym
+
+        combined = pd.Series([c[0] for c in self.CASES])
+        dt = pd.to_datetime(pd.Series([c[1] for c in self.CASES]))
+        auto = resolve_24h_ym(dt, combined, "auto")
+        nxt = resolve_24h_ym(dt, combined, "next_day")
+        prev = resolve_24h_ym(dt, combined, "prev_day")
+        for i, c in enumerate(self.CASES):
+            self.assertEqual(auto.iloc[i], c[2], c[0])
+            self.assertEqual(nxt.iloc[i], c[2], c[0])
+            self.assertEqual(prev.iloc[i], c[3], c[0])
+        with self.assertRaises(ValueError):
+            resolve_24h_ym(dt, combined, "bogus")
+
+    def _frame(self):
+        import pandas as pd
+
+        return pd.DataFrame({
+            "日期": ["2025-12-31 24:00", "2026-01-01 00:00"],
+            "负荷": [10.0, 20.0],
+        })
+
+    def test_k5_core_parse_long_to_standard(self):
+        from core.ingest import _parse_long_to_standard
+
+        out, _ = _parse_long_to_standard(self._frame(), "日期", None, "负荷")
+        self.assertEqual(sorted(out["__ym__"].tolist()), ["2026-01", "2026-01"])
+        self.assertEqual(out["__load__"].groupby(out["__ym__"]).mean().tolist(), [15.0])
+        # 默认 auto 与旧行为逐字一致：__ym__ == __dt__.strftime('%Y-%m')
+        self.assertEqual(out["__ym__"].tolist(),
+                         out["__dt__"].dt.strftime("%Y-%m").tolist())
+
+        out2, _ = _parse_long_to_standard(
+            self._frame(), "日期", None, "负荷", midnight_24_belongs_to="prev_day")
+        self.assertEqual(sorted(out2["__ym__"].tolist()), ["2025-12", "2026-01"])
+        self.assertEqual(out2["__load__"].groupby(out2["__ym__"]).mean().tolist(), [10.0, 20.0])
+        # 只改归属月：物理时间逐字一致
+        self.assertEqual(out["__dt__"].tolist(), out2["__dt__"].tolist())
+
+    def test_k5_ultra_parse_long_to_standard(self):
+        from pro_max.plot.ultra_ingest import _parse_long_to_standard as ultra_parse
+
+        out, _, _ = ultra_parse(self._frame(), "日期", None, "负荷")
+        self.assertEqual(sorted(out["__ym__"].tolist()), ["2026-01", "2026-01"])
+
+        out2, _, _ = ultra_parse(
+            self._frame(), "日期", None, "负荷", midnight_24_belongs_to="prev_day")
+        self.assertEqual(sorted(out2["__ym__"].tolist()), ["2025-12", "2026-01"])
+        self.assertEqual(out["__dt__"].tolist(), out2["__dt__"].tolist())

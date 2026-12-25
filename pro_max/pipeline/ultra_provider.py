@@ -17,10 +17,11 @@ from pro_max.plot.ultra_ingest import _parse_long_to_standard as _ultra_parse
 
 def _parse_long_to_standard(sub_df, date_col, time_col, load_col, multiplier=1.0,
                             asset_col=None, cancel_event=None, convert_accumulated=False,
-                            fallback_asset=None):
+                            fallback_asset=None, midnight_24_belongs_to='auto'):
     df_clean, ratio, _conversion_failed = _ultra_parse(
         sub_df, date_col, time_col, load_col, multiplier, asset_col,
-        cancel_event, convert_accumulated)
+        cancel_event, convert_accumulated,
+        midnight_24_belongs_to=midnight_24_belongs_to)
     return df_clean, ratio
 
 

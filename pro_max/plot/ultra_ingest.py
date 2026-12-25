@@ -229,7 +229,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
                 df = df.drop(columns=[col])
         return df, True
 
-def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, asset_col=None, cancel_event=None, convert_accumulated=False):
+def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, asset_col=None, cancel_event=None, convert_accumulated=False, midnight_24_belongs_to='auto'):
     needed_cols = [date_col, load_col]
     if time_col and time_col != date_col:
         needed_cols.append(time_col)
@@ -256,6 +256,10 @@ def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, as
     if isinstance(combined, _get_pd().DataFrame):
         combined = combined.iloc[:, 0]
     df['__dt__'] = _to_dt(combined)
+    # K5 24:00 归月（口径接线补丁，extract_ultra_ingest.py 有同款后处理可重放）：
+    # 默认 auto 与旧行为逐字等价；prev_day 只改 __ym__，物理时间不动。
+    from core.timegrid import resolve_24h_ym as _resolve_24h_ym
+    df['__ym__'] = _resolve_24h_ym(df['__dt__'], combined, midnight_24_belongs_to)
     load_series = _safe_get_col(df, load_col)
     before = len(df)
     df['__load__'] = _get_pd().to_numeric(load_series, errors='coerce') * multiplier
@@ -268,7 +272,6 @@ def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, as
     ratio = dropped / before if before > 0 else 0.0
     if dropped > 0:
         log.info(f"长表解析:{before}行,丢弃{dropped}行 ({ratio:.1%})")
-    df_clean['__ym__'] = df_clean['__dt__'].dt.strftime('%Y-%m')
     df_clean['__date__'] = df_clean['__dt__'].dt.date
     if asset_col and asset_col in df_clean.columns:
         df_clean['__asset__'] = df_clean[asset_col].apply(_normalize_asset)
@@ -364,7 +367,8 @@ def _scan_long_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
     convert_accumulated = mapping.get('convert_accumulated', False) or mapping.get('format_type') == 'accumulated'
     df_clean, dropped_ratio, conversion_failed = _parse_long_to_standard(
         df[list(set([date_col, load_col] + ([time_col] if time_col else []) + ([asset_col] if asset_col else [])))].copy(),
-        date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated
+        date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated,
+        midnight_24_belongs_to=mapping.get('midnight_24_belongs_to', 'auto'),
     )
     if df_clean.empty:
         return

@@ -37,7 +37,7 @@
 | K2 | ✅ 已接 | `services.timeline.unify_time_resolution(..., timestamp_position='end', step_minutes=)`：终点标记先回移一个周期再对齐；默认 start 旧行为 |
 | K3 | ✅ helper | `core.spaces.resolve_space_mode(...)`：geometric 走原算法，executable 未实装明确报 NotImplementedError（不冒充）|
 | K4 | ✅ 已接 | `pro_max/analysis/demand.py`：`DemandConfig.demand_policy`（None=旧行为 / strict 拒粗采样）+ `calc_sliding_window(demand_policy=)`；`window_minutes` 默认 15 与口径一致 |
-| K5 | ✅ helper | `core/timegrid.resolve_24h_month(date_text, midnight_24_belongs_to)`：auto/next_day→次日、prev_day→当日（未接 ingest 主链）|
+| K5 `midnight_24_belongs_to` | ✅ 已接 | `core.timegrid.resolve_24h_ym` → 两份 `_parse_long_to_standard` 的 `__ym__`；调用点读 `mapping.get('midnight_24_belongs_to','auto')`（默认 auto = 旧行为）|
 | K6 | ✅ helper | `algorithms.battery.compute_cycles(...)`：efc/cycles + rated/usable 容量基数（未接主链）|
 | K8 | ✅ helper | `services.capacity.resolve_capacity_kw(...)`：active_kw / transformer_kva×power_factor（未接主链）|
 | K9 | ✅ 已接 | `algorithms.dispatch.optimal_dispatch_lp(allow_export=None\|False, export_limit_kw=)`：False→grid_out 上行界 0；未传=None 保旧行为 |
@@ -70,3 +70,11 @@
 - GPT 二审设计：`gpt-koujing-wiring-02.md`。
 
 - 2026-12-25 三续：K2 接进 `services.timeline.unify_time_resolution`（可选 timestamp_position/sample_semantics/step_minutes，默认不改行为），tests 23 passed。
+
+- 2026-12-25 四续：K5 接主链（GPT 设计 → `gpt-k5-wiring-01.md`）
+  - 新增 `core.timegrid.resolve_24h_ym(dt, combined, mode)`：只改 `__ym__`（归属月），`__dt__/__date__/__t__` 物理时间不动；`prev_day` 只回拨「原文 24:00 且 `__dt__` 落在月初（跨月）」的行，年份取原日期年份。
+  - `core/ingest.py::_parse_long_to_standard` 与 `pro_max/plot/ultra_ingest.py::_parse_long_to_standard` 签名末尾加 `midnight_24_belongs_to='auto'`；原 `__ym__ = __dt__.strftime('%Y-%m')` 行改由 `resolve_24h_ym` 产出。
+  - 调用点透传：core `_scan_long_chunk`（L1308）、ultra `_scan_long_chunk`、`services/provider._load_group_data`（L352）、`pro_max/pipeline/ultra_provider._parse_long_to_standard` wrapper；值均取 `mapping.get('midnight_24_belongs_to', 'auto')`。
+  - `tools/extract_ultra_ingest.py` 增加 K5 后处理补丁（重跑 extract 产出与手改逐字节一致，SHA256 实测 same=True）。
+  - 旧开关 `24h_belongs_current_month` 不接管（不映射为 prev_day，避免历史配置从「不生效」变「生效」）。
+  - 测试：`tests/test_conventions.py::K5WiredTests` 3 条（月末/年末/闰日/月内/正常 00:00 + 两份 parser + 默认逐字回归）。tests 1224 passed。

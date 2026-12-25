@@ -57,6 +57,8 @@ __all__ = [
     "_clean_plot",
     "_clean_series",
     "invalidate_day_type_cache",
+    "resolve_24h_month",
+    "resolve_24h_ym",
 ]
 
 
@@ -586,6 +588,32 @@ def resolve_24h_month(date_text, midnight_24_belongs_to="auto"):
     from datetime import date, timedelta
 
     return (date(y, m, d) + timedelta(days=1)).month
+
+
+def resolve_24h_ym(dt, combined, mode="auto"):
+    """K5 24:00 归月（Series 版）：__dt__ + 原始文本 -> __ym__（"YYYY-MM"）。
+
+    auto / next_day：__ym__ 就是 __dt__ 的年-月（旧行为，24:00 已折成次日 00:00）。
+    prev_day：原始文本是 24:00 且 __dt__ 落在月初（跨月的那一条）时，
+    __ym__ 归回原始日期所在月；只改归属月，不改 __dt__ / __date__ / __t__。
+    月内的 24:00（次日不是 1 号）两口径同月，无需改。
+    """
+    if mode not in ("auto", "next_day", "prev_day"):
+        raise ValueError("midnight_24_belongs_to 必须为 auto / next_day / prev_day")
+    ym = dt.dt.strftime("%Y-%m")
+    if mode != "prev_day":
+        return ym
+    mask = (
+        combined.astype(str).str.contains(r"(?<!\d)24:00(?::00)?\s*$", na=False)
+        & dt.notna()
+        & dt.dt.day.eq(1)
+    )
+    if mask.any():
+        src = dt[mask] - pd.Timedelta(days=1)
+        ym.loc[mask] = [
+            f"{d.year:04d}-{resolve_24h_month(d.date(), mode):02d}" for d in src
+        ]
+    return ym
 
 
 def normalize_samples(times, values, sample_semantics="interval_average",

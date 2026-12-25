@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 
 from core.timegrid import (
     INVALID_MINUTES, _clean_series, _fmt_time, _normalize_fullwidth_chars,
-    _normalize_time_column_name, _parse_min,
+    _normalize_time_column_name, _parse_min, resolve_24h_ym,
 )
 
 __all__ = [
@@ -451,7 +451,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
 
 def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0,
                             asset_col=None, cancel_event=None, convert_accumulated=False,
-                            fallback_asset='未命名'):
+                            fallback_asset='未命名', midnight_24_belongs_to='auto'):
     needed_cols = [date_col, load_col]
     if time_col and time_col != date_col:
         needed_cols.append(time_col)
@@ -490,6 +490,9 @@ def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0,
     if isinstance(combined, pd.DataFrame):
         combined = combined.iloc[:, 0]
     df['__dt__'] = _to_dt(combined)
+    # K5 24:00 归月：默认 auto = 旧行为（__ym__ 取 __dt__ 的年-月）；
+    # prev_day 时跨月的 24:00 归回原日期所在月（只改 __ym__，物理时间不动）。
+    df['__ym__'] = resolve_24h_ym(df['__dt__'], combined, midnight_24_belongs_to)
     load_series = _safe_get_col(df, load_col)
     before = len(df)
     # v2.3.15fix: 千分位数字（"1,234.5"）会被 to_numeric 变成 NaN，整行丢掉。
@@ -505,7 +508,6 @@ def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0,
     if dropped > 0:
         log.info(f"长表解析：{before}行，丢弃{dropped}行 ({ratio:.1%})")
 
-    df_clean['__ym__'] = df_clean['__dt__'].dt.strftime('%Y-%m')
     df_clean['__date__'] = df_clean['__dt__'].dt.date
 
     if asset_col and asset_col in df_clean.columns:
@@ -1308,7 +1310,8 @@ def _scan_long_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
     df_clean, dropped_ratio = _parse_long_to_standard(
         _sub,
         date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated,
-        fallback_asset=_extract_asset_from_name(fp, sheet)
+        fallback_asset=_extract_asset_from_name(fp, sheet),
+        midnight_24_belongs_to=mapping.get('midnight_24_belongs_to', 'auto'),
     )
     if df_clean.empty:
         return

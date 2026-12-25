@@ -351,7 +351,8 @@ class DataProvider:
                 convert_accumulated = mapping.get('convert_accumulated', False) or mapping.get('format_type') == 'accumulated'
                 df_clean, dropped_ratio = _parse_long_to_standard(
                     sub_df, date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated,
-                    fallback_asset=_extract_asset_from_name(s.file_path, s.sheet_name)
+                    fallback_asset=_extract_asset_from_name(s.file_path, s.sheet_name),
+                    midnight_24_belongs_to=mapping.get('midnight_24_belongs_to', 'auto'),
                 )
                 if df_clean.empty:
                     return None, "解析后无有效数据（可能日期或负荷列格式不正确）"

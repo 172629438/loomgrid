@@ -180,6 +180,46 @@ from PySide6.QtWidgets import QApplication
 ''' % (len(func_names), len(pieces))
 
 text = header + '\n\n'.join(pieces) + '\n'
+
+# ---- 3) K5 口径接线补丁（手工，重跑可重放）：只改 __ym__ 的归属月 ----
+_K5_PATCHES = [
+    (
+        "def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, "
+        "asset_col=None, cancel_event=None, convert_accumulated=False):",
+        "def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0, "
+        "asset_col=None, cancel_event=None, convert_accumulated=False, "
+        "midnight_24_belongs_to='auto'):",
+    ),
+    (
+        "    df['__dt__'] = _to_dt(combined)\n"
+        "    load_series = _safe_get_col(df, load_col)",
+        "    df['__dt__'] = _to_dt(combined)\n"
+        "    # K5 24:00 归月（口径接线补丁，extract_ultra_ingest.py 有同款后处理可重放）：\n"
+        "    # 默认 auto 与旧行为逐字等价；prev_day 只改 __ym__，物理时间不动。\n"
+        "    from core.timegrid import resolve_24h_ym as _resolve_24h_ym\n"
+        "    df['__ym__'] = _resolve_24h_ym(df['__dt__'], combined, midnight_24_belongs_to)\n"
+        "    load_series = _safe_get_col(df, load_col)",
+    ),
+    (
+        "    df_clean['__ym__'] = df_clean['__dt__'].dt.strftime('%Y-%m')\n"
+        "    df_clean['__date__'] = df_clean['__dt__'].dt.date\n"
+        "    if asset_col and asset_col in df_clean.columns:",
+        "    df_clean['__date__'] = df_clean['__dt__'].dt.date\n"
+        "    if asset_col and asset_col in df_clean.columns:",
+    ),
+    (
+        "        date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated\n"
+        "    )",
+        "        date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated,\n"
+        "        midnight_24_belongs_to=mapping.get('midnight_24_belongs_to', 'auto'),\n"
+        "    )",
+    ),
+]
+for _old, _new in _K5_PATCHES:
+    if _old not in text:
+        raise SystemExit('K5 patch miss: %r' % _old[:70])
+    text = text.replace(_old, _new, 1)
+
 io.open(OUT, 'w', encoding='utf-8').write(text)
 print('wrote', OUT)
 print('functions:', len(func_names), 'pieces:', len(pieces), 'lines:', len(text.splitlines()))
