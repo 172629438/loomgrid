@@ -16,6 +16,8 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
+from services.capacity import resolve_capacity_kw
+
 
 DEFAULT_TEMPLATE = "{table_no}_{year_month}_负荷曲线"
 
@@ -145,10 +147,32 @@ def capacity_value(value):
     )
 
 
-def make_billing(value):
+def make_billing(
+    value=None,
+    *,
+    capacity_basis="active_kw",
+    transformer_kva=None,
+    power_factor=0.9,
+):
+    """容量线（K8）：默认 active_kw 走原 capacity_value() 校验/舍入（旧行为）；
+    transformer_kva 时用 transformer_kva × power_factor 折成 kW（resolve_capacity_kw）。
+    返回值永远是 kW 单位的 {"type": "capacity", "value": kW}，下游不感知口径。
+    """
+    active = capacity_basis == "active_kw"
+
+    kw = resolve_capacity_kw(
+        capacity_basis=capacity_basis,
+        capacity_kw=capacity_value(value) if active else None,
+        transformer_kva=transformer_kva,
+        power_factor=power_factor,
+    )
+
+    if kw is None:
+        raise ValueError("请提供变压器容量(kVA)")
+
     return {
         "type": "capacity",
-        "value": capacity_value(value),
+        "value": kw if active else capacity_value(kw),
     }
 
 
@@ -553,7 +577,8 @@ class GroupSettings:
 
         self._redo[kind].clear()
 
-    def apply(self, kind, indices, value, *, as_global=False):
+    def apply(self, kind, indices, value, *, as_global=False,
+              capacity_basis="active_kw", transformer_kva=None, power_factor=0.9):
         indices = tuple(sorted(set(int(i) for i in indices)))
 
         if not indices:
@@ -565,10 +590,17 @@ class GroupSettings:
         if kind == "mult":
             normalized = multiplier_value(value)
         elif kind == "bill":
-            normalized = (
-                make_billing(value)
-                if value is not None else None
-            )
+            if value is None and not (
+                capacity_basis == "transformer_kva" and transformer_kva is not None
+            ):
+                normalized = None
+            else:
+                normalized = make_billing(
+                    value,
+                    capacity_basis=capacity_basis,
+                    transformer_kva=transformer_kva,
+                    power_factor=power_factor,
+                )
         else:
             raise ValueError("未知设置类型")
 

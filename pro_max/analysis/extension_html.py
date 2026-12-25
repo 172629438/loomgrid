@@ -63,6 +63,32 @@ def _ext_html_section(ext_results):
         ))
         sections.append(_note(rf))
 
+    k6 = rf.get("k6") if rf else None
+
+    if k6:
+        is_efc = k6.get("cycle_metric") == "efc"
+        sections.append("<h3>🔄 循环口径（K6 · SOC 估算）</h3>")
+        sections.append(_table(
+            ("指标", "数值"),
+            [
+                (
+                    "等效满循环（EFC）" if is_efc else "完整循环（配对能量）",
+                    f"{k6.get('value', 0):.3f}",
+                ),
+                (
+                    "容量基数",
+                    "额定容量" if k6.get("efc_capacity_basis") == "rated"
+                    else "可用容量",
+                ),
+                ("充电量（SOC 增量）", f"{k6.get('charge_kwh', 0):,.1f} kWh"),
+                ("放电量（SOC 减量）", f"{k6.get('discharge_kwh', 0):,.1f} kWh"),
+            ],
+        ))
+        sections.append(_note({
+            "note": "基于模拟 SOC 轨迹的相邻点增量估算，非电表侧实测充放电量；"
+                    "与雨流 equivalent_full_cycles 并列，互不覆盖。",
+        }))
+
     pp = ext_results.get("peak_predict", {})
 
     if pp and pp.get("status") == "ok":

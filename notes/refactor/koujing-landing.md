@@ -38,8 +38,8 @@
 | K3 | ✅ helper | `core.spaces.resolve_space_mode(...)`：geometric 走原算法，executable 未实装明确报 NotImplementedError（不冒充）|
 | K4 | ✅ 已接 | `pro_max/analysis/demand.py`：`DemandConfig.demand_policy`（None=旧行为 / strict 拒粗采样）+ `calc_sliding_window(demand_policy=)`；`window_minutes` 默认 15 与口径一致 |
 | K5 `midnight_24_belongs_to` | ✅ 已接 | `core.timegrid.resolve_24h_ym` → 两份 `_parse_long_to_standard` 的 `__ym__`；调用点读 `mapping.get('midnight_24_belongs_to','auto')`（默认 auto = 旧行为）|
-| K6 | ✅ helper | `algorithms.battery.compute_cycles(...)`：efc/cycles + rated/usable 容量基数（未接主链）|
-| K8 | ✅ helper | `services.capacity.resolve_capacity_kw(...)`：active_kw / transformer_kva×power_factor（未接主链）|
+| K6 `cycle_metric` / `efc_capacity_basis` | ✅ 已接 | `pro_max.analysis.extensions._run_extensions` 的 `rainflow["k6"]`（compute_cycles，SOC 增量估充/放电量）；`DEFAULT_EXT_CONFIG` + `source(default=)`；默认不绑 EXT_CONFIG → extensions 仍空 |
+| K8 `capacity_basis` | ✅ 已接 | `pro_max.preview_model.make_billing(..., capacity_basis, transformer_kva, power_factor)` → `resolve_capacity_kw`；`GroupSettings.apply("bill", ...)` 透传；默认 active_kw 旧行为；UI 未开放 |
 | K9 | ✅ 已接 | `algorithms.dispatch.optimal_dispatch_lp(allow_export=None\|False, export_limit_kw=)`：False→grid_out 上行界 0；未传=None 保旧行为 |
 | K10 | ✅ helper | `pro_max.analysis.settlement_extra.apply_price_policy(prices, policy)`：allow 原样 / clamp_zero 截 0（未接主链）|
 
@@ -78,3 +78,16 @@
   - `tools/extract_ultra_ingest.py` 增加 K5 后处理补丁（重跑 extract 产出与手改逐字节一致，SHA256 实测 same=True）。
   - 旧开关 `24h_belongs_current_month` 不接管（不映射为 prev_day，避免历史配置从「不生效」变「生效」）。
   - 测试：`tests/test_conventions.py::K5WiredTests` 3 条（月末/年末/闰日/月内/正常 00:00 + 两份 parser + 默认逐字回归）。tests 1224 passed。
+
+- 2026-12-25 五续：K6 接上层（GPT 设计 → `gpt-k6-wiring-01.md`）
+  - `pro_max/analysis/extensions.py`：新增 `DEFAULT_EXT_CONFIG`（照 Ultra 35668-35674 + rainflow.cycle_metric/efc_capacity_basis 两个键）、`_attach_k6_cycle_metric`（SOC 相邻增量估 charge/discharge → `algorithms.battery.compute_cycles` → `results["rainflow"]["k6"]`，不覆盖 `equivalent_full_cycles`）；`_run_extensions` 的 `cfg = source("EXT_CONFIG", default=None)`，None → 返回 {}。
+  - `pro_max/analysis/_shared.py::source(name, default=...)` 加 sentinel 默认值（不传仍抛原 RuntimeError）。
+  - `pro_max/analysis/engineer.py`：`ext = extension(raw, report); if ext: report["extensions"] = ext`（空 dict 不再写进 report）。
+  - `pro_max/analysis/extension_html.py`：K6 展示块独立于旧雨流（旧雨流=0 也显示）。
+  - 发现（未修，记这里）：runtime 没有任何 `bind_source(...)` 调用 → `_shared._BINDINGS` 为空；`EnergyStorageEngineer.diagnose(DEFAULT_API)` 实测返回 `{'error': "缺少 Ultra 分析依赖 '_compute_data_health_score'…"}`。analysis 层在主链未接线（tests 自己有绑定）。K6 需显式绑定后生效。
+  - tests 1232 passed（+4，K6WiredTests）。
+- 2026-12-25 六续：K8 接主链（GPT 设计 → `gpt-k8-wiring-01.md`）
+  - `pro_max/preview_model.make_billing(value=None, *, capacity_basis='active_kw', transformer_kva=None, power_factor=0.9)` → `resolve_capacity_kw`，内部永远输出 kW；默认 active_kw 走原 `capacity_value` 校验/舍入（旧行为）。
+  - `GroupSettings.apply('bill', ...)` 增 keyword-only 透传；value=None 且（非 transformer_kva 或未给 kVA）→ None（保留清除专属覆盖旧语义）。
+  - 不改 UI schema（无 form 字段）；K8b（四处 transformer 折算收口：engineer:499/689、optimizer:545、professional/model:494-501）另案未做。
+  - tests 1232 passed（+4，K8WiredTests）。

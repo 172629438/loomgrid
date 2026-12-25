@@ -245,9 +245,11 @@ class EnergyStorageEngineer:
                 }
 
                 try:
-                    report["extensions"] = extension(
+                    ext = extension(
                         raw, report
                     )
+                    if ext:
+                        report["extensions"] = ext
                 except Exception as exc:
                     log.debug(
                         "扩展模块运行跳过: %s",

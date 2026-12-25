@@ -23,6 +23,26 @@ from .extension_html import _ext_html_section
 
 log = logging.getLogger(__name__)
 
+# Ultra 原程序里的 EXT_CONFIG（35668-35674）没迁进 pro_max；_run_extensions(config=None)
+# 以前 source("EXT_CONFIG") 直接 RuntimeError、被 engineer 吞掉 → 主链 report 无 extensions。
+# 这里补一份常量供显式 bind_source(EXT_CONFIG=DEFAULT_EXT_CONFIG) 启用（默认不绑，对拍不变）。
+# rainflow 子字典新增 K6 两个口径键：cycle_metric（efc|cycles）、efc_capacity_basis（rated|usable）。
+DEFAULT_EXT_CONFIG = {
+    "rainflow": {
+        "enabled": True,
+        "cycle_metric": "efc",
+        "efc_capacity_basis": "rated",
+    },
+    "peak_predict": {"enabled": True, "method": "sarima", "history_min_months": 3},
+    "joint_optimize": {
+        "enabled": True,
+        "solver": "scipy",
+        "weight_energy": 1.0,
+        "weight_demand": 1.0,
+    },
+    "degradation": {"enabled": True, "chemistry": "LFP", "ambient_temp_c": 25},
+}
+
 
 def _rainflow_cycle_count(soc_sequence, capacity_kwh=1000):
     seq = np.asarray(soc_sequence, dtype=np.float64)
@@ -728,8 +748,65 @@ def _simulate_soc_for_rainflow(
     return np.asarray(sequence)
 
 
+def _attach_k6_cycle_metric(rainflow, soc_seq, capacity_kwh, cfg, soc_valid):
+    """K6 循环口径：用 SOC 轨迹相邻增量估电池侧充/放电量，交给 compute_cycles。
+
+    与雨流的 equivalent_full_cycles 并列（新字段 rainflow["k6"]），不改旧字段语义。
+    soc_valid=False（模拟异常回退的直线）时不计算，免得拿兜底序列造指标。
+    """
+    if not soc_valid or not isinstance(rainflow, dict):
+        return
+    try:
+        seq = np.asarray(soc_seq, dtype=np.float64)
+    except (TypeError, ValueError):
+        return
+    if seq.ndim != 1 or seq.size < 2 or not np.all(np.isfinite(seq)):
+        return
+    try:
+        cap = float(capacity_kwh)
+    except (TypeError, ValueError):
+        return
+    if not (cap > 0):
+        return
+
+    rc = cfg.get("rainflow", {}) or {}
+    metric = rc.get("cycle_metric", "efc")
+    basis = rc.get("efc_capacity_basis", "rated")
+    try:
+        low, high = soc_limits()
+    except Exception:
+        low, high = 0.0, 1.0
+
+    delta = np.diff(seq)
+    charge_kwh = float(delta.clip(min=0).sum() * cap)
+    discharge_kwh = float((-delta).clip(min=0).sum() * cap)
+
+    from algorithms.battery import compute_cycles
+
+    try:
+        value = compute_cycles(
+            charge_kwh, discharge_kwh, cap,
+            cycle_metric=metric, efc_capacity_basis=basis,
+            usable_kwh=cap * (high - low),
+        )
+    except ValueError as exc:
+        log.warning("K6 循环口径跳过: %s", exc)
+        return
+
+    rainflow["k6"] = {
+        "value": float(value),
+        "cycle_metric": metric,
+        "efc_capacity_basis": basis,
+        "charge_kwh": charge_kwh,
+        "discharge_kwh": discharge_kwh,
+        "source": "simulated_soc_delta",
+    }
+
+
 def _run_extensions(raw_data, report, config=None):
-    cfg = source("EXT_CONFIG") if config is None else config
+    cfg = source("EXT_CONFIG", default=None) if config is None else config
+    if cfg is None:
+        return {}
     results = {}
 
     arr = raw_data.get("load_array")
@@ -748,6 +825,7 @@ def _run_extensions(raw_data, report, config=None):
     power_kw = recommendation.get("power_kw", 500)
     tariff_info = raw_data.get("tariff_info", {})
 
+    soc_valid = True
     try:
         soc_seq = _simulate_soc_for_rainflow(
             arr,
@@ -760,11 +838,15 @@ def _run_extensions(raw_data, report, config=None):
     except Exception as exc:
         log.debug("Rainflow SOC 模拟失败: %s", exc)
         soc_seq = np.linspace(0.2, 0.9, 96)
+        soc_valid = False
 
     if cfg.get("rainflow", {}).get("enabled"):
         results["rainflow"] = _rainflow_cycle_count(
             soc_seq,
             capacity_kwh,
+        )
+        _attach_k6_cycle_metric(
+            results["rainflow"], soc_seq, capacity_kwh, cfg, soc_valid,
         )
 
     if (

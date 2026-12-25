@@ -363,3 +363,198 @@ class K5WiredTests(unittest.TestCase):
             self._frame(), "日期", None, "负荷", midnight_24_belongs_to="prev_day")
         self.assertEqual(sorted(out2["__ym__"].tolist()), ["2025-12", "2026-01"])
         self.assertEqual(out["__dt__"].tolist(), out2["__dt__"].tolist())
+
+
+class K6WiredTests(unittest.TestCase):
+    """K6 循环口径接上层：_run_extensions 的 rainflow['k6'] + DEFAULT_EXT_CONFIG + HTML。"""
+
+    ARR = None
+
+    def _raw(self):
+        import numpy as np
+
+        if K6WiredTests.ARR is None:
+            K6WiredTests.ARR = np.tile(np.linspace(100, 500, 96), (30, 1))
+        return {
+            "load_array": K6WiredTests.ARR,
+            "time_labels": ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)],
+            "periods": [],
+            "recommendation": {"capacity_kwh": 1000, "power_kw": 500},
+            "tariff_info": {},
+        }
+
+    @staticmethod
+    def _bindings():
+        def _parse(value):
+            hour, minute = str(value).split(":")[:2]
+            return int(hour) * 60 + int(minute)
+
+        return {
+            "_parse_min": _parse,
+            "_normalize_time_column_name": str,
+            "BESS_SOC_MIN": 0.05,
+            "BESS_SOC_MAX": 0.95,
+        }
+
+    def test_k6_attach_matrix(self):
+        import numpy as np
+        from unittest.mock import patch
+
+        from pro_max.analysis import _shared
+        from pro_max.analysis.extensions import _attach_k6_cycle_metric
+
+        seq = np.array([0.8, 0.2, 0.4])
+        with patch.dict(_shared._BINDINGS, self._bindings(), clear=True):
+            rf = {}
+            _attach_k6_cycle_metric(rf, seq, 100.0, {"rainflow": {}}, True)
+            self.assertAlmostEqual(rf["k6"]["value"], 0.60)          # efc = 60/100
+            self.assertAlmostEqual(rf["k6"]["charge_kwh"], 20.0)
+            self.assertAlmostEqual(rf["k6"]["discharge_kwh"], 60.0)
+
+            rf2 = {}
+            _attach_k6_cycle_metric(
+                rf2, seq, 100.0, {"rainflow": {"cycle_metric": "cycles"}}, True)
+            self.assertAlmostEqual(rf2["k6"]["value"], 0.20)          # min(20,60)/100
+
+            rf3 = {}
+            _attach_k6_cycle_metric(
+                rf3, seq, 100.0, {"rainflow": {"efc_capacity_basis": "usable"}}, True)
+            self.assertAlmostEqual(rf3["k6"]["value"], 60.0 / 90.0)   # usable=100*(0.95-0.05)
+
+            rf4 = {}
+            _attach_k6_cycle_metric(rf4, seq, 100.0, {"rainflow": {}}, False)  # 模拟失败
+            self.assertNotIn("k6", rf4)
+
+            rf5 = {}
+            _attach_k6_cycle_metric(rf5, np.array([0.5]), 100.0, {}, True)      # 太短
+            self.assertNotIn("k6", rf5)
+
+            rf6 = {}
+            _attach_k6_cycle_metric(
+                rf6, seq, 100.0, {"rainflow": {"cycle_metric": "bogus"}}, True)
+            self.assertNotIn("k6", rf6)
+
+    def test_k6_run_extensions_keeps_rainflow_fields(self):
+        from unittest.mock import patch
+
+        from pro_max.analysis import _shared, extensions as ext
+
+        with patch.dict(_shared._BINDINGS, self._bindings(), clear=True):
+            res = ext._run_extensions(
+                self._raw(), {}, config={"rainflow": {"enabled": True}})
+        rf = res["rainflow"]
+        self.assertIn("equivalent_full_cycles", rf)
+        self.assertIn("k6", rf)
+        self.assertEqual(rf["k6"]["cycle_metric"], "efc")
+        self.assertAlmostEqual(
+            rf["k6"]["value"], rf["k6"]["discharge_kwh"] / 1000.0)
+
+    def test_k6_default_config_none_returns_empty(self):
+        from unittest.mock import patch
+
+        from pro_max.analysis import _shared, extensions as ext
+
+        with patch.dict(_shared._BINDINGS, {}, clear=True):
+            self.assertEqual(ext._run_extensions(self._raw(), {}), {})
+
+        # 默认常量四段齐 + K6 两键
+        cfg = ext.DEFAULT_EXT_CONFIG
+        self.assertEqual(set(cfg), {"rainflow", "peak_predict", "joint_optimize", "degradation"})
+        self.assertEqual(cfg["rainflow"]["cycle_metric"], "efc")
+        self.assertEqual(cfg["rainflow"]["efc_capacity_basis"], "rated")
+
+    def test_k6_html_section(self):
+        from pro_max.analysis.extension_html import _ext_html_section
+
+        html = _ext_html_section({"rainflow": {
+            "equivalent_full_cycles": 10, "half_cycles": 2,
+            "dod_bins": {"0-20%": 2}, "total_throughput_kwh": 100.0,
+            "k6": {
+                "value": 0.612, "cycle_metric": "efc", "efc_capacity_basis": "rated",
+                "charge_kwh": 20.0, "discharge_kwh": 61.2,
+            },
+        }})
+        self.assertIn("K6", html)
+        self.assertIn("0.612", html)
+        self.assertIn("额定容量", html)
+
+        # 旧雨流为 0 时 K6 仍单独展示
+        html2 = _ext_html_section({"rainflow": {
+            "equivalent_full_cycles": 0, "k6": {
+                "value": 0.0, "cycle_metric": "cycles",
+                "efc_capacity_basis": "usable", "charge_kwh": 0.0, "discharge_kwh": 0.0,
+            },
+        }})
+        self.assertIn("K6", html2)
+
+
+class K8WiredTests(unittest.TestCase):
+    """K8 容量线单位：make_billing / GroupSettings.apply(capacity_basis=...) / result()。"""
+
+    @staticmethod
+    def _summaries():
+        from types import SimpleNamespace
+
+        def s(asset, month):
+            return SimpleNamespace(
+                asset_value=asset, month_str=month, sheet_name="Sheet1",
+                date_count=2, time_points=96, min_val=1.5, max_val=12.5,
+                mapping={"format_type": "long"}, dropped_ratio=0.0,
+                conversion_failed=False,
+            )
+
+        return [s("A", "2025-01"), s("A", "2025-02"), s("B", "2025-01")]
+
+    def test_make_billing_regression(self):
+        from pro_max.preview_model import make_billing
+
+        self.assertEqual(make_billing(123.456), {"type": "capacity", "value": 123.46})
+        self.assertEqual(make_billing("200"), {"type": "capacity", "value": 200.0})
+        self.assertEqual(make_billing(0), {"type": "capacity", "value": 0.0})
+        with self.assertRaises(ValueError):
+            make_billing("abc")
+        with self.assertRaises(ValueError):
+            make_billing(2e7)
+
+    def test_make_billing_transformer_kva(self):
+        from pro_max.preview_model import make_billing
+
+        self.assertEqual(
+            make_billing(capacity_basis="transformer_kva", transformer_kva=1000,
+                         power_factor=0.9),
+            make_billing(900),
+        )
+        self.assertEqual(
+            make_billing(capacity_basis="transformer_kva", transformer_kva=1000,
+                         power_factor=0.8)["value"],
+            800.0,
+        )
+        with self.assertRaises(ValueError):
+            make_billing(capacity_basis="transformer_kva")
+        with self.assertRaises(ValueError):
+            make_billing(100, capacity_basis="bogus")
+
+    def test_preview_session_billing_kva_reaches_result(self):
+        from pro_max.preview_model import PreviewSession
+
+        session = PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
+        session.settings.apply(
+            "bill", [0], None, as_global=True,
+            capacity_basis="transformer_kva", transformer_kva=1000, power_factor=0.9,
+        )
+        session.settings.apply("bill", [1], 500)
+
+        out = session.result()
+        self.assertEqual(out["billing_dict"][0]["value"], 900.0)
+        self.assertEqual(out["billing_dict"][1]["value"], 500.0)
+        self.assertEqual(out["billing_dict"][2]["value"], 900.0)
+        # as_global 写入 global_billing（不动 custom）；[1] 是专属覆盖
+        self.assertEqual(out["per_group_billing"], {1: {"type": "capacity", "value": 500.0}})
+
+    def test_apply_bill_none_still_clears_override(self):
+        from pro_max.preview_model import PreviewSession
+
+        session = PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
+        session.settings.apply("bill", [0], 900)
+        session.settings.apply("bill", [0], None)  # 清除专属覆盖（旧语义）
+        self.assertEqual(session.settings.custom_billing, {})

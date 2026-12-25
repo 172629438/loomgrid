@@ -10,6 +10,7 @@ from . import _source
 
 
 _BINDINGS: dict[str, Any] = {}
+_MISSING = object()
 
 
 def bind_source(**symbols: Any) -> None:
@@ -17,12 +18,15 @@ def bind_source(**symbols: Any) -> None:
     _BINDINGS.update(symbols)
 
 
-def source(name: str) -> Any:
+def source(name: str, default: Any = _MISSING) -> Any:
     if name in _BINDINGS:
         return _BINDINGS[name]
 
     if hasattr(_source, name):
         return getattr(_source, name)
+
+    if default is not _MISSING:
+        return default
 
     raise RuntimeError(
         f"分析层缺少共享符号 {name!r}；"
