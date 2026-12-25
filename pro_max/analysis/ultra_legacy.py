@@ -238,3 +238,31 @@ def _compute_data_health_score(data_dict):
     return {"score": round(total), "grade": grade, "warnings": warnings,
             "details": {"completeness": round(completeness * 100), "resolution": n_points,
                         "anomaly_pct": round(anomaly_pct * 100, 1), "n_days": n_days}}
+
+# ── v2.16 引擎模式元数据（Ultra 原值；HTML 报告 fallback 模板要 source("ENGINE_MODE_META")）──
+ENGINE_MODE_META = {
+    "basic": {
+        "label": "基础模式(推荐日常使用)",
+        "desc": (
+            "旧版稳定算法,修复所有已知bug.列映射简洁快速,充放电空间计算直接."
+            "适合:日常负荷曲线查看、快速充放电空间估算、单资产定性分析."
+            "启动快、依赖少、结果稳定可复现."
+        ),
+        "icon": "🔹",
+    },
+    "professional": {
+        "label": "专业模式(深度分析)",
+        "desc": (
+            "新版全栈算法,含11步储能诊断推理链、29省分时电价自动匹配、"
+            "NPV/IRR经济模型、Monte Carlo风险模拟、5种曲线拟合算法."
+            "适合:储能项目前期评估、投资决策支持、批量客户筛查、详细报告输出."
+            "计算量大、启动稍慢、依赖完整."
+        ),
+        "icon": "🔮",
+    },
+}
+
+# v3.1 储能系统默认参数常量（Ultra 原值；optimizer 的贪心回退要 BESS_EFF_RT）
+BESS_EFF_CH = 0.95        # 充电效率(单方向)
+BESS_EFF_DIS = 0.95       # 放电效率(单方向)
+BESS_EFF_RT = 0.93        # 往返效率(充×放, 用于SOC递推)

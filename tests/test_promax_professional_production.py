@@ -134,3 +134,87 @@ def test_extra_actions_run():
 def test_tariff_prices_unknown_province_is_none():
     s = build_professional_services()
     assert s.tariff_prices("不存在的省") is None
+
+
+def test_extra_actions_batch_a(tmp_path):
+    """G-05 续二：demandReduction / algorithmCompare / scenarioCompare / htmlReport。"""
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    for name in ("demandReduction", "algorithmCompare", "scenarioCompare"):
+        res = run_action(model, name, {}, lambda a, b: None, threading.Event())
+        assert res.get("title"), name
+        assert res.get("text"), name
+
+    res = run_action(
+        model, "htmlReport", {"output_dir": str(tmp_path)},
+        lambda a, b: None, threading.Event(),
+    )
+    assert res["title"] == "HTML专业报告"
+    assert "已生成" in res["text"]
+    files = list(tmp_path.glob("*.html"))
+    assert files and files[0].stat().st_size > 1000
+
+
+def test_extra_actions_batch_b():
+    """G-05 续三：optimization / simulation / pareto / milp。"""
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    for name in ("optimization", "simulation", "pareto"):
+        res = run_action(model, name, {}, lambda a, b: None, threading.Event())
+        assert res.get("title"), name
+        assert res.get("text"), name
+
+    res = run_action(model, "milp", {}, lambda a, b: None, threading.Event())
+    assert res["status"] in ("optimal", "feasible")
+    assert model.options.config_capacity > 0
+
+
+def test_extra_actions_batch_c(tmp_path):
+    """G-05 续四：battery / deviceCompare / pvFeedback / importPv。"""
+    import csv as _csv
+
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    for name in ("battery", "deviceCompare", "pvFeedback"):
+        res = run_action(model, name, {}, lambda a, b: None, threading.Event())
+        assert res.get("title"), name
+        assert res.get("text"), name
+
+    # 无 path → 说明文本（不抛错）
+    res = run_action(model, "importPv", {}, lambda a, b: None, threading.Event())
+    assert "路径" in res["text"]
+
+    # 有 path（日期列 + 96 点数值）→ 导入并设置 pv_profile
+    csv_path = tmp_path / "pv.csv"
+    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+        w = _csv.writer(fh)
+        w.writerow(["日期"] + ["t%d" % i for i in range(96)])
+        w.writerow(["2025-01-01"] + [50.0] * 96)
+        w.writerow(["2025-01-02"] + [50.0] * 96)
+    res = run_action(
+        model, "importPv", {"path": str(csv_path)}, lambda a, b: None, threading.Event()
+    )
+    assert "已导入" in res["text"]
+    assert model.pv_profile
+
+
+def test_all_qml_actions_available():
+    """G-05 收尾：ProfessionalWindow 用到的 actionName 全部可解析（24 / 24）。"""
+    import re
+    from pathlib import Path
+
+    qml = (
+        Path(__file__).resolve().parents[1] / "pro_max" / "qml" / "ProfessionalWindow.qml"
+    ).read_text(encoding="utf-8")
+    names = set(re.findall(r'actionName:\s*"([^"]+)"', qml))
+    names |= set(re.findall(r'win\.run\("([^"]+)"\)', qml))
+
+    services = build_professional_services()
+    builtin = {"stress", "settlement", "heatmap"}
+    missing = sorted(n for n in names if n not in services.actions and n not in builtin)
+
+    assert not missing, missing
+    assert len(names) == 24, sorted(names)

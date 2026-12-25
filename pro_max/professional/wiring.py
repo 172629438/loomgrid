@@ -10,8 +10,10 @@
 这里是唯一的生产装配入口（`_build_professional_services` 改为调它）。
 已接（2026-12-26 收尾）：economic_summary（economics.py，G-02）、pv_output/pv_cities（pv_algorithm.py，G-03）、
 额外 action sensitivity / peakCompare / cycle（extra_actions.py，G-05）。
-仍未接（不注册，宁缺不假）：milp / optimization / pareto / scenarioCompare / htmlReport / deviceCompare /
-demandReduction / simulation / algorithmCompare / battery / importPv / pvFeedback —— QML 里 `serviceAvailable` 为 false（disabled）。
+G-05 续二（extra_actions2.py）：demandReduction / algorithmCompare / scenarioCompare / htmlReport。
+G-05 续三（extra_actions3.py）：optimization / milp / simulation / pareto。
+G-05 续四（extra_actions4.py）：battery / deviceCompare / pvFeedback / importPv。
+→ QML 的 24 个 actionName 全部可用（24/24）。
 """
 
 from __future__ import annotations
@@ -147,5 +149,44 @@ def build_professional_services():
     bind_sensitivity(services)
     bind_peak_compare(services)
     bind_cycle(services)
+
+    # G-05 续二：批 A —— demandReduction / algorithmCompare / scenarioCompare / htmlReport
+    from pro_max.professional.extra_actions2 import (
+        bind_algorithm_compare,
+        bind_demand_reduction,
+        bind_html_report,
+        bind_scenario_compare,
+    )
+
+    bind_demand_reduction(services)
+    bind_algorithm_compare(services)
+    bind_scenario_compare(services)
+    bind_html_report(services)
+
+    # G-05 续三：批 B —— optimization / milp / simulation / pareto
+    from pro_max.professional.extra_actions3 import (
+        bind_milp,
+        bind_optimization,
+        bind_pareto,
+        bind_simulation,
+    )
+
+    bind_optimization(services)
+    bind_milp(services)
+    bind_simulation(services)
+    bind_pareto(services)
+
+    # G-05 续四：批 C —— battery / deviceCompare / pvFeedback / importPv
+    from pro_max.professional.extra_actions4 import (
+        bind_battery,
+        bind_device_compare,
+        bind_import_pv,
+        bind_pv_feedback,
+    )
+
+    bind_battery(services)
+    bind_device_compare(services)
+    bind_pv_feedback(services)
+    bind_import_pv(services)
 
     return services

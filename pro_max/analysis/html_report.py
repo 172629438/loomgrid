@@ -9,8 +9,12 @@ from pathlib import Path
 
 import numpy as np
 
-from ._shared import source
+from ._shared import bind_source, source
 from .extension_html import _ext_html_section, _table
+from .ultra_legacy import ENGINE_MODE_META
+
+# fallback 模板要 source("ENGINE_MODE_META")（Ultra v2.16 原值，已迁入 ultra_legacy）
+bind_source(ENGINE_MODE_META=ENGINE_MODE_META)
 
 
 log = logging.getLogger(__name__)
