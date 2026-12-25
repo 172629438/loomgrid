@@ -27,10 +27,9 @@ class ManagedProcessPool:
         return self.executor
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.cancel_event is not None and self.cancel_event.is_set():
-            self.executor.shutdown(wait=False, cancel_futures=True)
-        else:
-            self.executor.shutdown(wait=True, cancel_futures=True)
+        # 取消时也要 wait：worker 会在 cancel_event 检查点很快退出；不等的话
+        # Runner 紧接着 manager.shutdown()，还在跑的 worker 再去摸 Manager 代理会报错。
+        self.executor.shutdown(wait=True, cancel_futures=True)
         return False
 
 
