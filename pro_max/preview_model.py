@@ -1213,6 +1213,22 @@ class PreviewSession:
 
         return self.resampled.get(idx)
 
+    def override_by_key(self):
+        """预览有效数据覆盖，按「asset|month」键（专业模型的 set_cleaned_data / SourceGroup.key）。
+
+        以前 _professional_context 直接传 self.cleaned（int 索引）→ 专业模型用 asset|month 查，永远
+        miss；而且 resampled 根本没传。这里统一用与 data_override 同口径的覆盖（cleaned 启用时优先，
+        否则 resampled）。（verify-11-14 P0 #2/#4）
+        """
+        out = {}
+
+        for idx, summary in enumerate(self.summaries):
+            data = self.data_override(idx)
+            if data:
+                out[f"{summary.asset_value}|{summary.month_str}"] = data
+
+        return out or None
+
     def set_resampled(self, idx, data):
         self.resampled[idx] = data
         self.cleaned.pop(idx, None)

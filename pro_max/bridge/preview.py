@@ -551,7 +551,7 @@ class PreviewBridge(QObject):
             plot_options=form,
             global_multiplier=float(getattr(settings, "global_multiplier", 1.0) or 1.0),
             indices=None,
-            cleaned_data=getattr(s, "cleaned", None),
+            cleaned_data=s.override_by_key(),
             engine="professional",
         )
 

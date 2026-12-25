@@ -226,5 +226,29 @@ class RetryFailedTests(unittest.TestCase):
             workers.run_plot_tasks([], None, None, 0, indices=[1])
 
 
+class ProfessionalOverrideKeyTests(unittest.TestCase):
+    """verify-11-14 P0 #2/#4：专业分析的覆盖数据按 asset|month 键，cleaned 优先、否则 resampled。"""
+
+    def _session(self):
+        from pro_max.preview_model import PreviewSession
+
+        return PreviewSession(K8UiModelTests._summaries(), {"output_dir": "/tmp/x"})
+
+    def test_override_by_key(self):
+        s = self._session()
+        self.assertIsNone(s.override_by_key())
+        s.set_resampled(0, {"load_array": [[1.0]], "time_labels": ["00:00"],
+                            "date_labels": ["2025-01-01"]})
+        out = s.override_by_key()
+        self.assertEqual(list(out), ["A|2025-01"])
+        self.assertEqual(out["A|2025-01"]["load_array"], [[1.0]])
+
+        # clean_enabled 时 cleaned 优先
+        s.form["clean_enabled"] = True
+        s.cleaned[0] = {"load_array": [[2.0]], "time_labels": ["00:00"],
+                        "date_labels": ["2025-01-01"]}
+        self.assertEqual(s.override_by_key()["A|2025-01"]["load_array"], [[2.0]])
+
+
 if __name__ == "__main__":
     unittest.main()

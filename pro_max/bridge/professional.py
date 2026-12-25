@@ -347,6 +347,10 @@ class ProfessionalBridge(QObject):
                     candidate.economics = {}
                     candidate.report_generated = False
 
+                # 防抖窗口内其他 _submit_model 会提前吃掉 pending → 派生步骤也要跟上
+                # （以前只在 _flush_parameters 里做；verify-11-14 P0 #3）
+                self._apply_derived_options(candidate, pending)
+
             result = mutate(
                 candidate,
                 progress,
@@ -373,6 +377,22 @@ class ProfessionalBridge(QObject):
             self._param_timer.stop()
 
         return submitted
+
+    @staticmethod
+    def _apply_derived_options(candidate, changes) -> None:
+        """pending 参数里的派生量（容量模式/估算天数等）——_flush_parameters 与
+        _submit_model 的 pending 路径共用。"""
+        keys = set(changes)
+
+        if {"capacity_mode", "estimate", "charge_option", "discharge_option"} & keys:
+            candidate.calculate_capacity()
+
+        if "config_capacity" in keys:
+            candidate.configured = candidate.options.config_capacity > 0
+
+        if {"config_capacity", "target_days", "estimate", "capacity_mode"} & keys:
+            candidate.satisfied_days = 0
+            candidate.effective_satisfied_days = 0
 
     @staticmethod
     def _requires_recalc(values: dict) -> bool:
@@ -680,34 +700,11 @@ class ProfessionalBridge(QObject):
         if self._busy:
             return
 
-        changes = dict(self._pending_options)
-
-        def update(candidate, progress, cancel):
-            if {
-                "capacity_mode",
-                "estimate",
-                "charge_option",
-                "discharge_option",
-            } & changes.keys():
-                candidate.calculate_capacity()
-
-            if "config_capacity" in changes:
-                candidate.configured = (
-                    candidate.options.config_capacity > 0
-                )
-
-            if {
-                "config_capacity",
-                "target_days",
-                "estimate",
-                "capacity_mode",
-            } & changes.keys():
-                candidate.satisfied_days = 0
-                candidate.effective_satisfied_days = 0
-
+        # pending 的应用/派生都已收进 _submit_model 的 pending 路径
+        # （_apply_derived_options）；这里只需触发一次提交。
         self._submit_model(
             "正在更新参数…",
-            update,
+            lambda candidate, progress, cancel: None,
             auto_economics=True,
         )
 
