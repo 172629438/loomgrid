@@ -190,16 +190,36 @@
 | G-06 | Pro 主窗 tools 自引用（菜单/通知队列全哑）+ 3 条回归测试 | 63ed08d |
 | G-05 完成 | 余下 12 个 action 全接（extra_actions2/3/4.py、battery_catalog.py）；24/24 可用 | 61b0976 |
 | G-07 | forecast 冷启动绑定 INDUSTRY_TEMPLATES + chinese_calendar 跨年异常；24 action 端到端测试 | be9a118 |
+| B8-08 | 主窗动效接线（Motion + Effects；animator 进出场 / toast 换 ToastManager）+ 4 条测试 | e5f91fe |
+| G-08 | economic_summary rainflow 循环修正（_rainflow_annual_cycles）+ 测试 | d10a08d |
+| G-09 | batch_process_projects / mute_warning / is_warning_muted 迁入 + 3 条测试 | 64417d6 |
+| G-10 | 6 个性能 helper → compute_cache.py；milp 接 _cached_milp_solve | 47f40ef |
+| G-11 | Monte Carlo / diagnostic_summary 端到端单测 | c8a9785 |
 | 文档 | ledger 三条自注结论 + ledger B8-05 注记 + 报告 | 545dd0a |
 
-## 6. 未修 / 口子（留档）
+## 6. 未修 / 口子（2026-12-26 二次收尾后：全部有结论）
 
 - ~~G-05 余下 **12 个 action 未注册**~~ → **已修（61b0976）24/24**
-- B8-08 主窗动效接线未落（motion 组件在，Main.qml 没 import）
-- economic_summary 未带 rainflow 修正（annual_cycles 用 daily_cycles*365；口径降级已记）
-- 未迁：batch_process_projects / mute_warning（compare_battery_options 已随 G-05 收尾迁入）
-- 性能 helper（_compute_cache_key 等 6 个）未迁（不影响结果）
-- Monte Carlo、diagnostic_summary 未做端到端单测（已绑；diagnose 在 dispatch 测试中间接覆盖）
+- ~~B8-08 主窗动效接线未落~~ → **已修（e5f91fe）**：Main.qml `import "motion" as Fx` + `Fx.Motion{tokens:theme}` +
+  `Fx.Effects{parent:win.Overlay.overlay}`；WindowAnimator：`enterWindow()` 驱动 `contentItem.opacity`（Binding），
+  `onCloseReady` 走 `leaveWindow()` → `exitReady` 再真关；`bringToast` 改 `fx.toast`（旧 toastPopup / toastTimer /
+  toastQueue 删）。`tests/test_promax_main_motion_wiring.py` 4 条；e2e_promax 8/8、warnings 0。
+  未挂进主流程的：SplashAnimation / TourOverlay / RippleButton / GlowProgressBar / MappingProgressTransition /
+  BlueprintTransition —— 它们在 Effects 里已实例化（`fx.mapping / blueprint / tour` 可调），但主流程没有触发点：
+  不算缺口，记为「深化项」。
+- ~~economic_summary 未带 rainflow 修正~~ → **已修（d10a08d）**：`_rainflow_annual_cycles(spaces, cap, dod)` —— 逐日
+  min(充,放) 深度 → `algorithms.battery.rainflow_count` 的 efc → ×365/天数；
+  `annual_cycles = max(daily_cycles×365, rf_annual)`。测试 `test_rainflow_annual_cycles_helper`。
+- ~~未迁 batch_process_projects / mute_warning~~ → **已修（64417d6）**：ultra_legacy.py 追加
+  `is_warning_muted / mute_warning / batch_process_projects`（Ultra v2.17 / v2.26 原语义）；
+  `tests/test_ultra_legacy_migrations.py` 3 条。
+- ~~性能 helper（_compute_cache_key 等 6 个）未迁~~ → **已修（47f40ef）**：`pro_max/analysis/compute_cache.py`
+  （6 个全迁；`_run_milp_with_timeout` 多透传 dt）；milp action 改调 `_cached_milp_solve`（60s 超时 + 指纹缓存）。
+  `tests/test_promax_compute_cache.py` 4 条。
+- ~~Monte Carlo、diagnostic_summary 未做端到端单测~~ → **已修（c8a9785）**：`test_monte_carlo_end_to_end`、
+  `test_diagnostic_summary_end_to_end`。
+
+**结论：§6 已无悬空条目。**
 
 ## 7. 回归（2026-12-26）
 
