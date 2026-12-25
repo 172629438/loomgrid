@@ -1,0 +1,30 @@
+# 口径共存 · 下一步（2026-12-25）
+
+> 依据 `gpt-koujing-next-01.md`：现在做的是「算法层口径共存」，下一步应是「产品层口径共存」——
+> 让已有口径可配置、可达、可验证、可追溯，同时旧项目结果不变。
+> 小老板口径：**倾向口径共存，但共存就要做出对应的优化**。
+
+## 决定（本轮落）
+
+| 项 | 决定 |
+|---|---|
+| Conventions 入口 | **接**：新增 `core.conventions.resolve_conventions(settings=None, overrides=None, *, forced=None)` + `UNSET` 哨兵（区分「没传」与「显式 None」） |
+| 来源优先级 | `forced`（系统硬约束） > `overrides`（显式调用） > 项目 settings（平铺字段） > `settings["conventions"]` > 历史默认 `Conventions()` |
+| K6 | **保持显式启用**：不默认 bind 全局 `EXT_CONFIG`；由任务入口显式传 config（避免启用口径顺带启用整套 extensions） |
+| K8 UI | **要加**（下一轮 P1-6：form 字段 + 持久化 + 按 capacity_basis 条件显示 transformer_kva/power_factor） |
+| K3 executable | 保持 `NotImplementedError`；UI 不提供选项；文档注明「预留、未实现」；不得静默回退 geometric |
+| 冲突规则 | 算法只消费 resolve 出来的 Conventions 快照，不再自行读配置 |
+
+## 已落代码
+
+- `core/conventions.py`: `UNSET`、`resolve_conventions(...)`、`__all__` 补两符号。
+- `tests/test_conventions.py::ConventionsResolveTests` 4 条（默认一致 / 嵌套+平铺 / overrides+UNSET+显式 None+非法值 / forced 最高）。
+
+## 还没做（下一轮清单）
+
+1. P0-1 回归基线：补「默认=旧行为 / 显式旧口径 / 新口径 / 非法组合」差异样例测试（含跨口径耦合：K2×K4×K5 跨月需量窗口、K7×K9×K10 负价充放）。
+2. P0-3 打通真实调用链：把 `resolve_conventions` 的结果在任务编排层/入口处构造好并传下去（现在各入口还是各拿各的 kwargs）。
+3. P1-4 报告/结果元数据落「生效口径」快照（区分请求值 / 生效值 / 未启用项，K6 未跑不显示为已生效）。
+4. P1-5 K6 显式启用入口（由任务入口传 config，`_run_extensions` 不再只靠 source("EXT_CONFIG")）。
+5. P1-6 K8 UI（form/settings/条件校验）。
+6. 口径变化进缓存键（缓存污染）；历史项目迁移带版本。

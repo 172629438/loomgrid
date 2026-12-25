@@ -558,3 +558,47 @@ class K8WiredTests(unittest.TestCase):
         session.settings.apply("bill", [0], 900)
         session.settings.apply("bill", [0], None)  # 清除专属覆盖（旧语义）
         self.assertEqual(session.settings.custom_billing, {})
+
+
+class ConventionsResolveTests(unittest.TestCase):
+    """共存优化：resolve_conventions 来源优先级（overrides > settings > cfg.conventions > 默认）。"""
+
+    def test_defaults(self):
+        from core.conventions import DEFAULT_CONVENTIONS, resolve_conventions
+
+        self.assertEqual(resolve_conventions().to_dict(), DEFAULT_CONVENTIONS.to_dict())
+        self.assertEqual(resolve_conventions({}, {}).to_dict(), DEFAULT_CONVENTIONS.to_dict())
+
+    def test_nested_and_flat_settings(self):
+        from core.conventions import resolve_conventions
+
+        c = resolve_conventions({"conventions": {"midnight_24_belongs_to": "prev_day"}})
+        self.assertEqual(c.midnight_24_belongs_to, "prev_day")
+        # 平铺字段 > settings['conventions']
+        c2 = resolve_conventions({
+            "conventions": {"midnight_24_belongs_to": "prev_day"},
+            "midnight_24_belongs_to": "next_day",
+            "unrelated_key": 1,
+        })
+        self.assertEqual(c2.midnight_24_belongs_to, "next_day")
+
+    def test_overrides_and_unset(self):
+        from core.conventions import UNSET, resolve_conventions
+
+        settings = {"cycle_metric": "cycles"}
+        # 显式覆盖 > settings
+        self.assertEqual(resolve_conventions(settings, {"cycle_metric": "efc"}).cycle_metric, "efc")
+        # UNSET = 没传，不覆盖
+        self.assertEqual(
+            resolve_conventions(settings, {"cycle_metric": UNSET}).cycle_metric, "cycles")
+        # 显式 None 对可空字段生效；非法值抛 ValueError
+        c = resolve_conventions({"conventions": {"eta_charge": 0.95}}, {"eta_charge": None})
+        self.assertIsNone(c.eta_charge)
+        with self.assertRaises(ValueError):
+            resolve_conventions(None, {"cycle_metric": "bogus"})
+
+    def test_forced_beats_overrides(self):
+        from core.conventions import resolve_conventions
+
+        c = resolve_conventions(None, {"space_mode": "executable"}, forced={"space_mode": "geometric"})
+        self.assertEqual(c.space_mode, "geometric")

@@ -17,6 +17,7 @@ notes/refactor/koujing-landing.md（逐条标注）。
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+from collections.abc import Mapping
 from typing import Any
 
 # 口径快照版本：与「计算版本」（GPT 六阶段第 1 条 calculation_version）配套使用。
@@ -143,9 +144,59 @@ class Conventions:
 DEFAULT_CONVENTIONS = Conventions()
 
 
+class _Unset:
+    """哨兵：区分「没传这个参数」与「显式传了 None」。"""
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+UNSET = _Unset()
+
+_FIELDS = tuple(Conventions.__dataclass_fields__.keys())
+
+
+def _merge_layer(target: dict[str, Any], layer: Any) -> None:
+    if not isinstance(layer, Mapping):
+        return
+    for name in _FIELDS:
+        if name in layer and layer[name] is not UNSET:
+            target[name] = layer[name]
+
+
+def resolve_conventions(settings=None, overrides=None, *, forced=None) -> Conventions:
+    """把多处来源的口径解析成一个不可变快照（共存优化 · 2026-12-25 GPT 建议）。
+
+    来源优先级（高 → 低）：
+        显式调用覆盖 overrides > 项目 settings（平铺字段）> settings['conventions'] > 历史默认
+        （forced 再高于 overrides，留给系统硬约束）
+
+    - settings 可为任意 Mapping（AppBridge._cfg / 项目 settings 等）。只认 Conventions
+      的字段名，其余键忽略；`settings['conventions']` 可以是个 dict。
+    - overrides 里的 `UNSET` 视为「未传」而忽略（用 `mapping.get(k, UNSET)` 即可）；
+      显式 None 对可为 None 的字段（eta_charge 等）仍生效。
+    非法取值由 Conventions.__post_init__ → validate() 抛 ValueError。
+    """
+    values: dict[str, Any] = {}
+    if isinstance(settings, Mapping):
+        nested = settings.get("conventions")
+        if isinstance(nested, Mapping):
+            _merge_layer(values, nested)
+        _merge_layer(values, settings)
+    if overrides is not None:
+        _merge_layer(values, overrides)
+    if forced is not None:
+        _merge_layer(values, forced)
+    return Conventions(**values)
+
+
 __all__ = [
     "CHOICES",
     "CONVENTIONS_VERSION",
     "Conventions",
     "DEFAULT_CONVENTIONS",
+    "UNSET",
+    "resolve_conventions",
 ]

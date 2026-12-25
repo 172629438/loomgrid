@@ -41,7 +41,7 @@
 | K6 `cycle_metric` / `efc_capacity_basis` | ✅ 已接 | `pro_max.analysis.extensions._run_extensions` 的 `rainflow["k6"]`（compute_cycles，SOC 增量估充/放电量）；`DEFAULT_EXT_CONFIG` + `source(default=)`；默认不绑 EXT_CONFIG → extensions 仍空 |
 | K8 `capacity_basis` | ✅ 已接 | `pro_max.preview_model.make_billing(..., capacity_basis, transformer_kva, power_factor)` → `resolve_capacity_kw`；`GroupSettings.apply("bill", ...)` 透传；默认 active_kw 旧行为；UI 未开放 |
 | K9 | ✅ 已接 | `algorithms.dispatch.optimal_dispatch_lp(allow_export=None\|False, export_limit_kw=)`：False→grid_out 上行界 0；未传=None 保旧行为 |
-| K10 | ✅ helper | `pro_max.analysis.settlement_extra.apply_price_policy(prices, policy)`：allow 原样 / clamp_zero 截 0（未接主链）|
+| K10 `negative_price_policy` | ✅ 已接 | `pro_max.analysis.settlement.settle_dispatch(..., price_policy="allow"|"clamp_zero")` → `apply_price_policy(buy_price)`；默认 allow 旧行为 |
 
 ## 说明
 
@@ -91,3 +91,9 @@
   - `GroupSettings.apply('bill', ...)` 增 keyword-only 透传；value=None 且（非 transformer_kva 或未给 kVA）→ None（保留清除专属覆盖旧语义）。
   - 不改 UI schema（无 form 字段）；K8b（四处 transformer 折算收口：engineer:499/689、optimizer:545、professional/model:494-501）另案未做。
   - tests 1232 passed（+4，K8WiredTests）。
+
+- 2026-12-25 七续：口径共存「产品层」第一步（GPT 建议 → `gpt-koujing-next-01.md`；决定 → `koujing-coexistence-next.md`）
+  - `core.conventions` 新增 `UNSET` 哨兵 + `resolve_conventions(settings=None, overrides=None, *, forced=None)`；
+    优先级 forced > overrides > 项目 settings 平铺 > settings['conventions'] > 默认。tests `ConventionsResolveTests` 4 条。
+  - 决定：K6 保持显式启用；K8 要加 UI（下一轮）；K3 保持 NotImplementedError；冲突规则按上。
+  - 下一轮：P0-1 差异基线 / P0-3 真实入口传参 / P1-4 生效口径快照 / P1-5 K6 启用入口 / P1-6 K8 UI。
