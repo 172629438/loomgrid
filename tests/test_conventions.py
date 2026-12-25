@@ -602,3 +602,73 @@ class ConventionsResolveTests(unittest.TestCase):
 
         c = resolve_conventions(None, {"space_mode": "executable"}, forced={"space_mode": "geometric"})
         self.assertEqual(c.space_mode, "geometric")
+
+    def test_snapshot_shape(self):
+        from core.conventions import conventions_snapshot
+
+        snap = conventions_snapshot(
+            {"cycle_metric": "cycles"},
+            {"midnight_24_belongs_to": "prev_day"},
+            applied=["cycle_metric", "not_a_field"],
+        )
+        self.assertEqual(snap["version"], "v2")
+        self.assertEqual(snap["effective"]["cycle_metric"], "cycles")
+        self.assertEqual(snap["effective"]["midnight_24_belongs_to"], "prev_day")
+        self.assertEqual(snap["requested"], {"midnight_24_belongs_to": "prev_day"})
+        self.assertEqual(snap["applied"], ["cycle_metric"])
+        plain = conventions_snapshot()
+        self.assertNotIn("requested", plain)
+        self.assertNotIn("applied", plain)
+
+
+class DefaultEqualsLegacyTests(unittest.TestCase):
+    """GPT P0-1 基线：显式传旧口径默认值 == 不传（旧行为不变）。"""
+
+    def test_k9_none_equals_omitted(self):
+        from algorithms import dispatch
+
+        load = np.zeros(4)
+        buy = np.full(4, 0.3)
+        sell = np.full(4, 0.5)
+        kw = dict(batt_kwh=10, Pmax=5, dt=1.0)
+        a = dispatch.optimal_dispatch_lp(load, buy, sell, **kw)
+        b = dispatch.optimal_dispatch_lp(load, buy, sell, allow_export=None, **kw)
+        self.assertAlmostEqual(a["revenue"], b["revenue"])
+        self.assertTrue(np.allclose(a["grid_out"], b["grid_out"]))
+
+    def test_k10_allow_equals_default(self):
+        from pro_max.analysis.settlement import settle_dispatch
+
+        args = ([-0.2, 0.5], [10, 10], [0, 0], [0, 0])
+        common = dict(step_hours=1.0, demand_charge_rate=0.0)
+        a = settle_dispatch(*args, **common)
+        b = settle_dispatch(*args, price_policy="allow", **common)
+        self.assertEqual(a["energy_cost"], b["energy_cost"])
+
+    def test_k4_none_equals_default(self):
+        import pandas as pd
+
+        from pro_max.analysis.demand import calc_sliding_window
+
+        idx = pd.date_range("2026-07-01", periods=24, freq="60min")
+        s = pd.Series([100.0] * 24, index=idx)
+        a = calc_sliding_window(s, 15)
+        b = calc_sliding_window(s, 15, demand_policy=None)
+        self.assertTrue(a.equals(b))
+
+    def test_k2_start_equals_default(self):
+        from services.timeline import unify_time_resolution
+
+        def mk():
+            return {"2026-07": {"load_array": [[10.0, 20.0, 30.0, 40.0]],
+                               "time_labels": ["00:15", "00:30", "00:45", "01:00"]}}
+
+        a = mk()
+        unify_time_resolution(a)
+        b = mk()
+        unify_time_resolution(b, timestamp_position="start")
+        self.assertEqual(a["2026-07"]["time_labels"], b["2026-07"]["time_labels"])
+        self.assertEqual(
+            np.asarray(a["2026-07"]["load_array"]).tolist(),
+            np.asarray(b["2026-07"]["load_array"]).tolist(),
+        )

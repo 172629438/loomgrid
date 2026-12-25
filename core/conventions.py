@@ -192,6 +192,27 @@ def resolve_conventions(settings=None, overrides=None, *, forced=None) -> Conven
     return Conventions(**values)
 
 
+def conventions_snapshot(settings=None, overrides=None, *, forced=None, applied=None) -> dict:
+    """生效口径快照（P1-4）：报告/结果元数据用。
+
+    - effective：resolve 后的实际值（to_dict）。
+    - requested：当次显式 overrides（去 UNSET）；没传就不写。
+    - applied：调用方报告「实际执行」的口径字段名（未执行的不写，如 K6 未跑不算已生效）。
+    """
+    conv = resolve_conventions(settings, overrides, forced=forced)
+    snap: dict[str, Any] = {
+        "version": CONVENTIONS_VERSION,
+        "effective": conv.to_dict(),
+    }
+    if overrides is not None:
+        snap["requested"] = {
+            k: v for k, v in overrides.items() if v is not UNSET
+        }
+    if applied is not None:
+        snap["applied"] = sorted(set(applied) & set(_FIELDS))
+    return snap
+
+
 __all__ = [
     "CHOICES",
     "CONVENTIONS_VERSION",
@@ -199,4 +220,5 @@ __all__ = [
     "DEFAULT_CONVENTIONS",
     "UNSET",
     "resolve_conventions",
+    "conventions_snapshot",
 ]

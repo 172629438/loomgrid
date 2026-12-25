@@ -37,3 +37,16 @@
 - 同时把 pro_max preview_services 接上（`pro_max/app_services.py`，`pro_max/app.py` 传 services）→
   capabilities 的 clean / demand / resample / provinces / price_periods 等从 False 变 True。
 - 见 `wiring-round-2026-12-25.md`。
+
+## 2026-12-25 追加 2：P0-1 基线 / P1-4 快照 helper
+
+- `tests/test_conventions.py::DefaultEqualsLegacyTests` 4 条：K9 allow_export=None == 缺省；K10 price_policy="allow" == 缺省；
+  K4 demand_policy=None == 缺省；K2 timestamp_position="start" == 缺省（显式旧默认不改变旧行为）。
+- `core.conventions.conventions_snapshot(settings, overrides, *, forced, applied)`：
+  `{version, effective, requested?, applied?}`（applied 只记调用方报告已实际执行的口径字段名）。
+- 测试：`ConventionsResolveTests.test_snapshot_shape`。
+
+### 仍未做
+- P0-3 真实入口传 param（resolve 出来的 Conventions 还没被传入各入口）。
+- P1-6 K8 UI（form 字段 + 持久化 + 条件显示）。
+- P1-4 还没把快照写进报告/结果元数据（只落了 helper）。
