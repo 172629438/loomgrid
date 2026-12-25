@@ -113,7 +113,20 @@
   → 下一步：在 `pro_max/professional/adapters.py` 续写 `bind_*` 并接到 `wiring.build_professional_services`。
 
 
-## 4. 待办（下一步）
+## 4. ledger 三条自注未接的结论（验收第 5 条）
+
+- **B8-07「Preview 侧 pvDialogs 入口未接」→ 误注，无缺口**。Ultra 里 PVFeedbackDialog / SimulationConfigDialog /
+  PVMonthMatchDialog 都只在 ProfessionalWindow 打开（L17265 / 18063 / 18446 所在 class = ProfessionalWindow）；
+  PreviewDialog 只开 ProfessionalModeDialog（L21604）→ 对应 Pro Max 的 `command('professional')`（已接，
+  ui_dialog_audit 实测「进入分析 ok」）。ledger 备注划掉。
+- **B8-08「主窗动效接线片段未落」→ 成立，未修（口子）**。pro_max/qml/motion/ 16 件的组件在，但 Main.qml 没 import motion、
+  SplashAnimation / TourOverlay / WindowAnimator / RippleButton / GlowProgressBar / ParticleOverlay 未挂主窗。
+  → 功能不缺（只少启动/导览/动画），列下一步。
+- **B8-09「build_preview_scheduler 未接」→ 成立，但不是缺陷（等价路径已存在）**。预览渲染走
+  `pro_max/imaging/preview_queue.PreviewQueue`（QThreadPool + cache + 代次）→ 覆盖 Ultra `_PreviewRenderScheduler`
+  的职责；`bridge/preview_scheduler.py` 的 QObject adapter 没被调 → 冗余未接线。可删可接，不影响功能。
+
+## 4.5 下一步（2026-12-26 当时）
 
 1. G-02 economic_summary 移植（+ calc_capacity_revenue）
 2. G-03 PV 算法体系移植（+ bind_pv）
