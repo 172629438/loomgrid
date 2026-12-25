@@ -94,14 +94,38 @@ class EngineBundle:
             raise RuntimeError('Main.qml 加载失败: ' + '; '.join(self.warnings[:3]))
 
     def close(self):
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        def _drain():
+            # 离屏脚本没有主事件循环，deleteLater 的 DeferredDelete 不会自己跑；
+            # 手动排空（sendPostedEvents，不是 processEvents）。
+            try:
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            except Exception:
+                pass
+
         try:
             self.professional_flow.close()
         except Exception:
             pass
+
+        _drain()
+        _drain()
+
         try:
             self.bridge.shutdown_preview()
         except Exception:
             pass
+
+        _drain()
+
+        try:
+            self.engine.deleteLater()
+        except Exception:
+            pass
+
+        _drain()
+
         del self.engine
 
 

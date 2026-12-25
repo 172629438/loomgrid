@@ -101,6 +101,8 @@ class ProfessionalFlow(QObject):
         self.engine = engine
         self.current: ProfessionalBridge | None = None
         self._chooser = None
+        # 保活窗口：CppOwnership 下由应用负责生命周期。window.destroyed 后再删 bridge。
+        self._live = {}
 
     def _create(self, filename, bridge):
         url = QUrl.fromLocalFile(str(QML_ROOT / filename))
@@ -135,6 +137,15 @@ class ProfessionalFlow(QObject):
         if not hasattr(self, "_keep"):
             self._keep = []
         self._keep.append(component)
+
+        key = id(window)
+        self._live[key] = (window, bridge)
+
+        if bridge.parent() is None:
+            bridge.setParent(self)
+
+        window.destroyed.connect(bridge.deleteLater)
+        window.destroyed.connect(lambda *_, k=key: self._live.pop(k, None))
 
         return window
 
@@ -191,8 +202,8 @@ class ProfessionalFlow(QObject):
             if window is not None:
                 window.close()
                 window.deleteLater()
-
-            bridge.deleteLater()
+            else:
+                bridge.deleteLater()
 
     def cancel_chooser(self):
         if self._chooser is not None:

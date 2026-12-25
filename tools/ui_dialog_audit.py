@@ -182,7 +182,7 @@ def main():
             dlg = find_dlg(root, 'PreviewDialog')
             if dlg is not None and bridge.preview.active:
                 btns = _button_list(dlg)
-                if 'preview_pro' not in done:
+                if 'preview_pro' not in done and 'pro' not in os.environ.get('LG_AUDIT_SKIP', ''):
                     done.add('preview_pro')
                     from PySide6.QtCore import QTimer
                     QTimer.singleShot(800, _handle_pro_mode)
@@ -236,6 +236,8 @@ def main():
 
     # 时段策略管理器（从主窗按钮点开）→ 添加策略组 → 新窗 → 取消 → 关闭
     try:
+        if 'strat' in os.environ.get('LG_AUDIT_SKIP', ''):
+            raise RuntimeError('skip strat (env)')
         btn = None
         for o in root.findChildren(QObject):
             try:
@@ -326,9 +328,8 @@ def main():
         print('   disabled:', [b['text'] for b in btns if not b['enabled']][:20])
     print('report', path)
 
-    # 注：离屏 Qt 进程退出时仍会非零（0xC0000409/0xC0000005，报告已完整）。
-    # 试过 bundle.close() / os._exit / TerminateProcess 都没治好；
-    # user_walkthrough 聚合器按报告本身判过（final_state=done + 6 对话框）。
+    # 离屏退出崩（0xC0000409/0xC0000005）已修：GPT 方案——
+    # ProfessionalFlow._live 保活、window.destroyed→bridge.deleteLater、close() 里 sendPostedEvents(DeferredDelete) 排空。
     try:
         bundle.close()
     except Exception:
