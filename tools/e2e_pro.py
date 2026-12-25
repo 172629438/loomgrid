@@ -83,6 +83,8 @@ class EngineBundle:
             self.services.cfg, app_name='LoomGrid Pro', version='0.2',
             validate_schema=_validate_config_schema, parent=self.bridge)
         ctx.setContextProperty('tools', self.tools)
+        # 完成页：与 pro/app.py 同款的接线（app.finished → tools.notify_generation_finished）
+        self.bridge.finished.connect(self._notify_generation_finished)
         self.engine.addImageProvider(
             PreviewImageProvider.NAME, self.bridge.image_provider())
         self.warnings = []
@@ -92,6 +94,16 @@ class EngineBundle:
             QUrl.fromLocalFile(os.path.join(ROOT, 'pro', 'qml', 'Main.qml')))
         if not self.engine.rootObjects():
             raise RuntimeError('Main.qml 加载失败: ' + '; '.join(self.warnings[:3]))
+
+    def _notify_generation_finished(self, result):
+        d = result if isinstance(result, dict) else {}
+        self.tools.notify_generation_finished(
+            paths=list(d.get('paths') or []),
+            failed=list(d.get('failed') or []),
+            output_dir=str(d.get('output_dir') or ''),
+            report_path=d.get('report') or None,
+            can_return_preview=False,
+        )
 
     def close(self):
         from PySide6.QtCore import QCoreApplication, QEvent
@@ -156,6 +168,7 @@ class Scenario:
         self.resumed = False
         self.finished = False
         self.finished_count = 0
+        self.generation_dialogs = []
         self._pv_wait = 0
         self._pv_finishing = False
         self._confirm_busy = False
@@ -186,6 +199,10 @@ class Scenario:
         self.bundle.bridge.dialogRequested.connect(self.on_dialog)
         self.bundle.bridge.stateChanged.connect(self._on_state)
         self.bundle.bridge.finished.connect(self._on_finished_sig)
+        self.bundle.tools.generationDialogRequested.connect(self._on_generation_dialog)
+
+    def _on_generation_dialog(self, message, directory, report, can_return):
+        self.generation_dialogs.append((message, directory, report, can_return))
 
     def _on_finished_sig(self, _result):
         # 生命周期不变量：每次任务只能发一次最终结果信号
@@ -489,6 +506,17 @@ def run_scenario(name):
     else:
         need(len(terminal) == 1, '应为唯一终态，实际 %s' % terminal)
         need(sc.states.count(st) == 1, '终态 %s 重复出现' % st)
+
+    # 完成页（GPT 设计）：done 场景恰好弹一次；cancel/badonly 不弹
+    if name in ('cancel', 'badonly'):
+        need(not sc.generation_dialogs,
+             '不应弹完成窗，实际 %d' % len(sc.generation_dialogs))
+    else:
+        need(len(sc.generation_dialogs) == 1,
+             '完成窗应弹一次，实际 %d' % len(sc.generation_dialogs))
+        if sc.generation_dialogs:
+            need('图表已成功生成至' in (sc.generation_dialogs[0][0] or ''),
+                 '完成窗文案不对: %r' % (sc.generation_dialogs[0][0] or '')[:60])
 
     result['ok'] = not errs
     result['errors'] = errs

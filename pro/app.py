@@ -86,6 +86,17 @@ def main(argv=None):
     )
     engine.rootContext().setContextProperty('tools', tools)
 
+    # 完成页：app.finished → tools.notify_generation_finished（之前无人调用 → 完成通知/失败明细死代码）
+    bridge.finished.connect(
+        lambda result: tools.notify_generation_finished(
+            paths=list(result.get("paths") or []),
+            failed=list(result.get("failed") or []),
+            output_dir=str(result.get("output_dir") or ""),
+            report_path=result.get("report") or None,
+            can_return_preview=False,
+        )
+    )
+
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():
         return 1

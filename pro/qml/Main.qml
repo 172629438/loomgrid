@@ -42,9 +42,120 @@ ApplicationWindow {
 
     MainLogModel { id: logModel }
 
+    MainNoticeQueue {
+        id: notices
+        tools: tools
+    }
+
     Connections {
-        target: tools
+        target: notices
         function onLogRequested(message) { logModel.appendMessage(message) }
+        function onStatusRequested(message) { win.logBuffer += message + "\n" }
+        function onDisplayRequested() { noticeDialog.open() }
+        function onCurrentChanged() {
+            if (notices.current === null)
+                noticeDialog.close()
+        }
+        function onCloseRequested() { win.close() }
+    }
+
+    Dialog {
+        id: noticeDialog
+
+        property var item: notices.current
+
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(560, win.width - 48)
+        closePolicy: Popup.NoAutoClose
+        title: item ? (item.title || "提示") : "提示"
+        padding: 20
+
+        background: Rectangle {
+            color: theme.bgPanel
+            radius: 12
+            border.width: 1
+            border.color: theme.lineSubtle
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.maximumHeight: 320
+                clip: true
+
+                TextArea {
+                    text: noticeDialog.item ? (noticeDialog.item.message || "") : ""
+                    color: theme.textPrimary
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    background: null
+                }
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "generation"
+                    text: "打开输出目录"
+                    onClicked: notices.resolve("openDirectory")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "generation"
+                    text: "复制路径"
+                    variant: "secondary"
+                    onClicked: notices.resolve("copyDirectory")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "generation"
+                             && !!noticeDialog.item.report
+                    text: "打开报告"
+                    variant: "secondary"
+                    onClicked: notices.resolve("openReport")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "generation"
+                             && !!noticeDialog.item.canReturn
+                    text: "返回预览"
+                    variant: "secondary"
+                    onClicked: notices.resolve("returnPreview")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "question"
+                    text: "确认"
+                    onClicked: notices.resolve("yes")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "question"
+                    text: "取消"
+                    variant: "secondary"
+                    onClicked: notices.resolve("no")
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind !== "question"
+                    text: "关闭"
+                    onClicked: notices.resolve("close")
+                }
+            }
+        }
     }
 
     Component.onCompleted: app.enableUiDialogs()

@@ -757,11 +757,7 @@ class MainWindowTools(QObject):
             self.logRequested.emit(
                 f"失败 {len(failed)} 项"
             )
-
-            self.warningRequested.emit(
-                "部分图表生成失败",
-                failure_text(failed),
-            )
+            # GPT 完成页设计：失败明细并进完成窗 message，不再另弹一条 warning（避免连续弹两窗）。
 
         if (
             paths
@@ -791,12 +787,16 @@ class MainWindowTools(QObject):
             f"完成，已生成 {len(paths)} 张图表至 {output_dir}"
         )
 
+        message = completion_text(
+            output_dir,
+            len(paths),
+            report_path,
+        )
+        if failed:
+            message += f"\n\n失败 {len(failed)} 项\n{failure_text(failed)}"
+
         self.generationDialogRequested.emit(
-            completion_text(
-                output_dir,
-                len(paths),
-                report_path,
-            ),
+            message,
             output_dir,
             report_path or "",
             can_return_preview,
