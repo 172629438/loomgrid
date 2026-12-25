@@ -234,6 +234,34 @@ def main():
 
     final_state = bridge.state
 
+    # 2026-12-26 G-06：tools 接线修好后（pro/qml/Main.qml 的 toolsBridge），生成完成会真的
+    # 弹出通知窗（noticeDialog，模态，title「生成完成」）。不关掉它，后面「时段策略」的
+    # 按钮点击会被模态层挡掉 → StrategyManager 记录不到 → walkthrough 的 dialog 数不足。
+    try:
+        notice_dlg = None
+        for _ in range(40):
+            app.processEvents()
+            time.sleep(0.05)
+            for o in root.findChildren(QObject):
+                try:
+                    if (o.property('visible') is True
+                            and str(o.property('title') or '') == '生成完成'):
+                        notice_dlg = o
+                        break
+                except Exception:
+                    pass
+            if notice_dlg is not None:
+                break
+        if notice_dlg is not None:
+            nbtns = _button_list(notice_dlg)
+            ok_notice_close = _click(notice_dlg, '关闭')
+            for _ in range(30):
+                app.processEvents()
+            records.append({'dialog': 'NoticeDialog(生成完成)', 'buttons': nbtns,
+                            'clicked': '关闭', 'ok': ok_notice_close})
+    except Exception as e:
+        records.append({'dialog': 'NoticeDialog(生成完成)', 'error': repr(e)})
+
     # 时段策略管理器（从主窗按钮点开）→ 添加策略组 → 新窗 → 取消 → 关闭
     try:
         if 'strat' in os.environ.get('LG_AUDIT_SKIP', ''):
