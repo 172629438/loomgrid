@@ -496,6 +496,10 @@ Dialog {
                                 text: "跳过此文件"
                                 variant: "secondary"
 
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "跳过此文件中的所有工作表，继续处理下一个文件。"
+
                                 onClicked: dlg.skipFile()
                             }
 
@@ -691,17 +695,45 @@ Dialog {
                                 }
                             }
 
-                            RadioButton {
-                                text: "转置宽表（日期作为负荷数据列）"
+                            RowLayout {
+                                Layout.fillWidth: true
 
-                                ButtonGroup.group: formatGroup
+                                RadioButton {
+                                    text: "转置宽表（日期作为负荷数据列）"
 
-                                checked: dlg.fmt === "wide_transposed"
+                                    ButtonGroup.group: formatGroup
 
-                                onClicked: dlg.api.setField(
-                                    "format_type",
-                                    "wide_transposed"
-                                )
+                                    checked: dlg.fmt === "wide_transposed"
+
+                                    onClicked: dlg.api.setField(
+                                        "format_type",
+                                        "wide_transposed"
+                                    )
+                                }
+
+                                Item {
+                                    Layout.fillWidth: true
+                                }
+
+                                LgBtn {
+                                    text: "查看示例"
+                                    variant: "ghost"
+
+                                    enabled: !dlg.ui.sample_busy
+
+                                    ToolTip.visible: hovered
+                                    ToolTip.delay: 500
+
+                                    ToolTip.text:
+                                        "生成并打开一份「转置宽表」示例："
+                                        + "列名是日期，\n"
+                                        + "第一列是 00:00 / 00:15 … "
+                                        + "23:45 这样的时刻"
+
+                                    onClicked: dlg.api.openSample(
+                                        "wide_transposed"
+                                    )
+                                }
                             }
 
                             RowLayout {
@@ -1313,8 +1345,12 @@ Dialog {
                 }
 
                 LgBtn {
-                    text: "撤销识别"
+                    text: "撤销上次映射"
                     variant: "ghost"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "恢复到上次自动识别、应用上次配置或可视化选列之前的状态。"
 
                     enabled: dlg.editable
                              && !!dlg.ui.can_undo
@@ -1329,6 +1365,10 @@ Dialog {
                 LgBtn {
                     text: "跳过此文件"
                     variant: "ghost"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "跳过此文件中的所有工作表，继续处理下一个文件。"
 
                     onClicked: dlg.skipFile()
                 }

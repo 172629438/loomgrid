@@ -1520,6 +1520,8 @@ class PreviewSession:
             "month": group.month,
             "selectedCount": len(self.selection.selected),
             "validCount": len(self.selection.selectable()),
+            # 筛选生效时「全选」含筛选隐藏的分组（walkthrough #26/#34 提示）
+            "filterText": str(getattr(self.selection, "filter_text", "") or ""),
             "multiplier": self.multiplier_editor,
             "globalMultiplier": self.settings.global_multiplier,
             "customMult": idx in self.settings.custom_multiplier,

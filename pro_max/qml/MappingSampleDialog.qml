@@ -228,6 +228,11 @@ Dialog {
             }
 
             Button {
+                text: "清空日期"
+                onClicked: root.dateColumn = ""
+            }
+
+            Button {
                 text: "清空时间"
                 onClicked: root.timeColumn = ""
             }

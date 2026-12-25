@@ -87,6 +87,7 @@ class ExportSession:
         global_multiplier: float = 1.0,
         highlight_flags: Mapping | None = None,
         config_manager: Any = None,
+        quick_mode: bool = False,
     ):
         self.tools = tools
         self.all_summaries = all_summaries
@@ -96,6 +97,7 @@ class ExportSession:
         self.output_dir = str(output_dir)
         self.classify = bool(classify)
         self.config_manager = config_manager
+        self.quick_mode = bool(quick_mode)
 
         self.mult = _int_keys(per_group_multiplier)
         self.bill = _int_keys(per_group_billing)

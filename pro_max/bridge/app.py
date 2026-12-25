@@ -1302,6 +1302,8 @@ class AppBridge(QObject):
                 "global_multiplier": float(raw.get("global_multiplier", 1.0) or 1.0),
                 "config_manager": raw.get("config_manager"),
                 "highlight_flags": raw.get("highlight_flags"),
+                # 快速模式（跳过预览）下确认页不显示「返回预览窗口」（walkthrough #33）
+                "quick_mode": bool(self.quickMode),
             }
         raise ValueError(f"不支持的运行对话框: {kind}")
 

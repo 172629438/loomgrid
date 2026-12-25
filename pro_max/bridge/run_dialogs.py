@@ -307,6 +307,11 @@ class ExportBridge(PanelBridge):
     def markedCount(self):
         return len(self._s.marked) if self._s else 0
 
+    @Property(bool, notify=changed)
+    def quickMode(self):
+        # 快速模式（跳过预览）：确认窗口隐藏「返回预览窗口」（walkthrough #33）
+        return bool(self._s and self._s.quick_mode)
+
     def begin(self, **kwargs):
         self._timer.stop()
         self._s = ExportSession(self.tools, **kwargs)

@@ -1582,6 +1582,10 @@ StrategyWindow {
                             text: "经典模板"
                             compact: true
 
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 500
+                            ToolTip.text: "用「经典」模板整体替换当前分组的全部时段（可撤销）"
+
                             onClicked: grpWin.step(
                                 "classic", {}, true
                             )
@@ -1590,6 +1594,10 @@ StrategyWindow {
                         Act {
                             text: "夏季模板"
                             compact: true
+
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 500
+                            ToolTip.text: "用「夏季」模板整体替换当前分组的全部时段（可撤销）"
 
                             onClicked: grpWin.step(
                                 "summer", {}, true

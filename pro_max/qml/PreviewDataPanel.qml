@@ -156,10 +156,7 @@ Item {
                                         row.node.groupIndex,
                                         checkState === Qt.Checked
                                     )
-
-                                    root.b.navigate(
-                                        row.node.groupIndex
-                                    )
+                                    // 勾选只改变选中状态，不跳转（walkthrough #25，GPT A2-6）
                                 }
                             }
                         }
@@ -275,6 +272,14 @@ Item {
 
                 onClicked: root.b.showScanSummary()
             }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: (root.v.filterText || "").length > 0
+            text: "全选 / 全不选 含筛选隐藏的分组"
+            color: root.ui.muted
+            wrapMode: Text.Wrap
         }
 
         Label {

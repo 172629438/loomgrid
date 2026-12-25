@@ -536,6 +536,7 @@ RunPanelWindow {
 
             Button {
                 text: "🔙 返回预览窗口"
+                visible: !root.api.quickMode
                 onClicked: root.api.returnPreview()
             }
 

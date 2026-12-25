@@ -557,7 +557,11 @@ StrategyWindow {
 
                 text: root.priceBusy
                       ? "正在拉取…"
-                      : "拉取最新电价"
+                      : "拉取电价参考"
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: "联网拉取各省电价参考表（按省名匹配，不区分月份和电压等级）；需手动填写时段配置，不会自动修改当前策略"
 
                 enabled: !root.priceBusy
 

@@ -112,7 +112,7 @@ Rectangle {
             spacing: 8
 
             Text {
-                text: "数据文件"
+                text: "输入文件"
                 font.pixelSize: theme.fs4
                 font.bold: true
                 color: theme.textPrimary
@@ -127,13 +127,13 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Button {
-                text: "添加"
+                text: "添加文件"
                 enabled: !app.locked
                 onClicked: root.addRequested()
             }
 
             Button {
-                text: "删除"
+                text: "移除选中"
                 enabled: !app.locked && root.selectionCount > 0
                 onClicked: root.deleteSelection()
             }
@@ -226,7 +226,7 @@ Rectangle {
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: "① 导入文件  →  ② 识别列  →  ③ 开始生成"
+                    text: "① 导入文件  →  ② 识别列  →  ③ 开始处理"
                     color: theme.textTertiary
                     font.pixelSize: theme.fs2
                     wrapMode: Text.Wrap
@@ -234,7 +234,7 @@ Rectangle {
 
                 Button {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "选择文件"
+                    text: "添加文件"
                     enabled: !app.locked
                     onClicked: root.addRequested()
                 }

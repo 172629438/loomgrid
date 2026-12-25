@@ -71,7 +71,12 @@ Control {
         control.committed(n)
     }
 
-    onValueChanged: refresh()
+    // 正在输入时不被外部值变化（refresh）覆盖（walkthrough #53）：
+    // 失焦时 onActiveFocusChanged → commit() 会把输入提交/规范化
+    onValueChanged: {
+        if (!field.activeFocus)
+            refresh()
+    }
     onDecimalsChanged: refresh()
     onReadOnlyChanged: refresh()
 

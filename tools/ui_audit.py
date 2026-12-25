@@ -335,8 +335,8 @@ def dynamic_main(app):
     results.append(rec)
 
     if app == 'pro':
-        # 菜单「视图」→「暗色主题」：走真正的鼠标点击
-        rec2 = {'label': '菜单 视图→暗色主题'}
+        # 菜单「视图」→「深色模式」：走真正的鼠标点击
+        rec2 = {'label': '菜单 视图→深色模式'}
         try:
             vb = next((c for c in controls
                        if c['cls'] == 'MenuBarItem' and c['text'] == '视图'), None)
@@ -349,11 +349,11 @@ def dynamic_main(app):
                     appobj.processEvents()
                 target = None
                 for o in _vis_menu_items():
-                    if str(o.property('text')).strip() == '暗色主题':
+                    if str(o.property('text')).strip() == '深色模式':
                         target = o
                         break
                 if target is None:
-                    rec2['result'] = '没找到 暗色主题 菜单项'
+                    rec2['result'] = '没找到 深色模式 菜单项'
                 else:
                     _phys_click(target)
                     for _ in range(30):

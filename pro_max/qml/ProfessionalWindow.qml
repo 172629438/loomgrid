@@ -689,6 +689,10 @@ ApplicationWindow {
 
                                 checked: !!win.p.ignore_negative
 
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "负值通常表示光伏返送。启用后，空间计算将忽略负荷负值。"
+
                                 onClicked: win.setParam(
                                     "ignore_negative",
                                     checked

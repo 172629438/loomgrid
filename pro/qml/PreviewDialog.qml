@@ -928,9 +928,8 @@ ApplicationWindow {
                                                         checked:
                                                             checkState === Qt.Checked
                                                     })
-
-                                                    if (!row.parentRow)
-                                                        root.navigate(row.groupIndex)
+                                                    // 勾选只改变选中状态，不跳转（walkthrough #25，GPT A2-6）：
+                                                    // 点击分组行/看图表再导航。
                                                 }
                                             }
 
@@ -1034,6 +1033,11 @@ ApplicationWindow {
                                 onClicked: root.run(
                                     "allCheck", {value: true}
                                 )
+                            }
+
+                            Muted {
+                                visible: (root.v.search || "").length > 0
+                                text: "含筛选隐藏的分组"
                             }
 
                             B {
@@ -2292,7 +2296,7 @@ ApplicationWindow {
                 B {
                     Layout.preferredWidth: 106
 
-                    text: "确定"
+                    text: "生成图表"
                     primary: true
 
                     enabled: !root.v.auxBusy

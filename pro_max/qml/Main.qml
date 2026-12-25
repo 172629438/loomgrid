@@ -197,7 +197,7 @@ ApplicationWindow {
 
     Action {
         id: deleteAction
-        text: "删除选中"
+        text: "移除选中"
         shortcut: "Delete"
         enabled: win.editable && filePanel.selectionCount > 0
         onTriggered: filePanel.deleteSelection()
@@ -235,7 +235,7 @@ ApplicationWindow {
 
     Action {
         id: themeAction
-        text: "深色界面"
+        text: "深色模式"
         shortcut: "Ctrl+T"
         checkable: true
         checked: app.themeName === "deep"

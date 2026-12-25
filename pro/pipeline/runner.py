@@ -355,6 +355,8 @@ class Runner(QThread):
                 'per_group_billing': wire_map(self.per_group_billing),
                 'billing_dict': wire_map(self.billing_dict),
                 'highlight_flags': wire_map(self._highlight_flags),
+                # 快速模式（跳过预览）：确认页不显示「返回预览窗口」（walkthrough #33）
+                'quick_mode': bool(getattr(self.spec, 'quick_mode', False)),
             }
             answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, confirm_payload)
             if (self.cancelled() or not isinstance(answer2, dict)

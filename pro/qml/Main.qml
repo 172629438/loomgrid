@@ -354,7 +354,7 @@ ApplicationWindow {
             RowLayout {
                 spacing: 10
                 LgBtn {
-                    text: "开始生成"
+                    text: "开始处理"
                     variant: "primary"
                     enabled: !app.busy && !app.input.scanning && app.files.length > 0
                     onClicked: app.start()

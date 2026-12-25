@@ -623,8 +623,13 @@ RunPanelWindow {
             }
 
             Button {
-                text: "↩ 撤销识别"
+                text: "撤销上次映射"
                 enabled: !!root.v.ready && !!root.v.canUndo
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: "恢复到上次自动识别、应用上次配置或可视化选列之前的状态。"
+
                 onClicked: root.api.undoAuto()
             }
 
@@ -646,6 +651,11 @@ RunPanelWindow {
 
             Button {
                 text: "跳过此文件"
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: "跳过此文件中的所有工作表，继续处理下一个文件。"
+
                 onClicked: root.api.skip()
             }
 
@@ -710,6 +720,10 @@ RunPanelWindow {
 
                 Button {
                     text: "跳过此文件"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "跳过此文件中的所有工作表，继续处理下一个文件。"
 
                     onClicked: {
                         readError.close()

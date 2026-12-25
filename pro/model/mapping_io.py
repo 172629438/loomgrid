@@ -36,6 +36,13 @@ SAMPLE_SPECS = {
             "程序自动差分为功率"
         ),
     },
+    "wide_transposed": {
+        "name": "示例_转置宽表.xlsx",
+        "desc": (
+            "第一列是时刻 00:00 / 00:15 … 23:45；列名是日期，"
+            "单元格是功率（kW）"
+        ),
+    },
 }
 
 
@@ -302,6 +309,20 @@ def build_sample_frame(kind):
 
         df = pd.DataFrame([cols, cols])
         df.insert(0, "日期", days)
+
+        return df
+
+    if kind == "wide_transposed":
+        # 转置宽表：第一列是时刻，列名是日期（walkthrough #19 示例）
+        df = pd.DataFrame({
+            "时刻": [
+                f"{(i * 15) // 60:02d}:{(i * 15) % 60:02d}"
+                for i in range(len(base))
+            ],
+        })
+
+        for day in days:
+            df[day] = [round(float(value), 2) for value in base]
 
         return df
 

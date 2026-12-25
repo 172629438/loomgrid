@@ -82,7 +82,7 @@ MenuBar {
         title: "视图"
 
         Action {
-            text: "暗色主题"
+            text: "深色模式"
             shortcut: "Ctrl+T"
 
             checkable: true

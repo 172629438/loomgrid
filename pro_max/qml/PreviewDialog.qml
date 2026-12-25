@@ -467,6 +467,13 @@ ApplicationWindow {
             }
 
             Label {
+                text: "图表区：滚轮切换分组　Ctrl+滚轮缩放"
+
+                color: root.muted
+                font.pixelSize: Math.max(10, root.bodySize - 2)
+            }
+
+            Label {
                 Layout.fillWidth: true
 
                 text: root.b.busy

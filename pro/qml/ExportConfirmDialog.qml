@@ -17,6 +17,8 @@ ApplicationWindow {
     property bool initialized: false
     property bool geometryRestored: false
     property string originalDirectory: ""
+    // 快速模式（跳过预览）下不存在可返回的预览窗口：隐藏「返回预览窗口」
+    property bool quickMode: false
 
     property string messageTitle: ""
     property string messageText: ""
@@ -92,6 +94,7 @@ ApplicationWindow {
             ? payload.output_dir
             : ""
         )
+        quickMode = !!(payload && payload.quick_mode)
 
         if (!geometryRestored) {
             api.restoreWindow(dlg)
@@ -1242,6 +1245,7 @@ ApplicationWindow {
             LgBtn {
                 text: "返回预览窗口"
 
+                visible: !dlg.quickMode
                 enabled: dlg.initialized
 
                 onClicked: dlg.backToPreview()

@@ -556,7 +556,11 @@ ScrollView {
 
                     Layout.fillWidth: true
 
-                    text: "⚡ 一键最大需量"
+                    text: "一键最大需量"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "将分组的当月最大需量（负荷峰值）设为计费容量线"
 
                     enabled: root.b.capabilities.demand
                              && !root.b.busy

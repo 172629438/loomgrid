@@ -267,11 +267,11 @@ class Scenario:
                 if self._pv_wait >= 3:
                     self._pv_wait = 0
                     self._pv_finishing = True
-                    # 真点「确定」按钮（找不到才退回 pv.finish）
-                    if self._click_dialog_button('PreviewDialog', '确定'):
-                        self.notes.append('preview 确定 via QTest click')
+                    # 真点「生成图表」按钮（找不到才退回 pv.finish）
+                    if self._click_dialog_button('PreviewDialog', '生成图表'):
+                        self.notes.append('preview 生成图表 via QTest click')
                     else:
-                        self.notes.append('未找到预览对话框的「确定」按钮，退回 pv.finish(True)')
+                        self.notes.append('未找到预览对话框的「生成图表」按钮，退回 pv.finish(True)')
                         pv.finish(True)
         if (b.state == 'confirm' and self.bundle.export_confirm.totalCount > 0
                 and not getattr(self, '_confirm_busy', False)):
