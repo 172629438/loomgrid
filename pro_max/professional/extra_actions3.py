@@ -171,7 +171,10 @@ def bind_milp(services):
             lifecycle=25,
         )
 
-        result = m.solve_milp_capacity(df, config, dt=_dt_hours(work))
+        # v3.2 缓存 + 60s 超时（Ultra _cached_milp_solve / _run_milp_with_timeout）
+        from pro_max.analysis.compute_cache import _cached_milp_solve
+
+        result = _cached_milp_solve(df, config, dt=_dt_hours(work))
         status = str(getattr(result, "status", "") or "")
 
         if status not in ("optimal", "feasible"):
