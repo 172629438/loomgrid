@@ -3,21 +3,15 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `7caf9d26d26ab8edc47148a649a47989054f62ac`
+- commit: `30751ef4f8ebb0dbc9c336885e8812df6ce6eca7`
 - 工作区未提交改动: （干净）
 
 ```
-7caf9d2 feat(pro_max): 接上 preview_services（app_services 装配 → AppBridge(services=)，只注册已有实现的 clean/demand/resample/commit_overrides 等）；_shared.source 加 DEFAULT_API 兜底；K6 显式启用入口（enable_default_extensions + diagnose(extensions_config=)）
- notes/refactor/koujing-coexistence-next.md |   9 ++
- notes/refactor/wiring-round-2026-12-25.md  |  46 ++++++++
- pro_max/analysis/_shared.py                |   8 ++
- pro_max/analysis/engineer.py               |  13 ++-
- pro_max/analysis/extensions.py             |   8 ++
- pro_max/app.py                             |   6 +-
- pro_max/app_services.py                    | 163 +++++++++++++++++++++++++++++
- pro_max/pipeline/runner.py                 |  10 +-
- tests/test_app_services.py                 | 114 ++++++++++++++++++++
- 9 files changed, 372 insertions(+), 5 deletions(-)
+30751ef feat(conventions): P0-1 基线（DefaultEqualsLegacyTests 4 条：K2/K4/K9/K10 显式旧默认 == 缺省）+ P1-4 快照 helper（conventions_snapshot version/effective/requested/applied）
+ core/conventions.py                        | 22 ++++++++++
+ notes/refactor/koujing-coexistence-next.md | 13 ++++++
+ tests/test_conventions.py                  | 70 ++++++++++++++++++++++++++++++
+ 3 files changed, 105 insertions(+)
 ```
 
 ## 环境
@@ -31,9 +25,9 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1249 passed, 4 warnings, 199 subtests passed in 7.92s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1254 passed, 4 warnings, 199 subtests passed in 7.95s |
 | `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.4 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.3 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.6 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
