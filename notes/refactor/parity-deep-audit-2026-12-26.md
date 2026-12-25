@@ -173,3 +173,13 @@
 - `python tools/parity_pro.py` → **PARITY_PRO: ALL GREEN**；`python tools/parity_pro_max.py` → **PARITY_PRO_MAX: ALL GREEN**
 - `python tools/acceptance_bundle.py --with-walkthrough` → **all commands rc=0**：
   pytest **1286 passed**、e2e_pro **9/9**、e2e_promax **8/8**、user_walkthrough **PASS**
+
+### 7.1 parity_pro 的不稳定（已修，2026-12-26）
+
+- 现象：把 parity 加进 acceptance_bundle 后，parity_pro 两次撞 5min 保险丝（Fusion 侧无输出：fusion_W1 / fusion_A1、fusion_T1 空 → A07..A12 anchor None）。
+- 根因（读 Fusion 冻结源）：`ProcessingThread._preview_interaction` / `_export_confirm_interaction` 是
+  `signals.emit(...)` → `dialog_event.clear()` → `dialog_event.wait()`；主线程应答若比 worker 快，
+  `set()` 被随后的 `clear()` 吞掉 → `wait()` 永等。
+- 修：`tools/parity_pro.py` 三个应答回调（on_mapping / on_preview / on_export_confirm）改为
+  `QTimer.singleShot(50, ...)` 延后 50ms 再 set（先让 worker 进 wait）→ 重跑 `PARITY_PRO: ALL GREEN`。
+- 未改 Fusion 冻结文件（frozen-hashes 不动）。

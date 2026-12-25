@@ -117,7 +117,9 @@ def run_fusion_side(F, case, out_dir):
     state = {'done': False, 'error': None, 'data_anchors': None, 'result': None}
 
     def on_mapping(req):
-        th.set_mapping_result(dict(case['mapping']))
+        # 延迟 50ms 再 set：Fusion ProcessingThread 是 emit 后再 dialog_event.clear()/wait()
+        # —— 主线程立刻 set() 会被随后的 clear() 吃掉 → wait() 永远阻塞（5min 保险丝到期就整例失败）。
+        QTimer.singleShot(50, lambda: th.set_mapping_result(dict(case['mapping'])))
 
     def on_preview(req):
         summaries, gm, provider = req
@@ -125,14 +127,16 @@ def run_fusion_side(F, case, out_dir):
             state['data_anchors'] = compute_anchors(summaries, provider.get_group_data)
         except Exception as e:
             state['error'] = f'数据锚点计算失败: {e!r}'
-        th.set_preview_result(_preview_settings(summaries, out_dir))
+        settings = _preview_settings(summaries, out_dir)
+        QTimer.singleShot(50, lambda: th.set_preview_result(settings))
 
     def on_export_confirm(payload):
         n = len(th.all_summaries)
-        th.set_export_confirm_result({
+        answer = {
             'indices': list(range(n)), 'multipliers': {}, 'billings': {},
             'highlight_flags': {i: True for i in range(n)},
-        })
+        }
+        QTimer.singleShot(50, lambda: th.set_export_confirm_result(answer))
 
     def on_finished(_res):
         state['result'] = _res
