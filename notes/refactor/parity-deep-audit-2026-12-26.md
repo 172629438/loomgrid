@@ -92,6 +92,19 @@
   （StrategyManager 记录消失 → walkthrough 判 FAIL）→ 已补一步：找 title「生成完成」的可见窗 →
   记按钮 → 点「关闭」→ 再去点时段策略（新增对话框记录 NoticeDialog(生成完成)）。提交 b5ddd23。
 
+### G-07【已修】forecast 冷启动缺 INDUSTRY_TEMPLATES 绑定；chinese_calendar 跨年异常（168h 预测到 2027）
+
+- 暴露：验收复核（只读杠精）指出「不是每个 action 都有 title/text 端到端断言」→ 补写
+  `test_all_actions_end_to_end`（24 个全跑）时撞出来的：
+  - `<14` 天的数据上 forecast 的 `_cold_start` 调 `source("INDUSTRY_TEMPLATES")` →
+    `RuntimeError: 分析层缺少共享符号 'INDUSTRY_TEMPLATES'`；mpc 同因失败（mpc 内部调 forecast）。
+  - `_holiday_adjustment` 用 chinese_calendar 查 `today + 168h`；今天 2026-12-26 → 跨到 2027-01-01 →
+    `NotImplementedError: no available data for year 2027, only year between [2004, 2026] supported`。
+- 修（be9a118）：forecast.py 顶部 `bind_source(INDUSTRY_TEMPLATES=industry_templates())`；
+  `_holiday_adjustment` 的 is_holiday / is_workday 调用包 `try/except (ValueError, NotImplementedError)`
+  → 超出节假日表范围的那几天不做调整（用原值）。
+- 测试：`test_all_actions_end_to_end`（24 个 action 逐个 run_action，dict 且 title/text 非空）→ pytest 1294 passed。
+
 ## 3. 未匹配符号判定表（初版 75 条 Ultra 未匹配 → 归类；G-02/G-03 迁入后复跑剩 72 条）
 
 ### 3.1 归类
@@ -176,6 +189,7 @@
 | G-05 部分 | sensitivity / peakCompare / cycle 三个 extra action | a8bc4e9 |
 | G-06 | Pro 主窗 tools 自引用（菜单/通知队列全哑）+ 3 条回归测试 | 63ed08d |
 | G-05 完成 | 余下 12 个 action 全接（extra_actions2/3/4.py、battery_catalog.py）；24/24 可用 | 61b0976 |
+| G-07 | forecast 冷启动绑定 INDUSTRY_TEMPLATES + chinese_calendar 跨年异常；24 action 端到端测试 | be9a118 |
 | 文档 | ledger 三条自注结论 + ledger B8-05 注记 + 报告 | 545dd0a |
 
 ## 6. 未修 / 口子（留档）
