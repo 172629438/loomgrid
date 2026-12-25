@@ -213,6 +213,17 @@ def conventions_snapshot(settings=None, overrides=None, *, forced=None, applied=
     return snap
 
 
+def apply_conventions_to_mapping(mapping, conv) -> dict:
+    """K5 注入：把非 auto 的 midnight_24_belongs_to 补进 mapping。
+
+    默认 auto 不写键（完全沿用旧行为）；mapping 已有的值优先（setdefault）。
+    """
+    out = dict(mapping or {})
+    if conv is not None and getattr(conv, "midnight_24_belongs_to", "auto") != "auto":
+        out.setdefault("midnight_24_belongs_to", conv.midnight_24_belongs_to)
+    return out
+
+
 __all__ = [
     "CHOICES",
     "CONVENTIONS_VERSION",
@@ -221,4 +232,5 @@ __all__ = [
     "UNSET",
     "resolve_conventions",
     "conventions_snapshot",
+    "apply_conventions_to_mapping",
 ]

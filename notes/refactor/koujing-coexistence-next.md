@@ -71,3 +71,16 @@
   - 新增 `conventions: {version, effective}`（`_generation_conventions_snapshot` 从 preview_settings 筛口径字段，
     避开 cfg 里 transformer_kva=0.0 的「未设」语义与 Conventions 的 >0 校验冲突）。
 - 测试：`K8UiModelTests.test_result_carries_basis_fields`、`ConventionsSnapshotMetaTests`。
+
+## 2026-12-25 追加 5：P0-3 真实入口传参（GPT 设计 gpt-p03-design-01.md）
+
+GPT 推荐：首批只接 K4 + K5，其余 K 延期（K8 保持 form 链；K2/K1/K7/K9/K10 等真实消费入口）。
+
+- `pro_max/ui_logic.defaults()` 加 `conventions: {}`（validated_settings 收 dict）。
+- `pro_max/bridge/app.py::_launch`：每次任务启动 `resolve_conventions(self._cfg)` → `self._conventions`（不可变快照，任务内复用）；
+  另记 `_convention_explicit`（只包含显式写过的键 —— 默认 `Conventions.demand_policy="strict"` 不等价旧 None）。
+- K5：`core.conventions.apply_conventions_to_mapping(mapping, conv)`（非 auto 才 `setdefault`；已有值优先）；
+  三处：`_dialog_answer` mapping 回复、`answer()` KIND_MAPPING、`RunSpec.midnight_24_belongs_to` → `stages.build_mappings(midnight_24_belongs_to=)`（自动映射路径）。
+- K4：`app_services._demand(array, time_labels, demand_policy=None)` → `DemandConfig(demand_policy=...)`；
+  `pro_max/bridge/preview.py::maxDemand` 仅当 `_convention_explicit` 有 `demand_policy` 时才传（默认不传，旧行为）。
+- 测试 `P03WiringTests` 3 条。pytest 1267 passed。

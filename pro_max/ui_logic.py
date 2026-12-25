@@ -91,6 +91,8 @@ def defaults() -> dict[str, Any]:
         "capacity_basis": "active_kw",
         "transformer_kva": 0.0,
         "power_factor": 0.9,
+        # 口径共存（P0-3）：用户显式覆盖的口径字典（键同 Conventions 字段名）；空 = 全默认/旧行为
+        "conventions": {},
         "last_province_name": "",
         "highlight_enabled_default": True,
         "show_daily": True,

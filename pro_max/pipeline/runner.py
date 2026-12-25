@@ -175,7 +175,10 @@ class Runner(QThread):
                 self._set_state('cancelled')
                 return
         else:
-            self.mappings, notes = stages.build_mappings(files, spec.header_row, spec.delimiter)
+            self.mappings, notes = stages.build_mappings(
+                files, spec.header_row, spec.delimiter,
+                midnight_24_belongs_to=getattr(spec, 'midnight_24_belongs_to', 'auto'),
+            )
             for n in notes:
                 self._log(n)
         if not self.mappings:

@@ -3,16 +3,20 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `a696df3e35a245a3383588f29d8f4adcb1a2bb69`
-- 工作区未提交改动: （干净）
+- commit: `d010559b20395e2ceca931c18c100a18f3cfa7fb`
+- 工作区未提交改动: M core/conventions.py /  M pro_max/app_services.py /  M pro_max/bridge/app.py /  M pro_max/bridge/preview.py /  M pro_max/contracts.py /  M pro_max/pipeline/runner.py /  M pro_max/pipeline/stages.py /  M pro_max/ui_logic.py /  M tests/test_conventions.py
 
 ```
-a696df3 feat(analysis): 迁移补全 Ultra 残留符号（ultra_legacy.py + UltraAPI._EXTRA_MODULES）→ DEFAULT_API 下 engineer.diagnose 不再报错，带 extensions_config 出 rainflow.k6
- notes/refactor/wiring-round-2026-12-25.md |  17 +++
- pro_max/analysis/_source.py               |  16 +++
- pro_max/analysis/ultra_legacy.py          | 231 ++++++++++++++++++++++++++++++
- tests/test_app_services.py                |  45 ++++++
- 4 files changed, 309 insertions(+)
+d010559 fix(review): 按 GPT 复审改 6 处——Runner wait 超时不再 deleteLater、K8 value=None 走清除分支、快速模式 kVA 折算、override 用 is None、source fallback 白名单、_get_operating_days 读 Config
+ .../refactor/gpt-review-round-20261225-response.md | 31 +++++++++++++
+ notes/refactor/gpt-review-round-20261225.md        | 54 ++++++++++++++++++++++
+ pro/bridge/app.py                                  | 17 +++++--
+ pro_max/analysis/_shared.py                        | 15 +++++-
+ pro_max/analysis/ultra_legacy.py                   | 13 +++++-
+ pro_max/pipeline/runner.py                         |  4 +-
+ pro_max/preview_model.py                           |  4 +-
+ pro_max/ui_logic.py                                | 14 ++++++
+ 8 files changed, 142 insertions(+), 10 deletions(-)
 ```
 
 ## 环境
@@ -26,9 +30,9 @@ a696df3 feat(analysis): 迁移补全 Ultra 残留符号（ultra_legacy.py + Ultr
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.5 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1264 passed, 4 warnings, 199 subtests passed in 8.07s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.8 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.8 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1264 passed, 4 warnings, 199 subtests passed in 8.01s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 46.7 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 43.7 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 

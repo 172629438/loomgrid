@@ -1037,6 +1037,23 @@ class AppBridge(QObject):
 
         self._generation += 1
         generation = self._generation
+        # P0-3：每次任务启动解析一份不可变口径快照（任务内复用）。
+        try:
+            from core.conventions import resolve_conventions
+
+            self._conventions = resolve_conventions(self._cfg)
+        except ValueError as exc:
+            self._log(f"口径配置无效，回退默认：{exc}", "warning")
+            self._conventions = None
+
+        # 显式写过的口径键（否则 Conventions 的默认 demand_policy="strict" 不等价旧的 None）
+        _conv = self._cfg.get("conventions")
+        _explicit = dict(_conv) if isinstance(_conv, dict) else {}
+        for _key in ("demand_policy", "midnight_24_belongs_to"):
+            if _key in self._cfg:
+                _explicit.setdefault(_key, self._cfg[_key])
+        self._convention_explicit = _explicit
+
         self._seen_requests.clear()
         self._pending_dialog = None
         self._run_result = None
@@ -1091,6 +1108,10 @@ class AppBridge(QObject):
                     files=list(self.files),
                     output_dir=output_dir,
                     use_mapping_dialog=self._ui_dialogs,
+                    midnight_24_belongs_to=(
+                        self._conventions.midnight_24_belongs_to
+                        if self._conventions is not None else 'auto'
+                    ),
                 )
 
             self._channel = ReplyChannel()
@@ -1284,6 +1305,15 @@ class AppBridge(QObject):
             }
         raise ValueError(f"不支持的运行对话框: {kind}")
 
+    def _with_conventions(self, mapping):
+        """K5 口径共存：把非 auto 的 midnight_24_belongs_to 补进 mapping（GPT P0-3 设计）。"""
+        conv = getattr(self, "_conventions", None)
+        if conv is None or not isinstance(mapping, dict):
+            return mapping
+        from core.conventions import apply_conventions_to_mapping
+
+        return apply_conventions_to_mapping(mapping, conv)
+
     def _dialog_answer(self, kind, result, back):
         pending = self._pending_dialog
         if not pending or self._channel is None:
@@ -1301,7 +1331,7 @@ class AppBridge(QObject):
                 m.pop("__base_mapping", None)
                 sheets = list((pending.get("payload") or {}).get("sheets") or [])
                 self._channel.reply(raw_token, {
-                    "mapping": m,
+                    "mapping": self._with_conventions(m),
                     "sheet": sheets[0] if sheets else "",
                     "apply_all_sheets": apply_sheets,
                     "apply_all_files": apply_files,
@@ -1479,6 +1509,10 @@ class AppBridge(QObject):
             if kind == KIND_MAPPING:
                 fp = payload.get("file_path")
                 mapping = reply.get("mapping")
+
+                if isinstance(mapping, dict):
+                    mapping = self._with_conventions(mapping)
+                    reply["mapping"] = mapping
 
                 if fp and reply.get("skip"):
                     self._file_status(fp, "warning")

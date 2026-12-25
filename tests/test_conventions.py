@@ -672,3 +672,36 @@ class DefaultEqualsLegacyTests(unittest.TestCase):
             np.asarray(a["2026-07"]["load_array"]).tolist(),
             np.asarray(b["2026-07"]["load_array"]).tolist(),
         )
+
+
+class P03WiringTests(unittest.TestCase):
+    """P0-3 真实入口传参：conventions 进 defaults + K5 mapping 注入 + K4 demand 适配。"""
+
+    def test_ui_logic_defaults_has_conventions(self):
+        from pro_max.ui_logic import defaults, validated_settings
+
+        self.assertEqual(defaults()["conventions"], {})
+        out = validated_settings({"conventions": {"midnight_24_belongs_to": "prev_day"}})
+        self.assertEqual(out["conventions"]["midnight_24_belongs_to"], "prev_day")
+
+    def test_apply_conventions_to_mapping(self):
+        from core.conventions import Conventions, apply_conventions_to_mapping
+
+        auto = Conventions()
+        self.assertNotIn("midnight_24_belongs_to", apply_conventions_to_mapping({}, auto))
+        prev = Conventions(midnight_24_belongs_to="prev_day")
+        m = apply_conventions_to_mapping({"date_col": "d"}, prev)
+        self.assertEqual(m["midnight_24_belongs_to"], "prev_day")
+        # mapping 已有值优先
+        m2 = apply_conventions_to_mapping({"midnight_24_belongs_to": "next_day"}, prev)
+        self.assertEqual(m2["midnight_24_belongs_to"], "next_day")
+
+    def test_demand_adapter_demand_policy(self):
+        from pro_max.app_services import _demand
+
+        arr = np.full((2, 24), 100.0)
+        labels = ["%02d:00" % i for i in range(24)]
+        value, _ = _demand(arr, labels)  # 默认 None：旧行为，不报错
+        self.assertTrue(value > 0)
+        with self.assertRaises(ValueError):
+            _demand(arr, labels, demand_policy="strict")  # 60min 粗采样 → strict 拒

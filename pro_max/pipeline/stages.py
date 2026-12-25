@@ -106,12 +106,14 @@ def auto_mapping(fp, sheet, hrow=0, delimiter=','):
     return mapping
 
 
-def build_mappings(files, header_row=0, delimiter=',', skip_empty=True):
+def build_mappings(files, header_row=0, delimiter=',', skip_empty=True,
+                   midnight_24_belongs_to='auto'):
     """阶段 1 的自动版：每个文件 → {sheet: mapping}。
 
     返回 (mappings, notes)：
         mappings[fp] = {'sheets': {sheet: mapping}}   （同 _normalize_mapping 的返回形状）
         notes: 逐文件的一行说明（给人看的日志）
+    midnight_24_belongs_to：K5 口径共存（非 auto 时补进 mapping）。
     """
     mappings = {}
     notes = []
@@ -125,6 +127,8 @@ def build_mappings(files, header_row=0, delimiter=',', skip_empty=True):
         for sheet in sheets:
             m = auto_mapping(fp, sheet, header_row, delimiter)
             if m:
+                if midnight_24_belongs_to != 'auto':
+                    m.setdefault('midnight_24_belongs_to', midnight_24_belongs_to)
                 sheet_maps[sheet] = m
             elif not skip_empty:
                 notes.append(f'无法自动识别列映射: {fname} [{sheet}]')

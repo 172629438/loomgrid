@@ -1231,9 +1231,21 @@ class PreviewBridge(QObject):
                 "success",
             )
 
+        # P0-3 K4：只在 cfg 里显式设过 demand_policy 时才传（默认 Conventions 的 strict
+        # 不等价旧的 None → 不能无条件传）。
+        policy = getattr(self.app, "_convention_explicit", {}).get("demand_policy")
+
+        def calculate_with_policy(array, labels):
+            if policy:
+                try:
+                    return calculate(array, labels, demand_policy=policy)
+                except TypeError:
+                    pass
+            return calculate(array, labels)
+
         self._job(
             "计算最大需量",
-            lambda: calculate_demand(plans, calculate),
+            lambda: calculate_demand(plans, calculate_with_policy),
             ready,
         )
 

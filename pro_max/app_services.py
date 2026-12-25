@@ -75,11 +75,11 @@ def _resample(array, time_labels, target_minutes):
     return resample_load_data(array, time_labels, target_minutes)
 
 
-def _demand(array, time_labels):
+def _demand(array, time_labels, demand_policy=None):
     """`preview_jobs.calculate_demand` 的 calculate 钩子：返回 (值, 附加)。
 
     入参没有日期列，就按 2000-01-01 起拼一个等间隔 DatetimeIndex（只用于 rolling
-    窗口的时长语义）；`DemandConfig()` 默认 demand_policy=None（旧行为）。
+    窗口的时长语义）；`demand_policy=None` 即旧行为（K4：strict 才校验粒度）。
     """
     from pro_max.analysis.demand import DemandConfig, calc_demand
 
@@ -98,7 +98,7 @@ def _demand(array, time_labels):
     )
     series = pd.Series(arr.reshape(-1), index=index)
 
-    result = calc_demand(series, DemandConfig())
+    result = calc_demand(series, DemandConfig(demand_policy=demand_policy))
 
     return float(result.max_demand), None
 
