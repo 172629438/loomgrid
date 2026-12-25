@@ -162,6 +162,49 @@ class Scenario:
         # 走 RunDialogRouter（不发这个信号），在 poll 里看 _pending_dialog。
         self.answers.append([kind, token])
 
+    def _click_win_button(self, title_sub, text, cls_prefix=None, prefer_bottom=False):
+        """Pro Max 的对话框是独立 ApplicationWindow（RunPanelWindow）：
+        在标题含 title_sub 的 QQuickWindow 里 QTest 真点文本为 text 的可见按钮。
+        cls_prefix：限定类名前缀（如 'Button' 排掉 StrategyButton）；
+        prefer_bottom：同名按钮取最下面那个（窗口 footer 的 取消 在底边）。"""
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtTest import QTest
+        app = QGuiApplication.instance()
+        cands = []
+        for w in app.topLevelWindows():
+            try:
+                if not w.property('visible'):
+                    continue
+                if title_sub not in str(w.title() or ''):
+                    continue
+                for o in w.findChildren(QObject):
+                    try:
+                        if o.property('text') != text:
+                            continue
+                        if o.property('visible') is not True:
+                            continue
+                        if o.property('enabled') is False:
+                            continue
+                        cls = o.metaObject().className().split('_')[0]
+                        if cls_prefix and not cls.startswith(cls_prefix):
+                            continue
+                        p = o.mapToScene(QPointF(o.width() / 2.0, o.height() / 2.0))
+                        cands.append((w, p))
+                    except Exception:
+                        continue
+            except Exception:
+                continue
+        if not cands:
+            return False
+        if prefer_bottom:
+            cands.sort(key=lambda wp: wp[1].y())
+            w, p = cands[-1]
+        else:
+            w, p = cands[0]
+        QTest.mouseClick(w, Qt.MouseButton.LeftButton,
+                         Qt.KeyboardModifier.NoModifier, p.toPoint())
+        return True
+
     def _handle_pending(self):
         """mapping / export_confirm：Pro Max 走 RunDialogRouter（mappingPanel / exportPanel）。"""
         b = self.bundle.bridge
@@ -199,14 +242,23 @@ class Scenario:
             self._apply_mapping_truth(mp, m)
             self._handled.add(token)
             self.answers.append(['mapping', token])
-            mp.confirm()
+            # 真点对话框里的「✔ 确认」；没窗口才退回 bridge 槽
+            if self._click_win_button('配置字段映射', '✔ 确认'):
+                self.notes.append('mapping 确认 via QTest click')
+            else:
+                self.notes.append('mapping 确认 fallback bridge.confirm')
+                mp.confirm()
         elif kind == 'export_confirm':
             if token in self._handled:
                 return
             ep = b.runDialogs.exportPanel
             self._handled.add(token)
             self.answers.append(['export_confirm', token])
-            ep.confirm()
+            if self._click_win_button('生成确认清单', '✅ 确定生成'):
+                self.notes.append('export 确认 via QTest click')
+            else:
+                self.notes.append('export 确认 fallback bridge.confirm')
+                ep.confirm()
         elif kind == 'preview':
             # preview 的 begin 已由 app 自己做；等 pv.active 后 finish()
             pass
@@ -256,12 +308,20 @@ class Scenario:
                 if self._pv_wait >= 3:
                     self._pv_wait = 0
                     self._pv_finishing = True
-                    pv.finish()
+                    if self._click_win_button('负荷曲线预览与设置', '生成图表'):
+                        self.notes.append('preview 生成图表 via QTest click')
+                    else:
+                        self.notes.append('preview finish fallback pv.finish')
+                        pv.finish()
 
         if self.scenario == 'cancel' and b.state == 'preview' and pv.active:
             if not getattr(self, '_cancel_tried', False):
                 self._cancel_tried = True
-                pv.reject()
+                # 窗口里有两个可见 Button「取消」（弹层里还一个），取最底边的 footer 那个
+                if not self._click_win_button('负荷曲线预览与设置', '取消',
+                                              cls_prefix='Button', prefer_bottom=True):
+                    self.notes.append('preview 取消 fallback pv.reject')
+                    pv.reject()
 
 
 def run_scenario(name):

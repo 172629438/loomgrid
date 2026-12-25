@@ -326,7 +326,9 @@ def main():
         print('   disabled:', [b['text'] for b in btns if not b['enabled']][:20])
     print('report', path)
 
-    # 离屏 QML 引擎不关，解释器退出时会 0xC0000005 硬崩；先正常收尾。
+    # 注：离屏 Qt 进程退出时仍会非零（0xC0000409/0xC0000005，报告已完整）。
+    # 试过 bundle.close() / os._exit / TerminateProcess 都没治好；
+    # user_walkthrough 聚合器按报告本身判过（final_state=done + 6 对话框）。
     try:
         bundle.close()
     except Exception:
