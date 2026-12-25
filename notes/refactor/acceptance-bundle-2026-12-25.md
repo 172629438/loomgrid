@@ -3,14 +3,15 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `bfc7ceaaa021a3f735787bfcc6925085964a62c5`
-- 工作区未提交改动: M tools/e2e_pro.py /  M tools/e2e_promax.py / ?? notes/refactor/verify-walkthrough-logic-2026-12-25.md / ?? tools/acceptance_bundle.py
+- commit: `da2363b571c8f3c36c2bb18b65973b8639068a9e`
+- 工作区未提交改动: （干净）
 
 ```
-bfc7cea docs(verify): 11–14 批 28 条 P1 主条逐条读码（属实 15 / 部分 12 / 不属实 1）+ 4 条原 P0 待补证收尾
- notes/refactor/verify-11-14-p0-review.md | 11 ++++++
- notes/refactor/verify-11-14-p1.md        | 59 ++++++++++++++++++++++++++++++++
- 2 files changed, 70 insertions(+)
+da2363b docs(verify): 走查 54 条逻辑级复核（属实 34 / 部分 17 / 不属实 3）+ review-16 补充落地 + 验收证据包 2026-12-25
+ notes/refactor/acceptance-bundle-2026-12-25.md     | 76 +++++++++++++++++
+ notes/refactor/review16-followup-2026-12-25.md     | 48 +++++++++++
+ .../verify-walkthrough-logic-2026-12-25.md         | 98 ++++++++++++++++++++++
+ 3 files changed, 222 insertions(+)
 ```
 
 ## 环境
@@ -24,35 +25,19 @@ bfc7cea docs(verify): 11–14 批 28 条 P1 主条逐条读码（属实 15 / 部
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.6 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1232 passed, 4 warnings, 199 subtests passed in 8.15s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 46.1 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 42.2 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1232 passed, 4 warnings, 199 subtests passed in 7.97s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.6 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.2 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
 | 套件 | 场景 | 通过 | 真点(QTest) | fallback | 跳过/确认 | 失败场景 |
 |---|---:|---:|---:|---:|---:|---:|
-| e2e_pro | 8 | 8 | 0 | 0 | 0 | 0 |
+| e2e_pro | 8 | 8 | 14 | 0 | 0 | 0 |
 | e2e_promax | 8 | 8 | 20 | 0 | 3 | 0 |
 
 ## 口径接线矩阵（自 koujing-landing.md）
 
-| K1 需量收益基准 | `revenue_basis` | `incremental` | `incremental` / `net` |
-| K2 积分语义 | `sample_semantics` | `interval_average` | `interval_average` / `instantaneous` |
-| K2 时间戳位置 | `timestamp_position` | `start` | `start` / `end` |
-| K3 容量口径 | `space_mode` | `geometric` | `geometric` / `executable` |
-| K4 时间粒度策略 | `demand_policy` | `strict` | `strict` / `estimate` |
-| K4 需量窗口 | `demand_window_minutes` | `15` | 正整数 |
-| K5 24:00 归属 | `midnight_24_belongs_to` | `auto` | `auto` / `next_day` / `prev_day` |
-| K6 循环指标 | `cycle_metric` | `efc` | `efc` / `cycles` |
-| K6 EFC 容量基数 | `efc_capacity_basis` | `rated` | `rated` / `usable` |
-| K7 效率输入 | `efficiency_mode` | `roundtrip` | `roundtrip` / `split` |
-| K7 往返效率 | `eta_roundtrip` | `0.90` | (0, 1] |
-| K7 充/放效率 | `eta_charge` / `eta_discharge` | `None` | (0, 1]；`split` 时必须都给 |
-| K8 容量线单位 | `capacity_basis` | `active_kw` | `active_kw` / `transformer_kva` |
-| K8 容量数值 | `capacity_kw` / `transformer_kva` / `power_factor` | `None` / `None` / `0.9` | >0 / >0 / (0,1] |
-| K9 反送电 | `allow_export` / `export_limit_kw` / `export_price` | `False` / `0.0` / `None` | 布尔 / ≥0 / 有限数 |
-| K10 负电价 | `negative_price_policy` | `allow` | `allow` / `clamp_zero` |
 | K1 `revenue_basis` | ✅ 已接 | `algorithms/dispatch.py::optimal_dispatch_lp`（旧有）；测试对过默认值一致 |
 | K7 `eta_charge/eta_discharge` | ✅ 已接 | `algorithms/dispatch.py::greedy_dispatch_annual` 新增可选参数：两者都给 = split；都省略 = 旧口径（`eta_roundtrip` 开方）；只给一个 → ValueError |
 | K2 | ✅ 已接 | `services.timeline.unify_time_resolution(..., timestamp_position='end', step_minutes=)`：终点标记先回移一个周期再对齐；默认 start 旧行为 |
