@@ -233,3 +233,29 @@ class K4DemandPolicyTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             calc_demand(s, DemandConfig(demand_policy="strict"))
+
+
+class K2K3HelperTests(unittest.TestCase):
+    def test_k2_normalize_samples_end_position(self):
+        from core.timegrid import normalize_samples
+
+        ts, vs = normalize_samples([15.0], [100.0], timestamp_position="end",
+                                   step_minutes=15)
+        self.assertEqual(ts, [0.0])
+        self.assertEqual(vs, [100.0])
+        self.assertAlmostEqual(sum(vs) * 15 / 60, 25.0)  # 100kW × 15min = 25kWh
+
+    def test_k2_invalid_semantics(self):
+        from core.timegrid import normalize_samples
+
+        with self.assertRaises(ValueError):
+            normalize_samples([0], [1], sample_semantics="bogus")
+
+    def test_k3_space_mode(self):
+        from core.spaces import resolve_space_mode
+
+        self.assertEqual(resolve_space_mode("geometric"), "geometric")
+        with self.assertRaises(NotImplementedError):
+            resolve_space_mode("executable")
+        with self.assertRaises(ValueError):
+            resolve_space_mode("bogus")

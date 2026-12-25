@@ -345,3 +345,12 @@ def calc_capacity_for_days(target_days, charge_kwh, discharge_kwh=None):
 def calc_days_for_capacity(capacity, charge_kwh, discharge_kwh):
     satisfied = (charge_kwh >= capacity) & (discharge_kwh >= capacity)
     return np.sum(satisfied)
+
+
+def resolve_space_mode(space_mode="geometric"):
+    """K3 容量口径分派：geometric → 走现有几何空间算法；executable 尚未实装（明确报错，不冒充）。"""
+    if space_mode == "geometric":
+        return "geometric"
+    if space_mode == "executable":
+        raise NotImplementedError("space_mode='executable' 尚未实装")
+    raise ValueError("space_mode 必须为 geometric 或 executable")

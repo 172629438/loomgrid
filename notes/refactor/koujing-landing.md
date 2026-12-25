@@ -34,8 +34,8 @@
 |---|---|---|
 | K1 `revenue_basis` | ✅ 已接 | `algorithms/dispatch.py::optimal_dispatch_lp`（旧有）；测试对过默认值一致 |
 | K7 `eta_charge/eta_discharge` | ✅ 已接 | `algorithms/dispatch.py::greedy_dispatch_annual` 新增可选参数：两者都给 = split；都省略 = 旧口径（`eta_roundtrip` 开方）；只给一个 → ValueError |
-| K2 | ⏳ 仅参数/默认 | 待接入 `core/spaces.py`、`services/timeline.py` 的积分/时间戳语义 |
-| K3 | ⏳ 仅参数/默认 | 待接入 `services/capacity.py` / `algorithms/spaces.py` |
+| K2 | ✅ helper | `core.timegrid.normalize_samples(...)`：timestamp_position=end 回移一个采样周期（step_minutes 或相邻差中位数）（未接主链）|
+| K3 | ✅ helper | `core.spaces.resolve_space_mode(...)`：geometric 走原算法，executable 未实装明确报 NotImplementedError（不冒充）|
 | K4 | ✅ 已接 | `pro_max/analysis/demand.py`：`DemandConfig.demand_policy`（None=旧行为 / strict 拒粗采样）+ `calc_sliding_window(demand_policy=)`；`window_minutes` 默认 15 与口径一致 |
 | K5 | ✅ helper | `core/timegrid.resolve_24h_month(date_text, midnight_24_belongs_to)`：auto/next_day→次日、prev_day→当日（未接 ingest 主链）|
 | K6 | ✅ helper | `algorithms.battery.compute_cycles(...)`：efc/cycles + rated/usable 容量基数（未接主链）|
@@ -57,3 +57,5 @@
 - 测试 `tests/test_conventions.py` 增 K5/K6/K8/K10 helper + K9 allow_export + K4 demand_policy（17 passed）。
 - 未接主链：K5/K6/K8/K10 的 helper 还只是可调用的 API，ingest / battery 统计 / 容量线 / 结算的调用点未改（默认行为不变）。
 - K2、K3 仍只有参数/默认。
+
+- 2026-12-25 续：K2 `normalize_samples`、K3 `resolve_space_mode` 补上（helper，未接主链）；tests 20 passed。

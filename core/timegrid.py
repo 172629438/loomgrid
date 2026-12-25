@@ -586,3 +586,31 @@ def resolve_24h_month(date_text, midnight_24_belongs_to="auto"):
     from datetime import date, timedelta
 
     return (date(y, m, d) + timedelta(days=1)).month
+
+
+def normalize_samples(times, values, sample_semantics="interval_average",
+                      timestamp_position="start", step_minutes=None):
+    """K2 采样语义：把时间戳归一成「左闭右开区间的起点」。
+
+    timestamp_position='end' → 每个时间戳回移一个采样周期（step_minutes，未给取相邻差中位数）；
+    'start' 原样。sample_semantics 仅校验取值（'interval_average' 值=区间均值；'instantaneous' 瞬时值）。
+    返回 (归一后的时间列表, 数值列表)。电量 = sum(values) * step_minutes / 60。
+    """
+    if sample_semantics not in ("interval_average", "instantaneous"):
+        raise ValueError("sample_semantics 必须为 interval_average 或 instantaneous")
+    if timestamp_position not in ("start", "end"):
+        raise ValueError("timestamp_position 必须为 start 或 end")
+
+    ts = [float(t) for t in times]
+    vs = [float(v) for v in values]
+
+    if timestamp_position == "end":
+        if step_minutes is None:
+            diffs = [b - a for a, b in zip(ts, ts[1:]) if b > a]
+            if not diffs:
+                raise ValueError("时间戳不足，无法推断采样周期；请显式给 step_minutes")
+            diffs.sort()
+            step_minutes = diffs[len(diffs) // 2]
+        ts = [t - float(step_minutes) for t in ts]
+
+    return ts, vs
