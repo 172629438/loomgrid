@@ -3,20 +3,24 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `d010559b20395e2ceca931c18c100a18f3cfa7fb`
-- 工作区未提交改动: M core/conventions.py /  M pro_max/app_services.py /  M pro_max/bridge/app.py /  M pro_max/bridge/preview.py /  M pro_max/contracts.py /  M pro_max/pipeline/runner.py /  M pro_max/pipeline/stages.py /  M pro_max/ui_logic.py /  M tests/test_conventions.py
+- commit: `2ba643525e58636446379b40e4095b1e97ca1b01`
+- 工作区未提交改动: （干净）
 
 ```
-d010559 fix(review): 按 GPT 复审改 6 处——Runner wait 超时不再 deleteLater、K8 value=None 走清除分支、快速模式 kVA 折算、override 用 is None、source fallback 白名单、_get_operating_days 读 Config
- .../refactor/gpt-review-round-20261225-response.md | 31 +++++++++++++
- notes/refactor/gpt-review-round-20261225.md        | 54 ++++++++++++++++++++++
- pro/bridge/app.py                                  | 17 +++++--
- pro_max/analysis/_shared.py                        | 15 +++++-
- pro_max/analysis/ultra_legacy.py                   | 13 +++++-
- pro_max/pipeline/runner.py                         |  4 +-
- pro_max/preview_model.py                           |  4 +-
- pro_max/ui_logic.py                                | 14 ++++++
- 8 files changed, 142 insertions(+), 10 deletions(-)
+2ba6435 feat(conventions): P0-3 真实入口传参（GPT 设计）—— defaults 加 conventions；AppBridge._launch resolve_conventions 快照；K5 apply_conventions_to_mapping 三处注入（dialog/answer/RunSpec→build_mappings）；K4 _demand demand_policy 显式才传
+ core/conventions.py                            | 12 ++++++++
+ notes/refactor/acceptance-bundle-2026-12-25.md | 26 ++++++++++-------
+ notes/refactor/gpt-p03-design-01.md            | 40 ++++++++++++++++++++++++++
+ notes/refactor/koujing-coexistence-next.md     | 13 +++++++++
+ pro_max/app_services.py                        |  6 ++--
+ pro_max/bridge/app.py                          | 36 ++++++++++++++++++++++-
+ pro_max/bridge/preview.py                      | 14 ++++++++-
+ pro_max/contracts.py                           |  1 +
+ pro_max/pipeline/runner.py                     |  5 +++-
+ pro_max/pipeline/stages.py                     |  6 +++-
+ pro_max/ui_logic.py                            |  2 ++
+ tests/test_conventions.py                      | 33 +++++++++++++++++++++
+ 12 files changed, 176 insertions(+), 18 deletions(-)
 ```
 
 ## 环境
@@ -30,9 +34,9 @@ d010559 fix(review): 按 GPT 复审改 6 处——Runner wait 超时不再 delet
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1264 passed, 4 warnings, 199 subtests passed in 8.01s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 46.7 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 43.7 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1267 passed, 4 warnings, 199 subtests passed in 7.91s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.8 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.7 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
