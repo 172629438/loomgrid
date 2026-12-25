@@ -62,3 +62,12 @@
   transformer_kva 与 power_factor 输入，隐藏 kW 的 capacity 输入；applyValue 取对应编辑器。
 - 测试 `tests/test_p1_fixes.py::K8UiModelTests` 5 条（默认 active_kw / 校验 / 1000kVA×0.9=900 / 默认行为不变 / persisted 键）。
 - 仍待：把快照写进报告（P1-4 后半）；P0-3 真实入口传参。
+
+## 2026-12-25 追加 4：P1-4 后半（.测算参数.json 落口径快照）
+
+- `pro_max/preview_model.result()` 加 `capacity_basis / transformer_kva / power_factor` 三个字段。
+- `pro_max/ui_logic.write_generation_reports` 的 `.测算参数.json`：
+  - `preview_settings` 白名单加 capacity_basis / transformer_kva / power_factor；
+  - 新增 `conventions: {version, effective}`（`_generation_conventions_snapshot` 从 preview_settings 筛口径字段，
+    避开 cfg 里 transformer_kva=0.0 的「未设」语义与 Conventions 的 >0 校验冲突）。
+- 测试：`K8UiModelTests.test_result_carries_basis_fields`、`ConventionsSnapshotMetaTests`。

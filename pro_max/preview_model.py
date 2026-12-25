@@ -1455,6 +1455,14 @@ class PreviewSession:
 
         result.update(self.plot_options())
 
+        # K8 容量线单位（共存 P1-6）：随预览结果带出去，write_generation_reports 的
+        # .测算参数.json 会留底（capacity_basis / transformer_kva / power_factor）。
+        result.update({
+            "capacity_basis": form["capacity_basis"],
+            "transformer_kva": float(form["transformer_kva"]),
+            "power_factor": float(form["power_factor"]),
+        })
+
         return result
 
     def persisted_settings(self):

@@ -182,6 +182,39 @@ class K8UiModelTests(unittest.TestCase):
         for key in ("capacity_basis", "transformer_kva", "power_factor"):
             self.assertIn(key, ps)
 
+    def test_result_carries_basis_fields(self):
+        s = self._session()
+        s.set_field("billing_enabled", True)
+        s.set_field("capacity_basis", "transformer_kva")
+        out = s.result()
+        self.assertEqual(out["capacity_basis"], "transformer_kva")
+        self.assertEqual(out["power_factor"], 0.9)
+
+
+class ConventionsSnapshotMetaTests(unittest.TestCase):
+    def test_meta_has_conventions_and_capacity_basis(self):
+        import json
+        import tempfile
+
+        from pro_max import ui_logic as ui
+
+        with tempfile.TemporaryDirectory() as d:
+            result = {"output_dir": d, "paths": ["a.png"], "failed": []}
+            settings = ui.defaults()
+            settings["preview_settings"] = {
+                "global_multiplier": 1.0,
+                "capacity_basis": "transformer_kva",
+                "transformer_kva": 1000.0,
+                "power_factor": 0.9,
+            }
+            reports = ui.write_generation_reports(result, settings, ["s.csv"])
+            with open(reports["meta"], encoding="utf-8") as fh:
+                meta = json.load(fh)
+            self.assertIn("conventions", meta)
+            self.assertEqual(meta["conventions"]["version"], "v2")
+            self.assertIn("effective", meta["conventions"])
+            self.assertEqual(meta["preview_settings"]["capacity_basis"], "transformer_kva")
+
 
 if __name__ == "__main__":
     unittest.main()

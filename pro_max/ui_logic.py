@@ -17,6 +17,36 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from core.conventions import conventions_snapshot
+
+
+def _generation_conventions_snapshot(settings):
+    """从 preview_settings 筛出口径字段 → conventions_snapshot（P1-4）。
+
+    不能直接 conventions_snapshot(settings)：cfg 里的 transformer_kva=0.0 是「未设」语义，
+    而 Conventions 的校验是「None 或 >0」。
+    """
+    preview = settings.get("preview_settings") or {}
+    source = {}
+
+    basis = preview.get("capacity_basis")
+    if basis in ("active_kw", "transformer_kva"):
+        source["capacity_basis"] = basis
+
+    pf = preview.get("power_factor")
+    if isinstance(pf, (int, float)) and not isinstance(pf, bool) and 0 < pf <= 1:
+        source["power_factor"] = float(pf)
+
+    if basis == "transformer_kva":
+        kva = preview.get("transformer_kva")
+        if isinstance(kva, (int, float)) and not isinstance(kva, bool) and kva > 0:
+            source["transformer_kva"] = float(kva)
+
+    try:
+        return conventions_snapshot(source)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
 
 SUPPORTED_SUFFIXES = frozenset({".xlsx", ".xls", ".csv"})
 MAX_BATCH_FILES = 200
@@ -650,9 +680,13 @@ def write_generation_reports(
                     "title_template", "filename_template",
                     "classify_by_asset", "fit_algorithm",
                     "enable_fit_overlay", "replace_with_fit",
+                    # K8 容量线单位（共存 P1-6）
+                    "capacity_basis", "transformer_kva", "power_factor",
                 )
                 if key in preview
             },
+            # P1-4：口径快照（version / effective）
+            "conventions": _generation_conventions_snapshot(settings),
         })
         response["meta"] = str(meta)
     except Exception as exc:
