@@ -1,0 +1,231 @@
+# -*- coding: utf-8 -*-
+"""Ultra v3.2.10 分析层残留符号（迁移补全 · 2026-12-25）。
+
+`UltraAPI` 找不到的几个符号还只存在于 `apps/负荷曲线批量生成Ultra.py`
+（`_compute_data_health_score` / `_recommend_display_params` / `estimate_dr_revenue` /
+`_infer_dt_minutes` / DR_ 常量 / CAP_* / ECON_* / CHARGE_MODE_* / XFMR_POWER_FACTOR）。
+这里按原语义搬过来供 UltraAPI 解析；不改算法，只做迁移。
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+
+import numpy as np
+
+log = logging.getLogger(__name__)
+
+# ── 常量（与 Ultra 原值一致）────────────────────────────────
+CAP_MAX_POWER_KW = 1000         # 最大推荐功率上限
+CAP_MIN_POWER_KW = 50           # 最小推荐功率
+CAP_PEAK_VALLEY_RATIO = 0.70    # 峰谷差覆盖比例
+CHARGE_MODE_MARKET = "现货市场"
+CHARGE_MODE_ONE_CYCLE = "一充一放"
+CHARGE_MODE_TWO_CYCLES = "两充两放"
+DQ_HEALTH_ABORT_THRESHOLD = 60  # 数据健康分低于此值中止后续计算
+ECON_SYSTEM_COST_PER_KWH = 750
+ECON_VAT_RATE = 0.065
+XFMR_POWER_FACTOR = 0.90
+CAP_DAYS_PER_YEAR = 330
+DR_DEFAULT_PRICE = 2.0
+
+DR_SUBSIDY_DB = {
+    "广东": {"dr_price": 3.5, "max_hours": 200, "note": "削峰响应,补贴上限200h/年"},
+    "江苏": {"dr_price": 5.0, "max_hours": 150, "note": "实时需求响应,高价鼓励快速响应"},
+    "浙江": {"dr_price": 4.0, "max_hours": 180, "note": "夏季尖峰时段响应,额外补贴2元/kWh"},
+    "山东": {"dr_price": 3.0, "max_hours": 200, "note": "削峰填谷双向补贴"},
+    "上海": {"dr_price": 4.5, "max_hours": 160, "note": "商业楼宇空调负荷聚合响应"},
+}
+
+
+def _get_operating_days():
+    """年运行天数（默认 330；原 Ultra 会读 Config，这里回落默认值）。"""
+    return CAP_DAYS_PER_YEAR
+
+
+def _infer_dt_minutes(time_labels, n_points):
+    """推断时间步长（分钟）。"""
+    if n_points < 2 or len(time_labels) < 2:
+        return 15.0
+    try:
+        def _parse(s):
+            h, m = str(s).split(":")[:2]
+            return int(h) * 60 + int(m)
+
+        dt = abs(_parse(time_labels[1]) - _parse(time_labels[0]))
+        if dt == 0:
+            return 15.0
+        return float(dt)
+    except Exception:
+        return 15.0
+
+
+def estimate_dr_revenue(rated_power_kw, discharge_hours, province=None,
+                        effective_days=120, dr_price_override=None):
+    """估算需求响应年收益（Ultra v2.26 口径）。"""
+    if dr_price_override:
+        dr_price = dr_price_override
+    elif province and province in DR_SUBSIDY_DB:
+        dr_price = DR_SUBSIDY_DB[province]["dr_price"]
+    else:
+        dr_price = DR_DEFAULT_PRICE
+        if province and province not in DR_SUBSIDY_DB:
+            log.warning(
+                "省份 '%s' 未收录DR补贴标准,使用默认值 %s 元/kWh,结果仅供参考",
+                province, DR_DEFAULT_PRICE,
+            )
+
+    dr_capacity = rated_power_kw * discharge_hours  # kWh
+    dr_revenue = dr_capacity * dr_price * effective_days
+    return {
+        "dr_price": dr_price,
+        "effective_days": effective_days,
+        "discharge_per_event_kwh": dr_capacity,
+        "annual_dr_revenue": round(dr_revenue, 0),
+        "note": f'基于{province or "默认"}DR补贴{dr_price}元/kWh×{effective_days}天估算',
+    }
+
+
+def _recommend_display_params(load_array, time_labels=None):
+    """根据负荷数据特征推荐最优显示参数。"""
+    if load_array is None or load_array.size == 0:
+        return {"summary": "无有效数据"}
+
+    arr = np.asarray(load_array, dtype=np.float64)
+    if arr.ndim != 2:
+        return {"summary": "数据格式不支持"}
+
+    n_days, n_points = arr.shape
+
+    p95 = float(np.nanpercentile(arr, 95))
+    y_max = round(p95 * 1.1, -1)
+
+    suggest_highlight = "none"
+    if n_days >= 7:
+        suggest_highlight = "weekend"
+
+    daily_means = np.nanmean(arr, axis=1)
+    cv = float(np.std(daily_means) / max(np.nanmean(daily_means), 1))
+    suggest_fit = "none"
+    fit_reason = ""
+    if cv > 0.3 and n_days > 10:
+        suggest_fit = "kmedoids"
+        fit_reason = f"日负荷变异系数{cv:.1%},建议聚类拟合识别典型模式"
+    elif cv > 0.15 and n_days > 5:
+        suggest_fit = "percentile_envelope"
+        fit_reason = f"日负荷波动适中(cv={cv:.1%}),建议分位数包络"
+
+    parts = []
+    if y_max > 0:
+        parts.append(f"建议Y轴上限: {int(y_max)}")
+    if suggest_highlight != "none":
+        parts.append("建议开启周末高亮")
+    if suggest_fit != "none":
+        parts.append(fit_reason)
+
+    return {
+        "y_max": y_max,
+        "suggest_highlight": suggest_highlight,
+        "suggest_fit": suggest_fit,
+        "cv": round(cv, 3),
+        "summary": " | ".join(parts) if parts else "数据正常,使用默认设置即可",
+    }
+
+
+def _compute_data_health_score(data_dict):
+    """计算单个负荷数据源的健康评分(0~100 -> A~F)。Ultra 原实现照搬。"""
+    if data_dict is None or "load_array" not in data_dict:
+        return {"score": 0, "grade": "F", "warnings": ["无有效负荷数据"]}
+    arr = np.asarray(data_dict["load_array"], dtype=np.float64)
+    if arr.ndim != 2 or arr.size == 0:
+        return {"score": 0, "grade": "F", "warnings": ["数据维度异常"]}
+    n_days, n_points = arr.shape
+    warnings = []
+
+    date_labels = data_dict.get("date_labels", [])
+    points_per_day_est = n_points
+    if date_labels:
+        unique_dates = len(set(d[:10] for d in date_labels))
+        if unique_dates > 0:
+            pts_per_day = n_days / unique_dates
+            if pts_per_day > n_points:
+                points_per_day_est = int(round(pts_per_day))
+    arr_std = np.nanstd(arr)
+    if arr_std < 1e-9 or np.allclose(arr, arr[0, 0], atol=1e-6):
+        return {"score": 0, "grade": "F",
+                "warnings": ["数据方差为零(所有值相同或全为零),无法进行负荷分析.请检查数据源."]}
+
+    date_labels = data_dict.get("date_labels", [])
+    if date_labels:
+        unique_dates = sorted(set(d.rsplit("/", 2)[0] if "/" in d else d[:10] for d in date_labels))
+        if len(unique_dates) >= 2:
+            try:
+                d0 = datetime.strptime(unique_dates[0].replace("-", "/"), "%Y/%m/%d")
+                d1 = datetime.strptime(unique_dates[-1].replace("-", "/"), "%Y/%m/%d")
+                span_days = max((d1 - d0).days + 1, len(unique_dates))
+            except Exception:
+                span_days = max(len(unique_dates), n_days)
+        else:
+            span_days = n_days
+    else:
+        span_days = n_days
+    completeness = min(n_days / max(span_days, 1), 1.0)
+    completeness_score = completeness * 40
+    if completeness < 0.7:
+        warnings.append(f"数据覆盖仅 {completeness*100:.0f}%,可能缺少典型季节数据")
+
+    if points_per_day_est >= 96:
+        res_score = 20
+    elif points_per_day_est >= 48:
+        res_score = 15
+        warnings.append(f"分辨率 {points_per_day_est}点/日(建议 >=96点)")
+    elif points_per_day_est >= 24:
+        res_score = 10
+        warnings.append(f"低分辨率 {points_per_day_est}点/日,容量计算精度下降")
+    else:
+        res_score = 5
+        warnings.append(f"极低分辨率 {points_per_day_est}点/日,不建议用于精确测算")
+
+    anomaly_rate = 0
+    for j in range(n_points):
+        col = arr[:, j]
+        valid = ~np.isnan(col)
+        if valid.sum() < 3:
+            continue
+        q1, q3 = np.percentile(col[valid], 25), np.percentile(col[valid], 75)
+        iqr = q3 - q1
+        if iqr > 0:
+            outlier_mask = (col < q1 - 3 * iqr) | (col > q3 + 3 * iqr)
+            anomaly_rate += outlier_mask.sum()
+    anomaly_pct = anomaly_rate / max(n_days * n_points, 1)
+    anomaly_score = max(0, 25 - anomaly_pct * 250)
+    if anomaly_pct > 0.05:
+        warnings.append(f"检测到 {anomaly_pct*100:.1f}% 异常数据点")
+
+    daily_points = np.sum(~np.isnan(arr), axis=1)
+    if len(daily_points) > 1 and np.std(daily_points) < 1:
+        stability_score = 15
+    elif len(daily_points) > 1 and np.std(daily_points) / max(np.mean(daily_points), 1) < 0.1:
+        stability_score = 10
+    else:
+        stability_score = 5
+        if len(daily_points) > 1 and np.std(daily_points) > 0:
+            warnings.append("每日采样点数不一致,可能存在数据缺口")
+
+    total = completeness_score + res_score + anomaly_score + stability_score
+    total = max(0, min(100, total))
+    if total >= 90:
+        grade = "A"
+    elif total >= 75:
+        grade = "B"
+    elif total >= 60:
+        grade = "C"
+    elif total >= 40:
+        grade = "D"
+    else:
+        grade = "F"
+
+    return {"score": round(total), "grade": grade, "warnings": warnings,
+            "details": {"completeness": round(completeness * 100), "resolution": n_points,
+                        "anomaly_pct": round(anomaly_pct * 100, 1), "n_days": n_days}}

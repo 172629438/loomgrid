@@ -110,5 +110,50 @@ class ExtensionsFallbackTests(unittest.TestCase):
             self.assertEqual(_shared._BINDINGS["EXT_CONFIG"], ext.DEFAULT_EXT_CONFIG)
 
 
+class AnalysisLayerWiringTests(unittest.TestCase):
+    """analysis 层迁移补全：UltraAPI 能找到搬进 pro_max.analysis 的符号 + diagnose 能跑。"""
+
+    NAMES = (
+        "_compute_data_health_score", "_classify_consumer_type",
+        "_analyze_demand_characteristics", "_decompose_load_trend",
+        "_extreme_day_analysis", "check_tariff_db_freshness", "tariff_to_strategy",
+        "_recommend_display_params", "estimate_dr_revenue", "_infer_dt_minutes",
+        "_get_operating_days", "CAP_MAX_POWER_KW", "ECON_VAT_RATE",
+        "XFMR_POWER_FACTOR", "PROVINCE_TARIFF_DB", "DQ_HEALTH_ABORT_THRESHOLD",
+    )
+
+    def test_default_api_resolves_moved_symbols(self):
+        from pro_max.analysis._source import DEFAULT_API
+
+        for name in self.NAMES:
+            self.assertIsNotNone(DEFAULT_API.get(name), name)
+
+    def test_diagnose_with_default_api(self):
+        from pro_max.analysis.engineer import EnergyStorageEngineer
+
+        arr = np.tile(np.linspace(100, 500, 96), (30, 1))
+        labels = ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)]
+        dates = ["2026-07-%02d" % (i + 1) for i in range(30)]
+        r = EnergyStorageEngineer.diagnose(
+            load_array=arr, time_labels=labels, date_labels=dates, province="浙江",
+        )
+        self.assertIsNone(r.get("error"))
+        self.assertIn("recommendation", r)
+
+    def test_diagnose_with_extensions_config_has_k6(self):
+        from pro_max.analysis.engineer import EnergyStorageEngineer
+        from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG
+
+        arr = np.tile(np.linspace(100, 500, 96), (30, 1))
+        labels = ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)]
+        dates = ["2026-07-%02d" % (i + 1) for i in range(30)]
+        r = EnergyStorageEngineer.diagnose(
+            load_array=arr, time_labels=labels, date_labels=dates, province="浙江",
+            extensions_config=DEFAULT_EXT_CONFIG,
+        )
+        self.assertIn("rainflow", r.get("extensions") or {})
+        self.assertIn("k6", r["extensions"]["rainflow"])
+
+
 if __name__ == "__main__":
     unittest.main()

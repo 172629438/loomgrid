@@ -72,6 +72,17 @@ class UltraAPI:
         "services.capacity",
     )
 
+    # 2026-12-25：pro_max 自己的分析层模块（从 Ultra 搬过来的符号在这些模块里）。
+    # 以前 _iter_sources 只看 algorithms.*/services.* → data_quality / tariff 里的
+    # _classify_consumer_type / tariff_to_strategy … 找不到。
+    _EXTRA_MODULES = (
+        "pro_max.analysis.ultra_legacy",
+        "pro_max.analysis.data_quality",
+        "pro_max.analysis.tariff",
+        "pro_max.analysis.tariff_data",
+        "pro_max.analysis.extensions",
+    )
+
     _ALIASES = {
         "_compute_data_health_score": ("compute_data_health_score",),
         "_classify_consumer_type": ("classify_consumer_type",),
@@ -112,6 +123,11 @@ class UltraAPI:
                 continue
 
         for name in self._SERVICE_MODULES:
+            mod = maybe_module(name)
+            if mod is not None:
+                yield mod
+
+        for name in self._EXTRA_MODULES:
             mod = maybe_module(name)
             if mod is not None:
                 yield mod

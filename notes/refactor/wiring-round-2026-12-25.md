@@ -44,3 +44,20 @@
 - **pro_max analysis 层 23/27 符号缺失**：`_compute_data_health_score`、`_get_operating_days`、`_recommend_display_params`、`estimate_dr_revenue`、`_infer_dt_minutes` 及 CAP_*/ECON_*/CHARGE_MODE_* 等常量在 Ultra 单文件里没迁；且 `AnalysisBridge` 也没被实例化过 → 属整层迁移，另开一轮。
 - **Pro 完成页/失败明细/重试**：`MainNoticeQueue.qml` 未被引用、`generationDialogRequested` 无 QML 连接。
 - 共存计划：P0-1 差异基线、P0-3 真实入口传参、P1-4 生效口径快照、P1-6 K8 UI。
+
+## 3. pro_max analysis 层 23/27 缺符号 → 迁移补全（2026-12-25 再续）
+
+- 新增 `pro_max/analysis/ultra_legacy.py`：把 Ultra 里还遗漏的符号搬过来
+  `_compute_data_health_score` / `_recommend_display_params` / `estimate_dr_revenue` /
+  `_infer_dt_minutes` / `_get_operating_days` + 常量 CAP_* / ECON_* / CHARGE_MODE_* /
+  XFMR_POWER_FACTOR / DQ_HEALTH_ABORT_THRESHOLD / CAP_DAYS_PER_YEAR / DR_SUBSIDY_DB / DR_DEFAULT_PRICE。
+- `UltraAPI._EXTRA_MODULES`：加 `pro_max.analysis.{ultra_legacy,data_quality,tariff,tariff_data,extensions}`
+  → `_classify_consumer_type` / `_analyze_demand_characteristics` / `_decompose_load_trend` /
+  `_extreme_day_analysis` / `tariff_to_strategy` / `check_tariff_db_freshness` / `PROVINCE_TARIFF_DB` /
+  `run_extensions` 都能从 DEFAULT_API 找到（之前只找 algorithms.* / services.*）。
+- 实测：`EnergyStorageEngineer.diagnose(load_array, ...)` 用 DEFAULT_API 不再报错（返回
+  data_profile / consumer / demand / recommendation / economics / …）；带 `extensions_config=DEFAULT_EXT_CONFIG`
+  会出 `extensions.rainflow.k6`。
+- 测试：`tests/test_app_services.py::AnalysisLayerWiringTests` 3 条（符号解析 16 个 / diagnose 无 error /
+  带 extensions 出 k6）。pytest 1264 passed。
+- 仍待：`AnalysisBridge` 还没被实例化（没有 QML 入口）；`_get_operating_days` 目前固定 330（原 Ultra 读 Config）。
