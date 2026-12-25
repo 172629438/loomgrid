@@ -1,0 +1,251 @@
+# Parity deep audit · CJK string inventory (2026-12-26)
+
+## fusion
+- old CJK literals (len>=4): 896 ; not found verbatim in new corpus: 506 (56%)
+
+### top missing samples (first 120)
+-    充电空间 = Σ max(容量线 − 负荷, 0) × dt\n\n
+-   95% × 93% = 88.35%（行业口径的「整柜整体效率」）\n\n
+-   psutil 未安装：超大文件时无法根据内存自适应并行度，可能因内存不足崩溃。建议手动安装：pip install psutil
+-   · 红：放电空间（还能往下卸多少）\n
+-   · 绿：充电空间（还能往上装多少）\n
+-   · 金：光伏返送（负荷为负的部分）\n\n
+-   充电 = Σ min(额定功率, max(−负荷, 0)) × dt\n
+-   充电空间 = Σ min(额定功率, −负荷) × dt\n
+-   放电空间 = Σ min(额定功率, 负荷)  × dt\n\n
+-   数量级，很可能就是忘了乘。\n\n
+-   第几天:
+-   系统效率:
+-   评估策略:
+-   铭牌 261 kWh 的柜子，实际能搬多少能量？\n
+-  | DOD={dod_val}% × 效率={eff_val}% = 综合{k * 100:.2f}%
+- %s 兜底回复失败
+- %s 处理异常
+- 1. 图上画一条水平参考线，看负荷有没有超\n
+- 2. Mode A（需量模式）下，它就是充电空间的封顶值：\n
+- 261 柜典型 125 kW/台。
+- 261 柜：95% × 93% = 88.35%，约 88%。\n\n
+- 90% = SOC 区间 5%~100%；95% = 5%~100% 可用 95 个点。\n
+- <b>{month} 第 {day_idx + 1} 天</b>　
+- <b>储能参数</b>
+- <b>参数设置</b>
+- <b>图表标题模板</b><br><small>变量：{表号} {年月} {资产} {工作表}</small>
+- <b>开始时间</b> (例: 08:30 / 8.5 / 8 30 / 830):
+- <b>文件:</b> {os.path.basename(self.fp)}<br><b>工作表:</b> {self.sheet}<br><b>结构:</b> {'多工作表' if multi_sheet else '单工作表'}
+- <b>日期数:</b> {s.date_count}<br><b>时间点数:</b> {s.time_points}<br>
+- <b>月份</b>
+- <b>月度充放电空间 (kWh)</b>
+- <b>模拟策略</b>
+- <b>源月份</b>
+- <b>状态</b>
+- <b>省份:</b> {self.province_name}
+- <b>类型</b>:
+- <b>结束时间</b>:
+- <b>表号:</b> {s.asset_value or '未命名'}<br><b>月份:</b> {s.month_str}<br>
+- <b>请选择分析场景：</b>
+- <b>负荷范围:</b> {cur_min:.2f} ~ {cur_max:.2f}{fmt_label}
+- <b>资产：{asset}</b>  模式：{self.mode}
+- <b>输出文件名模板</b><br><small>变量：{表号} {年月} {资产} {工作表}</small>
+- <b>输出目录:</b> {self.output_dir}
+- <br><b>数据格式:</b> 宽表
+- <br><b>数据格式:</b> 正向有功示数表（已自动差分）
+- <br><b>数据格式:</b> 长表
+- <br><i>将按表号创建子文件夹</i>
+- <h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th><th>表号</th><th>月份</th><th>源文件</th></tr>
+- <small>程序将对每个选中的列按日期分组、按时间顺序差分，自动计算平均功率。请勾选所有累积电度列。</small>
+- <span style="color:gray; font-style:italic;">当前未启用日期突出，曲线颜色无特殊含义</span><br>
+- <span style='color:{color}'>{mark} 图示 {area:.1f} / 
+- AC-AC 往返效率（充 + 放），含 PCS、线损、辅助能耗，默认 93%。\n
+- DOD × 系统效率，自动算出。实际可搬占铭牌的比例
+- DOD（放电深度）
+- GUI异常:\n{''.join(traceback.format_exception(exc_type, exc_value, exc_tb))}
+- Mode A 未检测到容量线, 充电空间将全为0. 请在预览窗口设置容量线.
+- Mode B / C（功率模式）下：\n
+- Mode B/C 下限制充放空间的功率天花板
+- RTE = DOD × 系统效率，自动跟随左边两个参数变化，不可单独编辑。\n
+- RTE（整柜整体效率）
+- SOC 可用窗口深度，不是效率。261 柜默认 95%
+- [_recalc_spaces] 月份无法识别({month_str!r})，跳过该月测算；请检查文件名或数据内日期列
+- [{os.path.basename(fp)}/{sheet}] {_dropped} 行的日期无法识别，已跳过
+- [空间预览] 绘图失败: {e}
+- \n\n是否尝试自动安装？（需要网络连接，约几秒钟）
+- chardet 未安装，编码检测将降级为顺序尝试。
+- chinesecalendar 已安装成功，现在可以使用节假日高亮。
+- matplotlib 未安装，请先安装 matplotlib
+- v3.2fix: 200ms防抖——快速连击只执行最后一次重算.
+- v3.2fix: 优先取当前预览月的billing, 回退到第一个summary.
+- v3.2fix: 关闭时保存参数和几何,停止定时器,下次打开自动恢复.
+- v3.2fix: 导出确认对话框关闭.
+- {FUSION_APP_NAME} v{FUSION_VERSION}\n\n本工具适用于批量生成负荷曲线图表，\n并支持专业储能分析。\n\n请先添加 Excel/CSV 文件开始。
+- {best_src:02d}月
+- {i}月
+- {label}出错，本条已跳过：\n{e}
+- {label}异常：{e}
+- {month_int}月
+- {month} 第 {day_no} 天　
+- {msg}\n输入 y 安装，其他键跳过：
+- {nearest:02d}月
+- {pkg} 安装成功 (--user)
+- {pkg} 安装成功 (全局)
+- {spec['desc']}\n\n文件位置：\n{path}\n\n
+- {summary.asset_value or '未命名'} - {summary.month_str} ({error_msg or '无数据'})
+- {year}年没有可用数据，无法推荐。
+- {year}年没有可用数据，无法模拟。
+- · 专业模式里默认的充电段与放电段\n\n
+- · 仅背景 —— 只在峰谷区间填淡色\n
+- · 关闭 —— 不上色\n\n
+- · 图上哪些区间标峰色、哪些标谷色\n
+- · 应用至全部 —— 改所有分组，相当于全局倍率\n\n
+- · 应用至勾选 —— 改树里打勾的所有分组\n
+- · 应用至当前 —— 只改选中的那一个分组（资产 × 月份）\n
+- · 或拿一个已知量级的月份对一下——若算出的容量比预期小两个\n
+- · 最大需量线是数据里实际出现的峰值（自动算）\n\n
+- · 看变压器铭牌或 CT/PT 变比（如 200/5 = 40 倍）；\n
+- · 背景+图例 —— 额外在图上标出哪个颜色代表什么时段\n
+- · 计费容量线是你设定的目标/上限（可能需要填）\n
+- · 选保守 → 满足天数偏少、反推容量偏大（宁可多装）\n
+- · 选宽松 → 满足天数偏多、反推容量偏小（看着更划算，但可能带不动）
+- ⚠️ 节假日识别需要安装 chinesecalendar 库，<a href='install'>点击安装</a>
+- 「一键最大需量」会把当月负荷峰值填进来：\n
+- 「等效分析天数」是按 365 天折算后的天数。
+- 「采集时间」「总有功」这类列，报「未找到所需列」。\n\n
+- 【{s.asset_value or '未命名'}】{s.month_str} | 日期:{s.date_count} | 点数:{s.time_points} | 范围:{s.min_val:.2f}~{s.max_val:.2f} | {status}{fmt_label}\n
+- 【一充一放】\n
+- 【不勾】（默认）\n
+- 【两充两放（独立评估）】\n
+- 【保守 · 每段都要够】（原「最小可行容量」）\n
+- 【勾上】\n
+- 【宽松 · 任一次够即可】（原「满载利用率」）\n
+- 一台储能柜的铭牌容量，用来算需要几台
+- 一台储能柜的额定功率（kW），乘柜数得系统总功率
+- 一天内两组充放循环（如谷充-峰放、平充-尖放），\n
+- 一天内的充放循环次数，决定取哪些时段参与测算
+- 一天只算一次充电一次放电。下方会出现「充电段 / 放电段」\n
+- 一天里只要存在某一次充放循环，它的充量与放量都 ≥ 配置容量，\n
+- 一天里只要有一次循环装得下，这天就算满足。
+- 一天里每一个充放时段的可用空间都 ≥ 配置容量，这天才算满足。\n
+
+## ultra
+- old CJK literals (len>=4): 2849 ; not found verbatim in new corpus: 1961 (69%)
+
+### top missing samples (first 120)
+-        MPC 模型预测控制报告
+-    (按 {demand_price} 元/kW/月)\n\n
+-    ⚠ 有未保存的自定义更改
+-    ⚠️ 天数过少: {', '.join(short_months[:5])}{'...' if len(short_months)>5 else ''} (最少{min_days}天,建议≥30天)
+-    ❌ {len(self._scan_errors)} 个文件读取失败 (可重试)
+-    只有10%的极端不利场景会低于此值.若P90仍>基准,项目风险可控.
+-    回收期:{r['payback_years']:.1f}年 | 收益:¥{r['annual_revenue']:,.0f}
+-    成本:{r['cost_per_kwh']}元/kWh | 循环:{r['cycle_life']}次 | 安全:{r['safety']}
+-    📅 {total_days} 天 | 🏷 {len(assets)} 资产 | 🗓 {len(months)} 月 | ⏱ {', '.join(str(t) for t in sorted(time_points))} 点/天
+-   Ctrl+1~4  切换高亮模式\n
+-   Ctrl+A    全选文件列表\n
+-   Ctrl+O    添加文件\n
+-   Ctrl+Q    退出程序\n\n
+-   Ctrl+滚轮 缩放图表
+-   Del       删除选中文件\n
+-   {label}: {count:.0f} 次
+-   {label}: 电池 ¥{pack:,.0f}/kWh, BOS ¥{bos:,.0f}/kW, 
+-   {month} {label}: 专业={pv:.0f}kWh vs 基础={bv:.0f}kWh (偏差 {dev*100:.0f}%)
+-   ← ->       导航分组\n
+-   「取消」— 不融合了
+-   「否」— 手动输入其他年份\n
+-   「是」— 就用 {suggested_year} 年\n
+-   亏损概率 (IRR<0): {result['loss_probability']}%\n
+-   低于行业基准8%概率: {result['below_benchmark_probability']}%\n\n
+-   固定: {result['comparison']['fixed_max']:.1f} kW\n
+-   差值: +{result['comparison']['delta_kw']:.1f} kW
+-   新能源直供: 
+-   滑动: {result['comparison']['sliding_max']:.1f} kW\n
+-   电网购电: 
+-   评估策略:
+-   转换为:
+-  (宽表)
+-  (示数转功率)
+-  (默认)
+-  + P-core亲和性({pcore_count}核)
+-  DOD={dod_val}%(实际可用{cap_before_dod:.1f}kWh)
+-  | 容量费: ¥{cap_rev:,.0f}/年
+-  | 电池寿命: {_econ.get('battery_life_years', '-')}年
+-  | 示例列: {', '.join(dates)}
+-  ⚠丢弃率{s.dropped_ratio:.0%}
+-  元/kVA·月
+-  受影响列: {bad_names[:5]}...
+-  受影响列: {bad_names}
+-  周{weekdays[parsed.weekday()]}
+-  等{len(found)}个
+- (IRR未收敛或为负值,仅供参考)
+- (MAD阈值={mad_threshold}, 距离阈值={threshold:.2f})
+- (\d{4})年(\d{1,2})月(\d{1,2})日
+- (历史峰值{hist_max:.0f}kW, 变化{result["delta_pct"]:+.1f}%)
+- (失败){f}
+- (无最近文件)
+- (检测到多列时间点负荷,宽表格式)
+- (检测到正向有功示数特征,将自动差分计算功率)
+- (检测到转置宽表,日期列已自动勾选为负荷数据)
+- (长表格式)
+- ,较均值低 {deficit_pct:.0f}%,容重等级{sev_label}
+- -- 选择预设 --
+- -> 瓶颈月 {min_month},为组内均值的 {ratio*100:.0f}%(最充裕月 {max_kw:.0f}kW)
+- ... 共 {len(failed_info)} 项\n
+- 1 拖入文件 → 2 自动识别列 → 3 点击开始生成
+- 1. 文件数据为空或格式不匹配\n
+- 1000次风险模拟: P10/P50/P90置信区间
+- 114号文容量电价(含{project_year}年退坡系数{deg_factor})
+- 2. 映射配置错误(日期列/负荷列选错)\n
+- 2025-6月29日
+- 2026年工商业储能主力,循环寿命长
+- 25年NPV(万元)
+- 3. 扫描阶段未发现有效数据\n\n
+- 4h系统 ¥{(pack*4+bos):,.0f}/kW
+- 5模型竞赛+集成加权: 预测未来7天负荷+置信区间+场景推演
+- 6月29日
+- 8760h全局MILP优化:精确求解最优配储容量+充放策略,耗时较长
+- 8760h全局最优: 精确求解配储容量+充放策略(需ortools)
+- 96点价格曲线导入({os.path.basename(filepath)})
+- <!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>储能方案建议书</title>
+- <b>MPC 24h滚动优化</b> | 
+- <b>{item}</b> 阶梯对比 ({len(steps)}步)
+- <b>{self.ind_combo.currentText()}</b> · {param_label}扫描 · {len(results)}个阶梯
+- <b>三情景推演</b> (乐观/基准/悲观)
+- <b>四目标优化对比</b> — 每种目标推荐一个最优配置
+- <b>四目标并排对比</b> — 不同策略下经济/环保指标
+- <b>多设备对比</b> — 各品牌最优配置(NPV最大化)
+- <b>数据健康评分: {score}/100 ({grade}级)</b><br>
+- <b>日期数:</b> {s.date_count}<br><b>时间点数:</b> {s.time_points}<br>
+- <b>月份</b>
+- <b>模拟策略</b>
+- <b>源月份</b>
+- <b>状态</b>
+- <b>表号:</b> {s.asset_value or '未命名'}<br><b>月份:</b> {s.month_str}<br>
+- <b>请匹配客供负荷月份与光伏发电量月份：</b>
+- <b>请选择分析场景:</b>
+- <b>负荷范围:</b> {cur_min:.2f} ~ {cur_max:.2f}{fmt_label}{drop_warn}{conv_warn}
+- <b>配置 2~3 组储能参数,对比经济指标.自动推荐最优方案.</b>
+- <b>🎲 负荷模拟</b>
+- <b>🏷 资产:{asset}</b>  模式:{self.mode}
+- <b>🏷 资产:{asset}</b>  模式:{self.mode}  {mode_icon} {meta.get('label', '')}
+- <b>🏷 资产:{asset}</b>  模式:{self.mode}  {mode_icon} {mode_meta.get('label', '')}
+- <b>📊 月度充放电空间 (kWh)</b>
+- <b>📋 月度充放电空间评估(按电价政策分组取最小值)</b>
+- <br>-> 该段全年总充电空间 {total:,.0f}kWh
+- <br>-> 该段全年总放电空间 {total:,.0f}kWh
+- <br><b>数据格式:</b> 宽表
+- <br><b>数据格式:</b> 正向有功示数表(已自动差分)
+- <br><b>数据格式:</b> 长表
+- <br><span style='color:{danger_color}; font-weight:bold;'>⚠ 丢弃率 {s.dropped_ratio:.1%},请检查日期格式 -> 审计日志: logs/audit/</span>
+- <br><span style='color:{danger_color}; font-weight:bold;'>⚠ 累积示数转换可能失真</span>
+- <br><span style='color:{danger_color};'>📋 丢弃 {s.dropped_ratio:.1%} 行 -> 审计日志: logs/audit/dropped_data.csv</span>
+- <h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th><th>表号</th><th>月份</th><th>源文件</th></tr>
+- <h3 style="margin-bottom:4px;">📊 {group_name} · 充放电空间评估</h3>
+- <i>回收期≤5年(绿底)=投资方认可 | NPV>0(蓝底)=盈利 | 25年折现率=6%</i>
+- <i>无法加载日期数据</i>
+- <li>储能额定功率建议 >= <b>{rec_power:.0f}kW</b>,可覆盖组内全年最不利放电月</li>
+- <li>储能额定容量建议 >= {worst_c:.0f}kW x {worst_c_h:.1f}h ~= <b>{worst_c*worst_c_h:.0f}kWh</b>(按最不利充电段"{worst_c_label}"估算)</li>
+- <li>充/放功率比约 {avg_ratio:.1f}:1,可据此优化充放电倍率配置</li>
+- <li>实际配置可参照组内均值折中,避免为单月异常值过度设计</li>
+- <p style="color:#888;">(无可用数据,请先配置电价策略并加载负荷数据)</p>
+- <p style="font-weight:bold;margin:10px 0 4px;">📐 容量规划建议</p>
+- <p style="font-weight:bold;margin:8px 0 4px;">⚡ 放电能力</p>
+- <p style="font-weight:bold;margin:8px 0 4px;">🔋 充电能力</p>
+- <p style='font-size:10px; color:gray;'>或点击工具栏 <b>📁 添加文件</b> 按钮</p>

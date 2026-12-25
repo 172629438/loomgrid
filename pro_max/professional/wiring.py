@@ -1,0 +1,123 @@
+# -*- coding: utf-8 -*-
+"""ProfessionalServices 的生产装配（2026-12-26 深对比审计补）。
+
+背景（已核实）：`pro_max/bridge/preview.py::_build_professional_services` 曾只返回
+`ProfessionalServices(segment_periods=..., segmented_spaces=...)` —— `actions == {}`，
+`economic_summary / diagnostic_summary / demand_summary / tariff_prices / fitted_curves`
+全是 None → ProfessionalWindow 里点「综合诊断」「调度仿真」「预测」「MPC」「Monte Carlo」
+会 `ServiceUnavailable: 尚未接入分析服务：…`。`adapters.bind_*` 从未被生产代码调用。
+
+这里是唯一的生产装配入口（`_build_professional_services` 改为调它）。
+暂未接的：economic_summary（待移植 Ultra calc_economic_summary）、pv 算法（KLEIN 等未迁）——
+保持 None，不拿假服务冒充。
+"""
+
+from __future__ import annotations
+
+
+def _tariff_prices(province):
+    """(peak, valley) 元/kWh —— 取自 PROVINCE_TARIFF_DB；查不到返回 None。"""
+    try:
+        from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
+
+        entry = PROVINCE_TARIFF_DB.get(str(province or ""))
+
+        if not isinstance(entry, dict):
+            return None
+
+        peak = entry.get("peak")
+        valley = entry.get("valley")
+
+        if peak is None or valley is None:
+            return None
+
+        return float(peak), float(valley)
+    except Exception:
+        return None
+
+
+def _diagnostic_summary(model):
+    """摘要诊断 = EnergyStorageEngineer.diagnose（与 adapters.bind_engineer 同源）。"""
+    from pro_max.analysis.engineer import EnergyStorageEngineer
+
+    data = model.work_data()
+
+    if not data:
+        return {}
+
+    full, times, dates = model.full_load()
+    first = next(iter(data.values()))
+
+    report = EnergyStorageEngineer.diagnose(
+        full,
+        times,
+        dates,
+        province=model.province,
+        billing=getattr(first, "billing", None),
+    )
+
+    return report if isinstance(report, dict) else {}
+
+
+def _demand_summary(model):
+    """需量摘要：逐月滑窗最大需量（calc_demand 默认 15min 滑窗）。"""
+    from pro_max.analysis import demand as _demand
+
+    work = model.work_data()
+
+    if not work:
+        return {}
+
+    months = {}
+    peak = 0.0
+
+    for key, item in work.items():
+        try:
+            series = _demand.load_array_to_series(
+                item.load_array,
+                item.time_labels,
+                item.date_labels,
+            )
+            value = float(_demand.calc_demand(series).max_demand)
+        except Exception:
+            continue
+
+        months[str(key)] = round(value, 2)
+        peak = max(peak, value)
+
+    if not months:
+        return {}
+
+    return {"max_demand": round(peak, 2), "months": months}
+
+
+def build_professional_services():
+    """生产版 ProfessionalServices（adapters 全绑）。"""
+    from pro_max.professional.services import ProfessionalServices
+    from pro_max.professional import adapters
+
+    from pro_max.analysis.engineer import EnergyStorageEngineer
+    from pro_max.analysis import dispatch as _dispatch
+    from pro_max.analysis.forecast import ForecastConfig, ForecastEngine
+    from pro_max.analysis.mpc import MPCConfig, MPCController
+    from pro_max.analysis.risk import run_monte_carlo
+    from pro_max.analysis.curve_fit import compute_fitted_curves
+    from core.periods import _segment_periods
+    from core.spaces import compute_segmented_spaces
+
+    services = ProfessionalServices(
+        segment_periods=_segment_periods,
+        segmented_spaces=compute_segmented_spaces,
+        fitted_curves=compute_fitted_curves,
+        tariff_prices=_tariff_prices,
+        diagnostic_summary=_diagnostic_summary,
+        demand_summary=_demand_summary,
+    )
+
+    adapters.bind_engineer(services, EnergyStorageEngineer)
+    adapters.bind_dispatch(services, _dispatch.simulate_daily_dispatch)
+    adapters.bind_forecast(services, ForecastConfig, ForecastEngine)
+    adapters.bind_mpc(services, MPCConfig, MPCController)
+    adapters.bind_monte_carlo(services, run_monte_carlo)
+
+    return services

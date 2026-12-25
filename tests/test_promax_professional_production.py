@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""2026-12-26 深对比审计：ProfessionalServices 生产装配（adapters 接线）。
+
+此前 `pro_max/bridge/preview.py::_build_professional_services` 只给 segment_periods /
+segmented_spaces → actions 为空 → ProfessionalWindow 里「综合诊断 / 调度仿真 / 预测 /
+MPC / Monte Carlo」全报「尚未接入分析服务」。本文件直测生产装配本身（不注入 fake）。
+"""
+from __future__ import annotations
+
+import threading
+
+import numpy as np
+
+from pro_max.professional.model import ProfessionalModel, SourceGroup
+from pro_max.professional.wiring import build_professional_services
+
+
+def _group():
+    loads = np.tile(np.linspace(100.0, 400.0, 96), (2, 1))
+    times = ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)]
+    return SourceGroup(
+        index=0,
+        asset="A001",
+        month="2025-01",
+        billing={"value": 500},
+        multiplier=1.0,
+        data={
+            "load_array": loads,
+            "time_labels": times,
+            "date_labels": ["2025-01-01", "2025-01-02"],
+        },
+    )
+
+
+def _model():
+    services = build_professional_services()
+    model = ProfessionalModel("A", services)
+    model.load(
+        [_group()],
+        province="浙江",
+        periods={
+            "1": [
+                {"type": "charge", "start": 0, "end": 6},
+                {"type": "discharge", "start": 16, "end": 22},
+            ]
+        },
+    )
+    model.recalculate()
+    return model
+
+
+def test_production_services_wiring():
+    s = build_professional_services()
+    for name in ("diagnose", "margin", "dispatch", "forecast", "mpc", "monteCarlo"):
+        assert name in s.actions, name
+    assert s.fitted_curves is not None
+    assert s.tariff_prices is not None
+    assert s.diagnostic_summary is not None
+    assert s.demand_summary is not None
+    assert s.tariff_prices("浙江") == (1.16, 0.28)
+
+
+def test_dispatch_action_end_to_end():
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    result = run_action(model, "dispatch", {}, lambda a, b: None, threading.Event())
+    assert result["title"] == "调度仿真"
+    assert "月均充电量" in result["text"]
+
+
+def test_demand_summary_on_production_model():
+    model = _model()
+    out = model.services.demand_summary(model)
+    assert out["max_demand"] > 0
+    assert any(str(k).endswith("2025-01") for k in out["months"])
+
+
+def test_tariff_prices_unknown_province_is_none():
+    s = build_professional_services()
+    assert s.tariff_prices("不存在的省") is None

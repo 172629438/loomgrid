@@ -539,14 +539,12 @@ class PreviewBridge(QObject):
         return None
 
     def _build_professional_services(self):
-        from pro_max.professional.services import ProfessionalServices
-        from core.periods import _segment_periods
-        from core.spaces import compute_segmented_spaces
+        # 2026-12-26 深对比审计：原来只给了 segment_periods / segmented_spaces →
+        # actions 为空，ProfessionalWindow 所有动作都报「尚未接入分析服务」。
+        # 现在走专业生产装配（adapters 全绑）：pro_max/professional/wiring.py
+        from pro_max.professional.wiring import build_professional_services
 
-        return ProfessionalServices(
-            segment_periods=_segment_periods,
-            segmented_spaces=compute_segmented_spaces,
-        )
+        return build_professional_services()
 
     def _professional_context(self):
         from pro_max.bridge.professional_link import PreviewProfessionalContext

@@ -1,0 +1,227 @@
+# Parity deep audit · symbol inventory (2026-12-26)
+
+## fusion: 负荷曲线批量生成工具 Pro 融合版 (v2.3).py
+- old top-level funcs: 17; classes: 24; new pkg py files: 49; new symbols(+shared): 962
+- top-level funcs not present by name anywhere: 11 / 17
+
+### unmatched top-level functions (name-based, incl. shared packages)
+
+- `_app_dir` (L67)
+- `_asset_path` (L91)
+- `_app_icon` (L111)
+- `_check_and_install_dependencies` (L217)
+- `_is_supported_file` (L294)
+- `make_help_icon` (L650)
+- `_dialog_handshake` (L790)
+- `_execute_plot_tasks` (L6707)
+- `build_light_palette` (L7827)
+- `build_dark_palette` (L7861)
+- `apply_global_stylesheet` (L7891)
+
+### old top-level classes (all)
+
+- HelpIcon (L608, 2 methods) → new has name: no
+- ProcessingSignals (L776, 0 methods) → new has name: no
+- ColumnRefreshTask (L864, 2 methods) → new has name: no
+- ThreadSafeCache (L890, 7 methods) → new has name: yes
+- PeriodEditDialog (L942, 3 methods) → new has name: no
+- GroupPeriodEditDialog (L998, 22 methods) → new has name: no
+- ProvinceStrategyEditDialog (L1411, 6 methods) → new has name: no
+- ChargeDischargeManagerDialog (L1535, 9 methods) → new has name: no
+- MappingDialog (L1680, 27 methods) → new has name: no
+- _GroupTreeController (L2499, 14 methods) → new has name: no
+- _PerGroupSettings (L2700, 15 methods) → new has name: no
+- PreviewRenderTask (L2793, 3 methods) → new has name: no
+- _PreviewRenderScheduler (L2871, 13 methods) → new has name: no
+- PreviewDialog (L3073, 65 methods) → new has name: no
+- PVFeedbackDialog (L4679, 3 methods) → new has name: no
+- ProfessionalModeDialog (L4761, 2 methods) → new has name: no
+- SimulationConfigDialog (L4870, 11 methods) → new has name: no
+- ProfessionalWindow (L5108, 35 methods) → new has name: no
+- _ManagedProcessPool (L6689, 3 methods) → new has name: no
+- ExportConfirmDialog (L6777, 24 methods) → new has name: no
+- ProcessingThread (L7284, 13 methods) → new has name: no
+- FileListWidget (L8002, 13 methods) → new has name: no
+- DropOverlay (L8182, 4 methods) → new has name: no
+- MainWindow (L8220, 47 methods) → new has name: no
+
+## ultra: 负荷曲线批量生成Ultra.py
+- old top-level funcs: 271; classes: 96; new pkg py files: 88; new symbols(+shared): 1482
+- top-level funcs not present by name anywhere: 75 / 271
+
+### unmatched top-level functions (name-based, incl. shared packages)
+
+- `_thread_excepthook` (L136)
+- `_get_mpl` (L208)
+- `_get_mpatches` (L213)
+- `_check_and_install_dependencies` (L326)
+- `_compute_cache_key` (L369)
+- `_get_or_compute` (L378)
+- `_invalidate_compute_cache` (L391)
+- `_data_fingerprint` (L504)
+- `_run_milp_with_timeout` (L523)
+- `_cached_milp_solve` (L545)
+- `safe_ui_op` (L561)
+- `_safe_plt_figure` (L587)
+- `_background_dep_check` (L663)
+- `_set_log_dir` (L682)
+- `_create_file_handler` (L698)
+- `_detect_cjk_font` (L727)
+- `_get_embedded_font_family` (L754)
+- `_get_emoji_font_path` (L761)
+- `_load_emoji_fonts` (L774)
+- `get_default_font` (L790)
+- `apply_global_font` (L800)
+- `get_font_metrics` (L814)
+- `set_global_theme` (L825)
+- `invalidate_qss_cache` (L1402)
+- `force_light_theme` (L1408)
+- `force_dark_theme` (L1412)
+- `_apply_theme_palette` (L1416)
+- `compare_battery_options` (L1559)
+- `batch_process_projects` (L1599)
+- `is_warning_muted` (L1739)
+- `mute_warning` (L1748)
+- `set_engine_mode` (L1777)
+- `get_engine_mode` (L1790)
+- `calc_capacity_revenue` (L2410)
+- `_haurwitz_clear_sky_ghi` (L2997)
+- `calc_pv_hourly_output` (L3036)
+- `_init_logging_now` (L3341)
+- `_is_supported_file` (L4217)
+- `_cache_enc_result` (L6384)
+- `_validate_periods_schema` (L7264)
+- `_grade_color` (L8817)
+- `_safe_step_label` (L14169)
+- `extract_load_features` (L23513)
+- `_execute_plot_tasks` (L27634)
+- `_process_plot_wrapper` (L27692)
+- `show_tour_guide` (L29306)
+- `_release_tour_lock` (L29323)
+- `apply_global_stylesheet` (L29330)
+- `_cleanup_orphan_tempfiles` (L29335)
+- `_setup_windows_environment` (L29366)
+- `_setup_stderr_redirect` (L29383)
+- `_show_welcome_if_needed` (L29602)
+- `_add_prophet_model` (L29624)
+- `_add_xgboost_model` (L29631)
+- `calc_lcos` (L31735)
+- `show_optimize_dialog` (L32182)
+- `profile_ultra` (L33141)
+- `solve_user_side_bess` (L33604)
+- `solve_bess_arbitrage` (L33698)
+- `analyze_battery_cycles` (L34137)
+- `format_cycle_report` (L34221)
+- `_parse_min_stl` (L34582)
+- `calc_demand_saving` (L35276)
+- `calc_energy_saving` (L35282)
+- `calc_monthly_settlement` (L35287)
+- `_get_bess_setting` (L35383)
+- `_set_bess_setting` (L35387)
+- `_extract_load_data` (L35391)
+- `_run_demand_analysis` (L35420)
+- `_run_bess_scheduler` (L35454)
+- `_run_capacity_planner` (L35490)
+- `_show_algorithm_comparison` (L35522)
+- `_show_cycle_analysis` (L35531)
+- `_patched_main_init` (L35557)
+- `_patched_open_settings` (L35599)
+
+### old top-level classes (all)
+
+- FileMemory (L400, 8 methods) → new has name: no
+- RippleButton (L842, 7 methods) → new has name: no
+- GlowProgressBar (L941, 3 methods) → new has name: no
+- DesignTokens (L996, 2 methods) → new has name: yes
+- HslAnimator (L1350, 5 methods) → new has name: no
+- PeriodType (L1797, 0 methods) → new has name: yes
+- PVAlgorithm (L2594, 0 methods) → new has name: no
+- CurveLabel (L3306, 0 methods) → new has name: yes
+- ColorConst (L3312, 0 methods) → new has name: yes
+- PlotOptions (L3431, 2 methods) → new has name: yes
+- Anim (L3493, 14 methods) → new has name: no
+- Particle (L3635, 3 methods) → new has name: no
+- ParticleOverlay (L3717, 8 methods) → new has name: no
+- WindowAnimator (L3820, 5 methods) → new has name: no
+- Toast (L3881, 5 methods) → new has name: no
+- ToastManager (L3972, 3 methods) → new has name: no
+- AnimatedDialog (L4027, 4 methods) → new has name: no
+- LRUCache (L4077, 6 methods) → new has name: yes
+- MemoryLimitedCache (L4116, 8 methods) → new has name: yes
+- Config (L7306, 62 methods) → new has name: yes
+- ProcessingSignals (L8390, 0 methods) → new has name: no
+- ColumnRefreshTask (L8407, 2 methods) → new has name: no
+- HealthScoreTask (L8434, 2 methods) → new has name: no
+- GroupSummary (L8469, 3 methods) → new has name: yes
+- DataProvider (L8496, 10 methods) → new has name: yes
+- CircularProgressBar (L8822, 7 methods) → new has name: no
+- LogHighlighter (L8889, 2 methods) → new has name: no
+- FileListWidget (L8921, 13 methods) → new has name: no
+- DropOverlay (L9097, 6 methods) → new has name: no
+- PeriodEditDialog (L9878, 3 methods) → new has name: no
+- GroupPeriodEditDialog (L9969, 23 methods) → new has name: no
+- ProvinceStrategyEditDialog (L10473, 6 methods) → new has name: no
+- ChargeDischargeManagerDialog (L10613, 13 methods) → new has name: no
+- ColumnTypeHeader (L10907, 15 methods) → new has name: no
+- DataPreviewDialog (L11076, 10 methods) → new has name: no
+- MappingDialog (L11403, 29 methods) → new has name: no
+- _GroupTreeController (L12436, 16 methods) → new has name: no
+- _PerGroupSettings (L12667, 15 methods) → new has name: no
+- _PreviewRenderScheduler (L13212, 21 methods) → new has name: no
+- PVFeedbackDialog (L13634, 3 methods) → new has name: no
+- ProfessionalModeDialog (L13721, 2 methods) → new has name: no
+- SimulationConfigDialog (L13827, 10 methods) → new has name: no
+- PVMonthMatchDialog (L14035, 5 methods) → new has name: no
+- ProfessionalWindow (L14182, 118 methods) → new has name: no
+- _ExportVectorWorker (L19190, 2 methods) → new has name: no
+- PreviewDialog (L19227, 115 methods) → new has name: no
+- ExportConfirmDialog (L22302, 24 methods) → new has name: no
+- UIState (L22919, 0 methods) → new has name: no
+- LoadSimulationDialog (L23559, 23 methods) → new has name: no
+- MainWindow (L24345, 95 methods) → new has name: no
+- ProcessingThread (L27000, 16 methods) → new has name: no
+- _ManagedProcessPool (L27569, 3 methods) → new has name: no
+- MappingProgressTransition (L27706, 6 methods) → new has name: no
+- BlueprintTransition (L27948, 5 methods) → new has name: no
+- SplashAnimation (L28117, 38 methods) → new has name: no
+- TourStep (L29006, 1 methods) → new has name: no
+- TourOverlay (L29014, 11 methods) → new has name: no
+- SchemeComparisonDialog (L30569, 4 methods) → new has name: no
+- ScenarioComparisonDialog (L30688, 3 methods) → new has name: no
+- SensitivitySliderPanel (L30828, 6 methods) → new has name: no
+- EnergyStorageEngineer (L31136, 3 methods) → new has name: yes
+- DataBus (L31559, 3 methods) → new has name: yes
+- FinanceEngine (L31588, 4 methods) → new has name: yes
+- ReportEngine (L31912, 4 methods) → new has name: yes
+- StorageOptimizer (L31968, 8 methods) → new has name: yes
+- LoadSimDialog (L32234, 7 methods) → new has name: no
+- ParkSimDialog (L32547, 5 methods) → new has name: no
+- WorkflowOrchestrator (L32672, 4 methods) → new has name: yes
+- MilpDevice (L32769, 0 methods) → new has name: yes
+- MilpConfig (L32779, 1 methods) → new has name: yes
+- MilpResult (L32804, 0 methods) → new has name: yes
+- _ModuleShim (L33177, 0 methods) → new has name: no
+- DemandReport (L33326, 0 methods) → new has name: yes
+- ScheduleReport (L33337, 0 methods) → new has name: yes
+- CapacityReport (L33351, 0 methods) → new has name: yes
+- DemandConfig (L33383, 0 methods) → new has name: yes
+- DemandResult (L33392, 0 methods) → new has name: yes
+- BESSParams (L33564, 0 methods) → new has name: yes
+- DispatchInput (L33576, 0 methods) → new has name: yes
+- DispatchResult (L33590, 0 methods) → new has name: yes
+- CostScenario (L33803, 0 methods) → new has name: yes
+- NRELCostData (L33811, 0 methods) → new has name: yes
+- ITCConfig (L33856, 1 methods) → new has name: yes
+- CapacityPlan (L33878, 0 methods) → new has name: yes
+- InvestmentParams (L33896, 0 methods) → new has name: yes
+- DemandCompareResult (L33990, 0 methods) → new has name: yes
+- CycleReport (L34127, 0 methods) → new has name: no
+- SettlementPeriod (L34609, 0 methods) → new has name: no
+- ForecastConfig (L34629, 0 methods) → new has name: yes
+- ForecastResult (L34641, 2 methods) → new has name: yes
+- ForecastEngine (L34715, 4 methods) → new has name: yes
+- MPCConfig (L35079, 0 methods) → new has name: yes
+- MPCStep (L35097, 0 methods) → new has name: yes
+- MPCResult (L35110, 0 methods) → new has name: yes
+- MPCController (L35121, 3 methods) → new has name: yes
+- AnnualSettlement (L35265, 0 methods) → new has name: no
