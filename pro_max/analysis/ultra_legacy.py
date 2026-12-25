@@ -40,8 +40,17 @@ DR_SUBSIDY_DB = {
 
 
 def _get_operating_days():
-    """年运行天数（默认 330；原 Ultra 会读 Config，这里回落默认值）。"""
-    return CAP_DAYS_PER_YEAR
+    """年运行天数（原 Ultra：读 Config.app_settings.operating_days，缺省 330）。
+
+    GPT 复审：固定 330 是回归。这里先试读 services.config.Config；读不到再用 330。
+    """
+    try:
+        from services.config import Config
+
+        value = Config().app_set("operating_days", CAP_DAYS_PER_YEAR)
+        return int(value)
+    except Exception:
+        return CAP_DAYS_PER_YEAR
 
 
 def _infer_dt_minutes(time_labels, n_points):

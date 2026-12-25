@@ -346,7 +346,9 @@ class Runner(QThread):
         tasks = []
         for orig_idx in self.selected_indices:
             summary = self.summaries[orig_idx]
-            data = self.data_overrides.get(orig_idx) or provider.get_group_data(summary)
+            data = self.data_overrides.get(orig_idx)
+            if data is None:  # 用 is None，不用真值判断（数组真值会抛）
+                data = provider.get_group_data(summary)
             if data:
                 mult = self.per_group_multiplier.get(orig_idx, self.global_multiplier)
                 bill = self.per_group_billing.get(orig_idx) or self.billing_dict.get(orig_idx)

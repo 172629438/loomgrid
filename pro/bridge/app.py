@@ -303,17 +303,26 @@ class AppBridge(QObject):
         # DataProvider 缓存逐批累积，verify-11-14-p1 #06）→ 新一轮开始前释放上一轮。
         old_runner = getattr(self, "_runner", None)
         if old_runner is not None:
+            still_running = False
             try:
                 if old_runner.isRunning():
-                    old_runner.wait(2000)
+                    # wait() 返回 False = 超时。还在跑就不能 deleteLater（会销毁运行中的 QThread）
+                    # → 挂 finished -> deleteLater 等它自己结束（GPT 复审 2026-12-25）。
+                    still_running = not old_runner.wait(2000)
             except Exception:
-                pass
+                still_running = False
             try:
                 old_runner.blockSignals(True)
             except Exception:
                 pass
-            old_runner.deleteLater()
-
+            if still_running:
+                try:
+                    old_runner.finished.connect(old_runner.deleteLater)
+                except Exception:
+                    pass
+            else:
+                old_runner.deleteLater()
+          
         self._runner = Runner(
             spec,
             self._channel,

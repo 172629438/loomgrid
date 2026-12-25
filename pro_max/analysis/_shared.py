@@ -12,6 +12,16 @@ from . import _source
 _BINDINGS: dict[str, Any] = {}
 _MISSING = object()
 
+# source() 允许 fallback 到 DEFAULT_API 的符号白名单（见 source()）。
+_SOURCE_FALLBACK = frozenset({
+    "_parse_min",
+    "_normalize_time_column_name",
+    "_expand_overnight",
+    "PeriodType",
+    "BESS_SOC_MIN",
+    "BESS_SOC_MAX",
+})
+
 
 def bind_source(**symbols: Any) -> None:
     """启动阶段绑定上一单已迁移的共享符号；不应在计算过程中切换。"""
@@ -26,9 +36,10 @@ def source(name: str, default: Any = _MISSING) -> Any:
         return getattr(_source, name)
 
     # 运行时不调 bind_source → 之前这里直接 RuntimeError。补一条 UltraAPI（DEFAULT_API）
-    # 兜底：_parse_min / PeriodType / BESS_SOC_MIN 等都能从 algorithms.* 查到。
+    # 兜底（GPT 复审：限定允许回退的符号，保留旧日抛错契约）。
+    # 只放 extensions / 模拟器需要的那几个；其余未绑符号仍然抛。
     api = getattr(_source, "DEFAULT_API", None)
-    if api is not None:
+    if api is not None and name in _SOURCE_FALLBACK:
         value = api.get(name, _MISSING)
         if value is not _MISSING and value is not None:
             return value

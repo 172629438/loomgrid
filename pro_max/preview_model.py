@@ -952,9 +952,11 @@ class PreviewSession:
 
         extra = {}
 
-        if kind == "bill" and self.form.get("capacity_basis") == "transformer_kva":
+        if (kind == "bill" and value is not None
+                and self.form.get("capacity_basis") == "transformer_kva"):
             # K8：容量线单位=变压器容量（kVA）时，调用方传进来的 value 当 kVA 数
             # → GroupSettings.apply 里用 transformer_kva × power_factor 折成 kW 存 billing。
+            # value is None = 清除分支，必须不经过这里（GPT 复审 2026-12-25）。
             extra = {
                 "capacity_basis": "transformer_kva",
                 "transformer_kva": value,

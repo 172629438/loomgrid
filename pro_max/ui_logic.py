@@ -308,6 +308,20 @@ def default_preview_settings(
         billing_value = float(str(cfg.get("last_billing_value") or "").strip() or 0)
     except (TypeError, ValueError):
         billing_value = 0.0
+    # K8：保存的是 kVA 口径 → 先用同一套 helper 折成 kW 再给分组建容量线
+    # （否则快速模式会把 kVA 数当 kW 当（GPT 复审 #02））。
+    if cfg.get("capacity_basis") == "transformer_kva":
+        try:
+            from services.capacity import resolve_capacity_kw
+
+            kva = float(cfg.get("transformer_kva") or 0)
+            if kva > 0:
+                billing_value = resolve_capacity_kw(
+                    "transformer_kva", transformer_kva=kva,
+                    power_factor=float(cfg.get("power_factor") or 0.9),
+                ) or 0.0
+        except (TypeError, ValueError):
+            pass
     billing_on = bool(cfg.get("last_billing_enabled", False)) and billing_value > 0
     bill = {"type": "capacity", "value": round(billing_value, 2)} if billing_on else None
 
