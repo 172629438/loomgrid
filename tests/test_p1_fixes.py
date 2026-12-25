@@ -176,6 +176,25 @@ class K8UiModelTests(unittest.TestCase):
         s.apply_setting("bill", "current", 500)
         self.assertEqual(s.settings.effective_billing(s.current)["value"], 500.0)
 
+    def test_undo_redo_restores_basis_kva_pf_atomically(self):
+        """K8 undo/redo 原子恢复（GPT 复审 C2-3）。"""
+        s = self._session()
+        s.set_field("billing_enabled", True)
+        s.set_field("capacity_basis", "transformer_kva")
+        s.set_field("power_factor", 0.9)
+        s.apply_setting("bill", "current", 1000)
+        self.assertEqual(s.settings.effective_billing(s.current)["value"], 900.0)
+        self.assertEqual(float(s.form["transformer_kva"]), 1000.0)
+
+        s.history("bill")  # undo：billing 与三元组一并回退
+        self.assertIsNone(s.settings.effective_billing(s.current))
+        self.assertEqual(s.form["capacity_basis"], "transformer_kva")
+        self.assertEqual(float(s.form["transformer_kva"]), 0.0)
+
+        s.history("bill", redo=True)
+        self.assertEqual(s.settings.effective_billing(s.current)["value"], 900.0)
+        self.assertEqual(float(s.form["transformer_kva"]), 1000.0)
+
     def test_persisted_settings_keys(self):
         s = self._session()
         ps = s.persisted_settings()

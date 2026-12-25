@@ -488,6 +488,9 @@ class SettingChange:
     global_before: Any = None
     global_after: Any = None
     global_changed: bool = False
+    # K8 undo/redo 原子恢复（GPT 复审 C2-3）：basis / kVA / PF 三元组的前后快照
+    form_before: dict | None = None
+    form_after: dict | None = None
 
 
 class GroupSettings:
@@ -578,7 +581,8 @@ class GroupSettings:
         self._redo[kind].clear()
 
     def apply(self, kind, indices, value, *, as_global=False,
-              capacity_basis="active_kw", transformer_kva=None, power_factor=0.9):
+              capacity_basis="active_kw", transformer_kva=None, power_factor=0.9,
+              form_before=None, form_after=None):
         indices = tuple(sorted(set(int(i) for i in indices)))
 
         if not indices:
@@ -640,6 +644,8 @@ class GroupSettings:
             global_before=old_global,
             global_after=self._global(kind),
             global_changed=as_global,
+            form_before=form_before,
+            form_after=form_after,
         ))
 
         return set(indices)
@@ -950,6 +956,14 @@ class PreviewSession:
         if not indices:
             raise ValueError("没有选中任何分组")
 
+        # K8 undo/redo 原子：apply 前记录 form 三元组（basis / kVA / PF）
+        before_form = {
+            "capacity_basis": self.form.get("capacity_basis", "active_kw"),
+            "transformer_kva": float(self.form.get("transformer_kva", 0.0) or 0.0),
+            "power_factor": float(self.form.get("power_factor", 0.9) or 0.9),
+        }
+        after_form = before_form
+
         extra = {}
 
         if (kind == "bill" and value is not None
@@ -963,12 +977,21 @@ class PreviewSession:
                 "power_factor": float(self.form.get("power_factor") or 0.9),
             }
             value = None
+            # 把 apply 用到的三元组落回 form（之后 undo 时一并还原）
+            self.form.update(extra)
+            after_form = {
+                "capacity_basis": "transformer_kva",
+                "transformer_kva": float(extra["transformer_kva"]),
+                "power_factor": float(extra["power_factor"]),
+            }
 
         changed = self.settings.apply(
             kind,
             indices,
             value,
             as_global=(scope == "all"),
+            form_before=before_form,
+            form_after=after_form,
             **extra,
         )
 
@@ -979,10 +1002,19 @@ class PreviewSession:
         if kind not in ("mult", "bill"):
             raise ValueError("未知设置类型")
 
+        # K8 undo/redo 原子恢复（GPT 复审 C2-3）：先看即将弹出/重做的 change
+        stack = self.settings._redo[kind] if redo else self.settings._undo[kind]
+        change = stack[-1] if stack else None
+
         changed = (
             self.settings.redo(kind)
             if redo else self.settings.undo(kind)
         )
+
+        if change is not None:
+            form = change.form_after if redo else change.form_before
+            if form:
+                self.form.update(form)
 
         self.sync_editor()
         return changed

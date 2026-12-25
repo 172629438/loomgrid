@@ -80,6 +80,10 @@ def _demand(array, time_labels, demand_policy=None):
 
     入参没有日期列，就按 2000-01-01 起拼一个等间隔 DatetimeIndex（只用于 rolling
     窗口的时长语义）；`demand_policy=None` 即旧行为（K4：strict 才校验粒度）。
+
+    C2-6（GPT 裁定）：虚拟日期轴只用来算「时长→窗口」；**任何依赖日历的策略都不接受**：
+    固定 window_type="sliding"（fixed 按日历切窗口，不适用无日期数据），
+    且只取全局 max_demand（不消费 monthly_max / daily_max 这类按日历分组的字段）。
     """
     from pro_max.analysis.demand import DemandConfig, calc_demand
 
@@ -98,7 +102,10 @@ def _demand(array, time_labels, demand_policy=None):
     )
     series = pd.Series(arr.reshape(-1), index=index)
 
-    result = calc_demand(series, DemandConfig(demand_policy=demand_policy))
+    result = calc_demand(
+        series,
+        DemandConfig(window_type="sliding", demand_policy=demand_policy),
+    )
 
     return float(result.max_demand), None
 
