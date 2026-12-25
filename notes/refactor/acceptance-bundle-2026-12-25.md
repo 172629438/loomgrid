@@ -3,24 +3,18 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `2ba643525e58636446379b40e4095b1e97ca1b01`
+- commit: `28df135d02724697feb56790567b55ebd28b1e97`
 - 工作区未提交改动: （干净）
 
 ```
-2ba6435 feat(conventions): P0-3 真实入口传参（GPT 设计）—— defaults 加 conventions；AppBridge._launch resolve_conventions 快照；K5 apply_conventions_to_mapping 三处注入（dialog/answer/RunSpec→build_mappings）；K4 _demand demand_policy 显式才传
- core/conventions.py                            | 12 ++++++++
- notes/refactor/acceptance-bundle-2026-12-25.md | 26 ++++++++++-------
- notes/refactor/gpt-p03-design-01.md            | 40 ++++++++++++++++++++++++++
- notes/refactor/koujing-coexistence-next.md     | 13 +++++++++
- pro_max/app_services.py                        |  6 ++--
- pro_max/bridge/app.py                          | 36 ++++++++++++++++++++++-
- pro_max/bridge/preview.py                      | 14 ++++++++-
- pro_max/contracts.py                           |  1 +
- pro_max/pipeline/runner.py                     |  5 +++-
- pro_max/pipeline/stages.py                     |  6 +++-
- pro_max/ui_logic.py                            |  2 ++
- tests/test_conventions.py                      | 33 +++++++++++++++++++++
- 12 files changed, 176 insertions(+), 18 deletions(-)
+28df135 feat(pro): Pro 完成页 + 失败明细（GPT 设计）—— Main.qml 实例化 MainNoticeQueue + 通知 Dialog；app.finished→notify_generation_finished 接线；失败明细并入完成窗 message；e2e_pro 断言完成窗一次
+ notes/refactor/gpt-pro-completion-design-01.md   |  75 +++++++++++++++
+ notes/refactor/pro-completion-page-2026-12-25.md |  29 ++++++
+ pro/app.py                                       |  11 +++
+ pro/bridge/main_window.py                        |  20 ++--
+ pro/qml/Main.qml                                 | 113 ++++++++++++++++++++++-
+ tools/e2e_pro.py                                 |  28 ++++++
+ 6 files changed, 265 insertions(+), 11 deletions(-)
 ```
 
 ## 环境
@@ -35,8 +29,8 @@
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
 | `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1267 passed, 4 warnings, 199 subtests passed in 7.91s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.8 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.7 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.4 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.2 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
