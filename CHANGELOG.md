@@ -6,11 +6,11 @@
 
 ---
 
-## pro v1.0.0 / pro max v1.0.0 — 2026-12-26（Pro / Pro Max 重构版首发 · QML 重写）
+## pro v0.1 Beta / pro max v0.1 Beta — 2026-12-26（Pro / Pro Max 重构版首发 · QML 重写）
 
 > 两个新名字的第一个 Release。`Fusion v2.3.40 → Pro`、`Ultra v3.2.10 → Pro Max`（2026-12-24 改名）；
 > 重构体入口 `python -m pro` / `python -m pro_max`（QML + Qt Quick）。
-> 发行包：`LoomGrid-Pro-win64.zip` / `LoomGrid-ProMax-win64.zip`（PyInstaller onedir，`tools/pack_ui_exe.py`）。
+> 发行包：`LoomGrid-Pro-v0.1-beta-win64.zip` / `LoomGrid-ProMax-v0.1-beta-win64.zip`（PyInstaller onedir，`tools/pack_ui_exe.py`）。
 > 验收：pytest 1276 passed；e2e_pro 9/9、e2e_promax 8/8；user_walkthrough PASS（`notes/refactor/acceptance-bundle-2026-12-26.md`）。
 
 - **Pro**：功能对等账本 A 段 33/33 全绿（`notes/refactor/feature-parity-ledger.md`）；对拍 48/48（`tools/parity_pro.py`）；启动 0.18s / 66 MB（Fusion 0.80s / 120 MB）。

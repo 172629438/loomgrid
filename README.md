@@ -186,7 +186,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 > **命名（2026-12-24 起）**：两条线改名 —— **Fusion v2.3.40 → Pro**，**Ultra v3.2.10 → Pro Max**。
 > 新名下的重构体在 `pro/`（入口 `python -m pro`）与 `pro_max/`（入口 `python -m pro_max`）：QML + Qt Quick 界面，
 > 对拍 48/48 全绿（`tools/parity_pro.py` / `parity_pro_max.py`），启动 0.18s / 66 MB（旧版 0.80s / 1.03s）。
-> 新名已发首个 Release（2026-12-26）：[Pro v1.0.0](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0.0) · [Pro Max v1.0.0](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0.0)；下方表格里旧名（Fusion / Ultra）的链接仍可用。架构定稿见 `docs/adr/`。
+> 新名已发首个 Release（2026-12-26，v0.1 Beta）：[Pro v0.1 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.1-beta) · [Pro Max v0.1 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.1-beta)；下方表格里旧名（Fusion / Ultra）的链接仍可用。架构定稿见 `docs/adr/`。
 
 **30 秒选完**：
 
