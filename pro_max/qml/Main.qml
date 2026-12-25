@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Dialogs as Native
+import "motion" as Fx
 
 ApplicationWindow {
     id: win
@@ -37,7 +38,28 @@ ApplicationWindow {
     property string documentAction: ""
     property real initialSplit: 0.5
     property var normalGeometry: ({})
-    property var toastQueue: []
+
+    // B8-08：Motion 根（tokens = theme）+ Effects 叠层（WindowAnimator / ToastManager /
+    // MappingProgressTransition / BlueprintTransition / TourOverlay）
+    Fx.Motion {
+        id: motion
+
+        tokens: theme
+    }
+
+    Fx.Effects {
+        id: fx
+
+        parent: win.Overlay.overlay
+        motion: motion
+    }
+
+    // 窗口表面透明度：进场/退场时由 fx.animator.surfaceOpacity 驱动
+    Binding {
+        target: win.contentItem
+        property: "opacity"
+        value: fx.animator.surfaceOpacity
+    }
 
     readonly property bool modalOpen:
         nativeDialogOpen || dialogs.modalOpen || runDialogs.visible
@@ -95,24 +117,7 @@ ApplicationWindow {
     }
 
     function bringToast(text, kind) {
-        toastQueue = toastQueue.concat([{
-            "text": text, "kind": kind
-        }])
-
-        if (!toastPopup.visible)
-            showNextToast()
-    }
-
-    function showNextToast() {
-        if (!toastQueue.length)
-            return
-
-        var next = toastQueue[0]
-        toastQueue = toastQueue.slice(1)
-        toastPopup.messageText = next.text
-        toastPopup.kind = next.kind
-        toastPopup.open()
-        toastTimer.restart()
+        fx.toast(text, kind)
     }
 
     Component.onCompleted: {
@@ -136,6 +141,9 @@ ApplicationWindow {
             showMaximized()
         else
             show()
+
+        // B8-08：进场动画（surfaceOpacity 0 → 1，d3；ReduceMotion 时直接 1）
+        fx.animator.enterWindow()
 
         Qt.callLater(function() {
             filePanel.SplitView.preferredWidth =
@@ -162,12 +170,25 @@ ApplicationWindow {
     }
 
     Connections {
-        target: app
+        target: fx.animator
 
-        function onCloseReady() {
+        function onExitReady() {
             win.allowClose = true
             win.close()
             Qt.quit()
+        }
+    }
+
+    Connections {
+        target: app
+
+        function onCloseReady() {
+            // B8-08：退场动画交给 WindowAnimator —— fadeOut 结束（或 ReduceMotion）后
+            // exitReady 再真关（见下面的 Connections）
+            if (fx.animator.exiting)
+                return
+
+            fx.animator.leaveWindow()
         }
 
         function onToast(text, kind) {
@@ -914,44 +935,5 @@ ApplicationWindow {
         api: app.runDialogs.exportPanel
         skin: app.skin
     }
-
-    Popup {
-        id: toastPopup
-
-        property string messageText: ""
-        property string kind: "info"
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: false
-        focus: false
-        closePolicy: Popup.NoAutoClose
-        width: Math.min(win.width - 100,
-                        Math.max(230, toastText.implicitWidth + 42))
-
-        background: Rectangle {
-            color: theme.bgRaised
-            radius: theme.rad3
-            border.color: toastPopup.kind === "error"
-                          ? theme.danger : theme.accent
-        }
-
-        contentItem: Text {
-            id: toastText
-            text: toastPopup.messageText
-            textFormat: Text.PlainText
-            color: theme.textPrimary
-            font.pixelSize: theme.fs3
-            wrapMode: Text.Wrap
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        onClosed: Qt.callLater(win.showNextToast)
-    }
-
-    Timer {
-        id: toastTimer
-        interval: toastPopup.kind === "warning" ? 5000 : 2500
-        onTriggered: toastPopup.close()
-    }
 }
+
