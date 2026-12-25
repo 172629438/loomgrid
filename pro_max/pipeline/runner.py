@@ -72,6 +72,14 @@ class Runner(QThread):
         self.plot_options = PlotOptions()
         self._highlight_flags = {}
         self.failed_tasks = []
+        # 预览会话的清洗/重采样覆盖（idx -> 数据 dict），由 preview_commit_overrides 写
+        self.data_overrides = {}
+
+    def set_data_overrides(self, overrides):
+        """接收预览侧的数据覆盖（已校验；全量替换）。"""
+        self.data_overrides = {
+            int(k): dict(v) for k, v in (overrides or {}).items()
+        }
 
     # ---- 小工具 ----
     def _log(self, s):
@@ -338,7 +346,7 @@ class Runner(QThread):
         tasks = []
         for orig_idx in self.selected_indices:
             summary = self.summaries[orig_idx]
-            data = provider.get_group_data(summary)
+            data = self.data_overrides.get(orig_idx) or provider.get_group_data(summary)
             if data:
                 mult = self.per_group_multiplier.get(orig_idx, self.global_multiplier)
                 bill = self.per_group_billing.get(orig_idx) or self.billing_dict.get(orig_idx)

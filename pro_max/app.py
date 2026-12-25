@@ -45,7 +45,11 @@ def main(argv=None):
     app.setOrganizationName('LoomGrid')
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
-    bridge = AppBridge()
+    # 预览/分析服务（preview_services 工厂一直没人调 → capabilities 全 False）。
+    # app_services 只注册仓库里确有实现的那几项，其余能力位保持 False。
+    from pro_max.app_services import build_app_services
+
+    bridge = AppBridge(services=build_app_services())
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))

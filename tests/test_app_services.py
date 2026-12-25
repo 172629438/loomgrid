@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""pro_max/app_services —— preview_services 装配（capabilities 来源）。"""
+from __future__ import annotations
+
+import unittest
+
+import numpy as np
+
+
+class AppServicesTests(unittest.TestCase):
+    def test_registered_and_unregistered(self):
+        from pro_max.app_services import build_app_services
+
+        s = build_app_services()
+        for name in (
+            "preview_parse_title", "preview_day_type", "preview_parse_date",
+            "preview_holiday_available", "preview_clean_mad", "preview_demand",
+            "preview_resample", "preview_provinces", "price_periods",
+            "preview_commit_overrides",
+        ):
+            self.assertTrue(callable(s.get(name)), name)
+        # 没有实现的不注册 → capabilities 保持 False
+        for name in (
+            "preview_vector", "preview_professional", "preview_strategy_manager",
+            "preview_fusion", "preview_desensitize", "preview_render_full",
+        ):
+            self.assertIsNone(s.get(name), name)
+
+    def test_price_periods_shape(self):
+        from pro_max.app_services import _price_periods
+        from services.tou import list_provinces
+
+        periods = _price_periods(list_provinces()[0])
+        self.assertEqual(len(periods), 12)
+        self.assertTrue(any(periods.values()))
+
+    def test_demand_adapter(self):
+        from pro_max.app_services import _demand
+
+        arr = np.tile(np.full(96, 100.0), (3, 1))
+        labels = ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)]
+        value, extra = _demand(arr, labels)
+        self.assertAlmostEqual(value, 100.0, places=6)
+        self.assertIsNone(extra)
+
+    def test_resample_adapter(self):
+        from pro_max.app_services import _resample
+
+        arr = np.zeros((2, 96))
+        arr[0, :] = 10.0
+        labels = ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)]
+        new_arr, new_labels = _resample(arr, labels, 60)
+        self.assertEqual(np.asarray(new_arr).shape, (2, 24))
+        self.assertEqual(len(new_labels), 24)
+
+    def test_commit_overrides_validation(self):
+        from pro_max.app_services import _commit_overrides
+
+        class _Runner:
+            summaries = [object(), object(), object()]
+
+            def __init__(self):
+                self.data_overrides = {}
+
+        runner = _Runner()
+        good = {
+            1: {
+                "load_array": [[1.0, 2.0], [3.0, 4.0]],
+                "time_labels": ["00:00", "12:00"],
+                "date_labels": ["2025-01-01", "2025-01-02"],
+            }
+        }
+        self.assertTrue(_commit_overrides(runner, good))
+        self.assertEqual(set(runner.data_overrides), {1})
+
+        with self.assertRaises(ValueError):
+            _commit_overrides(runner, {9: good[1]})
+        with self.assertRaises(ValueError):
+            _commit_overrides(runner, {1: {"load_array": [[1.0]], "time_labels": ["00:00"],
+                                           "date_labels": ["2025-01-01", "2025-01-02"]}})
+
+
+class ExtensionsFallbackTests(unittest.TestCase):
+    def test_run_extensions_without_bindings_via_default_api(self):
+        from unittest.mock import patch
+
+        from pro_max.analysis import _shared, extensions as ext
+
+        arr = np.tile(np.linspace(100, 500, 96), (30, 1))
+        raw = {
+            "load_array": arr,
+            "time_labels": ["%02d:%02d" % (i // 4, (i % 4) * 15) for i in range(96)],
+            "periods": [],
+            "recommendation": {"capacity_kwh": 1000, "power_kw": 500},
+            "tariff_info": {},
+        }
+        with patch.dict(_shared._BINDINGS, {}, clear=True):
+            res = ext._run_extensions(raw, {}, config=ext.DEFAULT_EXT_CONFIG)
+        self.assertIn("rainflow", res)
+        self.assertIn("k6", res["rainflow"])
+
+    def test_enable_default_extensions(self):
+        from unittest.mock import patch
+
+        from pro_max.analysis import _shared, extensions as ext
+
+        with patch.dict(_shared._BINDINGS, {}, clear=True):
+            ext.enable_default_extensions()
+            self.assertIn("EXT_CONFIG", _shared._BINDINGS)
+            self.assertEqual(_shared._BINDINGS["EXT_CONFIG"], ext.DEFAULT_EXT_CONFIG)
+
+
+if __name__ == "__main__":
+    unittest.main()

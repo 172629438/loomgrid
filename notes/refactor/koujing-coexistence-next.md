@@ -28,3 +28,12 @@
 4. P1-5 K6 显式启用入口（由任务入口传 config，`_run_extensions` 不再只靠 source("EXT_CONFIG")）。
 5. P1-6 K8 UI（form/settings/条件校验）。
 6. 口径变化进缓存键（缓存污染）；历史项目迁移带版本。
+
+## 2026-12-25 追加：P1-5 已落一部分（K6 显式启用入口）
+
+- `extensions.enable_default_extensions()`：bind_source(EXT_CONFIG=DEFAULT_EXT_CONFIG)（默认不绑）。
+- `EnergyStorageEngineer.diagnose(..., extensions_config=None)`：传 config 时走 `extensions(raw, report, config=...)`。
+- `_shared.source()` 加 DEFAULT_API 兜底（之前运行时没人 bind_source → 一调就 RuntimeError）。
+- 同时把 pro_max preview_services 接上（`pro_max/app_services.py`，`pro_max/app.py` 传 services）→
+  capabilities 的 clean / demand / resample / provinces / price_periods 等从 False 变 True。
+- 见 `wiring-round-2026-12-25.md`。

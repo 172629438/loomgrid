@@ -33,6 +33,7 @@ class EnergyStorageEngineer:
         force_capacity_kwh=None,
         *,
         api: UltraAPI | None = None,
+        extensions_config=None,
     ) -> dict:
         """返回报告字典；错误统一返回 {'error': str}。"""
 
@@ -245,9 +246,15 @@ class EnergyStorageEngineer:
                 }
 
                 try:
-                    ext = extension(
-                        raw, report
-                    )
+                    if extensions_config is None:
+                        ext = extension(
+                            raw, report
+                        )
+                    else:
+                        # K6 显式启用入口：传入 extensions_config（如 DEFAULT_EXT_CONFIG）
+                        ext = extension(
+                            raw, report, config=extensions_config
+                        )
                     if ext:
                         report["extensions"] = ext
                 except Exception as exc:

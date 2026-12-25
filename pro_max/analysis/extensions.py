@@ -44,6 +44,14 @@ DEFAULT_EXT_CONFIG = {
 }
 
 
+def enable_default_extensions():
+    """K6 显式启用入口：绑 EXT_CONFIG=DEFAULT_EXT_CONFIG（默认不绑，对拍不变）。"""
+    from ._shared import bind_source
+
+    bind_source(EXT_CONFIG=DEFAULT_EXT_CONFIG)
+    return DEFAULT_EXT_CONFIG
+
+
 def _rainflow_cycle_count(soc_sequence, capacity_kwh=1000):
     seq = np.asarray(soc_sequence, dtype=np.float64)
 

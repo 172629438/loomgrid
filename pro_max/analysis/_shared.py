@@ -25,6 +25,14 @@ def source(name: str, default: Any = _MISSING) -> Any:
     if hasattr(_source, name):
         return getattr(_source, name)
 
+    # 运行时不调 bind_source → 之前这里直接 RuntimeError。补一条 UltraAPI（DEFAULT_API）
+    # 兜底：_parse_min / PeriodType / BESS_SOC_MIN 等都能从 algorithms.* 查到。
+    api = getattr(_source, "DEFAULT_API", None)
+    if api is not None:
+        value = api.get(name, _MISSING)
+        if value is not _MISSING and value is not None:
+            return value
+
     if default is not _MISSING:
         return default
 

@@ -1,0 +1,163 @@
+# -*- coding: utf-8 -*-
+"""Pro Max 启动装配：把已有算法/服务组一份 preview_services 字典（capabilities 的来源）。
+
+背景（2026-12-25 查实）：`pro_max/preview_services.py::preview_services(...)` 工厂一直
+没有调用方，`pro_max/app.py` 的 `AppBridge()` 也没传 services → 预览侧
+`capabilities`（clean / demand / resample / provinces / price_periods / holidays …）
+全 False，对应按钮全是 disabled。
+
+这里**只注册仓库里确有实现**的服务，没有实现的不传（能力位保持 False，不虚标）：
+  - 有实现：parse_title / default_title / day_type / parse_date / holiday_available /
+            provinces / price_periods / clean_mad / demand / resample / commit_overrides /
+            fit_names / fit_guides
+  - 没实现（不注册）：vector / professional / strategy_manager / fusion / desensitize / fullRender
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from pro_max.preview_services import curve_fit_metadata, preview_services
+
+
+def _parse_title(template, ctx):
+    from plotting.naming import parse_title_template
+
+    return parse_title_template(template, ctx)
+
+
+def _default_title(ctx):
+    from plotting.naming import generate_default_title
+
+    return generate_default_title(ctx)
+
+
+def _day_type(date_str, enable_holiday=False):
+    from core.timegrid import _get_day_type
+
+    return _get_day_type(date_str, enable_holiday=enable_holiday)
+
+
+def _parse_date(label):
+    from core.timegrid import _parse_date_flexible
+
+    return _parse_date_flexible(label)
+
+
+def _holiday_available():
+    from core.timegrid import _is_holiday_available
+
+    return _is_holiday_available()
+
+
+def _provinces():
+    from services.tou import list_provinces
+
+    return list_provinces()
+
+
+def _price_periods(province):
+    from services.tou import periods_for
+
+    return {m: periods_for(province, m) for m in range(1, 13)}
+
+
+def _clean_mad(monthly, mad_threshold=3.0, mode="replace"):
+    from pro_max.analysis.data_quality import _clean_asset_data_mad
+
+    return _clean_asset_data_mad(monthly, mad_threshold=mad_threshold, mode=mode)
+
+
+def _resample(array, time_labels, target_minutes):
+    from pro_max.analysis.curve_fusion import resample_load_data
+
+    return resample_load_data(array, time_labels, target_minutes)
+
+
+def _demand(array, time_labels):
+    """`preview_jobs.calculate_demand` 的 calculate 钩子：返回 (值, 附加)。
+
+    入参没有日期列，就按 2000-01-01 起拼一个等间隔 DatetimeIndex（只用于 rolling
+    窗口的时长语义）；`DemandConfig()` 默认 demand_policy=None（旧行为）。
+    """
+    from pro_max.analysis.demand import DemandConfig, calc_demand
+
+    arr = np.asarray(array, dtype=float)
+
+    if arr.ndim != 2 or not arr.size or arr.shape[1] == 0:
+        return 0.0, None
+
+    n_days, n_points = arr.shape
+    step_minutes = 1440.0 / n_points
+
+    index = pd.date_range(
+        "2000-01-01",
+        periods=n_days * n_points,
+        freq=pd.Timedelta(minutes=step_minutes),
+    )
+    series = pd.Series(arr.reshape(-1), index=index)
+
+    result = calc_demand(series, DemandConfig())
+
+    return float(result.max_demand), None
+
+
+def _commit_overrides(runner, overrides):
+    """预览「生成图表」前提交清洗/重采样后的数据覆盖（全验过才写，原子）。
+
+    对应 preview.py 里 `preview_commit_overrides` 的约定：没有它时，会话带
+    数据覆盖会直接报「尚未接入数据覆盖提交接口」。校验维度后写入 Runner，
+    `_generate_charts` 优先用覆盖数据。
+    """
+    validated = {}
+    summaries = list(getattr(runner, "summaries", []) or [])
+
+    for key, data in (overrides or {}).items():
+        idx = int(key)
+
+        if not 0 <= idx < len(summaries):
+            raise ValueError(f"数据覆盖索引越界: {idx}")
+
+        arr = np.asarray(data["load_array"], dtype=float)
+        times = list(data.get("time_labels") or [])
+        dates = list(data.get("date_labels") or [])
+
+        if arr.ndim != 2 or arr.shape != (len(dates), len(times)):
+            raise ValueError(f"数据覆盖维度不一致: 分组 {idx}")
+
+        item = dict(data)
+        item["load_array"] = arr
+        item["time_labels"] = times
+        item["date_labels"] = dates
+        validated[idx] = item
+
+    setter = getattr(runner, "set_data_overrides", None)
+
+    if callable(setter):
+        setter(validated)
+    else:
+        runner.data_overrides = dict(validated)
+
+    return True
+
+
+def build_app_services():
+    """返回可直接 `AppBridge(services=build_app_services())` 的字典。"""
+    meta = curve_fit_metadata() or {}
+
+    return preview_services(
+        fit_names=meta.get("preview_fit_names"),
+        fit_guides=meta.get("preview_fit_guides"),
+        parse_title=_parse_title,
+        default_title=_default_title,
+        day_type=_day_type,
+        parse_date=_parse_date,
+        holiday_available=_holiday_available,
+        clean_mad=_clean_mad,
+        demand=_demand,
+        resample=_resample,
+        provinces=_provinces,
+        price_periods=_price_periods,
+        commit_overrides=_commit_overrides,
+    )
