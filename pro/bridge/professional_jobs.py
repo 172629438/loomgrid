@@ -149,17 +149,32 @@ class ProfessionalPlotJobs(QObject):
         self._signals.failed.connect(self.failed)
         self._signals.finished.connect(self._finished)
 
-        self._job = PlotRunnable(
-            list(worker_args),
-            worker,
-            self._signals,
-            self._cancel_event,
-            workers,
-            total_charts,
-            translate_error,
-        )
+        try:
+            self._job = PlotRunnable(
+                list(worker_args),
+                worker,
+                self._signals,
+                self._cancel_event,
+                workers,
+                total_charts,
+                translate_error,
+            )
 
-        self._pool.start(self._job)
+            self._pool.start(self._job)
+        except Exception:
+            # P1 #16：_busy 在前就被置 True；list()/构造/start 抛错若不回滚，
+            # 之后每次 start 都报「已有出图任务正在执行」
+            self._busy = False
+            self._job = None
+            self._cancel_event = None
+
+            signals = self._signals
+            self._signals = None
+            if signals is not None:
+                signals.deleteLater()
+
+            self.busyChanged.emit()
+            raise
 
     @Slot()
     def cancel(self):

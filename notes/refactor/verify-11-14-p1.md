@@ -57,3 +57,20 @@
 ## 与 8 个原 P0 的关系
 
 原 P0 8 条已在 `verify-11-14-p0-review.md` 收尾（4 修 / 2 待口径 / 2 待补证 → 2026-12-25 又补了 4 条「待补证」的读码结论）。
+
+## 2026-12-26 · 「部分属实」8 条再核（B 项收尾）
+
+逐条重读源码再核；能修的修，不修的写明「维持结论不改 + 原因」。
+
+| # | 再核结论 | 处置 |
+|---|---|---|
+| 08 | `_loomgrid_preview_legacy_api` 是固定模块名缓存，不比对 `__file__` —— 存在；全仓 grep 只有 `pro/bridge/preview_services.py:34` 一处定义/使用，运行时走 `NativePreviewServices`，无调用方。 | **维持结论不改**：无调用方，无实际影响；动它只会增加变更面。 |
+| 09 | `preview_services_native.py` 四个非法样例解析成立；但月串来自 `core/ingest._extract_ym`（恒 `YYYY-MM` 或「未知月份」）→ 主链不可达。 | **维持结论不改**：主链不可达。 |
+| 13 | `preview.py:1176` 传 `s.settings` 不传 `_facade` 属实；但专业侧只读 settings、预览→专业靠 1.5s 签名轮询，不存在「专业改设置预览不刷」路径。 | **维持结论不改**：无写入路径（已再核）。 |
+| 14 | `professional.py` drawPreview 抢先 recalculate 不同步 `_signature` 属实；但 recalculate 不改 settings、`billing_signature` 只取 settings → 最多多跑一次幂等重算。 | **维持结论不改**：只多跑一次幂等重算，不改正确性。 |
+| 16 | `_busy=True` 在 `list(worker_args)` / `pool.start` 之前，无 try 回滚 → 抛错后永久 busy。 | **已修**：`pro/bridge/professional_jobs.py::start` 把 `PlotRunnable(...)`+`pool.start` 包 try/except，异常时回滚 `_busy/_job/_cancel_event`、清信号并 `busyChanged.emit()`，随后 re-raise。（`ProfessionalPlotJobs` 仍无实例化 → UI 不可达，属提前修正确性） |
+| 17 | `saveGroup` 成功后不清 `_editor` / `_editing_province` 属实（同一 editor 再 save 会走 update_group(original_name) → 「更新失败/月份重叠」）。 | **已修**：`pro/bridge/strategy.py::saveGroup` 成功后调用 `self.discardGroup()`（清 `_editor` / `_editing_province` 并 emit `draftChanged`）。 |
+| 22 | `pro/pipeline/headless.py` 无整数键归一；但 in-repo 无 JSON settings 传入 `run_headless` 的调用（parity 不传 settings）。 | **维持结论不改**：无 in-repo JSON settings 调用。 |
+| 23 | `quick_mode.build_quick_settings` 无 fit_types 属实；但 pro 预览选项/契约没有 fit_types 字段（无「已选拟合类型」可丢）。注：该函数现被 `pro/pipeline/runner.py:313` 快速模式分支调用（与前一次「生产无调用者」的记录不同，已更正）。 | **维持结论不改**：无 fit_types 字段可丢。 |
+
+验证：`python -m pytest tests -q` → 1269 passed（改动 #16/#17 后复跑）。

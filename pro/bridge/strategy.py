@@ -308,6 +308,9 @@ class StrategyBridge(QObject):
 
         self._refresh()
         self.strategySaved.emit(province)
+        # P1 #17：保存成功后清掉编辑会话，否则同一 editor 再保存一次会走
+        # update_group(original_name) → 报「更新失败（月份重叠）」
+        self.discardGroup()
 
     @Slot()
     def discardGroup(self):
