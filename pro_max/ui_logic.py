@@ -57,6 +57,10 @@ def defaults() -> dict[str, Any]:
         # 旧 defaults 没这两个键 → validated_settings 白名单丢弃 → 快速模式拿不到（verify-11-14-p1 #02）。
         "last_billing_enabled": False,
         "last_billing_value": "",
+        # K8 容量线单位（共存 P1-6）：active_kw | transformer_kva
+        "capacity_basis": "active_kw",
+        "transformer_kva": 0.0,
+        "power_factor": 0.9,
         "last_province_name": "",
         "highlight_enabled_default": True,
         "show_daily": True,

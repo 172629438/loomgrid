@@ -50,3 +50,15 @@
 - P0-3 真实入口传 param（resolve 出来的 Conventions 还没被传入各入口）。
 - P1-6 K8 UI（form 字段 + 持久化 + 条件显示）。
 - P1-4 还没把快照写进报告/结果元数据（只落了 helper）。
+
+## 2026-12-25 追加 3：P1-6 K8 UI 已落
+
+- `pro_max/preview_model.py`：`initial_form` 增 `capacity_basis`（默认 active_kw）/`transformer_kva`/`power_factor`；
+  `set_field` 校验（basis 枚举、kva 0..1e7、pf 0.01..1）；`apply_setting` 在 basis=transformer_kva 时把传入的
+  数值当 kVA → `settings.apply('bill', ..., capacity_basis='transformer_kva', transformer_kva=value, power_factor=...)`
+  → `make_billing` 折成 kW；`persisted_settings` 写这三个键。
+- `pro_max/ui_logic.py::defaults()` 补三键（validated_settings 白名单才收）。
+- `pro_max/qml/PreviewStrategyPanel.qml`：计费容量线组加「容量线单位」下拉（kW / kVA）；kVA 模式下显示
+  transformer_kva 与 power_factor 输入，隐藏 kW 的 capacity 输入；applyValue 取对应编辑器。
+- 测试 `tests/test_p1_fixes.py::K8UiModelTests` 5 条（默认 active_kw / 校验 / 1000kVA×0.9=900 / 默认行为不变 / persisted 键）。
+- 仍待：把快照写进报告（P1-4 后半）；P0-3 真实入口传参。

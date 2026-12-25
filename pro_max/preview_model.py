@@ -757,6 +757,10 @@ def initial_form(defaults, constants=None):
         "clean_threshold": 3.0,
         "billing_enabled": False,
         "capacity_value": 0.0,
+        # K8 容量线单位（共存优化 · P1-6）：active_kw（旧行为）| transformer_kva
+        "capacity_basis": "active_kw",
+        "transformer_kva": 0.0,
+        "power_factor": 0.9,
         "province_name": "",
         "output_dir": "",
         "title_template": DEFAULT_TEMPLATE,
@@ -946,11 +950,24 @@ class PreviewSession:
         if not indices:
             raise ValueError("没有选中任何分组")
 
+        extra = {}
+
+        if kind == "bill" and self.form.get("capacity_basis") == "transformer_kva":
+            # K8：容量线单位=变压器容量（kVA）时，调用方传进来的 value 当 kVA 数
+            # → GroupSettings.apply 里用 transformer_kva × power_factor 折成 kW 存 billing。
+            extra = {
+                "capacity_basis": "transformer_kva",
+                "transformer_kva": value,
+                "power_factor": float(self.form.get("power_factor") or 0.9),
+            }
+            value = None
+
         changed = self.settings.apply(
             kind,
             indices,
             value,
             as_global=(scope == "all"),
+            **extra,
         )
 
         self.sync_editor()
@@ -996,6 +1013,22 @@ class PreviewSession:
 
         elif key == "capacity_value":
             value = capacity_value(value)
+
+        elif key == "capacity_basis":
+            if value not in ("active_kw", "transformer_kva"):
+                raise ValueError("无效的容量线单位")
+
+        elif key == "transformer_kva":
+            value = round(
+                bounded_number(value, 0.0, 10000000.0, "变压器容量"),
+                2,
+            )
+
+        elif key == "power_factor":
+            value = round(
+                bounded_number(value, 0.01, 1.0, "功率因数"),
+                3,
+            )
 
         elif key == "highlight_mode":
             if value not in HIGHLIGHT_MODES:
@@ -1438,6 +1471,9 @@ class PreviewSession:
             "last_province_name": form["province_name"] or None,
             "last_billing_enabled": form["billing_enabled"],
             "last_billing_value": str(form["capacity_value"]),
+            "capacity_basis": form["capacity_basis"],
+            "transformer_kva": float(form["transformer_kva"]),
+            "power_factor": float(form["power_factor"]),
             "last_title_template": form["title_template"],
             "last_filename_template": form["filename_template"],
             "last_multiplier": self.settings.global_multiplier,

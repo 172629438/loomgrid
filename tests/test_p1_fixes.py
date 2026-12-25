@@ -126,5 +126,62 @@ class GenerationReportDuplicateNameTests(unittest.TestCase):
         self.assertIsNone(_match_generation_summary("nope.png", index))
 
 
+class K8UiModelTests(unittest.TestCase):
+    """共存 P1-6：K8 容量线单位的 form 字段 / 校验 / apply_setting 折算。"""
+
+    @staticmethod
+    def _summaries():
+        def s(asset, month):
+            return SimpleNamespace(
+                asset_value=asset, month_str=month, sheet_name="Sheet1",
+                date_count=2, time_points=96, min_val=1.5, max_val=12.5,
+                mapping={"format_type": "long"}, dropped_ratio=0.0,
+                conversion_failed=False,
+            )
+
+        return [s("A", "2025-01"), s("B", "2025-01")]
+
+    def _session(self):
+        from pro_max.preview_model import PreviewSession
+
+        return PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
+
+    def test_defaults_active_kw(self):
+        s = self._session()
+        self.assertEqual(s.form["capacity_basis"], "active_kw")
+        self.assertEqual(s.form["power_factor"], 0.9)
+
+    def test_set_field_validation(self):
+        s = self._session()
+        s.set_field("capacity_basis", "transformer_kva")
+        self.assertEqual(s.form["capacity_basis"], "transformer_kva")
+        with self.assertRaises(ValueError):
+            s.set_field("capacity_basis", "bogus")
+        with self.assertRaises(ValueError):
+            s.set_field("power_factor", 0)
+        with self.assertRaises(ValueError):
+            s.set_field("transformer_kva", -1)
+
+    def test_apply_setting_transformer_kva(self):
+        s = self._session()
+        s.set_field("billing_enabled", True)
+        s.set_field("capacity_basis", "transformer_kva")
+        s.set_field("power_factor", 0.9)
+        s.apply_setting("bill", "current", 1000)
+        self.assertEqual(s.settings.effective_billing(s.current)["value"], 900.0)
+
+    def test_default_basis_unchanged(self):
+        s = self._session()
+        s.set_field("billing_enabled", True)
+        s.apply_setting("bill", "current", 500)
+        self.assertEqual(s.settings.effective_billing(s.current)["value"], 500.0)
+
+    def test_persisted_settings_keys(self):
+        s = self._session()
+        ps = s.persisted_settings()
+        for key in ("capacity_basis", "transformer_kva", "power_factor"):
+            self.assertIn(key, ps)
+
+
 if __name__ == "__main__":
     unittest.main()

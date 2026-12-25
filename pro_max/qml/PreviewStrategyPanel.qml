@@ -28,7 +28,12 @@ ScrollView {
     }
 
     function applyValue(kind, scope) {
-        const editor = kind === "mult" ? mult : capacity
+        const kvaMode = kind === "bill"
+                        && root.f.capacity_basis === "transformer_kva"
+
+        const editor = kind === "mult"
+                       ? mult
+                       : (kvaMode ? transformerKva : capacity)
 
         const clearing =
             kind === "bill" && !root.f.billing_enabled
@@ -107,6 +112,18 @@ ScrollView {
             capacity.text = Number(
                 root.f.capacity_value || 0
             ).toLocaleString(capacity.locale, "f", 2)
+        }
+
+        if (!transformerKva.activeFocus) {
+            transformerKva.text = Number(
+                root.f.transformer_kva || 0
+            ).toLocaleString(transformerKva.locale, "f", 2)
+        }
+
+        if (!powerFactor.activeFocus) {
+            powerFactor.text = Number(
+                root.f.power_factor || 0.9
+            ).toLocaleString(powerFactor.locale, "f", 3)
         }
     }
 
@@ -377,10 +394,35 @@ ScrollView {
                     }
                 }
 
+                ComboBox {
+                    id: capacityBasis
+
+                    Layout.fillWidth: true
+
+                    model: [
+                        { text: "容量线单位：有功功率 kW", value: "active_kw" },
+                        { text: "容量线单位：变压器容量 kVA", value: "transformer_kva" }
+                    ]
+
+                    textRole: "text"
+
+                    currentIndex:
+                        root.f.capacity_basis === "transformer_kva" ? 1 : 0
+
+                    onActivated: function(index) {
+                        root.b.setField(
+                            "capacity_basis",
+                            model[index].value
+                        )
+                    }
+                }
+
                 TextField {
                     id: capacity
 
                     Layout.fillWidth: true
+
+                    visible: root.f.capacity_basis !== "transformer_kva"
 
                     property var locale: Qt.locale("C")
 
@@ -423,6 +465,86 @@ ScrollView {
                     onAccepted: root.applyValue(
                         "bill", "current"
                     )
+                }
+
+                TextField {
+                    id: transformerKva
+
+                    Layout.fillWidth: true
+
+                    visible: root.f.capacity_basis === "transformer_kva"
+
+                    property var locale: Qt.locale("C")
+
+                    readOnly: !billEnabled.checked
+
+                    selectByMouse: true
+
+                    placeholderText: "变压器容量 (kVA)"
+
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+
+                    validator: DoubleValidator {
+                        bottom: 0.0
+                        top: 10000000.0
+                        decimals: 2
+                        locale: "C"
+
+                        notation:
+                            DoubleValidator.StandardNotation
+                    }
+
+                    onEditingFinished: {
+                        if (acceptableInput && !readOnly) {
+                            root.b.setField(
+                                "transformer_kva",
+                                Number.fromLocaleString(
+                                    locale,
+                                    text
+                                )
+                            )
+                        }
+                    }
+                }
+
+                TextField {
+                    id: powerFactor
+
+                    Layout.fillWidth: true
+
+                    visible: root.f.capacity_basis === "transformer_kva"
+
+                    property var locale: Qt.locale("C")
+
+                    readOnly: !billEnabled.checked
+
+                    selectByMouse: true
+
+                    placeholderText: "功率因数 (0.01–1)"
+
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+
+                    validator: DoubleValidator {
+                        bottom: 0.01
+                        top: 1.0
+                        decimals: 3
+                        locale: "C"
+
+                        notation:
+                            DoubleValidator.StandardNotation
+                    }
+
+                    onEditingFinished: {
+                        if (acceptableInput && !readOnly) {
+                            root.b.setField(
+                                "power_factor",
+                                Number.fromLocaleString(
+                                    locale,
+                                    text
+                                )
+                            )
+                        }
+                    }
                 }
 
                 ScopeButtons {
