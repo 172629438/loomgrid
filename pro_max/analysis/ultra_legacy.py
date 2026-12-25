@@ -266,3 +266,70 @@ ENGINE_MODE_META = {
 BESS_EFF_CH = 0.95        # 充电效率(单方向)
 BESS_EFF_DIS = 0.95       # 放电效率(单方向)
 BESS_EFF_RT = 0.93        # 往返效率(充×放, 用于SOC递推)
+
+# ── v2.17 告警静默（Ultra 原语义）──────────────────────────
+def is_warning_muted(warning_type: str, config=None) -> bool:
+    """检查告警是否已被用户静默。"""
+    if config is None:
+        return False
+    try:
+        return warning_type in config.app_set("muted_warnings", [])
+    except Exception:
+        return False
+
+
+def mute_warning(warning_type: str, config) -> None:
+    """静默指定类型的告警。"""
+    try:
+        muted = list(config.app_set("muted_warnings", []))
+        if warning_type not in muted:
+            muted.append(warning_type)
+            config.set_app("muted_warnings", muted)
+    except Exception:
+        pass
+
+
+# ── v2.26 批量项目（Ultra 原语义）──────────────────────────
+def batch_process_projects(project_dirs, output_base=None, skip_animation=True):
+    """v2.26: 批量处理多个项目文件夹。
+
+    每个项目文件夹应包含 *.xlsx/*.csv 负荷数据文件 + project_config.json（可选）。
+    返回 {'success': [...], 'failed': [...]}。
+    """
+    import glob as _glob
+    import json
+    import os
+
+    from services.config import Config
+
+    results = {"success": [], "failed": []}
+    for proj_dir in project_dirs:
+        proj_name = os.path.basename(proj_dir.rstrip("/\\"))
+        if not os.path.isdir(proj_dir):
+            results["failed"].append(f"{proj_name}: 目录不存在")
+            continue
+        files = []
+        for ext in ("*.xlsx", "*.xls", "*.csv", "*.xlsm"):
+            files.extend(_glob.glob(os.path.join(proj_dir, ext)))
+        if not files:
+            results["failed"].append(f"{proj_name}: 无数据文件")
+            continue
+        out_dir = output_base or os.path.join(proj_dir, "output")
+        os.makedirs(out_dir, exist_ok=True)
+        try:
+            config = Config()
+            config.set_app("last_output_dir", out_dir)
+            if skip_animation:
+                config.set_app("skip_animation", True)
+            cfg_path = os.path.join(proj_dir, "project_config.json")
+            if os.path.exists(cfg_path):
+                with open(cfg_path, encoding="utf-8") as f:
+                    proj_cfg = json.load(f)
+                if "province" in proj_cfg:
+                    config.set_active_province(proj_cfg["province"])
+            results["success"].append(f"{proj_name}: {len(files)}个文件→{out_dir}")
+        except Exception as e:
+            import traceback as _tb
+
+            results["failed"].append(f"{proj_name}: {e}\n{_tb.format_exc()}")
+    return results
