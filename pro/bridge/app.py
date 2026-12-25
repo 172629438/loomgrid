@@ -91,6 +91,7 @@ class AppBridge(QObject):
 
         self._engine = None
         self._runner = None
+        self._retry_context = None
         self._ui_dialogs = False
 
         self._channel = ReplyChannel()
@@ -250,9 +251,11 @@ class AppBridge(QObject):
     def start(self):
         self._start("")
 
-    def _start(self, output_dir):
+    def _start(self, output_dir, retry_context=None):
         if self._busy:
             return
+
+        self._retry_context = None
 
         if self._input.scanning:
             self.logLine.emit(
@@ -288,6 +291,7 @@ class AppBridge(QObject):
             output_dir=output_dir,
             use_mapping_dialog=self._ui_dialogs,
             quick_mode=quick,
+            retry_context=retry_context,
         )
 
         self._channel = ReplyChannel()
@@ -554,12 +558,29 @@ class AppBridge(QObject):
         self.progressChanged.emit()
 
     def _on_finished(self, result):
+        # 重试失败项：缓存本次 runner 的 retry_context（有带 index 的失败项时才有）
+        runner = self._runner
+        self._retry_context = getattr(runner, "retry_context", None) if runner is not None else None
+        self.stateChanged.emit()
         self.finished.emit(result)
 
         self.logLine.emit(
             f"完成：生成 {len(result.get('paths') or [])} 张图表"
             f" → {result.get('output_dir')}"
         )
+
+    @Property(bool, notify=stateChanged)
+    def canRetryFailed(self):
+        return self._retry_context is not None
+
+    @Slot()
+    def retryFailed(self):
+        """重试失败项：用缓存的 retry_context 起一个新 Runner（直接进生成，不弹映射/预览）。"""
+        ctx = self._retry_context
+        if ctx is None or self._busy:
+            return
+        self._retry_context = None
+        self._start(self._output_dir, retry_context=ctx)
 
     def _on_failed(self, msg):
         self.logLine.emit(f"失败：{msg}")

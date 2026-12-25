@@ -517,6 +517,9 @@ def run_scenario(name):
         if sc.generation_dialogs:
             need('图表已成功生成至' in (sc.generation_dialogs[0][0] or ''),
                  '完成窗文案不对: %r' % (sc.generation_dialogs[0][0] or '')[:60])
+    if name in ('normal', 'quick', 'batch', 'resume'):
+        need(getattr(sc.bundle.bridge, 'canRetryFailed', True) is False,
+             '正常完成不应有 canRetryFailed')
 
     result['ok'] = not errs
     result['errors'] = errs

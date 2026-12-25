@@ -46,10 +46,15 @@ def _eta_text(completed, total, elapsed):
 
 
 def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
-                   actual_workers=1, log=None, progress=None, eta=None):
-    """跑绘图任务。返回 (all_paths, failed_tasks)。"""
+                   actual_workers=1, log=None, progress=None, eta=None,
+                   indices=None):
+    """跑绘图任务。返回 (all_paths, failed_tasks)；
+    若传了 indices（与 worker_args 同序的 orig index），额外返回第三个
+    failed_indexed=[(orig_idx, message), ...]（供「重试失败项」定位，GPT Pro 完成页设计）。
+    """
     all_paths = []
     failed_tasks = []
+    failed_indexed = []
     total = total_charts or len(worker_args)
     start = time.time()
     completed = 0
@@ -61,11 +66,17 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                             cancel_event=cancel_event) as executor:
         futures = [executor.submit(_plot_single_worker, *(args + (progress_queue, cancel_event)))
                    for args in worker_args]
+        fut_index = {}
+        if indices is not None:
+            if len(indices) != len(futures):
+                raise ValueError('indices 与 worker_args 长度不一致')
+            fut_index = dict(zip(futures, indices))
         for fut in as_completed(futures):
             if cancel_event is not None and cancel_event.is_set():
                 for f in futures:
                     f.cancel()
                 break
+            idx = fut_index.get(fut)
             try:
                 ok, msg = fut.result(timeout=120)
                 if ok:
@@ -78,11 +89,15 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                             log('绘图任务已取消')
                     else:
                         failed_tasks.append(f'图表失败: {msg}')
+                        if indices is not None:
+                            failed_indexed.append((idx, f'图表失败: {msg}'))
                         if log:
                             log(f'图表失败: {msg}')
             except Exception as e:
                 friendly = _translate_error(type(e), str(e))
                 failed_tasks.append(f'进程异常: {friendly}')
+                if indices is not None:
+                    failed_indexed.append((idx, f'进程异常: {friendly}'))
                 if log:
                     log(f'图表异常: {friendly}')
 
@@ -97,6 +112,8 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                 except Exception:
                     break
 
+    if indices is not None:
+        return all_paths, failed_tasks, failed_indexed
     return all_paths, failed_tasks
 
 

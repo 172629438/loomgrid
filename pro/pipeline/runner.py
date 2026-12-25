@@ -77,6 +77,9 @@ class Runner(QThread):
         self.plot_options = PlotOptions()
         self._highlight_flags = {}
         self.failed_tasks = []
+        # 「重试失败项」（GPT Pro 完成页设计）：带 orig index 的失败项 + 可重放快照
+        self.failed_indices = []
+        self.retry_context = None
 
     # ---- 小工具 ----
     def _log(self, s):
@@ -159,6 +162,10 @@ class Runner(QThread):
 
     def _run(self):
         spec = self.spec
+        # 重试失败项：直接进生成，跳过 mapping/scan/preload/preview/confirm（不弹映射窗）
+        if getattr(spec, 'retry_context', None):
+            self._run_retry(spec.retry_context)
+            return
         files = list(spec.files)
 
         # ---- 1 map ----
@@ -224,6 +231,9 @@ class Runner(QThread):
         # ---- 4c generate ----
         self._set_state('generating')
         paths, failed = self._generate_charts()
+        self._after_generate(paths, failed)
+
+    def _after_generate(self, paths, failed):
         self.failed_tasks.extend(failed)
 
         # 生成中点了取消：worker 会停，但 _generate_charts() 本身不检查取消；
@@ -249,6 +259,27 @@ class Runner(QThread):
             'output_dir': self.output_dir,
             'summaries': [stages.summary_to_dict(s) for s in self.summaries],
         })
+
+    def _run_retry(self, ctx):
+        """重试失败项：装回上一次的上下文，只对失败的分组跑 _generate_charts（不弹映射/预览）。"""
+        self.summaries = list(ctx.get('summaries') or [])
+        self.data_provider = ctx.get('data_provider')
+        self.plot_options = ctx.get('plot_options') or PlotOptions()
+        self._highlight_flags = dict(ctx.get('highlight_flags') or {})
+        self.global_multiplier = ctx.get('global_multiplier', 1.0)
+        self.per_group_multiplier = dict(ctx.get('per_group_multiplier') or {})
+        self.per_group_billing = dict(ctx.get('per_group_billing') or {})
+        self.billing_dict = dict(ctx.get('billing_dict') or {})
+        self.title_template = ctx.get('title_template', self.title_template)
+        self.filename_template = ctx.get('filename_template', self.filename_template)
+        self.output_dir = ctx.get('output_dir', self.output_dir)
+        self.classify_by_asset = ctx.get('classify_by_asset', False)
+        self.price_periods = ctx.get('price_periods', {}) or {}
+        self.selected_indices = list(ctx.get('selected_indices') or [])
+
+        self._set_state('generating')
+        paths, failed = self._generate_charts()
+        self._after_generate(paths, failed)
 
     # ---- 预览 ↔ 确认循环 ----
     def _dialog_summaries(self):
@@ -440,6 +471,7 @@ class Runner(QThread):
             return [], self.failed_tasks
 
         worker_args = []
+        indices = []
         for orig_idx, data, mult, bill in tasks:
             opts = self.plot_options
             if not self._highlight_flags.get(orig_idx, True):
@@ -447,6 +479,7 @@ class Runner(QThread):
             worker_args.append((data, self.title_template, self.filename_template,
                                 self.output_dir, self.classify_by_asset, opts,
                                 bill, self.price_periods, mult))
+            indices.append(orig_idx)
 
         total = len(worker_args)
         self.progressMax.emit(total)
@@ -466,16 +499,38 @@ class Runner(QThread):
         self._mp_cancel = mp_cancel
         cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
         try:
-            paths, failed = workers.run_plot_tasks(
+            paths, failed, failed_indexed = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
                 actual_workers=max(1, min(4, os.cpu_count() or 1)),
                 log=self._log,
                 progress=lambda c, t: self.progress.emit(c),
-                eta=self.eta.emit)
+                eta=self.eta.emit,
+                indices=indices)
         finally:
             if manager is not None:
                 try:
                     manager.shutdown()
                 except Exception:
                     pass
+
+        # 重试失败项（GPT 设计）：带 index 的失败项 + 可重放快照（AppBridge 缓存）
+        self.failed_indices = sorted({int(i) for i, _ in failed_indexed if i is not None})
+        self.retry_context = None
+        if self.failed_indices:
+            self.retry_context = {
+                'summaries': list(self.summaries),
+                'data_provider': self.data_provider,
+                'plot_options': self.plot_options,
+                'highlight_flags': dict(self._highlight_flags),
+                'global_multiplier': self.global_multiplier,
+                'per_group_multiplier': dict(self.per_group_multiplier),
+                'per_group_billing': dict(self.per_group_billing),
+                'billing_dict': dict(self.billing_dict),
+                'title_template': self.title_template,
+                'filename_template': self.filename_template,
+                'output_dir': self.output_dir,
+                'classify_by_asset': self.classify_by_asset,
+                'price_periods': self.price_periods,
+                'selected_indices': list(self.failed_indices),
+            }
         return paths, failed

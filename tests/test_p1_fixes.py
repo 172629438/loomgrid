@@ -216,5 +216,15 @@ class ConventionsSnapshotMetaTests(unittest.TestCase):
             self.assertEqual(meta["preview_settings"]["capacity_basis"], "transformer_kva")
 
 
+class RetryFailedTests(unittest.TestCase):
+    """Pro「重试失败项」：run_plot_tasks 的 indices 契约。"""
+
+    def test_plot_tasks_indices_length_mismatch(self):
+        from pro.pipeline import workers
+
+        with self.assertRaises(ValueError):
+            workers.run_plot_tasks([], None, None, 0, indices=[1])
+
+
 if __name__ == "__main__":
     unittest.main()

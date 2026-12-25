@@ -27,6 +27,8 @@ class RunSpec:
     mappings: Optional[Dict[str, Any]] = None   # 显式映射（对拍/无头用）: {fp: {'sheets': {sheet: mapping}}}
     use_mapping_dialog: bool = False   # True：逐文件问 QML 映射对话框（GUI 用）
     quick_mode: bool = False           # True：跳过预览对话框（仍走导出确认）—— 快速模式
+    # 「重试失败项」：上一次 Runner.build 的 retry_context（直接进生成，跳过 map/scan/preview）
+    retry_context: Optional[Dict[str, Any]] = None
 
 
 @dataclass

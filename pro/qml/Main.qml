@@ -127,6 +127,18 @@ ApplicationWindow {
                 LgBtn {
                     visible: noticeDialog.item !== null
                              && noticeDialog.item.kind === "generation"
+                             && app.canRetryFailed
+                    text: "重试失败项"
+                    variant: "secondary"
+                    onClicked: {
+                        notices.resolve("close")
+                        app.retryFailed()
+                    }
+                }
+
+                LgBtn {
+                    visible: noticeDialog.item !== null
+                             && noticeDialog.item.kind === "generation"
                              && !!noticeDialog.item.canReturn
                     text: "返回预览"
                     variant: "secondary"

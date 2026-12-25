@@ -18,12 +18,16 @@
 - e2e_pro 新增断言：done 场景完成窗恰好 1 次（且文案含「图表已成功生成至」）；cancel / badonly 不弹。
 - e2e_pro 8/8 PASS；pytest 1267 passed。
 
-## 还没做：重试失败项（GPT 的方向）
+## 重试失败项（同日接着做）
 
-GPT 建议：Runner 在 mapping 确认后保存可重放任务快照（源文件 / 原分组标识 / 已确认 mapping / 生成参数），
-失败时收集对应快照；`_on_finished` 缓存 `retry_tasks`，暴露 `canRetry` / `retryFailed()`；
-`RunSpec` 加可选 `retry_tasks` → 新 Runner 直接进生成循环跳过 `_ask_mappings`；完成窗加重试按钮（绑本轮任务标识，防旧通知误重试）。
-
-障碍：`pro/pipeline/workers.py::run_plot_tasks` 的 failed 是字符串（不带 orig index），
-`_generate_charts` 的 `failed_tasks` 无边索引关联 → 要先给 worker 返回带 index 的失败信息（review-14 也提过 P2）。
-→ 这一项另开一轮做（需要动 workers 的失败返回格式 + Runner 快照）。
+- `pro/pipeline/workers.py::run_plot_tasks(..., indices=None)`：传 indices 时额外返回
+  `failed_indexed=[(orig_idx, msg)]`；不传时返回形状不变（其他调用方不受影响）。
+- `pro/pipeline/runner.py::_generate_charts`：带 indices 调 worker → `self.failed_indices` /
+  `self.retry_context`；`_run` 顶部若 `spec.retry_context` → `_run_retry(ctx)` 直接进 generating
+  （跳过 map/scan/preload/preview/confirm，不弹映射窗）；尾部抽出 `_after_generate` 共用。
+- `pro/contracts.RunSpec.retry_context`（默认 None）。
+- `pro/bridge/app.py`：`_retry_context`；`_on_finished` 存 `runner.retry_context` + `stateChanged`；
+  `canRetryFailed` Property；`retryFailed()` Slot → `_start(self._output_dir, retry_context=ctx)`。
+- `pro/qml/Main.qml` 完成窗：`app.canRetryFailed` 时显示「重试失败项」→ `notices.resolve("close"); app.retryFailed()`。
+- 测试：`RetryFailedTests`（run_plot_tasks indices 长度不匹配抛 ValueError）；e2e_pro 断言正常场景 canRetryFailed False。
+- 未做：e2e 层面「真注入失败 → 重试」的端到端场景（没有可控的失败样本）。
