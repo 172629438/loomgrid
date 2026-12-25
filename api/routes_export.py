@@ -98,6 +98,8 @@ def _execute(tid: str, req: ExportRunRequest, summaries_raw: list[dict], idxs: l
     summaries: list[GroupSummary] = []
     # 成功的**分组数**。与 succeeded（产物数）不同量纲，带宽表时两者不等。
     n_ok = 0
+    # C2-5：导出端按组回传「(summary, 实际落盘路径)」——报告直接用，不靠 `_N` 后缀猜
+    produced: list[tuple[GroupSummary, str]] = []
 
     try:
         total = len(idxs)
@@ -166,6 +168,7 @@ def _execute(tid: str, req: ExportRunRequest, summaries_raw: list[dict], idxs: l
                                price_periods=req.price_periods,
                                multiplier=mult)
                 files.append(p)
+                produced.append((gs, p))
                 artifacts.append({"name": os.path.basename(p), "kind": "chart"})
                 if req.export_midwide:
                     _mw = export_midwide(gs, data, req.output_dir)
@@ -185,7 +188,8 @@ def _execute(tid: str, req: ExportRunRequest, summaries_raw: list[dict], idxs: l
 
         report_path = None
         try:
-            report_path = generate_report(files, failed, summaries, req.output_dir)
+            report_path = generate_report(files, failed, summaries, req.output_dir,
+                                          produced=produced)
         except Exception as e:
             log.exception("报告生成失败")
             failed.append({"group": -1, "error": f"报告生成失败：{e}"})

@@ -144,12 +144,34 @@ def _match_generation_summary(base, index):
     return None
 
 
+def _produced_path_map(produced):
+    """C2-5：导出端回传的权威映射 {basename(实际落盘路径): summary}。
+
+    出图时 outpath 就是 `_reserve_output_path` 返回的实际路径（带 `_1`/`_2` 顺延），
+    由 workers.run_plot_tasks 的 path_by_index 按组带回来。报告优先用它，
+    不再靠 `_N` 后缀反推是哪一组。
+    """
+    out = {}
+    for item in produced or []:
+        try:
+            summary, path = item
+        except (TypeError, ValueError):
+            continue
+        if path:
+            out[os.path.basename(str(path))] = summary
+    return out
+
+
 def generate_report(paths: list[str], failed: list, summaries: list[GroupSummary],
-                    output_dir: str, filename_template: str | None = None) -> str:
+                    output_dir: str, filename_template: str | None = None,
+                    produced=None) -> str:
     """生成批量出图的 HTML 报告，返回文件路径。
 
     与原 MainWindow._generate_report 的逻辑一致，只是把 self.output_dir /
     self._thread.all_summaries / self._log 换成了显式参数。
+
+    `produced`（可选）：`[(summary, actual_path), ...]` —— 导出端按组回传的权威
+    文件→组映射（C2-5）。命中的行直接用那一组；未命中的才回退到 `_N` 后缀反查。
 
     注意 html 变量名：本模块用 html_mod 别名，因为函数内有局部变量 html。
     原程序曾因此抛 UnboundLocalError（v2.3.7 引入，v2.3.9 修）。
@@ -187,12 +209,16 @@ tr:nth-child(even) {{ background-color: #f2f2f2; }}
     if success_count > 0:
         body += ("<h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th>"
                  "<th>表号</th><th>月份</th><th>源文件</th></tr>")
-        # 同名（同资产同月不同 sheet）不再只认第一个：按 `_N` 顺延名回查对应 summary。
+        # 同名（同资产同月不同 sheet）不再只认第一个：先看导出端回传的权威映射
+        # （produced，C2-5），没有记录时才按 `_N` 顺延名回查。
         name_index = _generation_name_index(summaries, filename_template)
+        produced_map = _produced_path_map(produced)
         for i, p in enumerate(paths, 1):
             info = {}
             base = os.path.basename(p)
-            matched = _match_generation_summary(base, name_index)
+            matched = produced_map.get(base)
+            if matched is None:
+                matched = _match_generation_summary(base, name_index)
             if matched is not None:
                 info = {"asset": matched.asset_value, "month": matched.month_str,
                         "file": os.path.basename(matched.file_path)}

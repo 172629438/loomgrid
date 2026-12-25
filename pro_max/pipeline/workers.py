@@ -45,10 +45,17 @@ def _eta_text(completed, total, elapsed):
 
 
 def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
-                   actual_workers=1, log=None, progress=None, eta=None):
-    """跑绘图任务。返回 (all_paths, failed_tasks)。"""
+                   actual_workers=1, log=None, progress=None, eta=None,
+                   indices=None):
+    """跑绘图任务。返回 (all_paths, failed_tasks)。
+
+    若传了 indices（与 worker_args 同序的 orig index，C2-5），额外返回
+    failed_indexed 与 path_by_index={orig_idx: 实际落盘路径}（与 Pro 同契约）。
+    """
     all_paths = []
     failed_tasks = []
+    failed_indexed = []
+    path_by_index = {}
     total = total_charts or len(worker_args)
     start = time.time()
     completed = 0
@@ -65,15 +72,23 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
             futures.append(executor.submit(
                 _up._plot_single_worker, data, tt, ft, outdir, classify, opts,
                 bill, periods, mult, cancel_event=cancel_event, output_format='png'))
+        fut_index = {}
+        if indices is not None:
+            if len(indices) != len(futures):
+                raise ValueError('indices 与 worker_args 长度不一致')
+            fut_index = dict(zip(futures, indices))
         for fut in as_completed(futures):
             if cancel_event is not None and cancel_event.is_set():
                 for f in futures:
                     f.cancel()
                 break
+            idx = fut_index.get(fut)
             try:
                 ok, msg = fut.result(timeout=120)
                 if ok:
                     all_paths.append(msg)
+                    if idx is not None:
+                        path_by_index[int(idx)] = msg
                     if log:
                         log(f'已生成: {os.path.basename(msg)}')
                 else:
@@ -82,11 +97,15 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                             log('绘图任务已取消')
                     else:
                         failed_tasks.append(f'图表失败: {msg}')
+                        if indices is not None:
+                            failed_indexed.append((idx, f'图表失败: {msg}'))
                         if log:
                             log(f'图表失败: {msg}')
             except Exception as e:
                 friendly = _translate_error(type(e), str(e))
                 failed_tasks.append(f'进程异常: {friendly}')
+                if indices is not None:
+                    failed_indexed.append((idx, f'进程异常: {friendly}'))
                 if log:
                     log(f'图表异常: {friendly}')
 
@@ -96,6 +115,8 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
             if eta:
                 eta(_eta_text(completed, total, time.time() - start))
 
+    if indices is not None:
+        return all_paths, failed_tasks, failed_indexed, path_by_index
     return all_paths, failed_tasks
 
 

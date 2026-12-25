@@ -3,13 +3,13 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `111296e63a21d6d45abaa4dde946bb1b34679072`
-- 工作区未提交改动: M notes/refactor/acceptance-bundle-2026-12-26.md
+- commit: `1d925aa3765d87d21399ae13c2f0ff0ae8f7ad99`
+- 工作区未提交改动: M api/routes_export.py /  M notes/refactor/promax-c2c3-defer-2026-12-26.md /  M pro/pipeline/generation_report.py /  M pro/pipeline/headless.py /  M pro/pipeline/runner.py /  M pro/pipeline/workers.py /  M pro_max/pipeline/headless.py /  M pro_max/pipeline/runner.py /  M pro_max/pipeline/workers.py /  M services/export.py /  M tests/test_p1_fixes.py /  M tools/e2e_pro.py
 
 ```
-111296e fix(tools): ui_dialog_audit 的 PreviewDialog 主按钮文本同步「生成图表」
- tools/ui_dialog_audit.py | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+1d925aa docs(acceptance): 证据包 2026-12-26 刷新 @111296e——pytest 1272、e2e_pro 9/9（含 retryfail）、e2e_promax 8/8、user_walkthrough PASS
+ notes/refactor/acceptance-bundle-2026-12-26.md | 24 ++++++++++--------------
+ 1 file changed, 10 insertions(+), 14 deletions(-)
 ```
 
 ## 环境
@@ -23,10 +23,10 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 8.9 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1272 passed, 4 warnings, 199 subtests passed in 7.68s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 48.0 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 38.9 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 98.7 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.2 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1276 passed, 4 warnings, 199 subtests passed in 7.86s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 48.5 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 39.1 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 98.4 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 

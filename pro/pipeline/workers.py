@@ -50,11 +50,13 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                    indices=None):
     """跑绘图任务。返回 (all_paths, failed_tasks)；
     若传了 indices（与 worker_args 同序的 orig index），额外返回第三个
-    failed_indexed=[(orig_idx, message), ...]（供「重试失败项」定位，GPT Pro 完成页设计）。
+    failed_indexed=[(orig_idx, message), ...]（供「重试失败项」定位，GPT Pro 完成页设计），
+    以及第四个 path_by_index={orig_idx: 实际落盘路径}（C2-5：报告按组回填，不靠 `_N` 后缀猜）。
     """
     all_paths = []
     failed_tasks = []
     failed_indexed = []
+    path_by_index = {}
     total = total_charts or len(worker_args)
     start = time.time()
     completed = 0
@@ -81,6 +83,8 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                 ok, msg = fut.result(timeout=120)
                 if ok:
                     all_paths.append(msg)
+                    if idx is not None:
+                        path_by_index[int(idx)] = msg
                     if log:
                         log(f'已生成: {os.path.basename(msg)}')
                 else:
@@ -113,7 +117,7 @@ def run_plot_tasks(worker_args, cancel_event, progress_queue, total_charts,
                     break
 
     if indices is not None:
-        return all_paths, failed_tasks, failed_indexed
+        return all_paths, failed_tasks, failed_indexed, path_by_index
     return all_paths, failed_tasks
 
 

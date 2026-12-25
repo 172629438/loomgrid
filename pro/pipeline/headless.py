@@ -75,6 +75,7 @@ def run_headless(spec: RunSpec, settings=None, workers_n=1, out_workers=1,
     # 5 tasks
     failed = []
     worker_args = []
+    indices = []
     for orig_idx in selected:
         summary = summaries[orig_idx]
         data = provider.get_group_data(summary)
@@ -89,22 +90,32 @@ def run_headless(spec: RunSpec, settings=None, workers_n=1, out_workers=1,
             opts = PlotOptions(**{**opts.to_dict(), 'highlight_mode': 'none'})
         worker_args.append((data, title_template, filename_template, output_dir,
                             classify_by_asset, opts, bill, price_periods, mult))
+        indices.append(orig_idx)
 
     # 6 generate
     paths = []
+    path_by_index = {}
     if worker_args:
         os.makedirs(output_dir, exist_ok=True)
-        paths, more_failed = workers.run_plot_tasks(
+        paths, more_failed, _failed_indexed, path_by_index = workers.run_plot_tasks(
             worker_args, cancel_event=None, progress_queue=None,
             total_charts=len(worker_args), actual_workers=out_workers,
-            log=log)
+            log=log, indices=indices)
         failed.extend(more_failed)
+
+    # C2-5：导出端回传的「组 → 实际落盘路径」权威表（报告不再靠 `_N` 后缀猜）
+    produced = [
+        (summaries[int(idx)], path)
+        for idx, path in (path_by_index or {}).items()
+        if 0 <= int(idx) < len(summaries)
+    ]
 
     # 7 report
     report = None
     if make_report and (paths or failed):
         try:
-            report = generate_report(paths, failed, summaries, output_dir, filename_template)
+            report = generate_report(paths, failed, summaries, output_dir, filename_template,
+                                     produced=produced)
         except Exception as e:
             _log(f'报告生成失败: {e}')
 

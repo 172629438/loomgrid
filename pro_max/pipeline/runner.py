@@ -74,6 +74,8 @@ class Runner(QThread):
         self.failed_tasks = []
         # 预览会话的清洗/重采样覆盖（idx -> 数据 dict），由 preview_commit_overrides 写
         self.data_overrides = {}
+        # C2-5：orig_idx → 实际落盘路径（报告按组回填用）
+        self.paths_by_index = {}
 
     def set_data_overrides(self, overrides):
         """接收预览侧的数据覆盖（已校验；全量替换）。"""
@@ -286,10 +288,16 @@ class Runner(QThread):
             return
 
         # 报告（与旧 MainWindow._on_generation_finished 同样走 services.export.generate_report）
+        produced = [
+            (self.summaries[int(idx)], path)
+            for idx, path in (self.paths_by_index or {}).items()
+            if 0 <= int(idx) < len(self.summaries)
+        ]
         report_path = None
         try:
             report_path = generate_report(paths, self.failed_tasks, self.summaries,
-                                          self.output_dir, self.filename_template)
+                                          self.output_dir, self.filename_template,
+                                          produced=produced)
         except Exception as e:
             self._log(f'报告生成失败: {e}')
 
@@ -366,6 +374,7 @@ class Runner(QThread):
             return [], self.failed_tasks
 
         worker_args = []
+        indices = []
         for orig_idx, data, mult, bill in tasks:
             opts = self.plot_options
             if not self._highlight_flags.get(orig_idx, True):
@@ -373,6 +382,7 @@ class Runner(QThread):
             worker_args.append((data, self.title_template, self.filename_template,
                                 self.output_dir, self.classify_by_asset, opts,
                                 bill, self.price_periods, mult))
+            indices.append(orig_idx)
 
         total = len(worker_args)
         self.progressMax.emit(total)
@@ -392,16 +402,19 @@ class Runner(QThread):
         self._mp_cancel = mp_cancel
         cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
         try:
-            paths, failed = workers.run_plot_tasks(
+            paths, failed, _failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
                 actual_workers=max(1, min(4, os.cpu_count() or 1)),
                 log=self._log,
                 progress=lambda c, t: self.progress.emit(c),
-                eta=self.eta.emit)
+                eta=self.eta.emit,
+                indices=indices)
         finally:
             if manager is not None:
                 try:
                     manager.shutdown()
                 except Exception:
                     pass
+        # C2-5：权威的「组 → 实际落盘路径」表（报告不再靠 `_N` 后缀猜）
+        self.paths_by_index = dict(path_by_index)
         return paths, failed

@@ -388,7 +388,8 @@ def run_scenario(name):
             if not _rf_state['fired']:
                 _rf_state['fired'] = True
                 bad = int((indices or [0])[0])
-                return [], ['图表失败: 注入失败'], [(bad, '图表失败: 注入失败')]
+                # 4 元组（C2-5 起带 path_by_index）
+                return [], ['图表失败: 注入失败'], [(bad, '图表失败: 注入失败')], {}
             return _rf_orig(worker_args, cancel_event, progress_queue,
                             total_charts, actual_workers=actual_workers,
                             log=log, progress=progress, eta=eta, indices=indices)

@@ -64,6 +64,31 @@ def _build_filename_index(
     return index
 
 
+def _produced_rows(produced: Iterable[Any] | None) -> dict[str, tuple[Any, Any, str]]:
+    """C2-5：导出端按组回传的权威映射 {basename(实际路径): (表号, 月份, 源文件)}。
+
+    命中的行直接用它；未命中才回退到 `_build_filename_index` + `_N` 后缀反查。
+    """
+    out: dict[str, tuple[Any, Any, str]] = {}
+
+    for item in produced or []:
+        try:
+            summary, path = item
+        except (TypeError, ValueError):
+            continue
+
+        if not path:
+            continue
+
+        out[os.path.basename(str(path))] = (
+            getattr(summary, "asset_value", None) or "?",
+            getattr(summary, "month_str", None) or "?",
+            os.path.basename(getattr(summary, "file_path", "") or ""),
+        )
+
+    return out
+
+
 def render_generation_report(
     *,
     output_dir: str,
@@ -73,6 +98,7 @@ def render_generation_report(
     filename_template: str,
     generate_filename: Callable[[str, dict[str, Any]], str],
     generated_at: datetime | None = None,
+    produced: Iterable[Any] | None = None,
 ) -> str:
     now = generated_at or datetime.now()
 
@@ -118,6 +144,7 @@ def render_generation_report(
             template,
             generate_filename,
         )
+        produced_rows = _produced_rows(produced)
 
         parts.extend(
             [
@@ -136,21 +163,25 @@ def render_generation_report(
         for number, path in enumerate(paths, start=1):
             basename = os.path.basename(path)
 
-            candidates = filename_index.get(basename, [])
-            if not candidates:
-                # 同名顺延名：xxx_1.png / xxx_2.png → 取同名列表的第 N 项
-                stem, ext = os.path.splitext(basename)
-                match = re.match(r"^(.*)_(\d+)$", stem)
-                if match:
-                    group = filename_index.get(match.group(1) + ext, [])
-                    pos = int(match.group(2))
-                    if 0 <= pos < len(group):
-                        candidates = [group[pos]]
-
-            if candidates:
-                asset, month, source = candidates[0]
+            if basename in produced_rows:
+                # C2-5：导出端回传的权威映射优先（不靠后缀猜）
+                asset, month, source = produced_rows[basename]
             else:
-                asset, month, source = ("?", "?", "?")
+                candidates = filename_index.get(basename, [])
+                if not candidates:
+                    # 同名顺延名：xxx_1.png / xxx_2.png → 取同名列表的第 N 项
+                    stem, ext = os.path.splitext(basename)
+                    match = re.match(r"^(.*)_(\d+)$", stem)
+                    if match:
+                        group = filename_index.get(match.group(1) + ext, [])
+                        pos = int(match.group(2))
+                        if 0 <= pos < len(group):
+                            candidates = [group[pos]]
+
+                if candidates:
+                    asset, month, source = candidates[0]
+                else:
+                    asset, month, source = ("?", "?", "?")
 
             parts.append(
                 "<tr>"
@@ -198,6 +229,7 @@ def generate_report(
     filename_template: str,
     generate_filename: Callable[[str, dict[str, Any]], str],
     emit_log: Callable[[str], None] | None = None,
+    produced: Iterable[Any] | None = None,
 ) -> str | None:
     report_path = Path(output_dir) / "生成报告.html"
 
@@ -219,6 +251,7 @@ def generate_report(
             summaries=summaries,
             filename_template=filename_template,
             generate_filename=generate_filename,
+            produced=produced,
         )
 
         with report_path.open(

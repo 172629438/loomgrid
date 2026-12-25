@@ -126,6 +126,88 @@ class GenerationReportDuplicateNameTests(unittest.TestCase):
         self.assertIsNone(_match_generation_summary("nope.png", index))
 
 
+class ReportProducedMapTests(unittest.TestCase):
+    """C2-5 / E4：导出端按组回传「实际落盘路径」→ 报告用权威映射，不靠 `_N` 后缀猜。"""
+
+    def _summaries(self):
+        return [
+            _summary("A", "2025-01", "C:/data/one.xlsx", "S1"),
+            _summary("A", "2025-01", "C:/data/two.xlsx", "S2"),
+        ]
+
+    def _names(self):
+        name = generate_filename(TPL, {"year_month": "2025-01", "table_no": "A",
+                                       "asset": "A", "sheet": "S1"})
+        stem, ext = os.path.splitext(name)
+        return name, stem + "_1" + ext
+
+    @staticmethod
+    def _row(html, basename):
+        import re
+        m = re.search(r"<tr><td>\d+</td><td>" + re.escape(basename) + r"</td>.*?</tr>", html)
+        return m.group(0) if m else ""
+
+    def test_export_report_produced_map_wins_over_suffix_guess(self):
+        """组序反了也不靠后缀猜：x.png 实际是第二组的，x_1.png 是第一组的。"""
+        from services.export import generate_report
+
+        s1, s2 = self._summaries()
+        n1, n2 = self._names()
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, n1)
+            p2 = os.path.join(tmp, n2)
+            produced = [(s2, p1), (s1, p2)]  # 权威映射：与 `_N` 后缀顺序相反
+            report = generate_report([p1, p2], [], [s1, s2], tmp, TPL, produced=produced)
+            html = open(report, encoding="utf-8").read()
+
+        row1 = self._row(html, n1)
+        row2 = self._row(html, n2)
+        self.assertIn("two.xlsx", row1)
+        self.assertNotIn("one.xlsx", row1)
+        self.assertIn("one.xlsx", row2)
+        self.assertNotIn("two.xlsx", row2)
+
+    def test_generation_report_produced_map_wins_over_suffix_guess(self):
+        from pro.pipeline.generation_report import render_generation_report
+
+        s1, s2 = self._summaries()
+        n1, n2 = self._names()
+        html = render_generation_report(
+            output_dir="/tmp",
+            paths=[n1, n2],
+            failed=[],
+            summaries=[s1, s2],
+            filename_template=TPL,
+            generate_filename=generate_filename,
+            produced=[(s2, n1), (s1, n2)],
+        )
+        row1 = self._row(html, n1)
+        row2 = self._row(html, n2)
+        self.assertIn("two.xlsx", row1)
+        self.assertIn("one.xlsx", row2)
+
+    def test_no_produced_falls_back_to_suffix_match(self):
+        """无 produced 记录时仍走旧回退（`_N` 后缀）——不丢老行为。"""
+        from services.export import generate_report
+
+        s1, s2 = self._summaries()
+        n1, n2 = self._names()
+        with tempfile.TemporaryDirectory() as tmp:
+            report = generate_report([os.path.join(tmp, n1), os.path.join(tmp, n2)],
+                                     [], [s1, s2], tmp, TPL)
+            html = open(report, encoding="utf-8").read()
+        self.assertIn("one.xlsx", self._row(html, n1))
+        self.assertIn("two.xlsx", self._row(html, n2))
+
+    def test_produced_map_ignores_malformed_items(self):
+        from services.export import _produced_path_map
+
+        s1 = self._summaries()[0]
+        m = _produced_path_map([None, (s1,), (s1, ""), (s1, "/x/y/z.png")])
+        self.assertIn("z.png", m)
+        self.assertIs(m["z.png"], s1)
+
+
 class K8UiModelTests(unittest.TestCase):
     """共存 P1-6：K8 容量线单位的 form 字段 / 校验 / apply_setting 折算。"""
 

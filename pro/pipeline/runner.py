@@ -80,6 +80,8 @@ class Runner(QThread):
         # 「重试失败项」（GPT Pro 完成页设计）：带 orig index 的失败项 + 可重放快照
         self.failed_indices = []
         self.retry_context = None
+        # C2-5：orig_idx → 实际落盘路径（报告按组回填用）
+        self.paths_by_index = {}
 
     # ---- 小工具 ----
     def _log(self, s):
@@ -244,10 +246,16 @@ class Runner(QThread):
             return
 
         # 报告（与旧 MainWindow._on_generation_finished 同样走 services.export.generate_report）
+        produced = [
+            (self.summaries[int(idx)], path)
+            for idx, path in (self.paths_by_index or {}).items()
+            if 0 <= int(idx) < len(self.summaries)
+        ]
         report_path = None
         try:
             report_path = generate_report(paths, self.failed_tasks, self.summaries,
-                                          self.output_dir, self.filename_template)
+                                          self.output_dir, self.filename_template,
+                                          produced=produced)
         except Exception as e:
             self._log(f'报告生成失败: {e}')
 
@@ -501,7 +509,7 @@ class Runner(QThread):
         self._mp_cancel = mp_cancel
         cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
         try:
-            paths, failed, failed_indexed = workers.run_plot_tasks(
+            paths, failed, failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
                 actual_workers=max(1, min(4, os.cpu_count() or 1)),
                 log=self._log,
@@ -514,6 +522,9 @@ class Runner(QThread):
                     manager.shutdown()
                 except Exception:
                     pass
+
+        # C2-5：权威的「组 → 实际落盘路径」表（报告不再靠 `_N` 后缀猜）
+        self.paths_by_index = dict(path_by_index)
 
         # 重试失败项（GPT 设计）：带 index 的失败项 + 可重放快照（AppBridge 缓存）
         self.failed_indices = sorted({int(i) for i, _ in failed_indexed if i is not None})
