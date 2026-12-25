@@ -3,16 +3,16 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `65a9d098630cd4d8b1d1db71b95499d159c82bce`
+- commit: `a696df3e35a245a3383588f29d8f4adcb1a2bb69`
 - 工作区未提交改动: （干净）
 
 ```
-65a9d09 feat(conventions): P1-4 后半——预览结果带 capacity_basis/transformer_kva/power_factor；.测算参数.json 落 conventions 快照（version/effective）
- notes/refactor/koujing-coexistence-next.md |  9 ++++++++
- pro_max/preview_model.py                   |  8 +++++++
- pro_max/ui_logic.py                        | 34 ++++++++++++++++++++++++++++++
- tests/test_p1_fixes.py                     | 33 +++++++++++++++++++++++++++++
- 4 files changed, 84 insertions(+)
+a696df3 feat(analysis): 迁移补全 Ultra 残留符号（ultra_legacy.py + UltraAPI._EXTRA_MODULES）→ DEFAULT_API 下 engineer.diagnose 不再报错，带 extensions_config 出 rainflow.k6
+ notes/refactor/wiring-round-2026-12-25.md |  17 +++
+ pro_max/analysis/_source.py               |  16 +++
+ pro_max/analysis/ultra_legacy.py          | 231 ++++++++++++++++++++++++++++++
+ tests/test_app_services.py                |  45 ++++++
+ 4 files changed, 309 insertions(+)
 ```
 
 ## 环境
@@ -26,9 +26,9 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 8.7 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1261 passed, 4 warnings, 199 subtests passed in 7.42s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 41.1 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 38.8 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.5 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1264 passed, 4 warnings, 199 subtests passed in 8.07s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.8 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.8 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
