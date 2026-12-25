@@ -224,8 +224,8 @@
 ## 7. 回归（2026-12-26）
 
 - `python tools/parity_pro.py` → **PARITY_PRO: ALL GREEN**；`python tools/parity_pro_max.py` → **PARITY_PRO_MAX: ALL GREEN**
-- `python tools/acceptance_bundle.py --with-walkthrough` → **all commands rc=0**（@c3f365c，G-05 收尾 + G-07 后）：
-  pytest **1294 passed**、e2e_pro **9/9**、e2e_promax **8/8**、user_walkthrough **PASS**
+- `python tools/acceptance_bundle.py --with-walkthrough` → **all commands rc=0**（@8ee10e3，§6 二次收尾后）：
+  pytest **1308 passed**、e2e_pro **9/9**、e2e_promax **8/8**、user_walkthrough **PASS**
 
 ### 7.1 parity_pro 的不稳定（已修，2026-12-26）
 
