@@ -4,15 +4,15 @@
 > 把「完全继承」做成可机器复核的证据链，而不是 ledger 上一行口头「✅ 已迁」。
 > 产物：`parity-deep-audit-symbols.md`（符号清点）/ `parity-deep-audit-strings.md`（文案清点）/ 本文件（判定与处置）。
 
-## 1. 机器清点（脚本：`lg_parity_symbols.py` / `lg_parity_strings.py`，均在 `_tmp/scripts`）
+## 1. 机器清点（脚本：`tools/parity_symbols.py` / `tools/parity_strings.py`，已入库）
 
 | 项 | Fusion v2.3.40 | Ultra v3.2.10 |
 |---|---:|---:|
 | 顶层函数 | 17 | 271 |
 | 顶层类 | 24 | 96 |
-| 「名字（含共享包 algorithms/services/core/plotting/lgui）找不到」的函数 | **11 / 17** | **75 / 271** |
+| 「名字（含共享包 algorithms/services/core/plotting/lgui）找不到」的函数 | **11 / 17** | **72 / 271**（初版清点 75，G-02/G-03 迁入后复跑） |
 | 中文文案字面量（len≥4） | 896 | 2849 |
-| 与之未逐字命中 | 506 (56%) | 1961 (69%) |
+| 与之未逐字命中 | 506 (56%) | 1952 (69%)（初版 1961） |
 
 **读法**：名字对不上 ≠ 功能缺（多数是改名 / 合并 / 被共享包吸收）；文案未逐字命中噪声更大
 （旧文案带格式串/HTML，且 12-25/26 走查把文案统一改过）→ **只作线索，逐条人判**。
@@ -75,7 +75,21 @@
 
 （见 §3）
 
-## 3. 未匹配符号判定表（75 条 Ultra 未匹配 → 归类）
+### G-06【已修】Pro 主窗 `tools: tools` 自引用 → 主菜单与通知队列的 tools 全是 undefined
+
+- 证据：`pro/qml/Main.qml` 里 `MainMenuBar { tools: tools }`、`MainNoticeQueue { tools: tools }` 两个子组件
+  自身声明了 `required property var tools`，与 context property `tools` 同名。Qt 6 的绑定作用域先看
+  对象自身属性 → `tools` 绑成自己（undefined）。e2e_pro 每次启动都报 5 条
+  `MainNoticeQueue.qml:113 QML Connections: ... no signal of the target matches the name`，
+  外加 `Unable to assign [undefined] to QObject*`。
+- 后果：主菜单「打开输出 / 关于 / 导入导出配置」的 `tools.*` 调用全部落空；生成完成弹窗、
+  错误/警告提示（MainNoticeQueue）从未在 QML 侧显示。e2e 走的是
+  `tools.generationDialogRequested.connect(...)` 直连 Python 信号，绕过了 QML 一侧 → 测试一直绿。
+- 修：根窗口 `readonly property var toolsBridge: tools`（根对象没有 tools 属性，能拿到 context property）
+  → `tools: win.toolsBridge`；新增 `tests/test_pro_main_qml_wiring.py` 3 条文本级回归。
+  e2e_pro normal 的 warnings 由 5 → 0。提交 63ed08d。
+
+## 3. 未匹配符号判定表（初版 75 条 Ultra 未匹配 → 归类；G-02/G-03 迁入后复跑剩 72 条）
 
 ### 3.1 归类
 
@@ -156,6 +170,7 @@
 | G-02 | economic_summary 移植（+ calc_capacity_revenue 114 号文） | ff2c4ab |
 | G-03 | PV 算法体系迁入 pv_algorithm.py + bind_pv | 03ff151 |
 | G-05 部分 | sensitivity / peakCompare / cycle 三个 extra action | a8bc4e9 |
+| G-06 | Pro 主窗 tools 自引用（菜单/通知队列全哑）+ 3 条回归测试 | 63ed08d |
 | 文档 | ledger 三条自注结论 + ledger B8-05 注记 + 报告 | 545dd0a |
 
 ## 6. 未修 / 口子（留档）

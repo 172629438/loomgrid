@@ -46,8 +46,8 @@
 - MainWindow (L8220, 47 methods) → new has name: no
 
 ## ultra: 负荷曲线批量生成Ultra.py
-- old top-level funcs: 271; classes: 96; new pkg py files: 88; new symbols(+shared): 1482
-- top-level funcs not present by name anywhere: 75 / 271
+- old top-level funcs: 271; classes: 96; new pkg py files: 93; new symbols(+shared): 1499
+- top-level funcs not present by name anywhere: 72 / 271
 
 ### unmatched top-level functions (name-based, incl. shared packages)
 
@@ -84,9 +84,6 @@
 - `mute_warning` (L1748)
 - `set_engine_mode` (L1777)
 - `get_engine_mode` (L1790)
-- `calc_capacity_revenue` (L2410)
-- `_haurwitz_clear_sky_ghi` (L2997)
-- `calc_pv_hourly_output` (L3036)
 - `_init_logging_now` (L3341)
 - `_is_supported_file` (L4217)
 - `_cache_enc_result` (L6384)
@@ -135,7 +132,7 @@
 - DesignTokens (L996, 2 methods) → new has name: yes
 - HslAnimator (L1350, 5 methods) → new has name: no
 - PeriodType (L1797, 0 methods) → new has name: yes
-- PVAlgorithm (L2594, 0 methods) → new has name: no
+- PVAlgorithm (L2594, 0 methods) → new has name: yes
 - CurveLabel (L3306, 0 methods) → new has name: yes
 - ColorConst (L3312, 0 methods) → new has name: yes
 - PlotOptions (L3431, 2 methods) → new has name: yes

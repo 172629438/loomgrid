@@ -126,7 +126,7 @@
 - 一天里每一个充放时段的可用空间都 ≥ 配置容量，这天才算满足。\n
 
 ## ultra
-- old CJK literals (len>=4): 2849 ; not found verbatim in new corpus: 1961 (69%)
+- old CJK literals (len>=4): 2849 ; not found verbatim in new corpus: 1952 (69%)
 
 ### top missing samples (first 120)
 -        MPC 模型预测控制报告
@@ -191,7 +191,6 @@
 - 1 拖入文件 → 2 自动识别列 → 3 点击开始生成
 - 1. 文件数据为空或格式不匹配\n
 - 1000次风险模拟: P10/P50/P90置信区间
-- 114号文容量电价(含{project_year}年退坡系数{deg_factor})
 - 2. 映射配置错误(日期列/负荷列选错)\n
 - 2025-6月29日
 - 2026年工商业储能主力,循环寿命长
@@ -249,3 +248,4 @@
 - <p style="font-weight:bold;margin:8px 0 4px;">⚡ 放电能力</p>
 - <p style="font-weight:bold;margin:8px 0 4px;">🔋 充电能力</p>
 - <p style='font-size:10px; color:gray;'>或点击工具栏 <b>📁 添加文件</b> 按钮</p>
+- <p style='font-size:11px;'>支持 .xlsx .xls .csv 格式<br>
