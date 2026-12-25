@@ -3,20 +3,17 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `5dc0e341a4a19dcb6c96383a6a6244f17e2aa5fa`
+- commit: `2cd00e2ef69c00e99fbe65a5f1d9bf70c7c3591f`
 - 工作区未提交改动: （干净）
 
 ```
-5dc0e34 feat(pro): 重试失败项（GPT 设计）—— run_plot_tasks(indices=)→failed_indexed；Runner failed_indices/retry_context/_run_retry；RunSpec.retry_context；AppBridge canRetryFailed/retryFailed；完成窗按钮
- notes/refactor/pro-completion-page-2026-12-25.md | 20 ++++----
- pro/bridge/app.py                                | 23 ++++++++-
- pro/contracts.py                                 |  2 +
- pro/pipeline/runner.py                           | 59 +++++++++++++++++++++++-
- pro/pipeline/workers.py                          | 21 ++++++++-
- pro/qml/Main.qml                                 | 12 +++++
- tests/test_p1_fixes.py                           | 10 ++++
- tools/e2e_pro.py                                 |  3 ++
- 8 files changed, 137 insertions(+), 13 deletions(-)
+2cd00e2 fix(promax): 原 P0 剩余两条——专业分析改传 override_by_key()（asset|month 键，cleaned 优先否则 resampled）；防抖 pending 派生统一到 _apply_derived_options 供 _submit_model pending 路径调用
+ notes/refactor/p0-followups-2026-12-26.md | 21 +++++++++++++
+ pro_max/bridge/preview.py                 |  2 +-
+ pro_max/bridge/professional.py            | 49 +++++++++++++++----------------
+ pro_max/preview_model.py                  | 16 ++++++++++
+ tests/test_p1_fixes.py                    | 24 +++++++++++++++
+ 5 files changed, 85 insertions(+), 27 deletions(-)
 ```
 
 ## 环境
@@ -30,9 +27,10 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.2 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1268 passed, 4 warnings, 199 subtests passed in 7.87s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.3 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.6 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1269 passed, 4 warnings, 199 subtests passed in 7.98s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.5 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.5 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 97.5 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
