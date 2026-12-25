@@ -214,10 +214,10 @@ def main():
                                             'notices': notice_log[-4:]})
                     for _ in range(20):
                         app.processEvents()
-                ok = _click(dlg, '确定')
+                ok = _click(dlg, '生成图表')
                 if ok:
                     records.append({'dialog': 'PreviewDialog', 'buttons': btns,
-                                    'clicked': '确定', 'ok': ok})
+                                    'clicked': '生成图表', 'ok': ok})
                     done.add('preview')
         elif st == 'confirm' and 'confirm' not in done:
             dlg = find_dlg(root, 'ExportConfirmDialog')
