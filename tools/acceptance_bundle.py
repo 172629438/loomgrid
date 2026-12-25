@@ -107,6 +107,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     cmds = [[sys.executable, '-m', 'pytest', 'tests', '-q']]
+    # 深对比审计（2026-12-26）：把 parity 双对拍也纳入证据包 → ALL GREEN 有机器证据
+    cmds.append([sys.executable, os.path.join('tools', 'parity_pro.py')])
+    cmds.append([sys.executable, os.path.join('tools', 'parity_pro_max.py')])
     if not args.skip_e2e:
         cmds.append([sys.executable, os.path.join('tools', 'e2e_pro.py')])
         cmds.append([sys.executable, os.path.join('tools', 'e2e_promax.py')])

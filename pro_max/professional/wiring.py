@@ -8,8 +8,10 @@
 会 `ServiceUnavailable: 尚未接入分析服务：…`。`adapters.bind_*` 从未被生产代码调用。
 
 这里是唯一的生产装配入口（`_build_professional_services` 改为调它）。
-暂未接的：economic_summary（待移植 Ultra calc_economic_summary）、pv 算法（KLEIN 等未迁）——
-保持 None，不拿假服务冒充。
+已接（2026-12-26 收尾）：economic_summary（economics.py，G-02）、pv_output/pv_cities（pv_algorithm.py，G-03）、
+额外 action sensitivity / peakCompare / cycle（extra_actions.py，G-05）。
+仍未接（不注册，宁缺不假）：milp / optimization / pareto / scenarioCompare / htmlReport / deviceCompare /
+demandReduction / simulation / algorithmCompare / battery / importPv / pvFeedback —— QML 里 `serviceAvailable` 为 false（disabled）。
 """
 
 from __future__ import annotations

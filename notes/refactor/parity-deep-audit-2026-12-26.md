@@ -99,6 +99,16 @@
 - **UI glue（旧 PySide 窗口方法）→ 新版 action**：`_show_algorithm_comparison`→algorithmCompare、`_show_cycle_analysis`→cycle、
   `_run_demand_analysis`→demandReduction、`show_optimize_dialog`→optimization、`_run_capacity_planner`→…等。
   **但它们对应的 action 在 pro_max 里也没注册** → 见 G-05。
+- **补充判定（复核指出 §3.1 初稿漏的）**：
+  - Ultra：`set_engine_mode` / `get_engine_mode` → `ProfessionalOptions.engine`（basic/professional）内化，等价；
+    `_haurwitz_clear_sky_ghi` → 已随 `pv_algorithm.py` 迁入（G-03）；`_release_tour_lock` → TourOverlay 去重锁（TourOverlay 未接，B8-08 口子）；
+    `_cleanup_orphan_tempfiles` → 未迁（孤儿临时文件清理，小，记 §6）；`_add_prophet_model` / `_add_xgboost_model` →
+    `pro_max/analysis/forecast.py` 已内置 `_prophet` / `_xgboost` 候选（不走 register_model），等价；
+    `_get_bess_setting` / `_set_bess_setting` → 参数持久化走 ProfessionalBridge 的 config 适配，等价；
+    `_extract_load_data` → `model.work_data()`；`_run_bess_scheduler` → dispatch action（G-01 已绑）。
+  - Fusion：`_app_dir` / `_asset_path` / `_app_icon` / `make_help_icon` / `_dialog_handshake` → 旧 PySide 资源路径 / 图标 /
+    QDialog 握手，QML 重构后该丢。
+
 
 ### G-05【本轮部分修·待续】QML 用了 24 个 actionName，生产可用 12 个
 
