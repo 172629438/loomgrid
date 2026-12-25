@@ -162,6 +162,7 @@ class PreviewBridge(QObject):
     finished = Signal()
     remapRequested = Signal()
     installHolidayRequested = Signal()
+    strategyManagerRequested = Signal()
 
     def __init__(self, app, parent=None):
         super().__init__(parent or app)
@@ -194,6 +195,11 @@ class PreviewBridge(QObject):
             services=self._build_professional_services(),
             context_provider=self._professional_context,
         )
+
+        # C1：capabilities.professional——把专业分析窗口入口注册成服务
+        self._services["preview_professional"] = self._invoke_professional
+        # C1：capabilities.strategyManager——预览里的「管理策略」→ 打开策略管理器
+        self._services["preview_strategy_manager"] = self._invoke_strategy_manager
 
         self._bank = PreviewImageBank(
             max_images=int(
@@ -521,6 +527,16 @@ class PreviewBridge(QObject):
             self._professional_link.bridge.open(str(mode))
         except Exception as exc:
             self.message.emit("专业分析", str(exc))
+
+    def _invoke_professional(self, request=None):
+        """`invoke("professional" / "analyze")` 的 service：打开专业分析窗口（A 模式）。"""
+        self.openProfessional("A")
+        return None
+
+    def _invoke_strategy_manager(self, request=None):
+        """`invoke("strategy")` 的 service：发信号让 QML 打开 StrategyManager。"""
+        self.strategyManagerRequested.emit()
+        return None
 
     def _build_professional_services(self):
         from pro_max.professional.services import ProfessionalServices

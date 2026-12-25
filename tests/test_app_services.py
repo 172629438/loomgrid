@@ -16,15 +16,26 @@ class AppServicesTests(unittest.TestCase):
             "preview_parse_title", "preview_day_type", "preview_parse_date",
             "preview_holiday_available", "preview_clean_mad", "preview_demand",
             "preview_resample", "preview_provinces", "price_periods",
-            "preview_commit_overrides",
+            "preview_commit_overrides", "preview_render_full", "preview_vector",
         ):
             self.assertTrue(callable(s.get(name)), name)
         # 没有实现的不注册 → capabilities 保持 False
+        # （preview_professional 由 PreviewBridge.__init__ 绑定，不在这里）
         for name in (
-            "preview_vector", "preview_professional", "preview_strategy_manager",
-            "preview_fusion", "preview_desensitize", "preview_render_full",
+            "preview_professional", "preview_strategy_manager",
+            "preview_fusion", "preview_desensitize",
         ):
             self.assertIsNone(s.get(name), name)
+
+    def test_full_render_is_ultra_adapter(self):
+        """C1 fullRender：process_render + 3 个可调用 → ultra_render_adapter 合成。"""
+        from pro_max.app_services import build_app_services
+
+        s = build_app_services()
+        render = s.get("preview_render_full")
+        self.assertTrue(callable(render))
+        # 适配器的闭包名（ultra_render_adapter 返回的 render）
+        self.assertEqual(getattr(render, "__name__", ""), "render")
 
     def test_price_periods_shape(self):
         from pro_max.app_services import _price_periods

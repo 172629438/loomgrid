@@ -537,4 +537,13 @@ ApplicationWindow {
         skin: root.host.skin
         transientParent: root
     }
+
+    // C1：capabilities.strategyManager——invoke("strategy") 发信号 → 打开策略管理器
+    Connections {
+        target: root.b
+
+        function onStrategyManagerRequested() {
+            strategyManager.openManager()
+        }
+    }
 }

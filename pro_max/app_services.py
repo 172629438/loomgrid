@@ -142,6 +142,72 @@ def _commit_overrides(runner, overrides):
     return True
 
 
+def _ensure_render_worker():
+    """把 Ultra 的渲染 worker 在本进程初始化一次（C1 fullRender）。
+
+    `_process_render_in_subprocess` 依赖模块级 `_SPEC`（原本只在进程池的
+    initializer 里设）；预览队列在 QThreadPool 线程里调它，所以这里先补上。
+    """
+    from pro_max.imaging import render_worker as rw
+
+    if rw._SPEC is None:
+        from pro_max.plot import ultra_plot as up
+
+        spec = rw.RenderWorkerSpec(
+            draw_module="pro_max.plot.ultra_plot",
+            figsize=tuple(getattr(up, "EXPORT_FIGSIZE", (16, 8))),
+            dpi=int(getattr(up, "EXPORT_DPI", 150)),
+        )
+        rw._init_render_worker(spec)
+
+    return rw
+
+
+def _process_render(*args):
+    """`preview_render_full` 用的 Ultra 渲染函数（签名同 `_process_render_in_subprocess`）。"""
+    rw = _ensure_render_worker()
+    return rw._process_render_in_subprocess(*args)
+
+
+def _vector_renderer(plan, data, path, fmt):
+    """C1 vector：用 ultra_plot._plot_curves 的 svg/pdf 输出写矢量图。
+
+    `export_vector(plan, path, fmt, renderer)` 会以 `renderer(plan, data, path, fmt)` 调。
+    """
+    from pro_max.plot import ultra_plot as up
+
+    options = dict(getattr(plan, "plot_options", {}) or {})
+    context = {
+        "year_month": data.get("month_str", ""),
+        "table_no": data.get("table_no", ""),
+        "asset": data.get("asset", ""),
+        "sheet": data.get("sheet", ""),
+    }
+
+    if getattr(plan, "title_template", ""):
+        title = _parse_title(plan.title_template, context)
+    else:
+        title = _default_title(context)
+
+    array = np.asarray(data["load_array"], dtype=float) * float(
+        getattr(plan, "multiplier", 1.0) or 1.0
+    )
+
+    up._plot_curves(
+        data["date_labels"],
+        array,
+        data["time_labels"],
+        title,
+        path,
+        options,
+        getattr(plan, "billing", None) or {},
+        list(getattr(plan, "periods", []) or []),
+        output_format=str(fmt),
+    )
+
+    return path
+
+
 def build_app_services():
     """返回可直接 `AppBridge(services=build_app_services())` 的字典。"""
     meta = curve_fit_metadata() or {}
@@ -160,4 +226,9 @@ def build_app_services():
         provinces=_provinces,
         price_periods=_price_periods,
         commit_overrides=_commit_overrides,
+        # C1 fullRender：process_render + parse_title/default_title/day_type
+        # → preview_services 合成 preview_render_full（ultra_render_adapter）
+        process_render=_process_render,
+        # C1 vector：export_vector 的 renderer(plan, data, path, fmt)
+        vector=_vector_renderer,
     )
