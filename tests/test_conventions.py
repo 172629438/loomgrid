@@ -280,3 +280,20 @@ class K3K10WiredTests(unittest.TestCase):
 
         self.assertAlmostEqual(allow["energy_cost"], 3.0)   # -2 + 5
         self.assertAlmostEqual(clamp["energy_cost"], 5.0)   # 0 + 5
+
+
+class K2WiredTests(unittest.TestCase):
+    def test_k2_unify_time_resolution_end_position(self):
+        from services.timeline import unify_time_resolution
+
+        data = {"2026-07": {"load_array": [[10.0, 20.0, 30.0, 40.0]],
+                             "time_labels": ["00:15", "00:30", "00:45", "01:00"]}}
+        unify_time_resolution(data, timestamp_position="end", step_minutes=15)
+        self.assertEqual(data["2026-07"]["time_labels"],
+                         ["00:00", "00:15", "00:30", "00:45"])
+
+        data2 = {"2026-07": {"load_array": [[10.0, 20.0, 30.0, 40.0]],
+                              "time_labels": ["00:15", "00:30", "00:45", "01:00"]}}
+        unify_time_resolution(data2)  # 默认 start：旧行为不变
+        self.assertEqual(data2["2026-07"]["time_labels"],
+                         ["00:15", "00:30", "00:45", "01:00"])

@@ -33,14 +33,34 @@ log = logging.getLogger(__name__)
 __all__ = ["unify_time_resolution"]
 
 
-def unify_time_resolution(monthly_data: dict) -> dict:
+def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "start",
+                          sample_semantics: str = "interval_average",
+                          step_minutes: float | None = None) -> dict:
     """按区间平均功率进行电量守恒重采样，原地修改并返回。
 
     v3.2.5fix: 原实现只判点数、用 np.interp 线性插值（不保电量守恒）。
     现在：比较真实时间轴；同点数也不同轴要重采样；区间重叠法保总量。
+
+    K2：timestamp_position='end'（终点标记）时，先把标签回移一个采样周期再对齐；
+    默认 'start' 完全走旧逻辑。
     """
     if not monthly_data:
         return monthly_data
+
+    if timestamp_position == "end":
+        from core.timegrid import normalize_samples
+
+        for data in monthly_data.values():
+            labels = list(data["time_labels"])
+            times = [_parse_min(t) for t in labels]
+            shifted, _ = normalize_samples(
+                times, times, sample_semantics=sample_semantics,
+                timestamp_position="end", step_minutes=step_minutes,
+            )
+            data["time_labels"] = [
+                "%02d:%02d" % divmod(int(round(m)) % 1440, 60)
+                for m in shifted
+            ]
 
     def _axis(data):
         arr = np.asarray(data["load_array"], dtype=float)

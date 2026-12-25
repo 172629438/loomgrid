@@ -34,7 +34,7 @@
 |---|---|---|
 | K1 `revenue_basis` | ✅ 已接 | `algorithms/dispatch.py::optimal_dispatch_lp`（旧有）；测试对过默认值一致 |
 | K7 `eta_charge/eta_discharge` | ✅ 已接 | `algorithms/dispatch.py::greedy_dispatch_annual` 新增可选参数：两者都给 = split；都省略 = 旧口径（`eta_roundtrip` 开方）；只给一个 → ValueError |
-| K2 | ✅ helper | `core.timegrid.normalize_samples(...)`：timestamp_position=end 回移一个采样周期（step_minutes 或相邻差中位数）（未接主链）|
+| K2 | ✅ 已接 | `services.timeline.unify_time_resolution(..., timestamp_position='end', step_minutes=)`：终点标记先回移一个周期再对齐；默认 start 旧行为 |
 | K3 | ✅ helper | `core.spaces.resolve_space_mode(...)`：geometric 走原算法，executable 未实装明确报 NotImplementedError（不冒充）|
 | K4 | ✅ 已接 | `pro_max/analysis/demand.py`：`DemandConfig.demand_policy`（None=旧行为 / strict 拒粗采样）+ `calc_sliding_window(demand_policy=)`；`window_minutes` 默认 15 与口径一致 |
 | K5 | ✅ helper | `core/timegrid.resolve_24h_month(date_text, midnight_24_belongs_to)`：auto/next_day→次日、prev_day→当日（未接 ingest 主链）|
@@ -68,3 +68,5 @@
 - 测试：K3K10WiredTests（`tests/test_conventions.py`），tests 22 passed。
 - 仍只 helper 未接主链：K2 normalize_samples（services/timeline 入口未改）、K5 resolve_24h_month（ingest/time_fit 未改）、K6 compute_cycles（rainflow 不改，上层未调）、K8 resolve_capacity_kw（billing 组装处未改）。
 - GPT 二审设计：`gpt-koujing-wiring-02.md`。
+
+- 2026-12-25 三续：K2 接进 `services.timeline.unify_time_resolution`（可选 timestamp_position/sample_semantics/step_minutes，默认不改行为），tests 23 passed。
