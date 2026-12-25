@@ -100,17 +100,19 @@
   `_run_demand_analysis`→demandReduction、`show_optimize_dialog`→optimization、`_run_capacity_planner`→…等。
   **但它们对应的 action 在 pro_max 里也没注册** → 见 G-05。
 
-### G-05【本轮部分修·待续】QML 用了 24 个 actionName，生产只剩 9 个可用
+### G-05【本轮部分修·待续】QML 用了 24 个 actionName，生产可用 12 个
 
 - 实测：`ProfessionalWindow.qml` 的 `actionName` / `.run("...")` 去重 = **24 个**：
   algorithmCompare battery cycle demandReduction deviceCompare diagnose dispatch forecast heatmap htmlReport importPv
   margin milp monteCarlo mpc optimization pareto peakCompare pvFeedback scenarioCompare sensitivity settlement simulation stress
 - G-01 接线后 `services.actions` = diagnose / margin / dispatch / forecast / mpc / monteCarlo（6）+ 内置 3（stress / settlement /
-  heatmap）= **9 / 24**。剩下 **15 个未注册**：algorithmCompare、battery、cycle、demandReduction、deviceCompare、htmlReport、
-  importPv、milp、optimization、pareto、peakCompare、pvFeedback、scenarioCompare、sensitivity、simulation。
-- 这些在 `pro_max/analysis` 里多有算法（risk.run_sensitivity_analysis、comparison.compare_scenarios、optimizer.StorageOptimizer、
-  extensions 循环、html_report.generate_html_report、algorithms.milp …）但没有 `adapters.bind_*` 把它包成 action。
-  → 下一步：在 `pro_max/professional/adapters.py` 续写 `bind_*` 并接到 `wiring.build_professional_services`。
+  heatmap）；G-05 续补 `pro_max/professional/extra_actions.py`：sensitivity / peakCompare / cycle 3 个
+  → 合计 **12 / 24** 可用。
+- 剩下 **12 个未注册**：algorithmCompare、battery、demandReduction、deviceCompare、htmlReport、importPv、milp、
+  optimization、pareto、pvFeedback、scenarioCompare、simulation。
+- 这些在 `pro_max/analysis` 里多有算法（risk.run_sensitivity_analysis 已用、comparison.compare_scenarios、
+  optimizer.StorageOptimizer、extensions 循环、html_report.generate_html_report、algorithms.milp …）但没有
+  `adapters.bind_*` 把它包成 action。→ 下一步：续写 `bind_*` 并接到 `wiring.build_professional_services`。
 
 
 ## 4. ledger 三条自注未接的结论（验收第 5 条）

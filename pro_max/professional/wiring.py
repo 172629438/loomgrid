@@ -135,4 +135,15 @@ def build_professional_services():
         _pv.PROVINCE_DEFAULT_CITY,
     )
 
+    # G-05 续：三个额外 action（sensitivity / peakCompare / cycle）
+    from pro_max.professional.extra_actions import (
+        bind_cycle,
+        bind_peak_compare,
+        bind_sensitivity,
+    )
+
+    bind_sensitivity(services)
+    bind_peak_compare(services)
+    bind_cycle(services)
+
     return services

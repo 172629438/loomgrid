@@ -121,6 +121,16 @@ def test_apply_pv_end_to_end():
     assert model.pv_metadata.get("total_kwh", 0) > 0
 
 
+def test_extra_actions_run():
+    """G-05 续：sensitivity / peakCompare / cycle 三个 adapter 能跑。"""
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    for name in ("sensitivity", "peakCompare", "cycle"):
+        res = run_action(model, name, {}, lambda a, b: None, threading.Event())
+        assert res.get("title"), name
+
+
 def test_tariff_prices_unknown_province_is_none():
     s = build_professional_services()
     assert s.tariff_prices("不存在的省") is None
