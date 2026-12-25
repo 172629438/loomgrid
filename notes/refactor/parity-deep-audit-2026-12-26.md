@@ -88,6 +88,9 @@
 - 修：根窗口 `readonly property var toolsBridge: tools`（根对象没有 tools 属性，能拿到 context property）
   → `tools: win.toolsBridge`；新增 `tests/test_pro_main_qml_wiring.py` 3 条文本级回归。
   e2e_pro normal 的 warnings 由 5 → 0。提交 63ed08d。
+- 连带：弹窗真的弹出来后，`tools/ui_dialog_audit.py` 在流程结束后点「时段策略」被模态的完成窗挡住
+  （StrategyManager 记录消失 → walkthrough 判 FAIL）→ 已补一步：找 title「生成完成」的可见窗 →
+  记按钮 → 点「关闭」→ 再去点时段策略（新增对话框记录 NoticeDialog(生成完成)）。提交 b5ddd23。
 
 ## 3. 未匹配符号判定表（初版 75 条 Ultra 未匹配 → 归类；G-02/G-03 迁入后复跑剩 72 条）
 
