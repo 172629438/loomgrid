@@ -259,3 +259,24 @@ class K2K3HelperTests(unittest.TestCase):
             resolve_space_mode("executable")
         with self.assertRaises(ValueError):
             resolve_space_mode("bogus")
+
+
+class K3K10WiredTests(unittest.TestCase):
+    def test_k3_compute_segmented_spaces_space_mode(self):
+        from core.spaces import compute_segmented_spaces
+
+        with self.assertRaises(NotImplementedError):
+            compute_segmented_spaces(
+                np.zeros((1, 2)), ["00:00", "00:15"], [], space_mode="executable",
+            )
+
+    def test_k10_settle_dispatch_price_policy(self):
+        from pro_max.analysis.settlement import settle_dispatch
+
+        common = dict(step_hours=1.0, demand_charge_rate=0.0)
+        allow = settle_dispatch([-0.2, 0.5], [10, 10], [0, 0], [0, 0], **common)
+        clamp = settle_dispatch([-0.2, 0.5], [10, 10], [0, 0], [0, 0],
+                                price_policy="clamp_zero", **common)
+
+        self.assertAlmostEqual(allow["energy_cost"], 3.0)   # -2 + 5
+        self.assertAlmostEqual(clamp["energy_cost"], 5.0)   # 0 + 5

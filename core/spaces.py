@@ -76,9 +76,11 @@ def segment_indices(hours, s_start, s_end):
 
 
 def compute_segmented_spaces(load_array, time_labels, segments, billing=None, mode='A',
-                             rated_power=None, ignore_negative=False):
+                             rated_power=None, ignore_negative=False, space_mode='geometric'):
     """v3.2fix: 分充放时段计算每日能量空间.
-    ⚠️ 本函数 Pro(95行) 与 Ultra(200行) 独立实现, 修改任一侧需同步更新."""
+    ⚠️ 本函数 Pro(95行) 与 Ultra(200行) 独立实现, 修改任一侧需同步更新.
+    K3：space_mode 默认 geometric（旧行为）；executable 未实装 → NotImplementedError。"""
+    resolve_space_mode(space_mode)
     n_days, n_points = load_array.shape
     # v2.3.15fix: 全 NaN 输入必须报错，不能静默返回全 0。
     # 原实现下，整列选错 / 差分后全无效的数据会安静地算出「容量空间为 0」，

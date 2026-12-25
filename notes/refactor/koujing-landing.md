@@ -59,3 +59,12 @@
 - K2、K3 仍只有参数/默认。
 
 - 2026-12-25 续：K2 `normalize_samples`、K3 `resolve_space_mode` 补上（helper，未接主链）；tests 20 passed。
+
+
+## 2026-12-25 再接：K3 / K10 接进真函数
+
+- K3：`core.spaces.compute_segmented_spaces(..., space_mode='geometric')` —— 开头 `resolve_space_mode` 校验；默认 geometric 旧行为；executable → NotImplementedError。
+- K10：`pro_max.analysis.settlement.settle_dispatch(..., price_policy='allow')` —— 非 allow 时 `apply_price_policy` 处理 buy_price。
+- 测试：K3K10WiredTests（`tests/test_conventions.py`），tests 22 passed。
+- 仍只 helper 未接主链：K2 normalize_samples（services/timeline 入口未改）、K5 resolve_24h_month（ingest/time_fit 未改）、K6 compute_cycles（rainflow 不改，上层未调）、K8 resolve_capacity_kw（billing 组装处未改）。
+- GPT 二审设计：`gpt-koujing-wiring-02.md`。
