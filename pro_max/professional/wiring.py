@@ -102,6 +102,8 @@ def build_professional_services():
     from pro_max.analysis.mpc import MPCConfig, MPCController
     from pro_max.analysis.risk import run_monte_carlo
     from pro_max.analysis.curve_fit import compute_fitted_curves
+    from pro_max.analysis.ultra_legacy import XFMR_POWER_FACTOR
+    from pro_max.professional.economics import economic_summary
     from core.periods import _segment_periods
     from core.spaces import compute_segmented_spaces
 
@@ -112,6 +114,8 @@ def build_professional_services():
         tariff_prices=_tariff_prices,
         diagnostic_summary=_diagnostic_summary,
         demand_summary=_demand_summary,
+        economic_summary=economic_summary,
+        transformer_power_factor=XFMR_POWER_FACTOR,
     )
 
     adapters.bind_engineer(services, EnergyStorageEngineer)

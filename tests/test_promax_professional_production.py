@@ -76,6 +76,33 @@ def test_demand_summary_on_production_model():
     assert any(str(k).endswith("2025-01") for k in out["months"])
 
 
+def test_economic_summary_end_to_end():
+    """G-02：economic_summary（Ultra calc_economic_summary 移植）接上后 update_economics 能跑。"""
+    model = _model()
+    out = model.update_economics()
+    for key in ("annual_arbitrage", "demand_saving", "annual_benefit", "npv",
+                "irr", "payback_years", "reducible_kw", "annual_cycles"):
+        assert key in out, key
+    assert model.economics == out
+    assert out["irr_risk"] in (True, False)
+
+
+def test_economic_summary_overrides():
+    model = _model()
+    a = model.services.economic_summary(model)
+    b = model.services.economic_summary(model, system_cost_per_kwh=500.0)
+    assert b["system_cost"] < a["system_cost"]
+
+
+def test_calc_capacity_revenue_grid_side_only():
+    from pro_max.analysis.capacity_revenue import calc_capacity_revenue
+
+    assert calc_capacity_revenue(100, 2) ["applicable"] is False
+    r = calc_capacity_revenue(100, 5, province="浙江", storage_type="grid_side")
+    assert r["applicable"] is True
+    assert r["annual_revenue"] > 0
+
+
 def test_tariff_prices_unknown_province_is_none():
     s = build_professional_services()
     assert s.tariff_prices("不存在的省") is None

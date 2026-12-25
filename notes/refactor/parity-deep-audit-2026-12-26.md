@@ -43,14 +43,22 @@
 - 未接（仍 None，不拿假服务冒充）：`economic_summary`（见 G-02）、`pv_output/pv_cities`（见 G-03）、
   `soc_needs` / `relevant_segments` / `sliding_demand`（model 里可走默认分支）。
 
-### G-02【未修 · 下一步】`economic_summary` 没有移植
+### G-02【已修】`economic_summary` 没有移植
 
 - Ultra `ProfessionalWindow.calc_economic_summary`（L17652–17864，213 行，含 114 号文容量电价
-  `calc_capacity_revenue`、税/折旧/残值/电池更换/rainflow 循环）在 pro_max **没有等价实现**。
+  `calc_capacity_revenue`、税/折旧/残值/电池更换/rainflow 循环）在 pro_max 没有等价实现。
 - `ProfessionalModel.update_economics()` → `services.require(services.economic_summary, "经济分析")` →
   仍会抛 ServiceUnavailable；`snapshot.services.economics = False` → QML 里经济相关入口 disabled。
-- 拟：新建 `pro_max/professional/economics.py::economic_summary(model, **overrides)`，照 Ultra 口径移植
-  （含 `calc_capacity_revenue`）；Monte Carlo 的 evaluate 也走它。
+- 修（2026-12-26）：
+  - `pro_max/analysis/capacity_revenue.py`：`calc_capacity_revenue` + `COAL_CAPACITY_PRICE` + `PEAK_DURATION_DEFAULT`
+    （Ultra v2.19 原样迁移；user_side 不适用，grid_side 含 2026–2030 退坡）
+  - `pro_max/professional/economics.py::economic_summary(model, **overrides)`：Ultra 口径全照
+    （vat 6.5% / om 2.5% / 所得税 25% / 残值 5% / 衰减 / 电池更换双约束 / 牛顿法 IRR）
+  - wiring：`economic_summary=economic_summary`、`transformer_power_factor=XFMR_POWER_FACTOR(0.9)`
+  - 测试：`test_promax_professional_production.py` +3（economic_summary 端到端 / overrides / capacity_revenue grid_side）
+  - **未做**：rainflow 循环计数那一段（Ultra 用 rainflow.extract_cycles 修正 annual_cycles）——本移植用 `daily_cycles*365`，
+    不作修正（口径降级，已记）
+- 留：`bind_monte_carlo` 已绑，其 evaluate 走 economic_summary → Monte Carlo 现在可算（未做端到端单测）
 
 ### G-03【未修 · 下一步】PV 算法体系（KLEIN/HAURWITZ/ERBS/MONTHLY_AVG/PVLIB + 32 城辐照库）没迁
 
@@ -65,19 +73,41 @@
 
 ## 3. 未匹配符号判定表（75 条 Ultra 未匹配 → 归类）
 
-（下一轮补齐完整判定；先记结论分类）
+### 3.1 归类
 
-- **旧 Qt 竖屏/QSS 专属，已废弃该丢**：`set_global_theme` / `invalidate_qss_cache` / `force_light_theme` /
-  `force_dark_theme` / `_apply_theme_palette` / `apply_global_stylesheet` / `build_light_palette` /
-  `build_dark_palette` / `_get_mpl` / `_get_mpatches` / `_safe_plt_figure` / `_detect_cjk_font` 等字体 7 件套。
-- **改名/被共享包吸收**：`_execute_plot_tasks`→`run_plot_tasks`；`analyze_battery_cycles`→
-  `extensions`/`algorithms.battery`；`calc_lcos`→`capacity/finance`；`extract_load_features`→`loadsim`；
-  `calc_demand_saving`/`calc_energy_saving`/`calc_monthly_settlement`→`settlement_extra`；
-  `solve_user_side_bess`/`solve_bess_arbitrage`→`dispatch`。
-- **真缺**：`calc_capacity_revenue`（G-02 内）、`calc_pv_hourly_output`（G-03）、`compare_battery_options`
-  （BESS_CATALOG 电池选型对比）、`batch_process_projects`（批量项目）、`show_tour_guide`（TourOverlay 未接）、
-  `show_optimize_dialog`（四目标对话框——`optimizer` 有算法，QML「四目标对比」按钮在但 action 未注册 → 同 G-01 的
-  actions 空）。
+- **旧 Qt/QSS/字体/日志/启动环境专属，重构后该丢**（QML 主题 token 替代 QSS；exe 自带依赖）：
+  `set_global_theme` / `invalidate_qss_cache` / `force_light_theme` / `force_dark_theme` / `_apply_theme_palette` /
+  `apply_global_stylesheet` / `build_light_palette` / `build_dark_palette`（Fusion 侧）/ `_get_mpl` / `_get_mpatches` /
+  `_safe_plt_figure` / `_detect_cjk_font` / `_get_embedded_font_family` / `_get_emoji_font_path` / `_load_emoji_fonts` /
+  `get_default_font` / `apply_global_font` / `get_font_metrics` / `_set_log_dir` / `_create_file_handler` / `_init_logging_now` /
+  `_setup_windows_environment` / `_setup_stderr_redirect` / `_thread_excepthook` / `safe_ui_op` / `_background_dep_check` /
+  `_check_and_install_dependencies` / `_patched_main_init` / `_patched_open_settings` / `profile_ultra` / `_grade_color` /
+  `_safe_step_label` / `_is_supported_file` / `_cache_enc_result` / `_show_welcome_if_needed`（QML 欢迎页另写）
+- **改名 / 被共享包吸收（已等价）**：`_execute_plot_tasks` / `_process_plot_wrapper` → `workers.run_plot_tasks`；
+  `calc_lcos` → `capacity/finance`；`extract_load_features` → `loadsim`；`solve_user_side_bess` / `solve_bess_arbitrage` → `dispatch`；
+  `analyze_battery_cycles` / `format_cycle_report` → `extensions`/rainflow；`calc_demand_saving`/`calc_energy_saving`/
+  `calc_monthly_settlement` → `settlement_extra`；`_parse_min_stl` → `_parse_min`；`_validate_periods_schema` → `tariff_periods`
+- **性能类 helper（结果不变，只少优化）**：`_compute_cache_key` / `_get_or_compute` / `_invalidate_compute_cache` /
+  `_data_fingerprint` / `_run_milp_with_timeout` / `_cached_milp_solve` → ⚠ 未迁（不影响计算结果，列出待办）
+- **真缺（待修）**：`calc_capacity_revenue`（G-02 内）、`calc_pv_hourly_output` + PV 算法体系（G-03）、
+  `compare_battery_options`（BESS_CATALOG 电池选型）、`batch_process_projects`（批量项目）、`show_tour_guide`（TourOverlay 未接）、
+  `is_warning_muted` / `mute_warning`（告警静默）
+- **UI glue（旧 PySide 窗口方法）→ 新版 action**：`_show_algorithm_comparison`→algorithmCompare、`_show_cycle_analysis`→cycle、
+  `_run_demand_analysis`→demandReduction、`show_optimize_dialog`→optimization、`_run_capacity_planner`→…等。
+  **但它们对应的 action 在 pro_max 里也没注册** → 见 G-05。
+
+### G-05【本轮部分修·待续】QML 用了 24 个 actionName，生产只剩 9 个可用
+
+- 实测：`ProfessionalWindow.qml` 的 `actionName` / `.run("...")` 去重 = **24 个**：
+  algorithmCompare battery cycle demandReduction deviceCompare diagnose dispatch forecast heatmap htmlReport importPv
+  margin milp monteCarlo mpc optimization pareto peakCompare pvFeedback scenarioCompare sensitivity settlement simulation stress
+- G-01 接线后 `services.actions` = diagnose / margin / dispatch / forecast / mpc / monteCarlo（6）+ 内置 3（stress / settlement /
+  heatmap）= **9 / 24**。剩下 **15 个未注册**：algorithmCompare、battery、cycle、demandReduction、deviceCompare、htmlReport、
+  importPv、milp、optimization、pareto、peakCompare、pvFeedback、scenarioCompare、sensitivity、simulation。
+- 这些在 `pro_max/analysis` 里多有算法（risk.run_sensitivity_analysis、comparison.compare_scenarios、optimizer.StorageOptimizer、
+  extensions 循环、html_report.generate_html_report、algorithms.milp …）但没有 `adapters.bind_*` 把它包成 action。
+  → 下一步：在 `pro_max/professional/adapters.py` 续写 `bind_*` 并接到 `wiring.build_professional_services`。
+
 
 ## 4. 待办（下一步）
 
