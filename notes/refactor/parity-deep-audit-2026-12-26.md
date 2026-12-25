@@ -132,7 +132,7 @@
   **但它们对应的 action 在 pro_max 里也没注册** → 见 G-05。
 - **补充判定（复核指出 §3.1 初稿漏的）**：
   - Ultra：`set_engine_mode` / `get_engine_mode` → `ProfessionalOptions.engine`（basic/professional）内化，等价；
-    `_haurwitz_clear_sky_ghi` → 已随 `pv_algorithm.py` 迁入（G-03）；`_release_tour_lock` → TourOverlay 去重锁（TourOverlay 未接，B8-08 口子）；
+    `_haurwitz_clear_sky_ghi` → 已随 `pv_algorithm.py` 迁入（G-03）；`_release_tour_lock` → TourOverlay 去重锁（B8-08 e5f91fe 已将 TourOverlay 随 Effects 实例化，主流程触发点未接）；
     `_cleanup_orphan_tempfiles` → 未迁（孤儿临时文件清理，小，记 §6）；`_add_prophet_model` / `_add_xgboost_model` →
     `pro_max/analysis/forecast.py` 已内置 `_prophet` / `_xgboost` 候选（不走 register_model），等价；
     `_get_bess_setting` / `_set_bess_setting` → 参数持久化走 ProfessionalBridge 的 config 适配，等价；
