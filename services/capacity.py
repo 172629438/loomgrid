@@ -247,3 +247,22 @@ def throughput_breakdown(charge_segs, discharge_segs) -> dict:
         "min_side": min_side,
         "per_day": [round(float(x), 6) for x in per_day],
     }
+
+
+def resolve_capacity_kw(
+    capacity_basis="active_kw",
+    capacity_kw=None,
+    transformer_kva=None,
+    power_factor=0.9,
+):
+    """K8 容量线单位：active_kw → capacity_kw；transformer_kva → transformer_kva × power_factor。
+
+    默认 active_kw + None → 返回 None（沿用原容量来源，不解释为零）。
+    """
+    if capacity_basis == "active_kw":
+        return None if capacity_kw is None else float(capacity_kw)
+    if capacity_basis == "transformer_kva":
+        if transformer_kva is None:
+            return None
+        return float(transformer_kva) * float(power_factor)
+    raise ValueError("capacity_basis 必须为 active_kw 或 transformer_kva")

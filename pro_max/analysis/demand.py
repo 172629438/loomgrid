@@ -171,6 +171,8 @@ class DemandConfig:
     window_type: str = "sliding"
     demand_price: float = 0.0
     power_unit: str = "kW"
+    # K4 口径：None=旧行为（粗采样直接用自身当需量）；"strict"=粗采样不伪造细粒度需量（报错）；"estimate"=按旧行为估算
+    demand_policy: str | None = None
 
 
 @dataclass
@@ -207,6 +209,7 @@ def calc_fixed_window(
 def calc_sliding_window(
     power: pd.Series,
     window_minutes: int,
+    demand_policy: str | None = None,
 ) -> pd.Series:
     """滑动窗口需量（完整窗口才算）。
 
@@ -242,6 +245,10 @@ def calc_sliding_window(
 
     # 采样区间自身已覆盖整个需量窗。
     if dt >= window:
+        if demand_policy == "strict":
+            raise ValueError(
+                f"数据采样粒度({dt})粗于需量窗口({window_minutes}分钟)；strict 口径下不计算需量"
+            )
         return power.copy()
 
     full, remainder = divmod(window.value, dt.value)
@@ -288,6 +295,7 @@ def calc_demand(
         windows = calc_sliding_window(
             series,
             config.window_minutes,
+            demand_policy=config.demand_policy,
         )
 
     if len(windows) == 0 or windows.isna().all():

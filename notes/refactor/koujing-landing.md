@@ -36,14 +36,24 @@
 | K7 `eta_charge/eta_discharge` | ✅ 已接 | `algorithms/dispatch.py::greedy_dispatch_annual` 新增可选参数：两者都给 = split；都省略 = 旧口径（`eta_roundtrip` 开方）；只给一个 → ValueError |
 | K2 | ⏳ 仅参数/默认 | 待接入 `core/spaces.py`、`services/timeline.py` 的积分/时间戳语义 |
 | K3 | ⏳ 仅参数/默认 | 待接入 `services/capacity.py` / `algorithms/spaces.py` |
-| K4 | ⏳ 仅参数/默认 | 待接入需量计算（`demand_window_minutes`）与估算披露（`demand_policy`） |
-| K5 | ⏳ 仅参数/默认 | `core/timegrid._24H_BELONGS_TO_CURRENT_MONTH` 布尔开关 → 待映射到三值 `midnight_24_belongs_to` |
-| K6 | ⏳ 仅参数/默认 | 待接入 `algorithms/battery.py` 的 EFC/循环统计 |
-| K8 | ⏳ 仅参数/默认 | 待接入容量线（容量线单位换算 kVA×pf） |
-| K9 | ⏳ 仅参数/默认 | 待接入 LP 购售电（`allow_export` 默认禁止反送，「之前 audit 记的购售电同价套利」相邻） |
-| K10 | ⏳ 仅参数/默认 | 待接入 `pro_max/analysis/settlement_extra.py` 等 `max(0, price)` 截断点 |
+| K4 | ✅ 已接 | `pro_max/analysis/demand.py`：`DemandConfig.demand_policy`（None=旧行为 / strict 拒粗采样）+ `calc_sliding_window(demand_policy=)`；`window_minutes` 默认 15 与口径一致 |
+| K5 | ✅ helper | `core/timegrid.resolve_24h_month(date_text, midnight_24_belongs_to)`：auto/next_day→次日、prev_day→当日（未接 ingest 主链）|
+| K6 | ✅ helper | `algorithms.battery.compute_cycles(...)`：efc/cycles + rated/usable 容量基数（未接主链）|
+| K8 | ✅ helper | `services.capacity.resolve_capacity_kw(...)`：active_kw / transformer_kva×power_factor（未接主链）|
+| K9 | ✅ 已接 | `algorithms.dispatch.optimal_dispatch_lp(allow_export=None\|False, export_limit_kw=)`：False→grid_out 上行界 0；未传=None 保旧行为 |
+| K10 | ✅ helper | `pro_max.analysis.settlement_extra.apply_price_policy(prices, policy)`：allow 原样 / clamp_zero 截 0（未接主链）|
 
 ## 说明
 
 - 本轮落的是「参数 + 默认值 + 校验 + 标注」：全部 10 条口径在代码里有唯一出处，可序列化快照。
 - 未接线项不动任何计算，避免无声改变历史结果；接线时按 GPT 的六阶段顺序（时间轴 → 设备物理 → 电费结算 → 生命周期 → 回归）。
+
+
+## 2026-12-25 追加：GPT 设计（gpt-koujing-wiring-01）+ 落地
+
+- 新增 helper：K5 `core.timegrid.resolve_24h_month`、K6 `algorithms.battery.compute_cycles`、
+  K8 `services.capacity.resolve_capacity_kw`、K10 `settlement_extra.apply_price_policy`（4 个，纯函数、有测试）。
+- 接进真函数：K4 `DemandConfig.demand_policy` + `calc_sliding_window(demand_policy=)`；K9 `optimal_dispatch_lp(allow_export=None, export_limit_kw=)`。
+- 测试 `tests/test_conventions.py` 增 K5/K6/K8/K10 helper + K9 allow_export + K4 demand_policy（17 passed）。
+- 未接主链：K5/K6/K8/K10 的 helper 还只是可调用的 API，ingest / battery 统计 / 容量线 / 结算的调用点未改（默认行为不变）。
+- K2、K3 仍只有参数/默认。

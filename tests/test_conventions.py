@@ -144,3 +144,92 @@ class K7EfficiencyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class K5K6K8K10HelpersTests(unittest.TestCase):
+    """GPT 设计（gpt-koujing-wiring-01）的 4 个口径 helper：K5 K6 K8 K10。"""
+
+    def test_k8_resolve_capacity_kw(self):
+        from services.capacity import resolve_capacity_kw
+
+        self.assertEqual(resolve_capacity_kw("active_kw", capacity_kw=250), 250.0)
+        self.assertIsNone(resolve_capacity_kw("active_kw"))
+        self.assertAlmostEqual(
+            resolve_capacity_kw("transformer_kva", transformer_kva=1000, power_factor=0.9),
+            900.0,
+        )
+        self.assertIsNone(resolve_capacity_kw("transformer_kva"))
+        with self.assertRaises(ValueError):
+            resolve_capacity_kw("bogus")
+
+    def test_k6_compute_cycles(self):
+        from algorithms.battery import compute_cycles
+
+        self.assertAlmostEqual(compute_cycles(80, 80, 100), 0.8)
+        self.assertAlmostEqual(compute_cycles(50, 80, 100, cycle_metric="cycles"), 0.5)
+        self.assertAlmostEqual(
+            compute_cycles(80, 80, 100, efc_capacity_basis="usable", usable_kwh=90),
+            80.0 / 90.0,
+        )
+        with self.assertRaises(ValueError):
+            compute_cycles(1, 1, 0)
+
+    def test_k5_resolve_24h_month(self):
+        from core.timegrid import resolve_24h_month
+
+        self.assertEqual(resolve_24h_month("2026-01-31", "auto"), 2)
+        self.assertEqual(resolve_24h_month("2026-01-31", "next_day"), 2)
+        self.assertEqual(resolve_24h_month("2026-01-31", "prev_day"), 1)
+        self.assertEqual(resolve_24h_month("2026-12-31", "next_day"), 1)
+        with self.assertRaises(ValueError):
+            resolve_24h_month("2026-01-31", "bogus")
+
+    def test_k10_apply_price_policy(self):
+        from pro_max.analysis.settlement_extra import apply_price_policy
+
+        self.assertEqual(apply_price_policy([-0.2, 0.5]), [-0.2, 0.5])
+        self.assertEqual(apply_price_policy([-0.2, 0.5], "clamp_zero"), [0.0, 0.5])
+        with self.assertRaises(ValueError):
+            apply_price_policy([1], "bogus")
+
+
+class K9AllowExportTests(unittest.TestCase):
+    def test_allow_export_false_forces_zero_grid_out(self):
+        from algorithms import dispatch
+
+        T = 4
+        load = np.zeros(T)
+        buy = np.full(T, 0.3)
+        sell = np.full(T, 0.5)
+
+        base = dispatch.optimal_dispatch_lp(load, buy, sell, batt_kwh=10, Pmax=5, dt=1.0)
+        banned = dispatch.optimal_dispatch_lp(
+            load, buy, sell, batt_kwh=10, Pmax=5, dt=1.0, allow_export=False,
+        )
+
+        self.assertTrue(base.get("feasible"), base.get("message"))
+        self.assertGreater(float(np.max(base["grid_out"])), 0.0)
+        self.assertEqual(float(np.max(banned["grid_out"])), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class K4DemandPolicyTests(unittest.TestCase):
+    def test_strict_rejects_coarse_sampling(self):
+        import pandas as pd
+
+        from pro_max.analysis.demand import DemandConfig, calc_demand, calc_sliding_window
+
+        idx = pd.date_range("2026-07-01", periods=24, freq="60min")
+        s = pd.Series([100.0] * 24, index=idx)
+
+        old = calc_sliding_window(s, 15)
+        self.assertEqual(len(old), len(s))  # 旧行为：粗采样直接用自身
+
+        with self.assertRaises(ValueError):
+            calc_sliding_window(s, 15, demand_policy="strict")
+
+        with self.assertRaises(ValueError):
+            calc_demand(s, DemandConfig(demand_policy="strict"))

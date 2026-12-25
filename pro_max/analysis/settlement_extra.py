@@ -183,3 +183,13 @@ __all__ = [
     "calc_monthly_settlement",
     "calc_payback_timeline",
 ]
+
+
+def apply_price_policy(prices, policy="allow"):
+    """K10 负电价口径：allow 原样；clamp_zero 把负价截成 0。返回 list[float]。"""
+    if policy not in ("allow", "clamp_zero"):
+        raise ValueError("negative_price_policy 必须为 allow 或 clamp_zero")
+    out = [float(x) for x in prices]
+    if policy == "clamp_zero":
+        out = [0.0 if x < 0 else x for x in out]
+    return out

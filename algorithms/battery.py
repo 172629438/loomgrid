@@ -123,3 +123,34 @@ def rainflow_count_4point(series, capacity_ref=1.0) -> dict:
         "n_full": len(cycles),
         "efc": float(efc),
     }
+
+
+def compute_cycles(
+    charge_kwh,
+    discharge_kwh=None,
+    capacity_kwh=1.0,
+    cycle_metric="efc",
+    efc_capacity_basis="rated",
+    usable_kwh=None,
+):
+    """K6 循环口径。
+
+    cycle_metric='efc'  → 等效满充放次数 = 放电量 / 容量基数；
+    cycle_metric='cycles' → 完整循环 = min(充电量, 放电量) / 容量基数；
+    efc_capacity_basis: 'rated' 用 capacity_kwh；'usable' 用 usable_kwh（未给回退 rated）。
+    """
+    if cycle_metric not in ("efc", "cycles"):
+        raise ValueError("cycle_metric 必须为 efc 或 cycles")
+    if efc_capacity_basis not in ("rated", "usable"):
+        raise ValueError("efc_capacity_basis 必须为 rated 或 usable")
+
+    capacity = float(capacity_kwh)
+    if efc_capacity_basis == "usable" and usable_kwh is not None:
+        capacity = float(usable_kwh)
+    if not (capacity > 0):
+        raise ValueError("容量基数必须 > 0")
+
+    dis = float(discharge_kwh) if discharge_kwh is not None else float(charge_kwh)
+    if cycle_metric == "cycles" and discharge_kwh is not None:
+        dis = min(float(charge_kwh), float(discharge_kwh))
+    return dis / capacity

@@ -317,7 +317,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          eta_c=0.95, eta_d=0.95, soc_min=0.1, soc_max=0.95,
                          soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
                          month_index=None, transformer_capacity=None,
-                         revenue_basis='incremental') -> dict:
+                         revenue_basis='incremental',
+                         allow_export=None, export_limit_kw=None) -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -427,6 +428,12 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
     ub[gi:go] = max_in
     ub[go:gm] = max_out
+    # K9 反送电口径：未传（None）保持旧行为；显式 False → 禁止反送（grid_out 固定 0）；
+    # 显式 export_limit_kw → 反送上限。
+    if allow_export is False:
+        ub[go:gm] = 0.0
+    elif export_limit_kw is not None:
+        ub[go:gm] = np.minimum(ub[go:gm], float(export_limit_kw))
     ub[gm:peak_idx] = 1.0
     # 方向已由物理边界确定的时段，固定二值变量。
     lb[gm:peak_idx] = (max_out == 0).astype(float)

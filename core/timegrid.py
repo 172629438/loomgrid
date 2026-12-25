@@ -565,3 +565,24 @@ def _normalize_time_column_name(col_name: str) -> str:
         if mi < 60:
             return f"{hh}:{mi:02d}"
     return col_name
+
+
+def resolve_24h_month(date_text, midnight_24_belongs_to="auto"):
+    """K5 24:00 归属：给定该日（YYYY-MM-DD）的 24:00 时间点，返回它应计入的月份（1-12）。
+
+    'auto' 保留原行为（24:00 归次日）；'next_day' 同；'prev_day' 归当日。
+    """
+    if midnight_24_belongs_to not in ("auto", "next_day", "prev_day"):
+        raise ValueError(
+            "midnight_24_belongs_to 必须为 auto / next_day / prev_day"
+        )
+    s = str(date_text).strip()[:10].replace("/", "-").replace(".", "-")
+    parts = s.split("-")
+    if len(parts) < 3:
+        raise ValueError(f"无法解析日期: {date_text!r}")
+    y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+    if midnight_24_belongs_to == "prev_day":
+        return m
+    from datetime import date, timedelta
+
+    return (date(y, m, d) + timedelta(days=1)).month
