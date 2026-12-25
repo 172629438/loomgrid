@@ -266,3 +266,23 @@ def test_all_actions_end_to_end(tmp_path):
         assert isinstance(res, dict), name
         assert res.get("title"), name
         assert res.get("text"), name
+
+
+def test_monte_carlo_end_to_end():
+    """Monte Carlo 端到端（G-01 期绑的 adapter）—— 返回 dict，title/text 有实质内容。"""
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    res = run_action(model, "monteCarlo", {}, lambda a, b: None, threading.Event())
+    assert res["title"] == "Monte Carlo风险分析"
+    assert "模拟次数" in res["text"]
+
+
+def test_diagnostic_summary_end_to_end():
+    """diagnostic_summary 端到端：返回 diagnose 报告（summary / load_quality / economics / recommendation）。"""
+    model = _model()
+    out = model.services.diagnostic_summary(model)
+    assert isinstance(out, dict) and out
+    for key in ("summary", "load_quality", "economics", "recommendation"):
+        assert key in out, key
+    assert out["summary"]
