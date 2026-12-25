@@ -27,8 +27,12 @@ ApplicationWindow {
 
     property string logBuffer: ""
 
+    // 子组件属性与 context property 同名（tools）时，`tools: tools` 会自引用成 undefined
+    // （Qt 6 绑定作用域先看对象自身属性）。由根窗口接住 context property，再显式传下去。
+    readonly property var toolsBridge: tools
+
     menuBar: MainMenuBar {
-        tools: tools
+        tools: win.toolsBridge
         editable: !app.busy && !app.input.scanning
         hasFiles: app.files.length > 0
         canStart: !app.busy && !app.input.scanning && app.files.length > 0
@@ -44,7 +48,7 @@ ApplicationWindow {
 
     MainNoticeQueue {
         id: notices
-        tools: tools
+        tools: win.toolsBridge
     }
 
     Connections {
