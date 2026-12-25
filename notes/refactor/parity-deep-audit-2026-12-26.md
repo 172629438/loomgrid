@@ -127,19 +127,20 @@
     QDialog 握手，QML 重构后该丢。
 
 
-### G-05【本轮部分修·待续】QML 用了 24 个 actionName，生产可用 12 个
+### G-05【已修 · 24/24】QML 用了 24 个 actionName
 
 - 实测：`ProfessionalWindow.qml` 的 `actionName` / `.run("...")` 去重 = **24 个**：
   algorithmCompare battery cycle demandReduction deviceCompare diagnose dispatch forecast heatmap htmlReport importPv
   margin milp monteCarlo mpc optimization pareto peakCompare pvFeedback scenarioCompare sensitivity settlement simulation stress
-- G-01 接线后 `services.actions` = diagnose / margin / dispatch / forecast / mpc / monteCarlo（6）+ 内置 3（stress / settlement /
-  heatmap）；G-05 续补 `pro_max/professional/extra_actions.py`：sensitivity / peakCompare / cycle 3 个
-  → 合计 **12 / 24** 可用。
-- 剩下 **12 个未注册**：algorithmCompare、battery、demandReduction、deviceCompare、htmlReport、importPv、milp、
-  optimization、pareto、pvFeedback、scenarioCompare、simulation。
-- 这些在 `pro_max/analysis` 里多有算法（risk.run_sensitivity_analysis 已用、comparison.compare_scenarios、
-  optimizer.StorageOptimizer、extensions 循环、html_report.generate_html_report、algorithms.milp …）但没有
-  `adapters.bind_*` 把它包成 action。→ 下一步：续写 `bind_*` 并接到 `wiring.build_professional_services`。
+- 2026-12-26 收尾（61b0976）：
+  - `extra_actions2.py`：demandReduction / algorithmCompare / scenarioCompare / htmlReport
+  - `extra_actions3.py`：optimization / milp / simulation / pareto
+  - `extra_actions4.py`：battery / deviceCompare / pvFeedback / importPv
+  - 新迁 `pro_max/analysis/battery_catalog.py`（BESS_CATALOG + compare_battery_options，Ultra v2.26 原样）
+  - 补依赖常量：`ENGINE_MODE_META`（ultra_legacy，html_report 的 fallback 模板要）+ `BESS_EFF_CH/DIS/RT`（optimizer 贪心回退要）
+  - 修复两处 Ultra 旧坑：milp 的 `dt` 显式传（bridge 的 datetime 只到日期）；deviceCompare 取 `best_npv` 那份（Ultra 旧展示 `r.get('irr')` 恒 0）
+  - 覆盖断言 `test_all_qml_actions_available`（24 名字全可解析）+ batch A/B/C 各 1 条端到端测试
+
 
 
 ## 4. ledger 三条自注未接的结论（验收第 5 条）
@@ -174,15 +175,15 @@
 | G-03 | PV 算法体系迁入 pv_algorithm.py + bind_pv | 03ff151 |
 | G-05 部分 | sensitivity / peakCompare / cycle 三个 extra action | a8bc4e9 |
 | G-06 | Pro 主窗 tools 自引用（菜单/通知队列全哑）+ 3 条回归测试 | 63ed08d |
+| G-05 完成 | 余下 12 个 action 全接（extra_actions2/3/4.py、battery_catalog.py）；24/24 可用 | 61b0976 |
 | 文档 | ledger 三条自注结论 + ledger B8-05 注记 + 报告 | 545dd0a |
 
 ## 6. 未修 / 口子（留档）
 
-- G-05 余下 **12 个 action 未注册**：algorithmCompare、battery、demandReduction、deviceCompare、htmlReport、importPv、
-  milp、optimization、pareto、pvFeedback、scenarioCompare、simulation（QML 里这些按钮 `serviceAvailable` 仍为 false → disabled）
+- ~~G-05 余下 **12 个 action 未注册**~~ → **已修（61b0976）24/24**
 - B8-08 主窗动效接线未落（motion 组件在，Main.qml 没 import）
 - economic_summary 未带 rainflow 修正（annual_cycles 用 daily_cycles*365；口径降级已记）
-- 未迁：batch_process_projects / compare_battery_options / mute_warning
+- 未迁：batch_process_projects / mute_warning（compare_battery_options 已随 G-05 收尾迁入）
 - 性能 helper（_compute_cache_key 等 6 个）未迁（不影响结果）
 - Monte Carlo、diagnostic_summary 未做端到端单测（已绑；diagnose 在 dispatch 测试中间接覆盖）
 
