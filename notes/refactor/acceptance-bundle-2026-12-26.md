@@ -3,17 +3,13 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `2cd00e2ef69c00e99fbe65a5f1d9bf70c7c3591f`
-- 工作区未提交改动: （干净）
+- commit: `111296e63a21d6d45abaa4dde946bb1b34679072`
+- 工作区未提交改动: M notes/refactor/acceptance-bundle-2026-12-26.md
 
 ```
-2cd00e2 fix(promax): 原 P0 剩余两条——专业分析改传 override_by_key()（asset|month 键，cleaned 优先否则 resampled）；防抖 pending 派生统一到 _apply_derived_options 供 _submit_model pending 路径调用
- notes/refactor/p0-followups-2026-12-26.md | 21 +++++++++++++
- pro_max/bridge/preview.py                 |  2 +-
- pro_max/bridge/professional.py            | 49 +++++++++++++++----------------
- pro_max/preview_model.py                  | 16 ++++++++++
- tests/test_p1_fixes.py                    | 24 +++++++++++++++
- 5 files changed, 85 insertions(+), 27 deletions(-)
+111296e fix(tools): ui_dialog_audit 的 PreviewDialog 主按钮文本同步「生成图表」
+ tools/ui_dialog_audit.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 ```
 
 ## 环境
@@ -27,16 +23,16 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1269 passed, 4 warnings, 199 subtests passed in 7.98s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.5 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 41.5 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 97.5 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 8.9 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1272 passed, 4 warnings, 199 subtests passed in 7.68s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 48.0 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 38.9 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 98.7 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
 | 套件 | 场景 | 通过 | 真点(QTest) | fallback | 跳过/确认 | 失败场景 |
 |---|---:|---:|---:|---:|---:|---:|
-| e2e_pro | 8 | 8 | 14 | 0 | 0 | 0 |
+| e2e_pro | 9 | 9 | 16 | 0 | 0 | 0 |
 | e2e_promax | 8 | 8 | 20 | 0 | 3 | 0 |
 
 ## 口径接线矩阵（自 koujing-landing.md）
