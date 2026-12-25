@@ -53,6 +53,10 @@ def defaults() -> dict[str, Any]:
         "last_output_dir": "",
         "last_csv_encoding": "auto",
         "last_multiplier": 1.0,
+        # 预览结束写回的容量线默认值（preview_model.persisted_settings）；
+        # 旧 defaults 没这两个键 → validated_settings 白名单丢弃 → 快速模式拿不到（verify-11-14-p1 #02）。
+        "last_billing_enabled": False,
+        "last_billing_value": "",
         "last_province_name": "",
         "highlight_enabled_default": True,
         "show_daily": True,
@@ -264,6 +268,15 @@ def default_preview_settings(
     indices = list(range(max(0, count)))
     enabled = bool(cfg["highlight_enabled_default"])
 
+    # 快速模式恢复保存的容量线（只在启用且值 > 0 时给分组兜底容量线）。
+    billing_value = 0.0
+    try:
+        billing_value = float(str(cfg.get("last_billing_value") or "").strip() or 0)
+    except (TypeError, ValueError):
+        billing_value = 0.0
+    billing_on = bool(cfg.get("last_billing_enabled", False)) and billing_value > 0
+    bill = {"type": "capacity", "value": round(billing_value, 2)} if billing_on else None
+
     return {
         "selected_indices": indices,
         "global_multiplier": positive_float(cfg["last_multiplier"]),
@@ -285,7 +298,7 @@ def default_preview_settings(
         "title_template": cfg["last_title_template"],
         "filename_template": cfg["last_filename_template"],
         "classify_by_asset": bool(cfg["classify_by_asset"]),
-        "billing_dict": {},
+        "billing_dict": ({i: dict(bill) for i in indices} if bill else {}),
         "per_group_multiplier": {},
         "per_group_billing": {},
         "price_periods": dict(price_periods or {}),

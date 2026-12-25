@@ -539,7 +539,10 @@ class TestSimulationConfigModel(unittest.TestCase):
         self.assertIn(2024, configs)
         self.assertNotIn(2025, configs)
 
-    def test_legacy_year_string_key_behavior(self):
+    def test_year_string_key_normalized(self):
+        # 11–14 P1 #03 修复：change_year 传 QComboBox 文本（"2025"）时
+        # _refresh_grid 统一存成 int 键。旧的 "字符串键 / 整数字键分家" 行为
+        # （切年后 collect_configs 返回 {}）已作为 bug 修掉。
         model = self.make_model()
 
         grid = model.change_year("2025")
@@ -548,11 +551,7 @@ class TestSimulationConfigModel(unittest.TestCase):
 
         model.set_strategy(1, 3)
 
-        # Ultra v3.2.10:
-        # changed-year grid is stored under "2025" (str),
-        # while acceptance looks up 2025 (int).
-
-        self.assertEqual(model.collect_configs(), {})
+        self.assertIn(2025, model.collect_configs())
 
         # Checkbox refresh uses the integer year.
         model.set_average_all(True)

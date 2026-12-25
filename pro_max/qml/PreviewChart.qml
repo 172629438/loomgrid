@@ -192,7 +192,7 @@ Rectangle {
                 enabled: !root.ui.gridMode
                          && root.zoomLevel > 0.1
 
-                onClicked: root.zoom(0.8)
+                onClicked: root.zoom(1 / 1.2)
             }
 
             Label {

@@ -299,6 +299,21 @@ class AppBridge(QObject):
         # ADR-0001 §D8：重量级管线延迟加载。
         from pro.pipeline.runner import Runner
 
+        # 旧 Runner 是 AppBridge 的 QObject 子对象，被覆盖后一直挂着（summaries +
+        # DataProvider 缓存逐批累积，verify-11-14-p1 #06）→ 新一轮开始前释放上一轮。
+        old_runner = getattr(self, "_runner", None)
+        if old_runner is not None:
+            try:
+                if old_runner.isRunning():
+                    old_runner.wait(2000)
+            except Exception:
+                pass
+            try:
+                old_runner.blockSignals(True)
+            except Exception:
+                pass
+            old_runner.deleteLater()
+
         self._runner = Runner(
             spec,
             self._channel,

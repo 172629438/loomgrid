@@ -133,19 +133,24 @@ class ProfessionalFlow(QObject):
             QQmlEngine.ObjectOwnership.CppOwnership,
         )
 
-        # 保住 component：PySide 里局部 QQmlComponent 析构会把刚 create 的窗口一并带走
-        if not hasattr(self, "_keep"):
-            self._keep = []
-        self._keep.append(component)
-
+        # 保住 component：PySide 里局部 QQmlComponent 析构会把刚 create 的窗口一并带走。
+        # 用 dict 按 window id 记、window.destroyed 时一起 pop；旧实现往列表里 append
+        # 从不清理 → 反复开窗越累越多（verify-11-14-p1 #15）。
         key = id(window)
+        self._keep = getattr(self, "_keep", {})
+        self._keep[key] = component
+
         self._live[key] = (window, bridge)
 
         if bridge.parent() is None:
             bridge.setParent(self)
 
+        def _forget(*_args, k=key):
+            self._live.pop(k, None)
+            self._keep.pop(k, None)
+
         window.destroyed.connect(bridge.deleteLater)
-        window.destroyed.connect(lambda *_, k=key: self._live.pop(k, None))
+        window.destroyed.connect(_forget)
 
         return window
 

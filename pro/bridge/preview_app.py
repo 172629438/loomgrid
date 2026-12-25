@@ -15,14 +15,22 @@ from pro.contracts import (
 
 class PreviewAppBridge(AppBridge):
     def __init__(self, parent=None, services=None):
-        super().__init__(parent)
+        # 子桥（StrategyBridge / MappingBridge）必须在构造时拿到统一 cfg：
+        # 以前只传 super().__init__(parent) → 它们回退到 strategies.json / QSettings，
+        # 与预览 / Runner 读的 services.cfg 两套数据互不可见（verify-11-14-p1 #07）。
+        cfg = getattr(services, 'cfg', None)
+        super().__init__(
+            parent,
+            strategy_cfg=cfg,
+            mapping_cfg=cfg,
+        )
 
         self._preview = PreviewBridge(
             self, services=services
         )
 
         # 共享 Config（快速模式等配置项）：NativePreviewServices 不传时为 None
-        self._cfg = getattr(services, 'cfg', None)
+        self._cfg = cfg
 
         self._grid_engine = None
 

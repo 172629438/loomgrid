@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import logging
 import os
+import re
 from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -41,10 +42,10 @@ def _build_filename_index(
     不允许使用 startswith(asset)：
         资产 1 不能匹配资产 10 的图表。
 
-    多个 summary 产生同名文件时保留第一项，
-    对应旧版遍历后第一次匹配即 break 的语义。
+    多个 summary 产生同名文件时不丢弃：按出现顺序存成列表，
+    文件名带 `_N` 后缀（_reserve_output_path 挡下同名时的顺延名）时取第 N 项。
     """
-    index: dict[str, tuple[Any, Any, str]] = {}
+    index: dict[str, list[tuple[Any, Any, str]]] = {}
 
     for summary in summaries:
         context = _summary_context(summary)
@@ -54,12 +55,11 @@ def _build_filename_index(
             context,
         )
 
-        if expected not in index:
-            index[expected] = (
-                summary.asset_value,
-                summary.month_str,
-                os.path.basename(summary.file_path),
-            )
+        index.setdefault(expected, []).append((
+            summary.asset_value,
+            summary.month_str,
+            os.path.basename(summary.file_path),
+        ))
 
     return index
 
@@ -136,10 +136,21 @@ def render_generation_report(
         for number, path in enumerate(paths, start=1):
             basename = os.path.basename(path)
 
-            asset, month, source = filename_index.get(
-                basename,
-                ("?", "?", "?"),
-            )
+            candidates = filename_index.get(basename, [])
+            if not candidates:
+                # 同名顺延名：xxx_1.png / xxx_2.png → 取同名列表的第 N 项
+                stem, ext = os.path.splitext(basename)
+                match = re.match(r"^(.*)_(\d+)$", stem)
+                if match:
+                    group = filename_index.get(match.group(1) + ext, [])
+                    pos = int(match.group(2))
+                    if 0 <= pos < len(group):
+                        candidates = [group[pos]]
+
+            if candidates:
+                asset, month, source = candidates[0]
+            else:
+                asset, month, source = ("?", "?", "?")
 
             parts.append(
                 "<tr>"

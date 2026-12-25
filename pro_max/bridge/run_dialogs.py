@@ -524,6 +524,9 @@ class MappingBridge(PanelBridge):
         self._status = ""
         self._pending_result = None
         self._pending_skip = False
+        # 刷新（改 header/编码/分隔符后的重读）失败时置 True：旧 cols 还在，但不能确认
+        # （verify-11-14-p1 #20：旧列名 + 新读取参数一起提交）。
+        self._stale = False
 
         self._clear_timer = QTimer(self)
         self._clear_timer.setSingleShot(True)
@@ -558,7 +561,7 @@ class MappingBridge(PanelBridge):
         result.update({
             "busy": self._busy,
             "status": self._status,
-            "ready": bool(self._s.cols) and not self._busy,
+            "ready": bool(self._s.cols) and not self._busy and not self._stale,
         })
         return result
 
@@ -575,6 +578,7 @@ class MappingBridge(PanelBridge):
         self._retry = False
         self._busy = False
         self._status = ""
+        self._stale = False
 
         self.changed.emit()
         self.showRequested.emit()
@@ -633,6 +637,8 @@ class MappingBridge(PanelBridge):
                 self._pending_skip = True
                 self.notice.emit("警告", "未能识别任何列名。")
             else:
+                self._stale = True
+                self.changed.emit()
                 self.notice.emit("刷新失败", "未能识别任何列名。")
             return
 
@@ -641,12 +647,15 @@ class MappingBridge(PanelBridge):
         except Exception as exc:
             log.exception("应用列名与推荐配置失败")
             self._status = ""
+            if not initial:
+                self._stale = True
             self.changed.emit()
             self.notice.emit("读取失败", str(exc))
             return
 
         self._sample.replace(result.sample)
         self._initial = False
+        self._stale = False
         self._status = "" if initial else "✓ 已更新"
         self.changed.emit()
 
@@ -664,6 +673,8 @@ class MappingBridge(PanelBridge):
 
         self._busy = False
         self._status = ""
+        if not self._initial:
+            self._stale = True
         self.changed.emit()
 
         if self._initial:
@@ -803,7 +814,7 @@ class MappingBridge(PanelBridge):
 
     @Slot()
     def confirm(self):
-        if not self._editable() or not self._s.cols:
+        if not self._editable() or not self._s.cols or self._stale:
             return
         if self._pending_result is not None:
             return

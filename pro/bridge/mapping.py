@@ -357,6 +357,9 @@ class MappingBridge(QObject):
                 "pending": dict(self._pending),
                 "previous": self._previous_page,
                 "error": self._error,
+                # 每张表的加载来源也要缓存：不然切回旧表时 _mode 还是上一张的
+                # "refresh"，_recommend() 的 initial 回退（用 payload suggested）就丢了。
+                "mode": self._mode,
             }
 
     @Slot(int)
@@ -385,6 +388,7 @@ class MappingBridge(QObject):
             self._pending = dict(cached["pending"])
             self._previous_page = cached["previous"]
             self._error = cached["error"]
+            self._mode = cached.get("mode", self._mode)
 
             self._emit_all()
             return

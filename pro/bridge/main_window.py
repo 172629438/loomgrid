@@ -358,6 +358,13 @@ class MainWindowTools(QObject):
             )
             return
 
+        # 导入的配置里 quick_mode 会紧跟生效（AppBridge._start 每批重读 cfg），
+        # 但界面 _quick_mode 只在 setQuickMode 里改 → 显示与实际相反（verify-11-14-p1 #12）。
+        new_quick = bool(self._config.app_set("quick_mode", False))
+        if new_quick != self._quick_mode:
+            self._quick_mode = new_quick
+            self.quickModeChanged.emit()
+
         self.informationRequested.emit(
             "完成",
             "配置已导入。省份、分时策略与显示设置需重启程序后全部生效。",

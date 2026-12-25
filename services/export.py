@@ -19,6 +19,7 @@ import csv
 import html as html_mod
 import logging
 import os
+import re
 from datetime import datetime
 
 import numpy as np
@@ -110,6 +111,39 @@ def plot_group(summary: GroupSummary, data: dict, output_dir: str,
     return outpath
 
 
+def _generation_name_index(summaries, filename_template):
+    """同名文件 -> [summary, ...]（按 summaries 出现顺序）。
+
+    同资产同月、不同 sheet 会算出同名（见 plot_group 的 _reserve_output_path 注释）；
+    文件名顺延 `_1` / `_2` 后，靠 `_match_generation_summary` 取回对应那一个。
+    """
+    tpl = filename_template or DEFAULT_FILENAME_TEMPLATE
+    index = {}
+    for s in summaries or []:
+        ctx = {
+            "year_month": s.month_str or "",
+            "table_no": s.asset_value or "未命名",
+            "asset": s.asset_value or "未命名",
+            "sheet": s.sheet_name or "",
+        }
+        index.setdefault(generate_filename(tpl, ctx), []).append(s)
+    return index
+
+
+def _match_generation_summary(base, index):
+    group = index.get(base)
+    if group:
+        return group[0]
+    stem, ext = os.path.splitext(base)
+    match = re.match(r"^(.*)_(\d+)$", stem)
+    if match:
+        cand = index.get(match.group(1) + ext)
+        pos = int(match.group(2))
+        if cand and 0 <= pos < len(cand):
+            return cand[pos]
+    return None
+
+
 def generate_report(paths: list[str], failed: list, summaries: list[GroupSummary],
                     output_dir: str, filename_template: str | None = None) -> str:
     """生成批量出图的 HTML 报告，返回文件路径。
@@ -153,23 +187,15 @@ tr:nth-child(even) {{ background-color: #f2f2f2; }}
     if success_count > 0:
         body += ("<h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th>"
                  "<th>表号</th><th>月份</th><th>源文件</th></tr>")
+        # 同名（同资产同月不同 sheet）不再只认第一个：按 `_N` 顺延名回查对应 summary。
+        name_index = _generation_name_index(summaries, filename_template)
         for i, p in enumerate(paths, 1):
             info = {}
             base = os.path.basename(p)
-            # v2.3.8fix: 原为 base.startswith(_sanitize_name(asset))。
-            # 资产 `1` 会匹配 `10_202601_负荷曲线.png`，那一行的表号/月份/源文件全取错。
-            # 改为用同一套模板算出期望文件名再全等比较。
-            for s in summaries or []:
-                ctx = {
-                    "year_month": s.month_str or "",
-                    "table_no": s.asset_value or "未命名",
-                    "asset": s.asset_value or "未命名",
-                    "sheet": s.sheet_name or "",
-                }
-                if base == generate_filename(filename_template or DEFAULT_FILENAME_TEMPLATE, ctx):
-                    info = {"asset": s.asset_value, "month": s.month_str,
-                            "file": os.path.basename(s.file_path)}
-                    break
+            matched = _match_generation_summary(base, name_index)
+            if matched is not None:
+                info = {"asset": matched.asset_value, "month": matched.month_str,
+                        "file": os.path.basename(matched.file_path)}
             body += (f"<tr><td>{i}</td>"
                      f"<td>{html_mod.escape(base)}</td>"
                      f"<td>{html_mod.escape(str(info.get('asset', '?')))}</td>"

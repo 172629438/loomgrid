@@ -209,46 +209,59 @@ class Runner(QThread):
             return
 
         # ---- 4 preview (ask) ----
-        self._set_state('preview')
-        answer = self.channel.ask(KIND_PREVIEW, {
-            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
-            'output_dir': self.output_dir,
-        })
-        if not isinstance(answer, dict) or answer.get('__cancelled__'):
-            self._set_state('cancelled')
-            return
-        if answer.get('__timeout__'):
-            self._log('预览应答超时，流程终止')
-            self._set_state('failed')
-            self.failedRun.emit('预览应答超时')
-            return
-        self._apply_preview_settings(answer)
+        # 预览 ↔ 确认循环：确认页「返回预览窗口」回来带 __return_to_preview__ 时
+        # 回到 preview 再问一次（与 Pro 的 _preview_confirm_loop 同口径）；
+        # 以前不认这个键 → 直接继续生成（walkthrough 逻辑复核 #32）。
+        while True:
+            self._set_state('preview')
+            answer = self.channel.ask(KIND_PREVIEW, {
+                'summaries': [stages.summary_to_dict(s) for s in self.summaries],
+                'output_dir': self.output_dir,
+            })
+            if not isinstance(answer, dict) or answer.get('__cancelled__'):
+                self._set_state('cancelled')
+                return
+            if answer.get('__timeout__'):
+                self._log('预览应答超时，流程终止')
+                self._set_state('failed')
+                self.failedRun.emit('预览应答超时')
+                return
+            self._apply_preview_settings(answer)
 
-        # ---- 4b export confirm (ask) ----
-        self._set_state('confirm')
-        payload = {
-            'summaries': [stages.summary_to_dict(s) for s in self.summaries],
-            'selected_indices': list(self.selected_indices),
-            'output_dir': self.output_dir,
-            'filename_template': self.filename_template,
-            'title_template': self.title_template,
-            'global_multiplier': self.global_multiplier,
-            'highlight_flags': dict(self._highlight_flags),
-        }
-        answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, payload)
-        if not isinstance(answer2, dict) or answer2.get('__cancelled__'):
-            self._set_state('cancelled')
-            return
-        if answer2.get('__timeout__'):
-            self._log('导出确认超时，流程终止')
-            self._set_state('failed')
-            self.failedRun.emit('导出确认超时')
-            return
-        self._apply_export_decision(answer2)
-        if not self.selected_indices:
-            self._log('未选择任何图表，取消生成。')
-            self._set_state('cancelled')
-            return
+            # ---- 4b export confirm (ask) ----
+            self._set_state('confirm')
+            payload = {
+                'summaries': [stages.summary_to_dict(s) for s in self.summaries],
+                'selected_indices': list(self.selected_indices),
+                'output_dir': self.output_dir,
+                'filename_template': self.filename_template,
+                'title_template': self.title_template,
+                'global_multiplier': self.global_multiplier,
+                'highlight_flags': dict(self._highlight_flags),
+            }
+            answer2 = self.channel.ask(KIND_EXPORT_CONFIRM, payload)
+            if not isinstance(answer2, dict) or answer2.get('__cancelled__'):
+                self._set_state('cancelled')
+                return
+            if answer2.get('__timeout__'):
+                self._log('导出确认超时，流程终止')
+                self._set_state('failed')
+                self.failedRun.emit('导出确认超时')
+                return
+            if answer2.get('__return_to_preview__'):
+                hl = answer2.get('highlight_flags')
+                if isinstance(hl, dict):
+                    self._highlight_flags = {
+                        int(k): bool(v) for k, v in hl.items()
+                    }
+                self._log('已返回预览窗口。')
+                continue
+            self._apply_export_decision(answer2)
+            if not self.selected_indices:
+                self._log('未选择任何图表，取消生成。')
+                self._set_state('cancelled')
+                return
+            break
 
         # ---- 4c generate ----
         self._set_state('generating')

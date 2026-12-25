@@ -69,7 +69,7 @@ def scan_file_worker(args):
             # 界面表现与「这个 sheet 是空的」完全一样。
             return {'skipped': 'no_valid_rows', 'dropped': dropped}
         summaries = []
-        for (ym, asset), stats in monthly_stats.items():
+        for _pos, ((ym, asset), stats) in enumerate(monthly_stats.items()):
             summaries.append({
                 'file_path': fp,
                 'sheet_name': sheet,
@@ -83,7 +83,8 @@ def scan_file_worker(args):
                 'yearless_samples': stats.get('yearless') or [],
                 # GroupSummary.from_dict 只取白名单字段，这个额外字段不会进对象，
                 # 但调用方能在构造前读到它并给出提示。
-                'dropped_rows': dropped,
+                # 工作表级计数只挂在第一组上：以前每组都写一份 → 消费端每组打印一遍（#28）。
+                'dropped_rows': dropped if _pos == 0 else 0,
                 'mapping': normative
             })
         return summaries

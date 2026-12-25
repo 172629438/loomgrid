@@ -43,12 +43,16 @@ def file_sheets(fp):
     return sheets or []
 
 
-def _sample_df(fp, sheet, hrow=0):
-    """读前 100 行样本（同 MappingDialog 的样本口径），失败返回 None。"""
+def _sample_df(fp, sheet, hrow=0, delimiter=','):
+    """读前 100 行样本（同 MappingDialog 的样本口径），失败返回 None。
+
+    delimiter 必须与 get_columns_fast 同口径：分号/制表符 CSV 不传 sep 时，
+    列名按 delimiter 读、样本按逗号读 → cols 对不上 sample 列（verify-11-14-p1 #24）。
+    """
     try:
         if os.path.splitext(fp)[1].lower() == '.csv':
             e = _detect_enc(fp)
-            df = pd.read_csv(fp, encoding=e, nrows=100, header=hrow)
+            df = pd.read_csv(fp, encoding=e, nrows=100, header=hrow, sep=delimiter)
         else:
             df = _safe_read_excel(fp, sheet=sheet if sheet != 'CSV文件' else 0,
                                   nrows=100, header=hrow)
@@ -78,7 +82,7 @@ def auto_mapping(fp, sheet, hrow=0, delimiter=','):
         return None
     if not cols:
         return None
-    rec = _smart_classify_columns(cols, _sample_df(fp, sheet, hrow))
+    rec = _smart_classify_columns(cols, _sample_df(fp, sheet, hrow, delimiter))
     if not rec or 'date_col' not in rec:
         return None
 

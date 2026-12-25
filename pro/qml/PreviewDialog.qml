@@ -255,6 +255,12 @@ ApplicationWindow {
         if (!bridge.imageUrl)
             return
 
+        // 缩放上下限（6 与 Pro Max 的 0.1..10 同口径）——以前无界，反复点会越缩越小/越放大
+        const next = zoomLevel * factor
+
+        if (next < 0.1 || next > 10)
+            return
+
         const oldW = imageFlick.contentWidth
         const oldH = imageFlick.contentHeight
 
@@ -264,7 +270,7 @@ ApplicationWindow {
         const cy = (imageFlick.contentY + imageFlick.height / 2)
                    / Math.max(1, oldH)
 
-        zoomLevel *= factor
+        zoomLevel = next
 
         Qt.callLater(function() {
             imageFlick.contentX = Math.max(
@@ -2102,7 +2108,7 @@ ApplicationWindow {
 
                             B {
                                 text: "−"
-                                onClicked: root.zoomBy(0.8)
+                                onClicked: root.zoomBy(1 / 1.2)
                             }
                         }
 

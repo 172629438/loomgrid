@@ -282,6 +282,13 @@ class SimulationConfigModel:
         return result
 
     def _refresh_grid(self, year: int | str | None) -> None:
+        # 年份键统一成 int：change_year 传的是 QComboBox 的文本（"2025"），
+        # current_year() 传 int；不归一会同时存在 _grids["2025"] 与 _grids[2025]，
+        # collect_configs / auto_fill 按 int 查不到 → 切年后返回空配置（verify-11-14-p1 #03）。
+        if isinstance(year, str):
+            _text = year.strip()
+            year = int(_text) if _text.isdigit() else None
+
         self._visible_key = None
         self._source_options = []
         self._warning = ""
