@@ -3,18 +3,16 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `25c205d1aa0c92dd1214de88f49dce2a5a427014`
+- commit: `65a9d098630cd4d8b1d1db71b95499d159c82bce`
 - 工作区未提交改动: （干净）
 
 ```
-25c205d feat(conventions): P1-6 K8 UI——preview_model 增 capacity_basis/transformer_kva/power_factor 字段与校验，apply_setting 按 kVA 折算；PreviewStrategyPanel 加容量线单位下拉与条件字段
- notes/refactor/koujing-coexistence-next.md |  12 +++
- notes/refactor/koujing-landing.md          |   2 +-
- pro_max/preview_model.py                   |  36 +++++++++
- pro_max/qml/PreviewStrategyPanel.qml       | 124 ++++++++++++++++++++++++++++-
- pro_max/ui_logic.py                        |   4 +
- tests/test_p1_fixes.py                     |  57 +++++++++++++
- 6 files changed, 233 insertions(+), 2 deletions(-)
+65a9d09 feat(conventions): P1-4 后半——预览结果带 capacity_basis/transformer_kva/power_factor；.测算参数.json 落 conventions 快照（version/effective）
+ notes/refactor/koujing-coexistence-next.md |  9 ++++++++
+ pro_max/preview_model.py                   |  8 +++++++
+ pro_max/ui_logic.py                        | 34 ++++++++++++++++++++++++++++++
+ tests/test_p1_fixes.py                     | 33 +++++++++++++++++++++++++++++
+ 4 files changed, 84 insertions(+)
 ```
 
 ## 环境
@@ -28,9 +26,9 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 9.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1259 passed, 4 warnings, 199 subtests passed in 7.94s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 44.9 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 40.9 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 8.7 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1261 passed, 4 warnings, 199 subtests passed in 7.42s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 41.1 | E2E PRO: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 38.8 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
