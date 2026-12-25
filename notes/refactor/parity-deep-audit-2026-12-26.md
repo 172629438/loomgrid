@@ -56,9 +56,10 @@
     （vat 6.5% / om 2.5% / 所得税 25% / 残值 5% / 衰减 / 电池更换双约束 / 牛顿法 IRR）
   - wiring：`economic_summary=economic_summary`、`transformer_power_factor=XFMR_POWER_FACTOR(0.9)`
   - 测试：`test_promax_professional_production.py` +3（economic_summary 端到端 / overrides / capacity_revenue grid_side）
-  - **未做**：rainflow 循环计数那一段（Ultra 用 rainflow.extract_cycles 修正 annual_cycles）——本移植用 `daily_cycles*365`，
-    不作修正（口径降级，已记）
-- 留：`bind_monte_carlo` 已绑，其 evaluate 走 economic_summary → Monte Carlo 现在可算（未做端到端单测）
+  - ~~**未做**：rainflow 循环计数那一段~~ → 2026-12-26 已补（d10a08d）：`_rainflow_annual_cycles`
+    （rainflow_count 的 efc ×365/天数），`annual_cycles = max(daily_cycles*365, rf_annual)`
+- 留：`bind_monte_carlo` 已绑，其 evaluate 走 economic_summary → Monte Carlo 现在可算（2026-12-26 已补
+  `test_monte_carlo_end_to_end`，c8a9785）
 
 ### G-03【已修】PV 算法体系（KLEIN/HAURWITZ/ERBS/MONTHLY_AVG/PVLIB + 32 城辐照库）没迁
 
@@ -162,7 +163,8 @@
   PVMonthMatchDialog 都只在 ProfessionalWindow 打开（L17265 / 18063 / 18446 所在 class = ProfessionalWindow）；
   PreviewDialog 只开 ProfessionalModeDialog（L21604）→ 对应 Pro Max 的 `command('professional')`（已接，
   ui_dialog_audit 实测「进入分析 ok」）。ledger 备注划掉。
-- **B8-08「主窗动效接线片段未落」→ 成立，未修（口子）**。pro_max/qml/motion/ 16 件的组件在，但 Main.qml 没 import motion、
+- **B8-08「主窗动效接线片段未落」→ 成立，未修（口子）**〔**2026-12-26 已修 e5f91fe**：Main.qml 接 Motion + Effects，
+  WindowAnimator 进出场 + toast 换 ToastManager，见 §6〕。pro_max/qml/motion/ 16 件的组件在，但 Main.qml 没 import motion、
   SplashAnimation / TourOverlay / WindowAnimator / RippleButton / GlowProgressBar / ParticleOverlay 未挂主窗。
   → 功能不缺（只少启动/导览/动画），列下一步。
 - **B8-09「build_preview_scheduler 未接」→ 成立，但不是缺陷（等价路径已存在）**。预览渲染走
@@ -199,7 +201,7 @@
 
 ## 6. 未修 / 口子（2026-12-26 二次收尾后：全部有结论）
 
-- ~~G-05 余下 **12 个 action 未注册**~~ → **已修（61b0976）24/24**
+- ~~G-05 余下 **12 个 action 未注册**~~ → **已修（61b0976）24/24**（测试：test_all_qml_actions_available + batch A/B/C + test_all_actions_end_to_end）
 - ~~B8-08 主窗动效接线未落~~ → **已修（e5f91fe）**：Main.qml `import "motion" as Fx` + `Fx.Motion{tokens:theme}` +
   `Fx.Effects{parent:win.Overlay.overlay}`；WindowAnimator：`enterWindow()` 驱动 `contentItem.opacity`（Binding），
   `onCloseReady` 走 `leaveWindow()` → `exitReady` 再真关；`bringToast` 改 `fx.toast`（旧 toastPopup / toastTimer /
