@@ -80,7 +80,7 @@ def main(argv=None):
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.2',
+        version='1.0.0',
         validate_schema=_validate_config_schema,
         parent=bridge,
     )

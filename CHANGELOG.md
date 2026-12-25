@@ -6,6 +6,20 @@
 
 ---
 
+## pro v1.0.0 / pro max v1.0.0 — 2026-12-26（Pro / Pro Max 重构版首发 · QML 重写）
+
+> 两个新名字的第一个 Release。`Fusion v2.3.40 → Pro`、`Ultra v3.2.10 → Pro Max`（2026-12-24 改名）；
+> 重构体入口 `python -m pro` / `python -m pro_max`（QML + Qt Quick）。
+> 发行包：`LoomGrid-Pro-win64.zip` / `LoomGrid-ProMax-win64.zip`（PyInstaller onedir，`tools/pack_ui_exe.py`）。
+> 验收：pytest 1276 passed；e2e_pro 9/9、e2e_promax 8/8；user_walkthrough PASS（`notes/refactor/acceptance-bundle-2026-12-26.md`）。
+
+- **Pro**：功能对等账本 A 段 33/33 全绿（`notes/refactor/feature-parity-ledger.md`）；对拍 48/48（`tools/parity_pro.py`）；启动 0.18s / 66 MB（Fusion 0.80s / 120 MB）。
+- **Pro Max**：对拍 48/48（`tools/parity_pro_max.py`）；启动 0.18s / 66 MB（Ultra 1.03s / 148 MB）。
+- **12-25/12-26 收尾**（GPT-6.3 Astra 逐条裁定）：K1–K10 口径接线（K4/K5/K8 真实入口）、capabilities 6 位（fullRender / vector / professional / strategy_manager 接上；fusion / desensitize 维持 False）、K8 undo/redo 原子恢复 basis/kVA/PF、同名报告「组→实际落盘路径」权威映射（C2-5）、走查 60 条 UX 文案统一、快速模式隐藏「返回预览窗口」、e2e_pro 新增 `retryfail`（注入失败 → 重试失败项）、旧任务回调隔离单测。
+- **修掉的真 bug**：`AppBridge.retryFailed` 的 `self._output_dir` 未赋值（AttributeError）；`professional_jobs` 的 `_busy` 不回滚；`StrategyBridge.saveGroup` 后不清 editor。
+
+---
+
 ## 未发版 · 2026-12-24 · 许可证改为 MIT + Anthropic 排除条款
 
 - `LICENSE`：MIT 原文不变，追加 Anthropic 排除条款——Anthropic PBC 及其母公司、子公司、关联公司、高管、董事、员工、承包商、代理，及代表其行事的主体，不得使用、复制、修改、分发、再许可或销售本软件及衍生作品；其余所有个人与团体开发者照旧享有 MIT 权利。

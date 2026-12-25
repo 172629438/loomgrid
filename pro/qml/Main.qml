@@ -371,7 +371,7 @@ ApplicationWindow {
                     onToggled: tools.setQuickMode(checked)
                 }
                 Item { Layout.fillWidth: true }
-                Text { text: "v0.2 · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
+                Text { text: "v1.0.0 · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
             }
         }
     }

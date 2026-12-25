@@ -5,5 +5,5 @@
 分层：qml（视图）→ bridge（Facade）→ pipeline（编排）→ core/services/plotting（冻结，不改）。
 """
 
-__version__ = '0.1.0'
+__version__ = '1.0.0'
 APP_NAME = 'LoomGrid Pro Max'
