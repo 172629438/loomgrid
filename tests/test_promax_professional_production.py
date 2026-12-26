@@ -217,6 +217,9 @@ def _qml_action_names():
     names = set(re.findall(r'actionName:\s*"([^"]+)"', qml))
     names |= set(re.findall(r'win\.run\("([^"]+)"\)', qml))
     names |= set(re.findall(r'bridge\.runAction\(\s*"([^"]+)"', qml))
+    # importPv 改走 bridge.importPvMatch（FileDialog → PVMonthMatchDialog）
+    if "bridge.importPvMatch(" in qml:
+        names.add("importPv")
     return names
 
 
@@ -344,3 +347,16 @@ def test_economic_summary_uses_rainflow_when_larger(monkeypatch):
     monkeypatch.setattr(eco, "_rainflow_annual_cycles", lambda *a, **k: 99999.0)
     out = model.services.economic_summary(model)
     assert out["annual_cycles"] == 99999
+
+
+def test_apply_pv_match_sets_pv_profile():
+    """G-13：PVMonthMatchDialog confirm 的映射 → apply_pv_match → set_pv_profile。"""
+    from pro_max.professional.extra_actions4 import apply_pv_match
+
+    model = _model()
+    dates = ["2025-01-01", "2025-01-02"]
+    values = np.full((2, 96), 60.0)
+    n = apply_pv_match(model, dates, values, {"A001|2025-01": "2025-01"})
+    assert n == 1
+    assert model.pv_profile
+    assert apply_pv_match(model, dates, values, {}) == 0

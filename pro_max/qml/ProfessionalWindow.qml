@@ -1842,10 +1842,7 @@ ApplicationWindow {
             "所有文件 (*)"
         ]
 
-        onAccepted: bridge.runAction(
-            "importPv",
-            { url: selectedFile.toString() }
-        )
+        onAccepted: bridge.importPvMatch(selectedFile)
     }
 
     // ───────────────────────── 建议书章节 ─────────────────────────

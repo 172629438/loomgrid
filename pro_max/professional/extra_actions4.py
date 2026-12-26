@@ -268,6 +268,24 @@ def bind_import_pv(services):
     services.actions["importPv"] = import_pv
 
 
+def apply_pv_match(model, dates, values, match_map):
+    """G-13：PVMonthMatchDialog 确认的「负荷月→光伏月」映射 → set_pv_profile + 重算。
+
+    返回应用到的月份数（0 表示拿不到匹配）。
+    """
+    profile = {}
+    for load_month, pv_month in (match_map or {}).items():
+        idx = [i for i, d in enumerate(dates) if d[:7] == pv_month or d[:5] == pv_month]
+        if idx:
+            profile[load_month] = values[idx]
+    if not profile:
+        return 0
+
+    model.set_pv_profile(profile, {"months": len(profile)})
+    model.recalculate()
+    return len(profile)
+
+
 def bind_import_price(services):
     """导入市场化电价（Ultra `_on_import_price` → tariff.import_market_prices）。"""
 

@@ -192,6 +192,7 @@ class ProfessionalBridge(QObject):
         self._auxiliary.simulationAccepted.connect(self._on_simulation_accepted)
         self._auxiliary.modeAccepted.connect(self._on_mode_accepted)
         self._auxiliary.feedbackAccepted.connect(self._on_feedback_accepted)
+        self._auxiliary.matchAccepted.connect(self._on_match_accepted)
 
         self._signals.finished.connect(
             self._on_finished,
@@ -1125,6 +1126,44 @@ class ProfessionalBridge(QObject):
     def _on_feedback_accepted(self) -> None:
         """G-13：PVFeedbackDialog 确认（只读浏览）→ 刷一下状态。"""
         self.stateChanged.emit()
+
+    def _on_match_accepted(self, result) -> None:
+        """G-13：PVMonthMatchDialog 确认 → 用之前存的 PV 数据 set_pv_profile。"""
+        data = getattr(self, "_pv_import", None)
+        model = getattr(self, "_model", None)
+        if model is None or not data:
+            return
+        try:
+            from pro_max.professional.extra_actions4 import apply_pv_match
+
+            n = apply_pv_match(model, data.get("dates") or [], data.get("values"), result)
+            if n:
+                self.stateChanged.emit()
+        except Exception:
+            pass
+
+    @Slot(QUrl)
+    def importPvMatch(self, url) -> None:
+        """G-13：选 PV 文件 → 读表 → 开 PVMonthMatchDialog（Ultra _on_import_pv 的流程）。"""
+        try:
+            from pro_max.dialog_models import PVMonthMatchModel
+            from pro_max.professional.extra_actions4 import _payload_path, _read_pv_table
+
+            url_text = url.toString() if hasattr(url, "toString") else str(url)
+            path = _payload_path({"url": url_text})
+            if not path:
+                return
+
+            dates, values = _read_pv_table(path)
+            self._pv_import = {"dates": dates, "values": values, "path": path}
+
+            pv_months = sorted({d[:7] if len(d) >= 7 else d[:5] for d in dates})
+            model = getattr(self, "_model", None)
+            load_months = sorted(model.work_data().keys()) if model is not None else []
+
+            self._auxiliary.present_match(PVMonthMatchModel(load_months, pv_months))
+        except Exception:
+            pass
 
     def _on_simulation_accepted(self, configs) -> None:
         """G-13：SimulationConfigDialog 确认 → 把模拟月数据写回 model 并重算。"""
