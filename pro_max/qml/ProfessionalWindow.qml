@@ -1764,6 +1764,23 @@ ApplicationWindow {
                 onClicked: win.run("pvFeedback")
             }
 
+            // G-13：auxiliary 对话框入口（PVFeedbackDialog / ProfessionalModeDialog）
+            ActionButton {
+                text: "光伏返送（对话框）"
+
+                enabled: win.ready && !win.bridge.busy
+
+                onClicked: win.bridge.auxiliary.openFeedback()
+            }
+
+            ActionButton {
+                text: "专业模式选择…"
+
+                enabled: win.ready && !win.bridge.busy
+
+                onClicked: win.bridge.auxiliary.openMode()
+            }
+
             ActionButton {
                 text: "导入电价"
 
