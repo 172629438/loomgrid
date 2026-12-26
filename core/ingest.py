@@ -340,7 +340,8 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         # 原 Fusion 无此保护：月度累计表会被直接差分，跨天跳变污染整条曲线。
         load_num = pd.to_numeric(df[load_col], errors='coerce')
         df['__date__'] = df['__ts__'].dt.date
-        daily_min = df.groupby('__date__')[load_col].transform('min')
+        # ING-03: 必须按数值求最小值，文本型示数不能按字典序比较。
+        daily_min = load_num.groupby(df['__date__']).transform('min')
         # 原判据：某日读数全部远离全表中位数*0.3 → 判为非日重置
         non_reset_days = (daily_min > load_num.median() * 0.3)
         if non_reset_days.mean() > 0.5:
@@ -369,17 +370,20 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
                 # 原实现静默返回原始示数，下游把它当功率画，曲线单调上升且无任何提示。
                 df.attrs['accumulated_error'] = '数据可能是月度累计表（跨天不回落），无法通过差分计算功率'
                 return df
-        # v2.3.3fix(I7): 标记跨天边界——日重置表 23:45→次日 00:00 的回落是正常现象。
-        # shift(-1)：示数差归属到「起始时间」，所以跨天回落落在当天最后一个点上。
-        df['__crossday__'] = df['__date__'].ne(df['__date__'].shift(-1))
-        df = df.drop(columns=['__date__'])
+        # ING-04: 保留日期列到资产组内计算跨天边界。
+        # 全表 shift(-1) 只能标记跨天前最后一条记录，
+        # 多资产交错时会漏掉其他资产的日末采样点。
 
         group_cols = [asset_col] if asset_col and asset_col in df.columns else []
         new_load = pd.Series(index=df.index, dtype=float)
 
         for _, grp in (df.groupby(group_cols) if group_cols else [((), df)]):
             if cancel_event and cancel_event.is_set():
-                return df
+                # ING-08: 此时 load_col 仍是累计示数，禁止交给下游当成功率。
+                return df.iloc[:0].drop(
+                    columns=['__ts__', '__date__', '__crossday__'],
+                    errors='ignore',
+                )
             grp = grp.sort_values('__ts__')
             loads = pd.to_numeric(grp[load_col], errors='coerce')
             times = grp['__ts__']
@@ -421,10 +425,13 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
             # 原实现（v2.3.3fix I7）只把它从「换表/清零报警」名单里摘出来，
             # 值本身仍保留——于是曲线上出现 -1520 这种尖刺，还把均值拉低
             # （实测 96 点日重置表均值从 16 掉到 7.96）。
-            if '__crossday__' in grp.columns:
-                _cross = grp['__crossday__'].fillna(False).astype(bool)
-                if _cross.any():
-                    power[_cross] = np.nan
+            # v2.3.3fix(I7) + ING-04:
+            # 差分和跨天判定必须使用相同资产、相同排序。
+            # shift(-1) 保持差值归属于起始时间的既有约定。
+            _dates = grp['__date__']
+            _cross = _dates.ne(_dates.shift(-1))
+            if _cross.any():
+                power[_cross] = np.nan
             # v2.3.3fix(I4): 换表/清零导致的负跳变标记为 NaN（同 Ultra v2.9c）
             if len(power.dropna()) > 1:
                 avg_step = max(power.dropna().abs().median(), 0.001)
@@ -437,7 +444,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         df = df.dropna(subset=['__ts__']).copy()
         df[load_col] = new_load
         df = df.dropna(subset=[load_col])
-        df = df.drop(columns=['__ts__', '__crossday__'], errors='ignore')
+        df = df.drop(columns=['__ts__', '__date__', '__crossday__'], errors='ignore')
         log.info("累计示数已自动转换为平均功率（差值/时间间隔）")
         return df
     except Exception as e:
@@ -802,7 +809,13 @@ def _to_dt(series, fmt=None):
             series[needs_year] = str(datetime.now().year) + '-' + _patched
     dt_series = pd.to_datetime(series, format=fmt, errors='coerce') if fmt else pd.to_datetime(series, errors='coerce')
     if isinstance(series, pd.Series):
-        mask_24 = series.astype(str).str.contains(r'24:00', na=False)
+        # ING-01: 只匹配完整的日末时刻，不能把 10:24:00 中的
+        # 分钟:秒误认成小时:分钟。兼容 24:00、24:00:00、
+        # 24:00:00.000 及尾部空白。
+        mask_24 = series.astype(str).str.contains(
+            r'(?<![\d:])24:00(?::00(?:\.0+)?)?\s*\Z',
+            na=False,
+        )
         if mask_24.any():
             # v2.3.8fix: 月份/日可能不补零（2026-1-1），正则要允许 1~2 位。
             # v2.3.29fix: 分隔符不只连字符。Excel 导出的 CSV 常是
@@ -1071,7 +1084,12 @@ def _smart_classify_columns(cols, sample_df=None, max_sample=100):
                     result.setdefault('load_col_fallback', c)
             else:
                 result.setdefault('load_col', c)
-        elif any(k in cl for k in load_kw_weak) and not result.get('load_col'):
+        elif (not result.get('load_col')
+              and any(k in cl for k in load_kw_weak)
+              and not ('timestamp' in cl
+                       and not any(k in cl for k in ('无功', '电流', '电压')))):
+            # ING-02: timestamp 含有子串 amp，但不是电流列。
+            # 否则会抢在 accumulated_col 之前成为负荷兜底列。
             result.setdefault('load_col_fallback', c)
         if any(k in cl for k in accumulated_kw) and not (_is_power_word and not _is_energy_word):
             result.setdefault('accumulated_hint', True)
@@ -1229,6 +1247,11 @@ def _scan_wide_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
         date_values = df[date_col]
         raw_vals = df[asset_col] if asset_col and asset_col in df.columns else None
 
+    # ING-06: 同一张表的时刻列及排序不随行变化。
+    # 必须在转置/累计差分完成后识别，避免复用转换前列名。
+    vcols = _valid_time_cols(ldf.columns)
+    _file_asset = None
+
     for idx, ym in yms.items():
         if cancel_event and cancel_event.is_set():
             return
@@ -1238,17 +1261,21 @@ def _scan_wide_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
         if pd.isna(ym) or ym == '' or ym == '未知月份':
             monthly_stats['__dropped__'] = monthly_stats.get('__dropped__', 0) + 1
             continue
+        if _file_asset is None:
+            _file_asset = _extract_asset_from_name(fp, sheet)
         if raw_vals is not None:
-            asset_val = _normalize_asset(raw_vals[idx], fallback=_extract_asset_from_name(fp, sheet))
+            asset_val = _normalize_asset(raw_vals[idx], fallback=_file_asset)
         else:
-            asset_val = _extract_asset_from_name(fp, sheet)
+            asset_val = _file_asset
 
         row = ldf.loc[idx] if not mapping.get('transpose') else ldf.iloc[idx]
-        vcols = _valid_time_cols(row.index)
         if not vcols:
             monthly_stats['__dropped__'] = monthly_stats.get('__dropped__', 0) + 1
             continue
-        arr = row[vcols].values
+        # ING-07: 有时刻列不等于有有效负荷。
+        # 显式转换兼容 pandas nullable 数值列及 pd.NA。
+        arr = row[vcols].to_numpy(dtype=np.float64, na_value=np.nan)
+        arr = arr[np.isfinite(arr)]
         if arr.size == 0:
             monthly_stats['__dropped__'] = monthly_stats.get('__dropped__', 0) + 1
             continue
@@ -1419,7 +1446,13 @@ def _translate_error(exc_type, exc_msg):
 def _mapping_is_long_shape(mapping):
     """判断 accumulated 映射的实际结构是长表还是宽表（同 Ultra）。"""
     tc = mapping.get('time_col')
-    return bool(tc) and tc != mapping.get('date_col') and not mapping.get('transpose')
+    if not tc or mapping.get('transpose'):
+        return False
+    if tc != mapping.get('date_col'):
+        return True
+    # ING-05: 日期与时刻共用一个完整时间戳列时，
+    # 单个负荷列仍是长表；多时刻负荷列仍走宽表。
+    return isinstance(mapping.get('load_col'), str)
 
 def _scan_file_worker(args):
     fp, sheet, mapping_dict, fallback, cancel_event, shared_cache = args
