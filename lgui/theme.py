@@ -33,8 +33,10 @@ LIGHT = {
     'bgBase': '#EEF3F9',
     'bgPanel': '#FFFFFF',
     'bgRaised': '#F7FAFD',
-    'lineSubtle': '#1A0F233C',   # rgba(15,35,60,.10) → ARGB
-    'lineStrong': '#2E0F233C',   # rgba(15,35,60,.18)
+    # 2026-12-26 GPT 看图（浅色）：「背景/控件/边框三者过于接近，边框看不清」→
+    # 浅色边框加深：subtle .10→.16（1.2→约1.45:1）、strong .18→.27。深色不变。
+    'lineSubtle': '#290F233C',   # rgba(15,35,60,.16) → ARGB
+    'lineStrong': '#450F233C',   # rgba(15,35,60,.27)
     'textPrimary': '#0E1624',
     'textSecondary': '#4A5A6E',
     'textTertiary': '#5F6F84',

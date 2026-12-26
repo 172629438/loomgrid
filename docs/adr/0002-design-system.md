@@ -23,8 +23,8 @@
 | `bg.base` | `#0A0C11` | — | `#EEF3F9` | — |
 | `bg.panel` | `#11141C` | — | `#FFFFFF` | — |
 | `bg.raised` | `#161A24` | — | `#F7FAFD` | — |
-| `line.subtle` | `rgba(255,255,255,.08)` | — | `rgba(15,35,60,.10)` | — |
-| `line.strong` | `rgba(255,255,255,.16)` | — | `rgba(15,35,60,.18)` | — |
+| `line.subtle` | `rgba(255,255,255,.08)` | — | `rgba(15,35,60,.16)` † | — |
+| `line.strong` | `rgba(255,255,255,.16)` | — | `rgba(15,35,60,.27)` † | — |
 | `text.primary` | `#F2F4F8` | 16.72 / panel | `#0E1624` | 18.12 / panel |
 | `text.secondary` | `#A8B0C0` | 8.45 / panel | `#4A5A6E` | 7.05 / panel |
 | `text.tertiary` | `#7F8898` | 5.15 / panel | `#5F6F84` | 5.13 / panel；4.60 / base |
@@ -163,3 +163,5 @@
 | 双主题 | 两主题各截 5 张主屏，无「白底白字/黑底黑字」 |
 | 缩放 | 100% / 125% / 150% / 175% 四档无破版、无截断 |
 | 减少动效 | 开 `reduced-motion` 后无位移动画，无循环动效 |
+
+> † 2026-12-26 GPT 看图（浅色）：背景/控件/边框过近 → 浅色 line.subtle .10→.16、line.strong .18→.27（深色不变）。

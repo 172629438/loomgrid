@@ -335,3 +335,5 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - **Pro Max 预览页签选中态**（GPT 批5：「选中的反而比未选中的还暗」）→ PreviewDialog.qml 的页签 delegate 显式写样式：
   选中 = accent 底 + accentInk 字 + 加粗；未选 = raised 底 + muted 字。截图 promax/pro_max_03_preview_data.png 复验（数据页签黄底金边）。
 - 仍未做：compact 断点、浅色残留（控件边界浅）、LgBtn 分级（26/28/32）。
+
+- **浅色边框加深**（GPT 批3/7：「背景、控件、边框三者过于接近」）：LIGHT lineSubtle .10→.16、lineStrong .18→.27（深色不变）；浅色主窗截图复验边界可辨。
