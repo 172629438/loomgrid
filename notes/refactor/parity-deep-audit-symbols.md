@@ -46,8 +46,8 @@
 - MainWindow (L8220, 47 methods) → new has name: no
 
 ## ultra: 负荷曲线批量生成Ultra.py
-- old top-level funcs: 271; classes: 96; new pkg py files: 93; new symbols(+shared): 1499
-- top-level funcs not present by name anywhere: 72 / 271
+- old top-level funcs: 271; classes: 96; new pkg py files: 98; new symbols(+shared): 1547
+- top-level funcs not present by name anywhere: 61 / 271
 
 ### unmatched top-level functions (name-based, incl. shared packages)
 
@@ -55,12 +55,6 @@
 - `_get_mpl` (L208)
 - `_get_mpatches` (L213)
 - `_check_and_install_dependencies` (L326)
-- `_compute_cache_key` (L369)
-- `_get_or_compute` (L378)
-- `_invalidate_compute_cache` (L391)
-- `_data_fingerprint` (L504)
-- `_run_milp_with_timeout` (L523)
-- `_cached_milp_solve` (L545)
 - `safe_ui_op` (L561)
 - `_safe_plt_figure` (L587)
 - `_background_dep_check` (L663)
@@ -78,10 +72,6 @@
 - `force_light_theme` (L1408)
 - `force_dark_theme` (L1412)
 - `_apply_theme_palette` (L1416)
-- `compare_battery_options` (L1559)
-- `batch_process_projects` (L1599)
-- `is_warning_muted` (L1739)
-- `mute_warning` (L1748)
 - `set_engine_mode` (L1777)
 - `get_engine_mode` (L1790)
 - `_init_logging_now` (L3341)
@@ -96,7 +86,6 @@
 - `show_tour_guide` (L29306)
 - `_release_tour_lock` (L29323)
 - `apply_global_stylesheet` (L29330)
-- `_cleanup_orphan_tempfiles` (L29335)
 - `_setup_windows_environment` (L29366)
 - `_setup_stderr_redirect` (L29383)
 - `_show_welcome_if_needed` (L29602)
