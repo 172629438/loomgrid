@@ -70,24 +70,35 @@ def best_match(target, columns):
     """与旧版 _find_best_match 保持一致。"""
 
     target = str(target or "")
-    columns = [str(c) for c in columns]
+
+    # MappingState 的列名通常已经是字符串列表，避免重复构造。
+    if not (
+        isinstance(columns, (list, tuple))
+        and all(type(c) is str for c in columns)
+    ):
+        columns = [str(c) for c in columns]
 
     if target in columns:
         return target, 1.0
 
+    target_lower = target.lower()
     best_score = 0.0
     best_col = None
 
     for col in columns:
         score = SequenceMatcher(
             None,
-            target.lower(),
+            target_lower,
             col.lower(),
         ).ratio()
 
         if score > best_score:
             best_score = score
             best_col = col
+
+            # 精确匹配已在上面检查；相似度 1.0 不可能再提高。
+            if best_score == 1.0:
+                break
 
     if best_score >= MATCH_THRESHOLD:
         return best_col, best_score
@@ -288,6 +299,7 @@ class MappingState:
             return False
 
         notes = []
+        column_set = set(self.columns)
 
         def resolve(value, label):
             name = str(value or "")
@@ -295,7 +307,7 @@ class MappingState:
             if not name:
                 return ""
 
-            if name in self.columns:
+            if name in column_set:
                 return name
 
             if not fuzzy:
@@ -340,22 +352,26 @@ class MappingState:
             self._mark("time_col", time)
 
         loads = []
+        selected = set()
 
         for name in load_names(record.get("load_col")):
             matched = resolve(name, "负荷列")
 
-            if matched and matched not in loads:
+            if matched and matched not in selected:
+                selected.add(matched)
                 loads.append(matched)
 
         if self.multi:
-            selected = set(loads)
-
+            # 输出仍按工作表原始列顺序；集合只负责成员判断。
             self.form["load_list"] = [
                 c for c in self.columns if c in selected
             ]
 
-            for name in self.form["load_list"]:
-                self._mark("load_list", name)
+            if self.form["load_list"]:
+                # 与逐个 _mark() 一致：保持顺序，并去除重复列名。
+                self.marks["load_list"] = list(
+                    dict.fromkeys(self.form["load_list"])
+                )
 
         else:
             self.form["load_col"] = loads[0] if loads else ""
@@ -466,7 +482,17 @@ class MappingState:
         if fmt not in FORMATS:
             raise MappingError("请选择有效的数据格式。")
 
-        date = str(form["date_col"] or "").strip()
+        def selected_name(value):
+            raw = str(value or "")
+            stripped = raw.strip()
+
+            if not stripped:
+                return ""
+
+            # 真实表头可能带空格；优先保留用户选择的精确列名。
+            return raw if raw in self.columns else stripped
+
+        date = selected_name(form["date_col"])
 
         if not date:
             raise MappingError("必须选择日期列！")
@@ -489,7 +515,7 @@ class MappingState:
             time = None
 
         else:
-            load = str(form["load_col"] or "").strip()
+            load = selected_name(form["load_col"])
 
             if not load:
                 raise MappingError("必须选择负荷列！")
@@ -498,9 +524,9 @@ class MappingState:
                 raise MappingError("选择的负荷列已不存在，请刷新列名。")
 
             loads = [load]
-            time = str(form["time_col"] or "").strip() or None
+            time = selected_name(form["time_col"]) or None
 
-        asset = str(form["asset_col"] or "").strip() or None
+        asset = selected_name(form["asset_col"]) or None
 
         for name in (time, asset):
             if name is not None and name not in self.columns:

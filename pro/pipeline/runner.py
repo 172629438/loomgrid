@@ -122,7 +122,10 @@ class Runner(QThread):
                 self._log(f'文件解析失败或没有工作表: {fname}')
                 continue
             cols = {s: stages.columns_of(fp, s) for s in sheets}
-            suggested = {s: stages.auto_mapping(fp, s) for s in sheets}
+            suggested = {
+                s: stages._auto_mapping_from_columns(fp, s, cols[s])
+                for s in sheets
+            }
             ans = self.channel.ask(KIND_MAPPING, {
                 'file_path': fp, 'file_name': fname,
                 'sheets': sheets, 'columns': cols, 'suggested': suggested,
@@ -292,14 +295,7 @@ class Runner(QThread):
     # ---- 预览 ↔ 确认循环 ----
     def _dialog_summaries(self):
         """预览与生成确认共用的分组数据（文件名上下文含 asset_value/month_str/sheet_name）。"""
-        result = []
-        for summary in self.summaries:
-            item = dict(stages.summary_to_dict(summary))
-            item['asset_value'] = summary.asset_value
-            item['month_str'] = summary.month_str
-            item['sheet_name'] = summary.sheet_name
-            result.append(item)
-        return result
+        return [stages.summary_to_dict(s) for s in self.summaries]
 
     def _preview_confirm_loop(self):
         """预览与确认之间允许往返（「返回预览窗口」），不重复扫描与加载。"""
@@ -465,6 +461,8 @@ class Runner(QThread):
         provider = self.data_provider
         tasks = []
         for orig_idx in self.selected_indices:
+            if self.cancelled():
+                return [], []
             summary = self.summaries[orig_idx]
             data = provider.get_group_data(summary)
             if data:
@@ -478,7 +476,9 @@ class Runner(QThread):
 
         if not tasks:
             self._log('无有效数据，流程结束')
-            return [], self.failed_tasks
+            # 加载失败已直接写入 self.failed_tasks；
+            # 返回值只携带本次绘图 worker 新产生的失败项。
+            return [], []
 
         worker_args = []
         indices = []
@@ -490,6 +490,9 @@ class Runner(QThread):
                                 self.output_dir, self.classify_by_asset, opts,
                                 bill, self.price_periods, mult))
             indices.append(orig_idx)
+
+        if self.cancelled():
+            return [], []
 
         total = len(worker_args)
         self.progressMax.emit(total)
@@ -509,6 +512,10 @@ class Runner(QThread):
         self._mp_cancel = mp_cancel
         cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
         try:
+            # 先发布进程事件，再检查线程事件，覆盖 Manager 创建期间的取消。
+            if self.cancelled():
+                return [], []
+
             paths, failed, failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
                 actual_workers=max(1, min(4, os.cpu_count() or 1)),
@@ -517,6 +524,7 @@ class Runner(QThread):
                 eta=self.eta.emit,
                 indices=indices)
         finally:
+            self._mp_cancel = None
             if manager is not None:
                 try:
                     manager.shutdown()

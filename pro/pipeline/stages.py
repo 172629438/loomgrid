@@ -15,6 +15,7 @@ import os
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack, closing
 
 import pandas as pd
 
@@ -76,9 +77,16 @@ def auto_mapping(fp, sheet, hrow=0, delimiter=','):
         cols = get_columns_fast(fp, sheet if sheet != 'CSV文件' else None, hrow, 'auto', delimiter)
     except Exception:
         return None
+    return _auto_mapping_from_columns(fp, sheet, cols, hrow, delimiter)
+
+
+def _auto_mapping_from_columns(fp, sheet, cols, hrow=0, delimiter=','):
+    """基于已读取的列名推荐映射，避免映射对话框重复获取表头。"""
     if not cols:
         return None
-    rec = _smart_classify_columns(cols, _sample_df(fp, sheet, hrow, delimiter))
+
+    sample = _sample_df(fp, sheet, hrow, delimiter)
+    rec = _smart_classify_columns(cols, sample)
     if not rec or 'date_col' not in rec:
         return None
 
@@ -152,6 +160,40 @@ def build_scan_tasks(mappings, shared_cache=None):
     return tasks, cancel_events
 
 
+_CANCEL_POLL_SECONDS = 0.1
+
+
+def _scan_completed(futures, cancel_events, cancel_event):
+    """保持 as_completed 的消费方式，同时及时向 worker 传播取消。"""
+    if cancel_event is None:
+        yield from as_completed(futures)
+        return
+
+    stopped = threading.Event()
+
+    def propagate_cancel():
+        while not stopped.is_set():
+            if cancel_event.is_set():
+                for ce in cancel_events.values():
+                    ce.set()
+                for fut in futures:
+                    fut.cancel()
+                return
+            stopped.wait(_CANCEL_POLL_SECONDS)
+
+    watcher = threading.Thread(
+        target=propagate_cancel,
+        name='LoomGridScanCancel',
+        daemon=True,
+    )
+    watcher.start()
+    try:
+        yield from as_completed(futures)
+    finally:
+        stopped.set()
+        watcher.join()
+
+
 def scan_all(mappings, shared_cache=None, workers=1, cancel_event=None,
              log=None, progress=None):
     """阶段 2：线程池跑 _scan_file_worker → (summaries, notes)。"""
@@ -166,23 +208,26 @@ def scan_all(mappings, shared_cache=None, workers=1, cancel_event=None,
         if log:
             log(s)
 
-    if not tasks:
+    if not tasks or (cancel_event is not None and cancel_event.is_set()):
         return summaries, notes
 
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as executor:
         futures = {executor.submit(_scan_file_worker, t): (t[0], t[1]) for t in tasks}
-        for fut in as_completed(futures):
+        completed = _scan_completed(futures, cancel_events, cancel_event)
+        for fut in completed:
             if cancel_event is not None and cancel_event.is_set():
                 for ce in cancel_events.values():
                     ce.set()
                 executor.shutdown(wait=False, cancel_futures=True)
+                completed.close()
                 break
             fp, sheet = futures[fut]
             done += 1
             if progress:
                 progress(done, total)
             try:
-                res = fut.result(timeout=120)
+                # as_completed 只产出已完成的 future，此处无需再次设置超时。
+                res = fut.result()
             except Exception as e:
                 _log(f'扫描异常 ({os.path.basename(fp)}/{sheet}): {_translate_error(type(e), str(e))}')
                 continue
