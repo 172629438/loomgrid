@@ -15,8 +15,8 @@ StrategyWindow {
     initialHeight: 640
 
     title: stateData.editing
-           ? "📋 编辑策略组"
-           : "📋 新建策略组"
+           ? "编辑策略组"
+           : "新建策略组"
 
     property var stateData: ({
         province: "",
@@ -429,7 +429,7 @@ StrategyWindow {
             spacing: 12
 
             Label {
-                text: "🏷 策略组名称:"
+                text: "策略组名称:"
 
                 color: root.textColor
 
@@ -476,7 +476,7 @@ StrategyWindow {
                     Layout.fillWidth: true
 
                     Label {
-                        text: "📅 适用月份"
+                        text: "适用月份"
 
                         color: root.textColor
                         font.bold: true

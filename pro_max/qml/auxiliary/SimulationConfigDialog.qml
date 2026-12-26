@@ -7,7 +7,7 @@ AuxiliaryWindow {
 
     dialogKind: "simulation"
 
-    title: "🔮 负荷模拟配置"
+    title: "负荷模拟配置"
 
     minimumWidth: 650
     minimumHeight: 460
@@ -306,7 +306,7 @@ AuxiliaryWindow {
                 implicitHeight: theme.ctlMd
                 Layout.minimumHeight: theme.ctlMd
 
-                text: "🤖 自动推荐"
+                text: "自动推荐"
 
                 font.pixelSize: root.skin.fsBody
 
@@ -348,7 +348,7 @@ AuxiliaryWindow {
             Layout.fillWidth: true
             Layout.minimumHeight: theme.ctlMd
 
-            text: "🔄 恢复原始数据"
+            text: "恢复原始数据"
 
             enabled: root.canRestore
 

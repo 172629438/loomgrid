@@ -372,22 +372,22 @@ ApplicationWindow {
                         Repeater {
                             model: [
                                 {
-                                    icon: "📊",
+                                    icon: "",
                                     label: "数据",
                                     tip: "数据分组与导航"
                                 },
                                 {
-                                    icon: "🎨",
+                                    icon: "",
                                     label: "曲线",
                                     tip: "曲线显示与数据处理"
                                 },
                                 {
-                                    icon: "⚡",
+                                    icon: "",
                                     label: "策略",
                                     tip: "省份策略与倍率"
                                 },
                                 {
-                                    icon: "📁",
+                                    icon: "",
                                     label: "输出",
                                     tip: "模板、输出与导出"
                                 }

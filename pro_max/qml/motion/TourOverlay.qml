@@ -17,7 +17,7 @@ Stage {
                 + "支持批量处理，自动识别格式",
 
             position: "bottom",
-            icon: "📂"
+            icon: ""
         },
         {
             widgetName: "start_btn",
@@ -29,7 +29,7 @@ Stage {
                 + "列映射→数据扫描→预览设置→批量生成",
 
             position: "top",
-            icon: "▶️"
+            icon: "▶"
         },
         {
             widgetName: "settings_btn",
@@ -41,7 +41,7 @@ Stage {
                 + "日志目录、动画开关等",
 
             position: "bottom",
-            icon: "⚙️"
+            icon: ""
         },
         {
             widgetName: "output_dir_edit",
@@ -53,7 +53,7 @@ Stage {
                 + "可按表号自动创建子文件夹",
 
             position: "bottom",
-            icon: "📁"
+            icon: ""
         }
     ]
 

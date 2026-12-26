@@ -33,7 +33,7 @@ Dialog {
     modal: true
     closePolicy: Popup.CloseOnEscape
 
-    title: visual ? "👁 可视化选列" : "📋 数据预览"
+    title: visual ? "可视化选列" : "数据预览"
 
     function begin(isVisual) {
         visual = isVisual

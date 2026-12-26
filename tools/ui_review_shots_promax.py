@@ -5,7 +5,7 @@
 主窗 → 欢迎页 → 映射 → 预览（4 页签）→ 专业分析窗口 → 4 个 auxiliary → 生成确认 → 生成完成。
 
 Pro Max 的窗口系统：MappingDialog / ExportConfirmDialog 是 RunPanelWindow（独立
-ApplicationWindow，title 前缀「🔧 配置字段映射」「📋 生成确认清单」）；PreviewDialog /
+ApplicationWindow，title 前缀「配置字段映射」「生成确认清单」）；PreviewDialog /
 ProfessionalWindow 是 ApplicationWindow；auxiliary 4 件是 auxiliary/AuxiliaryWindow。
 """
 from __future__ import annotations
@@ -190,7 +190,7 @@ def run(app, out_dir, theme='deep'):
                 sh.save_window(w, 'pro_max_02_mapping.png', '字段映射对话框（自动识别）')
                 _apply_mapping_truth(mp, mapping)
                 sh.pump(10)
-                if not _click_text(w, '✔ 确认'):
+                if not _click_text(w, '确认'):
                     mp.confirm()
                 sh.pump(10)
 
@@ -232,7 +232,7 @@ def run(app, out_dir, theme='deep'):
                 seen.add('confirm')
                 sh.pump(20)
                 sh.save_window(w, 'pro_max_06_export_confirm.png', '生成确认清单')
-                if not _click_text(w, '✅ 确定生成'):
+                if not _click_text(w, '确定生成'):
                     b.runDialogs.exportPanel.confirm()
 
         if st in ('done', 'failed', 'cancelled'):

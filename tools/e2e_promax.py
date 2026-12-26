@@ -258,8 +258,8 @@ class Scenario:
             self._apply_mapping_truth(mp, m)
             self._handled.add(token)
             self.answers.append(['mapping', token])
-            # 真点对话框里的「✔ 确认」；没窗口才退回 bridge 槽
-            if self._click_win_button('配置字段映射', '✔ 确认'):
+            # 真点对话框里的「确认」；没窗口才退回 bridge 槽
+            if self._click_win_button('配置字段映射', '确认'):
                 self.notes.append('mapping 确认 via QTest click')
             else:
                 self.notes.append('mapping 确认 fallback bridge.confirm')
@@ -270,7 +270,7 @@ class Scenario:
             ep = b.runDialogs.exportPanel
             self._handled.add(token)
             self.answers.append(['export_confirm', token])
-            if self._click_win_button('生成确认清单', '✅ 确定生成'):
+            if self._click_win_button('生成确认清单', '确定生成'):
                 self.notes.append('export 确认 via QTest click')
             else:
                 self.notes.append('export 确认 fallback bridge.confirm')

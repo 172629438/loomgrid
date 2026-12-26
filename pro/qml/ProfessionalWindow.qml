@@ -19,6 +19,18 @@ Window {
     visible: false
     color: theme.bgBase
 
+    // 2026-12-27：Basic 控件的 palette 接主题 —— 此前缺 → ComboBox/SpinBox/TabBar/CheckBox 在深色下发白。
+    palette.window: theme.bgPanel
+    palette.windowText: theme.textPrimary
+    palette.base: theme.bgRaised
+    palette.text: theme.textPrimary
+    palette.button: theme.bgRaised
+    palette.buttonText: theme.textPrimary
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.accentInk
+    palette.placeholderText: theme.textTertiary
+    palette.mid: theme.lineSubtle
+
     title: "专业分析 - 模式" + s.mode
 
     onClosing: function(close) {

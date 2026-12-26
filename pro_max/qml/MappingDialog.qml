@@ -7,7 +7,7 @@ RunPanelWindow {
 
     readonly property var v: api.state
 
-    title: "🔧 配置字段映射 - "
+    title: "配置字段映射 - "
            + (v.filename || "") + " [" + (v.sheet || "") + "]"
 
     minimumWidth: 950
@@ -193,9 +193,9 @@ RunPanelWindow {
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
 
-                text: "📄 文件: " + (root.v.filename || "")
-                      + "    📑 工作表: " + (root.v.sheet || "")
-                      + "    📂 结构: "
+                text: "文件: " + (root.v.filename || "")
+                      + "    工作表: " + (root.v.sheet || "")
+                      + "    结构: "
                       + (root.v.multiSheet ? "多工作表" : "单工作表")
             }
 
@@ -223,7 +223,7 @@ RunPanelWindow {
                 spacing: 10
 
                 Section {
-                    heading: "📊 数据格式"
+                    heading: "数据格式"
                     enabled: !root.v.busy
 
                     RowLayout {
@@ -269,7 +269,7 @@ RunPanelWindow {
                         visible: root.v.format === "wide"
                                  || root.v.format === "wide_transposed"
 
-                        text: "🔄 转置（日期列为列头、时间列为行头）"
+                        text: "转置（日期列为列头、时间列为行头）"
                         checked: !!root.v.transposed
 
                         onClicked: root.api.setTranspose(checked)
@@ -304,7 +304,7 @@ RunPanelWindow {
                 }
 
                 Section {
-                    heading: "⚙️ 高级设置"
+                    heading: "高级设置"
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -374,7 +374,7 @@ RunPanelWindow {
 
                         Button {
                             implicitHeight: theme.ctlMd
-                            text: "🔄 刷新列名"
+                            text: "刷新列名"
                             onClicked: root.api.refresh()
                         }
 
@@ -388,10 +388,10 @@ RunPanelWindow {
                 }
 
                 Section {
-                    heading: "🔗 字段映射"
+                    heading: "字段映射"
 
                     Label {
-                        text: "🗂 工作表列名预览（"
+                        text: "工作表列名预览（"
                               + root.v.columns.length + " 列）"
                         color: root.muted
                         font.bold: true
@@ -583,7 +583,7 @@ RunPanelWindow {
 
             CheckBox {
                 implicitHeight: theme.ctlSm
-                text: "💾 保存此配置以便下次自动推荐"
+                text: "保存此配置以便下次自动推荐"
                 checked: !!root.v.save
 
                 onClicked: root.api.setOption("save", checked)
@@ -619,7 +619,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🤖 智能识别"
+                text: "智能识别"
                 enabled: !!root.v.ready
                 highlighted: true
                 onClicked: root.api.autoRecognize()
@@ -682,7 +682,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "✔ 确认"
+                text: "确认"
                 highlighted: true
                 enabled: !!root.v.ready
                 onClicked: root.api.confirm()

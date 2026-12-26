@@ -7,7 +7,7 @@ AuxiliaryWindow {
 
     dialogKind: "match"
 
-    title: "📅 光伏数据月份匹配"
+    title: "光伏数据月份匹配"
 
     minimumWidth: 650
     minimumHeight: 420
@@ -393,7 +393,7 @@ AuxiliaryWindow {
                 implicitHeight: theme.ctlMd
                 Layout.minimumHeight: theme.ctlMd
 
-                text: "🔄 自动匹配"
+                text: "自动匹配"
 
                 font.pixelSize: root.skin.fsBody
 
@@ -411,7 +411,7 @@ AuxiliaryWindow {
                 Layout.minimumWidth: 104
                 Layout.minimumHeight: theme.ctlMd
 
-                text: "✔ 确认"
+                text: "确认"
 
                 highlighted: true
 
@@ -428,7 +428,7 @@ AuxiliaryWindow {
                 Layout.minimumWidth: 104
                 Layout.minimumHeight: theme.ctlMd
 
-                text: "❌ 取消"
+                text: "取消"
 
                 font.pixelSize: root.skin.fsBody
 

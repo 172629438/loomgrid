@@ -433,7 +433,7 @@ Window {
                 x: 30
                 y: -2
 
-                text: root.frame.charging ? "⚡↑" : "⚡↓"
+                text: root.frame.charging ? "↑" : "↓"
 
                 color: "#82C8DCFA"
 

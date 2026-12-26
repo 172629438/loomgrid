@@ -168,7 +168,7 @@ ScrollView {
         }
 
         Section {
-            title: "🔗 曲线融合"
+            title: "曲线融合"
 
             ColumnLayout {
                 anchors.fill: parent
@@ -228,7 +228,7 @@ ScrollView {
         }
 
         Section {
-            title: "📈 曲线显示"
+            title: "曲线显示"
 
             ColumnLayout {
                 anchors.fill: parent

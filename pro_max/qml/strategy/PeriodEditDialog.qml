@@ -8,7 +8,7 @@ StrategyWindow {
 
     geometryKey: "PeriodEditDialog"
 
-    title: "✏️ 编辑时段"
+    title: "编辑时段"
 
     minimumWidth: 400
     minimumHeight: 260
@@ -123,7 +123,7 @@ StrategyWindow {
             }
 
             Label {
-                text: "⚡ 类型"
+                text: "类型"
 
                 color: root.textColor
                 font.bold: true

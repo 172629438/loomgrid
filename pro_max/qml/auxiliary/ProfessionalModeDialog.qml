@@ -7,7 +7,7 @@ AuxiliaryWindow {
 
     dialogKind: "mode"
 
-    title: "💼 选择专业分析模式"
+    title: "选择专业分析模式"
 
     minimumWidth: 500
     minimumHeight: 400
@@ -198,7 +198,7 @@ AuxiliaryWindow {
                         spacing: 8
 
                         Label {
-                            text: "📊 当前参数状态"
+                            text: "当前参数状态"
 
                             color: root.skin.text0
 
@@ -270,7 +270,7 @@ AuxiliaryWindow {
                 Layout.minimumHeight: theme.ctlMd
                 Layout.minimumWidth: 100
 
-                text: "❌ 取消"
+                text: "取消"
 
                 font.pixelSize: root.skin.fsBody
 
@@ -282,7 +282,7 @@ AuxiliaryWindow {
                 Layout.minimumHeight: theme.ctlMd
                 Layout.minimumWidth: 140
 
-                text: "✅ 进入分析"
+                text: "进入分析"
 
                 highlighted: true
 

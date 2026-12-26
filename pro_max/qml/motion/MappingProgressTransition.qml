@@ -27,21 +27,21 @@ Stage {
 
     readonly property string stageText: {
         if (percentage >= 100)
-            return "✨ 准备完成"
+            return "准备完成"
 
         if (phase === "build_ring")
-            return "🔧 正在构建..."
+            return "正在构建..."
 
         if (percentage < 25)
-            return "📂 正在解析文件结构..."
+            return "正在解析文件结构..."
 
         if (percentage < 50)
-            return "🔗 匹配列映射关系..."
+            return "匹配列映射关系..."
 
         if (percentage < 80)
-            return "📊 生成预览数据..."
+            return "生成预览数据..."
 
-        return "🎨 渲染图表中..."
+        return "渲染图表中..."
     }
 
     function generateAmbient() {

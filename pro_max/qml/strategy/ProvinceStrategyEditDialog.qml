@@ -14,7 +14,7 @@ StrategyWindow {
     initialWidth: 800
     initialHeight: 550
 
-    title: "🗺 编辑省份策略 - " + provinceName
+    title: "编辑省份策略 - " + provinceName
 
     property string provinceName: ""
 

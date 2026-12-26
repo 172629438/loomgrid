@@ -20,6 +20,18 @@ Window {
     color: theme.bgBase
     visible: false
 
+    // 2026-12-27：palette 接主题（Basic RadioButton 以前在深色下发白）。
+    palette.window: theme.bgPanel
+    palette.windowText: theme.textPrimary
+    palette.base: theme.bgRaised
+    palette.text: theme.textPrimary
+    palette.button: theme.bgRaised
+    palette.buttonText: theme.textPrimary
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.accentInk
+    palette.placeholderText: theme.textTertiary
+    palette.mid: theme.lineSubtle
+
     onClosing: function(close) {
         bridge.cancel()
     }

@@ -7,7 +7,7 @@ AuxiliaryWindow {
 
     dialogKind: "feedback"
 
-    title: "☀️ 光伏返送详情"
+    title: "光伏返送详情"
 
     minimumWidth: 700
     minimumHeight: 440

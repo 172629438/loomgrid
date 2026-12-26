@@ -6,7 +6,7 @@ import QtQuick.Dialogs as NativeDialogs
 RunPanelWindow {
     id: root
 
-    title: "📋 生成确认清单"
+    title: "生成确认清单"
 
     minimumWidth: 900
     minimumHeight: 560
@@ -201,7 +201,7 @@ RunPanelWindow {
             }
 
             Label {
-                text: "⚠ 将覆盖: " + root.stats.overwrite + " 个文件"
+                text: "将覆盖: " + root.stats.overwrite + " 个文件"
                 color: root.warning
                 font.bold: true
             }
@@ -209,7 +209,7 @@ RunPanelWindow {
             Label {
                 visible: root.stats.customMult > 0
                          || root.stats.customBill > 0
-                text: "⚠ 有未保存的自定义更改"
+                text: "有未保存的自定义更改"
                 color: root.warning
                 font.bold: true
             }
@@ -429,19 +429,19 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🔢 倍率…"
+                text: "倍率…"
                 onClicked: root.beginBatch("mult")
             }
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "📏 容量…"
+                text: "容量…"
                 onClicked: root.beginBatch("bill")
             }
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🔄 重置自定义"
+                text: "重置自定义"
                 onClicked: {
                     if (root.requireMarked())
                         resetDialog.open()
@@ -450,7 +450,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🔍 仅显示自定义项"
+                text: "仅显示自定义项"
                 checkable: true
                 checked: root.api.customOnly
                 onClicked: root.api.setCustomOnly(checked)
@@ -470,19 +470,19 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "☑ 全选"
+                text: "全选"
                 onClicked: root.api.selectAll()
             }
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "☐ 全不选"
+                text: "全不选"
                 onClicked: root.api.selectNone()
             }
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🔄 反选"
+                text: "反选"
                 onClicked: root.api.invert()
             }
 
@@ -508,7 +508,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "📁 浏览"
+                text: "浏览"
                 onClicked: {
                     folderPicker.currentFolder = root.api.folderUrl()
                     folderPicker.open()
@@ -538,7 +538,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "✅ 确定生成"
+                text: "确定生成"
                 highlighted: true
 
                 onClicked: {
@@ -549,7 +549,7 @@ RunPanelWindow {
 
             Button {
                 implicitHeight: theme.ctlMd
-                text: "🔙 返回预览窗口"
+                text: "返回预览窗口"
                 visible: !root.api.quickMode
                 onClicked: root.api.returnPreview()
             }

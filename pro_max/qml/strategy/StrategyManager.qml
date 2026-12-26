@@ -8,7 +8,7 @@ StrategyWindow {
 
     geometryKey: "ChargeDischargeManagerDialog"
 
-    title: "🔋 充放时段策略管理"
+    title: "充放时段策略管理"
 
     minimumWidth: 550
     minimumHeight: 420
@@ -466,7 +466,7 @@ StrategyWindow {
                 anchors.rightMargin: 10
 
                 text:
-                    "💡 默认策略基于浙江2026年政策."
+                    "默认策略基于浙江2026年政策."
                     + "已取消固定分时电价省份"
                     + "(湖北/陕西/贵州/云南/重庆/辽宁/吉林)"
                     + "结果仅供参考,请根据实际项目配置."

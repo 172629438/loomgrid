@@ -5,6 +5,18 @@ import QtQuick.Layouts
 Dialog {
     id: root
 
+    // 2026-12-27：palette 接主题（Basic ComboBox 以前在深色下发白）。
+    palette.window: theme.bgPanel
+    palette.windowText: theme.textPrimary
+    palette.base: theme.bgRaised
+    palette.text: theme.textPrimary
+    palette.button: theme.bgRaised
+    palette.buttonText: theme.textPrimary
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.accentInk
+    palette.placeholderText: theme.textTertiary
+    palette.mid: theme.lineSubtle
+
     required property var bridge
 
     readonly property var dataView: bridge.pv

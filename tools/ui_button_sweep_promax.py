@@ -197,7 +197,7 @@ def _drive_to(app, bundle, case, outdir, key):
                     _apply_mapping_truth(mp, case['mapping'])
                     _pump(app, 10)
                     if w is not None:
-                        if not _click_text(w, '✔ 确认'):
+                        if not _click_text(w, '确认'):
                             mp.confirm()
                     else:
                         mp.confirm()
