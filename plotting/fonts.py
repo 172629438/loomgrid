@@ -28,7 +28,7 @@ try:
 except ImportError as _e:  # pragma: no cover
     raise ImportError("matplotlib 未安装，绘图功能不可用") from _e
 
-__all__ = ["_find_cjk_font", "_get_cached_font", "_setup_font"],
+__all__ = ["_find_cjk_font", "_get_cached_font", "_setup_font"]
 
 
 _CJK_FONT_CANDIDATES = [
@@ -87,9 +87,11 @@ def _register_local_fonts():
                     fontManager.addfont(fp)
                     added.append(fn)
                     log.info(f"已加载程序目录字体: {fp}")
-                except Exception as e:
-                    log.debug(f"字体加载失败 {fp}: {e}")
+                except Exception:
+                    # 单个字体损坏不应阻止其他候选字体继续注册。
+                    log.debug("字体加载失败: %s", fp, exc_info=True)
         except OSError:
+            log.debug("无法读取本地字体目录: %s", d, exc_info=True)
             continue
     if added:
         # v2.3.22：**千万不要在这里调 fontManager.__init__()**。
@@ -104,15 +106,13 @@ def _register_local_fonts():
 def _find_cjk_font():
     """查找可用的中文字体。
 
-    顺序：① 系统已安装的（fontManager.ttflist）
-          ② 程序目录里放的字体文件（自动注册后重查）
-    两处都没有才降级成 DejaVu Sans 并打标记，由主窗口提示用户。
+    先注册程序目录字体，再按候选名称、关键词依次选择；
+    均未找到时降级为 DejaVu Sans 并设置缺失标记。
     """
-    try:
-        fontManager.__init__()
-    except Exception:
-        log.debug("fontManager 初始化异常，继续尝试查找字体。", exc_info=True)
+    global CJK_FONT_MISSING
 
+    # fontManager 在导入时已经初始化。不要手动重建全局字体索引，
+    # 否则会丢失其他模块通过 addfont 注册的进程内字体。
     # v2.3.22：**先注册自带字体再用**。
     # 原来顺序反过来——系统里只要有中文字体就直接返回，自带的 Noto Sans SC
     # 永远没机会。后果是同一份数据在不同人电脑上图里的字宽不一样（各系统
@@ -122,13 +122,13 @@ def _find_cjk_font():
 
     name = _pick_from_installed()
     if name:
+        CJK_FONT_MISSING = False
         if local:
             log.info(f"使用中文字体: {name}（本次已额外加载 {len(local)} 个自带字体）")
         else:
             log.info(f"使用系统中文字体: {name}")
         return name
 
-    global CJK_FONT_MISSING
     CJK_FONT_MISSING = True
     log.warning("未找到任何中文字体！图表中文将显示为方框。"
                 "把任意 .ttf/.otf 中文字体放到程序目录或程序目录的 fonts/ 下即可。")

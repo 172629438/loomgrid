@@ -36,25 +36,43 @@ _PATH_DOT_RE = re.compile(r'\.{2,}')
 
 
 _WINDOWS_RESERVED_NAMES = {
-    'CON', 'PRN', 'AUX', 'NUL',
+    'CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$',
     'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
-    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'
+    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
+    'COM¹', 'COM²', 'COM³', 'LPT¹', 'LPT²', 'LPT³',
 }
 
 
 def _sanitize_name(s, max_len=MAX_FILENAME_LEN):
+    if max_len < 1:
+        raise ValueError("文件名最大长度必须大于0")
+
     if not s:
         s = "未命名"
     s = _CLEAN_RE.sub('', str(s)).strip()
     s = _PATH_ILLEGAL_CHARS_RE.sub('_', s)
     s = _PATH_DOT_RE.sub('_', s)
-    s = s.lstrip('.')
-    if not s:
-        s = "未命名"
-    base, ext = os.path.splitext(s)
+    s = s.lstrip('. ').rstrip('. ') or "未命名"
+
+    if len(s) > max_len:
+        # ASCII 的三个尾点在 Windows 下可能被规范化掉。
+        # 使用单字符省略号，同时严格满足 max_len。
+        if max_len >= 2:
+            s = s[:max_len - 1].rstrip('. ') + '…'
+        else:
+            s = s[:max_len]
+
+    # Windows 设备名以第一个点为界，不能只剥离最后一层扩展名。
+    # 截断之后再检查，避免短长度配置产生新的保留名。
+    base, dot, rest = s.partition('.')
+    base = base.rstrip(' ')
     if base.upper() in _WINDOWS_RESERVED_NAMES:
-        s = base + '_' + ext
-    return s[:max_len-3]+"..." if len(s) > max_len else s
+        if len(base) < max_len:
+            s = (base + '_' + dot + rest)[:max_len]
+        else:
+            s = ('_' + s)[:max_len]
+
+    return s.rstrip('. ') or "未命名"[:max_len]
 
 
 def generate_filename(template, ctx, ext='.png'):

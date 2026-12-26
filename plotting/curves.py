@@ -50,10 +50,17 @@ __all__ = ["_draw_curves_core", "_plot_curves", "_plot_single_worker",
 WEEKEND_BG_ALPHA = 0.08
 
 
+def _downsample_indices(n, target):
+    """生成等距采样索引；无需采样时返回 None。"""
+    if n <= target:
+        return None
+    return np.linspace(0, n - 1, target, dtype=int)
+
+
 def _downsample(x, y, target=500):
-    if len(x)<=target:
-        return x,y
-    idx = np.linspace(0,len(x)-1,target,dtype=int)
+    idx = _downsample_indices(len(x), target)
+    if idx is None:
+        return x, y
     return x[idx], y[idx]
 
 
@@ -75,29 +82,55 @@ def _smooth_edge_safe(y, w):
     n = len(y)
     if n == 0 or w < 2:
         return y.copy()
-    pad = w // 2
-    if pad > 0:
-        yf = np.concatenate([np.full(pad, y[0]), y, np.full(pad, y[-1])])
-    else:
-        yf = y
-    wts = ~np.isnan(yf)
+    # valid 卷积要求总填充量恰好为 w - 1，才能保证输出长度为 n。
+    # 偶数窗口左侧多取一个点，与 numpy 的 same 对齐方向一致。
+    left = w // 2
+    right = w - 1 - left
+    yf = np.pad(y, (left, right), mode="edge")
+
+    wts = np.isfinite(yf)
     vals = np.where(wts, yf, 0.0)
-    num = np.convolve(vals, np.ones(w), mode="valid")
-    den = np.convolve(wts.astype(float), np.ones(w), mode="valid")
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(den > 0, num / den, np.nan)
+    kernel = np.ones(w, dtype=float)
+    num = np.convolve(vals, kernel, mode="valid")
+    den = np.convolve(wts.astype(float), kernel, mode="valid")
+    return np.divide(
+        num, den,
+        out=np.full_like(num, np.nan),
+        where=den > 0,
+    )
+
+
+def _finite_column_mean(y):
+    """按列统计有限值均值；无有效样本的列保留 NaN，不产生空切片告警。"""
+    y = np.asarray(y)
+    valid = np.isfinite(y)
+    counts = np.count_nonzero(valid, axis=0)
+    totals = np.sum(y, axis=0, dtype=np.float64, where=valid)
+    return np.divide(
+        totals, counts,
+        out=np.full(totals.shape, np.nan, dtype=np.float64),
+        where=counts > 0,
+    )
 
 
 def _compute_fits(x, y, types):
+    if not types:
+        return {}
+    return _compute_fits_from_avg(x, _finite_column_mean(y), types)
+
+
+def _compute_fits_from_avg(x, avg, types):
+    """使用已计算的平均负荷拟合，避免重新扫描原始负荷矩阵。"""
     res = {}
-    avg = np.nanmean(y,axis=0)
-    n = y.shape[1]
-    try:
-        from scipy import interpolate, ndimage
-        SCIPY = True
-    except ImportError:
-        SCIPY = False
-        log.debug("scipy 未安装，部分拟合功能不可用。")
+    n = len(avg)
+
+    SCIPY = False
+    if 'gaussian' in types or 'spline' in types:
+        try:
+            from scipy import interpolate, ndimage
+            SCIPY = True
+        except ImportError:
+            log.debug("scipy 未安装，部分拟合功能不可用。")
     if 'poly2' in types and n>=3:
         v = ~np.isnan(avg)
         if np.sum(v)>=3:
@@ -115,10 +148,9 @@ def _compute_fits(x, y, types):
             except Exception:
                 log.debug("三次拟合失败", exc_info=True)
     if 'moving_avg' in types:
-        w = min(5, n//4) if n>=5 else 2
-        if w>=2:
-            # v2.3.26：边界不再零填充，NaN 也不参与平均（见 _smooth_edge_safe）
-            res['moving_avg'] = (_smooth_edge_safe(avg, w), f'移动平均({w})')
+        w = max(2, min(5, n // 4))
+        # 边界按最近值延展，非有限值不参与平均，输出长度始终与 x 一致。
+        res['moving_avg'] = (_smooth_edge_safe(avg, w), f'移动平均({w})')
     if 'gaussian' in types and SCIPY:
         try:
             _g = np.array(avg, dtype=float)
@@ -167,6 +199,18 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
     n_dates, n_times = load_array.shape
     if n_times < 2:
         raise ValueError("时间点数量小于2，无法绘制有意义曲线")
+
+    # 日期与负荷矩阵按位置对应，不能依赖 Series 的整数标签索引。
+    if show_daily or (show_weekend_bg and highlight_mode != 'none'):
+        dates = list(dates) if dates is not None else []
+        if len(dates) < n_dates:
+            raise ValueError(
+                f"日期标签数量不足：负荷数据有{n_dates}行，"
+                f"日期标签只有{len(dates)}个"
+            )
+        if len(dates) > n_dates:
+            dates = dates[:n_dates]
+
     x = np.arange(n_times)
     pp = n_times / 24.0
     thresh = 500
@@ -201,12 +245,15 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
         if has_weekend:
             ax.axvspan(0, n_times - 1, alpha=WEEKEND_BG_ALPHA, color='gray', zorder=1)
 
-    # 日负荷曲线
+    # 日负荷曲线：同一张图共享采样位置与 X 坐标。
     if show_daily:
+        daily_idx = _downsample_indices(n_times, thresh)
+        daily_x = x if daily_idx is None else x[daily_idx]
         too_many = n_dates > max_legend_dates and highlight_mode not in ('grouped', 'none')
         if highlight_mode == 'grouped':
+            holiday_available = _is_holiday_available()
             for i in range(n_dates):
-                day_type = _get_day_type(dates[i], enable_holiday=_is_holiday_available())
+                day_type = _get_day_type(dates[i], enable_holiday=holiday_available)
                 if day_type == 'holiday':
                     color = holiday_color
                 elif day_type == 'weekend':
@@ -214,12 +261,14 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
                 else:
                     color = weekday_color
                 lw = holiday_line_width if day_type == 'holiday' else (weekend_line_width if day_type == 'weekend' else 1.5)
-                xp, yp = (_downsample(x, load_array[i], thresh) if n_times > thresh else (x, load_array[i]))
-                ax.plot(xp, yp, color=color, alpha=0.6, lw=lw, zorder=10, label='_nolegend_')
+                daily_y = load_array[i]
+                if daily_idx is not None:
+                    daily_y = daily_y[daily_idx]
+                ax.plot(daily_x, daily_y, color=color, alpha=0.6, lw=lw, zorder=10, label='_nolegend_')
         else:
             for i in range(n_dates):
-                day_type = _get_day_type(dates[i], enable_holiday=(highlight_mode == 'holiday'))
                 if highlight_mode != 'none':
+                    day_type = _get_day_type(dates[i], enable_holiday=(highlight_mode == 'holiday'))
                     if day_type == 'holiday':
                         color = holiday_color
                         lw = holiday_line_width
@@ -236,8 +285,10 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
                     label = '_nolegend_'
                 else:
                     label = dates[i]
-                xp, yp = (_downsample(x, load_array[i], thresh) if n_times > thresh else (x, load_array[i]))
-                ax.plot(xp, yp, label=label, color=color, alpha=0.75, lw=lw, zorder=10)
+                daily_y = load_array[i]
+                if daily_idx is not None:
+                    daily_y = daily_y[daily_idx]
+                ax.plot(daily_x, daily_y, label=label, color=color, alpha=0.75, lw=lw, zorder=10)
 
     # 异常数据标记
     anomaly_handle = None
@@ -250,21 +301,27 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
                 if anomaly_handle is None:
                     anomaly_handle = True
 
-    # 平均曲线
-    avg = np.nanmean(load_array, axis=0)
+    # 平均曲线与所有拟合共享一份统计结果。
+    if show_avg or fit_types:
+        avg = _finite_column_mean(load_array)
     if show_avg:
         xp, yp = (_downsample(x, avg, thresh) if n_times > thresh else (x, avg))
         ax.plot(xp, yp, label=CurveLabel.AVERAGE, color='black', ls='--', lw=2.0, zorder=20)
 
     # 当月最大需量
     if show_max_demand:
-        max_val = np.nanmax(load_array) if load_array.size > 0 else 0
+        # initial=0 与原有“只绘制正最大需量”的规则一致。
+        max_val = np.max(
+            load_array,
+            where=np.isfinite(load_array),
+            initial=0,
+        )
         if max_val > 0:
             ax.axhline(y=max_val, color='blue', ls='--', lw=2.0, label=f'{CurveLabel.MAX_DEMAND}({max_val:.2f})', zorder=25)
 
     # 拟合曲线
     if fit_types:
-        for nm, (curve, lab) in _compute_fits(x, load_array, fit_types).items():
+        for nm, (curve, lab) in _compute_fits_from_avg(x, avg, fit_types).items():
             xp, yp = (_downsample(x, curve, thresh) if n_times > thresh else (x, curve))
             ax.plot(xp, yp, label=lab, ls='-.', lw=2.0, zorder=20)
 
@@ -294,22 +351,22 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
         # ValueError: The number of FixedLocator locations (n) ... does not
         # match the number of labels (m)。实测 2 点数据 + 96 个标签就崩。
         # 按可用长度对齐，不一致时退回按索引生成。
-        if len(time_labels) == n_times:
-            ax.set_xticks(range(n_times))
-            ax.set_xticklabels([_clean_plot(lb) for lb in time_labels],
-                               rotation=45, fontsize=9)
+        label_count = len(time_labels) if time_labels is not None else 0
+        if label_count >= n_times:
+            # 使用迭代顺序，兼容非默认索引的 Series 和 numpy 数组。
+            labels = []
+            for lb in time_labels:
+                labels.append(_clean_plot(lb))
+                if len(labels) == n_times:
+                    break
         else:
-            _n = min(n_times, len(time_labels)) if time_labels else 0
-            if _n == n_times:
-                ax.set_xticks(range(n_times))
-                ax.set_xticklabels([_clean_plot(lb) for lb in time_labels[:_n]],
-                                   rotation=45, fontsize=9)
-            else:
-                ax.set_xticks(range(n_times))
-                ax.set_xticklabels(
-                    [_clean_plot(f"{int(i // pp):02d}:00" if pp > 0 else f"{i}")
-                     for i in range(n_times)],
-                    rotation=45, fontsize=9)
+            labels = [
+                _clean_plot(f"{int(i // pp):02d}:00" if pp > 0 else f"{i}")
+                for i in range(n_times)
+            ]
+
+        ax.set_xticks(range(n_times))
+        ax.set_xticklabels(labels, rotation=45, fontsize=9)
 
     ax.grid(True, alpha=0.3)
 
@@ -414,7 +471,9 @@ def _plot_curves(dates, load, time_labels, title, outpath, opts=None, bill=None,
             if cancel_event and cancel_event.is_set():
                 plt.close(fig)
                 return False
-            os.makedirs(os.path.dirname(outpath), exist_ok=True)
+            parent_dir = os.path.dirname(outpath)
+            if parent_dir:
+                os.makedirs(parent_dir, exist_ok=True)
             if cancel_event and cancel_event.is_set():
                 plt.close(fig)
                 return False
@@ -459,24 +518,30 @@ def _reserve_output_path(outpath):
 def _plot_single_worker(data, title_template, filename_template,
                         output_dir, classify_by_asset, plot_options,
                         actual_billing, price_periods, actual_multiplier, progress_queue, cancel_event):
-    _setup_font()
-    ctx = {
-        'year_month': data.get('month_str', ''),
-        'table_no': data.get('table_no', ''),
-        'asset': data.get('asset', ''),
-        'sheet': data.get('sheet', '')
-    }
-    title = parse_title_template(title_template, ctx) if title_template else generate_default_title(ctx)
-    filename = generate_filename(filename_template, ctx)
-
-    out_dir = output_dir
-    if classify_by_asset:
-        asset_name = _sanitize_name(data.get('asset', 'Other')) or 'Other'
-        out_dir = os.path.join(out_dir, asset_name)
-    os.makedirs(out_dir, exist_ok=True)
-    outpath = os.path.join(out_dir, filename)
-
+    # 准备阶段也必须遵守 worker 的 (成功标记, 路径或错误信息) 返回协议。
+    outpath = output_dir
     try:
+        if cancel_event and cancel_event.is_set():
+            return False, "已取消"
+
+        _setup_font()
+        ctx = {
+            'year_month': data.get('month_str', ''),
+            'table_no': data.get('table_no', ''),
+            'asset': data.get('asset', ''),
+            'sheet': data.get('sheet', '')
+        }
+        title = parse_title_template(title_template, ctx) if title_template else generate_default_title(ctx)
+        filename = generate_filename(filename_template, ctx)
+
+        out_dir = output_dir
+        if classify_by_asset:
+            asset_name = _sanitize_name(data.get('asset', 'Other')) or 'Other'
+            out_dir = os.path.join(out_dir, asset_name)
+
+        outpath = os.path.join(out_dir, filename)
+        os.makedirs(out_dir, exist_ok=True)
+
         load_array = np.array(data['load_array']) * actual_multiplier
         if load_array.ndim != 2:
             return False, "负荷数据不是二维数组，可能日期与时间点结构异常"
@@ -524,10 +589,13 @@ def _plot_single_worker(data, title_template, filename_template,
                 # 取消或失败：临时文件与占位空文件都清掉，不留 0 字节 png
                 for _p in (tmp_path, outpath):
                     try:
-                        if os.path.exists(_p):
-                            os.remove(_p)
-                    except Exception:
-                        pass
+                        os.remove(_p)
+                    except FileNotFoundError:
+                        # 文件尚未创建，或已由其他清理流程移除。
+                        continue
+                    except OSError:
+                        # 不覆盖原始绘图错误，但必须留下残留文件的诊断信息。
+                        log.warning("绘图失败后无法清理文件: %s", _p, exc_info=True)
 
         if progress_queue is not None:
             try:
