@@ -155,3 +155,19 @@ def test_ctl_tokens_in_theme_map():
             assert k in t, name + ' 缺 ' + k
         assert t['ctlMin'] >= 32, '最小可点区不能低于 32'
         assert 32 <= t['ctlSm'] <= 36 and 32 <= t['ctlMd'] <= 36 and 32 <= t['ctlLg'] <= 36
+
+def test_lgbtn_size_tiers():
+    """LgBtn 三档：size sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）。"""
+    t = __import__('lgui.theme', fromlist=['theme_map']).theme_map('deep')
+    assert t['ctlXs'] == 26 and t['ctlSm2'] == 28
+    s = io.open(os.path.join(ROOT, 'pro', 'qml', 'LgBtn.qml'), encoding='utf-8').read()
+    assert 'property string size' in s
+    assert 'theme.ctlXs' in s and 'theme.ctlSm2' in s
+
+
+def test_compact_log_collapse():
+    """Pro 主窗 compact：logExpanded 开关 + 「收起日志」按钮（窄窗自动折叠）。"""
+    s = io.open(os.path.join(ROOT, 'pro', 'qml', 'Main.qml'), encoding='utf-8').read()
+    assert 'property bool logExpanded' in s
+    assert '收起日志' in s and '展开日志' in s
+    assert 'width < 1000' in s

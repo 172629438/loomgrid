@@ -26,6 +26,9 @@ ApplicationWindow {
     palette.mid: theme.lineSubtle
 
     property string logBuffer: ""
+    // compact 断点：窄窗自动收起日志面板（可手动展开）
+    property bool logExpanded: true
+    onWidthChanged: if (width < 1000) logExpanded = false
 
     // 子组件属性与 context property 同名（tools）时，`tools: tools` 会自引用成 undefined
     // （Qt 6 绑定作用域先看对象自身属性）。由根窗口接住 context property，再显式传下去。
@@ -320,6 +323,13 @@ ApplicationWindow {
                             color: theme.textTertiary
                             font.pixelSize: theme.fs2
                         }
+                        // 2026-12-26 compact 断点：窄窗（<1000）自动收起日志，按钮可手动展开
+                        LgBtn {
+                            text: win.logExpanded ? "收起日志" : "展开日志"
+                            variant: "secondary"
+                            size: "sm"
+                            onClicked: win.logExpanded = !win.logExpanded
+                        }
                     }
 
                     ProgressBar {
@@ -333,8 +343,9 @@ ApplicationWindow {
             }
 
             Rectangle {
+                visible: win.logExpanded
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.fillHeight: win.logExpanded
                 color: theme.bgPanel
                 radius: theme.rad2
                 border.width: 1

@@ -153,21 +153,14 @@ def _drive_to(app, bundle, case, outdir, key):
 
     b = bundle.bridge
     if key == 'welcome':
-        # 欢迎 Dialog 出现得晚（前面还有启动动画）——轮询等，最多 8s
-        hits = []
-        for _ in range(160):
-            app.processEvents()
-            for o in bundle.engine.rootObjects()[0].findChildren(QObject):
-                try:
-                    t = str(o.property('title') or '')
-                    if '欢迎' in t and len(hits) < 4:
-                        hits.append((t[:24], o.property('visible'), type(o.property('visible')).__name__))
-                    if o.property('visible') is True and t.startswith('欢迎使用'):
-                        return o
-                except Exception:  # noqa: BLE001
-                    continue
-            time.sleep(0.05)
-        print('DBG welcome hits', hits, flush=True)
+        # 照 debug 脚本（能拿到）的顺序：先纯 pump 3s，再去树上找
+        _pump(app, 60)
+        for o in bundle.engine.rootObjects()[0].findChildren(QObject):
+            try:
+                if o.property('visible') is True and str(o.property('title') or '').startswith('欢迎使用'):
+                    return o
+            except Exception:  # noqa: BLE001
+                continue
         return None
 
     b.addFiles([case['path']])

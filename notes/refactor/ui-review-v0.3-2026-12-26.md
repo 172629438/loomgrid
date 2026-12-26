@@ -341,3 +341,10 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - **Pro Max 预览窗 palette**（GPT 批5「预览窗灰控件多、深色一致性 4/10」）：Pro 的 PreviewDialog 有 10 句 palette.*，Pro Max 漏了 → Basic 的 ComboBox/TextField 还是浅色。补上 palette 接主题色 → 截图 promax/pro_max_03_preview_curve.png 转深色一致。
 - **compact 断点（第一部分）**：Pro 主窗左欄 380 固定 → Math.max(260, Math.min(380, win.width*0.34))（1120 仍 380、960 时 326、地板 260）。日志折叠未做。
 - 仍未做：LgBtn 分档（26/28/32）、日志折叠、Pro Max 欢迎页 3 键 sweep。
+
+### §10 追加（第五轮：遗留项收尾）
+
+- **compact 日志折叠**：Pro 主窗 `logExpanded` 属性 + 状态卡上的「收起日志/展开日志」LgBtn（size: sm）；`onWidthChanged: if (width<1000) logExpanded=false` 窄窗自动折。截图 pro_01_main_empty 可见按钮。
+- **LgBtn 分档**：新增 `size` 属性 sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）；theme `_CTL` 补 ctlXs 26、ctlSm2 28。「收起日志」按钮使用 size: "sm"。
+- 测试：test_lgbtn_size_tiers / test_compact_log_collapse → pytest 1332 passed；e2e_pro 9/9。
+- **Pro Max 欢迎页 3 键 sweep 仍没做成**：`--one welcome 0` 在临时 debug 脚本里能拿到（visible=True），搬进 sweep 的 run_one 却搜不到（同参数、同顺序）；本轮未继续查，记待办。

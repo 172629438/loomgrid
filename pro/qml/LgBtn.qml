@@ -5,7 +5,11 @@ import QtQuick.Controls
 Button {
     id: b
     property string variant: "secondary"
-    height: theme.ctlSm
+    // 2026-12-26 GPT 看图：按钮分三档（sm 26 / md 28 / lg 32）；默认不变（lg，同原来 32）
+    property string size: "lg"
+    height: size === "sm" ? theme.ctlXs
+          : size === "md" ? theme.ctlSm2
+          : theme.ctlSm
     leftPadding: 14
     rightPadding: 14
     font.pixelSize: theme.fs3
