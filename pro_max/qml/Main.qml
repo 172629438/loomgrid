@@ -13,7 +13,7 @@ ApplicationWindow {
     width: 950
     height: 700
     minimumWidth: 900
-    minimumHeight: 650
+    minimumHeight: 560
 
     title: "LoomGrid Pro Max"
            + (app.version.length ? " v" + app.version : "")
@@ -567,31 +567,49 @@ ApplicationWindow {
             anchors.rightMargin: 10
             spacing: 3
 
-            ToolButton { action: addAction }
+            ToolButton {
+                implicitHeight: theme.ctlMd
+                action: addAction
+            }
 
             ToolButton {
+                implicitHeight: theme.ctlMd
                 action: deleteAction
                 visible: win.width >= 1020
             }
 
             ToolButton {
+                implicitHeight: theme.ctlMd
                 action: clearAction
                 visible: win.width >= 1100
             }
 
             ToolSeparator {}
 
-            ToolButton { action: simulationAction }
-            ToolButton { action: openOutputAction }
-
-            ToolSeparator {}
-
-            ToolButton { action: saveAction }
-            ToolButton { action: loadAction }
+            ToolButton {
+                implicitHeight: theme.ctlMd
+                action: simulationAction
+            }
+            ToolButton {
+                implicitHeight: theme.ctlMd
+                action: openOutputAction
+            }
 
             ToolSeparator {}
 
             ToolButton {
+                implicitHeight: theme.ctlMd
+                action: saveAction
+            }
+            ToolButton {
+                implicitHeight: theme.ctlMd
+                action: loadAction
+            }
+
+            ToolSeparator {}
+
+            ToolButton {
+                implicitHeight: theme.ctlMd
                 action: healthAction
 
                 ToolTip.visible: hovered
@@ -609,12 +627,16 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
 
             ToolButton {
+                implicitHeight: theme.ctlMd
                 text: app.themeName === "deep" ? "浅色" : "深色"
                 enabled: !win.modalOpen
                 onClicked: app.toggleTheme()
             }
 
-            ToolButton { action: settingsAction }
+            ToolButton {
+                implicitHeight: theme.ctlMd
+                action: settingsAction
+            }
 
             Label {
                 text: "引擎"

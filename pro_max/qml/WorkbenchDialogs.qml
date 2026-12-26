@@ -220,6 +220,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "否"
                     visible: root.currentNotice.token !== undefined
                     highlighted: !root.currentNotice.defaultYes
@@ -227,6 +228,7 @@ Item {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: root.currentNotice.token !== undefined
                           ? "是" : "确定"
                     highlighted: root.currentNotice.defaultYes === true
@@ -298,31 +300,37 @@ Item {
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: particlesBox
                     text: "启用界面动画"
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: skipBox
                     text: "跳过启动动画"
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: debugBox
                     text: "调试模式（详细日志）"
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: welcomeBox
                     text: "启动时显示欢迎对话框"
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: chartDarkBox
                     text: "默认使用暗色图表（独立于界面主题）"
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: autoOutputBox
                     text: "生成完成后自动打开输出目录"
                 }
@@ -342,6 +350,7 @@ Item {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "浏览"
 
                         onClicked: {
@@ -389,6 +398,7 @@ Item {
             }
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 id: welcomeAgain
                 text: "下次启动时显示欢迎页"
             }
@@ -397,6 +407,7 @@ Item {
                 Layout.fillWidth: true
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "查看手册"
                     onClicked: root.openManual()
                 }
@@ -404,6 +415,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "进入工作台"
                     highlighted: true
 
@@ -478,6 +490,7 @@ Item {
                 Layout.fillWidth: true
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "上一步"
                     enabled: root.tourStep > 0
                     onClicked: root.tourStep--
@@ -486,6 +499,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: root.tourStep === 3 ? "完成" : "下一步"
                     highlighted: true
                     onClicked: {
@@ -568,28 +582,33 @@ Item {
                 spacing: 7
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "打开文件夹"
                     onClicked: app.openOutput()
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "复制路径"
                     onClicked: app.copyText(root.result.output_dir)
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "打开报告"
                     enabled: !!root.result.report
                     onClicked: app.openPath(root.result.report)
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "Excel 明细"
                     enabled: !!root.result.excel
                     onClicked: app.openPath(root.result.excel)
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "重试失败项"
                     visible: root.result.canRetry === true
 
@@ -604,6 +623,7 @@ Item {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "返回预览"
                     visible: root.result.canPreview === true
 
@@ -676,6 +696,7 @@ Item {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "添加项目目录…"
                 onClicked: {
                     folderPicker.targetKind = "batch"
@@ -707,6 +728,7 @@ Item {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "移除"
 
                         onClicked: {
@@ -724,11 +746,13 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "取消"
                     onClicked: batchDlg.close()
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "开始批量处理"
                     enabled: root.batchDirs.length > 0
                     highlighted: true

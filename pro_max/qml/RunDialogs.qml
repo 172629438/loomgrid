@@ -368,6 +368,7 @@ Dialog {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "智能识别"
                     onClicked: root.loadSheet(root.sheetIndex, false)
                 }
@@ -379,17 +380,20 @@ Dialog {
                 Label { text: "数据格式" }
 
                 RadioButton {
+                    implicitHeight: theme.ctlSm
                     id: fmtLong
                     text: "长表"
                     checked: true
                 }
 
                 RadioButton {
+                    implicitHeight: theme.ctlSm
                     id: fmtWide
                     text: "宽表（多列时刻）"
                 }
 
                 RadioButton {
+                    implicitHeight: theme.ctlSm
                     id: fmtAcc
                     text: "示数表（自动差分）"
                 }
@@ -457,6 +461,7 @@ Dialog {
                     ScrollBar.vertical: ScrollBar {}
 
                     delegate: CheckBox {
+                        implicitHeight: theme.ctlSm
                         required property int index
                         required property string columnName
                         required property bool included
@@ -478,12 +483,14 @@ Dialog {
 
             RowLayout {
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: allSheets
                     text: "应用到所有工作表"
                     enabled: root.sheets.length > 1
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: allFiles
                     text: "应用到所有文件"
                     enabled: app.files.length > 1
@@ -549,6 +556,7 @@ Dialog {
                             anchors.rightMargin: 6
 
                             CheckBox {
+                                implicitHeight: theme.ctlSm
                                 checked: groupRow.included
 
                                 onToggled: groups.setProperty(
@@ -610,6 +618,7 @@ Dialog {
                     Item { Layout.fillWidth: true }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "刷新预览"
                         onClicked: root.refreshPreview()
                     }
@@ -620,23 +629,27 @@ Dialog {
                     Layout.fillWidth: true
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         id: dailyBox
                         text: "显示每日曲线"
                         checked: true
                     }
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         id: avgBox
                         text: "显示日均线"
                         checked: true
                     }
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         id: maxBox
                         text: "显示最大需量"
                     }
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         id: darkBox
                         text: "暗色图表"
                     }
@@ -692,12 +705,14 @@ Dialog {
             Layout.fillWidth: true
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "跳过此文件"
                 visible: root.kind === "mapping"
                 onClicked: root.send({"skip": true})
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "全选"
                 visible: root.kind !== "mapping"
 
@@ -708,6 +723,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "取消全选"
                 visible: root.kind !== "mapping"
 
@@ -720,11 +736,13 @@ Dialog {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "取消"
                 onClicked: root.cancelCurrent()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: root.kind === "mapping" ? "确定"
                     : root.kind === "preview" ? "确定并继续"
                     : "确认生成"

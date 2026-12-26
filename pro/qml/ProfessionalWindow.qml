@@ -14,7 +14,7 @@ Window {
     width: 1220
     height: 860
     minimumWidth: 950
-    minimumHeight: 700
+    minimumHeight: 560
 
     visible: false
     color: theme.bgBase

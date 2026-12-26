@@ -37,7 +37,7 @@ ApplicationWindow {
     height: 700
 
     minimumWidth: 900
-    minimumHeight: 600
+    minimumHeight: 560
 
     color: t.bgPanel
 

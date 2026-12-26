@@ -9,7 +9,7 @@ ApplicationWindow {
     width: 1120
     height: 760
     minimumWidth: 960
-    minimumHeight: 620
+    minimumHeight: 560
     visible: true
     title: "LoomGrid Pro"
     color: theme.bgBase

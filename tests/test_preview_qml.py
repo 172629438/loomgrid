@@ -68,7 +68,8 @@ def test_preview_qml_component_loads():
     )
 
     assert dialog.property("minimumWidth") == 1000
-    assert dialog.property("minimumHeight") == 650
+    # 2026-12-26 缩放适配：min 650→560（过 1280×720@125% 逻辑 1024×576）
+    assert dialog.property("minimumHeight") == 560
     assert not bridge.preview.active
 
     dialog.deleteLater()

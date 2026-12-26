@@ -34,7 +34,7 @@ ApplicationWindow {
     height: 850
 
     minimumWidth: 950
-    minimumHeight: 700
+    minimumHeight: 560
 
     visible: false
 
@@ -683,6 +683,7 @@ ApplicationWindow {
                             }
 
                             CheckBox {
+                                implicitHeight: theme.ctlSm
                                 visible: win.p.mode !== "B"
 
                                 text: "忽略负荷负值"
@@ -700,6 +701,7 @@ ApplicationWindow {
                             }
 
                             CheckBox {
+                                implicitHeight: theme.ctlSm
                                 visible: win.p.mode === "C"
 
                                 checked: !!win.p.need_capacity
@@ -712,6 +714,7 @@ ApplicationWindow {
                             }
 
                             CheckBox {
+                                implicitHeight: theme.ctlSm
                                 visible: win.p.mode === "C"
 
                                 text: "净需量法"
@@ -748,6 +751,7 @@ ApplicationWindow {
                             }
 
                             CheckBox {
+                                implicitHeight: theme.ctlSm
                                 visible: win.p.mode === "A"
 
                                 text: "降需测算"
@@ -989,6 +993,7 @@ ApplicationWindow {
                                     model: 12
 
                                     delegate: CheckBox {
+                                        implicitHeight: theme.ctlSm
                                         required property int index
 
                                         Layout.fillWidth: true
@@ -1898,6 +1903,7 @@ ApplicationWindow {
                 ]
 
                 delegate: CheckBox {
+                    implicitHeight: theme.ctlSm
                     required property var modelData
 
                     property string chapterKey: modelData.key

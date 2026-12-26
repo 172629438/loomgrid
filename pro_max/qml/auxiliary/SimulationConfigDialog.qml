@@ -10,7 +10,7 @@ AuxiliaryWindow {
     title: "🔮 负荷模拟配置"
 
     minimumWidth: 650
-    minimumHeight: 520
+    minimumHeight: 460
 
     width: 760
     height: 690
@@ -303,7 +303,8 @@ AuxiliaryWindow {
             spacing: 14
 
             Button {
-                Layout.minimumHeight: 38
+                implicitHeight: theme.ctlMd
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "🤖 自动推荐"
 
@@ -322,6 +323,7 @@ AuxiliaryWindow {
             }
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 id: averageAll
 
                 text: "全部缺失月份使用平均曲线"
@@ -342,8 +344,9 @@ AuxiliaryWindow {
         }
 
         Button {
+            implicitHeight: theme.ctlMd
             Layout.fillWidth: true
-            Layout.minimumHeight: 38
+            Layout.minimumHeight: theme.ctlMd
 
             text: "🔄 恢复原始数据"
 
@@ -373,8 +376,9 @@ AuxiliaryWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: 38
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "取消"
 
@@ -384,8 +388,9 @@ AuxiliaryWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: 38
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "确定"
 

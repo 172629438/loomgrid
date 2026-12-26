@@ -13,7 +13,7 @@ Window {
     width: 590
     height: 530
     minimumWidth: 500
-    minimumHeight: 460
+    minimumHeight: 420
 
     title: "选择专业分析模式"
     modality: Qt.ApplicationModal

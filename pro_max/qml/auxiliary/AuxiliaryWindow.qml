@@ -162,6 +162,7 @@ Window {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     visible: noticePopup.confirmAction !== null
 
                     text: "取消"
@@ -170,6 +171,7 @@ Window {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "确定"
                     highlighted: true
 

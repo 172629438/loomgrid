@@ -9,7 +9,7 @@ RunPanelWindow {
     title: "📋 生成确认清单"
 
     minimumWidth: 900
-    minimumHeight: 600
+    minimumHeight: 560
     defaultWidth: 1100
     defaultHeight: 700
 
@@ -336,6 +336,7 @@ RunPanelWindow {
                                 Layout.fillHeight: true
 
                                 CheckBox {
+                                    implicitHeight: theme.ctlSm
                                     anchors.centerIn: parent
                                     checked: row.entry.checked
                                     onClicked: root.api.setChecked(
@@ -390,6 +391,7 @@ RunPanelWindow {
                                 Layout.fillHeight: true
 
                                 CheckBox {
+                                    implicitHeight: theme.ctlSm
                                     anchors.centerIn: parent
                                     checked: row.entry.highlight
                                     ToolTip.visible: hovered
@@ -426,16 +428,19 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🔢 倍率…"
                 onClicked: root.beginBatch("mult")
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "📏 容量…"
                 onClicked: root.beginBatch("bill")
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🔄 重置自定义"
                 onClicked: {
                     if (root.requireMarked())
@@ -444,6 +449,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🔍 仅显示自定义项"
                 checkable: true
                 checked: root.api.customOnly
@@ -463,16 +469,19 @@ RunPanelWindow {
             Layout.fillWidth: true
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "☑ 全选"
                 onClicked: root.api.selectAll()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "☐ 全不选"
                 onClicked: root.api.selectNone()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🔄 反选"
                 onClicked: root.api.invert()
             }
@@ -498,6 +507,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "📁 浏览"
                 onClicked: {
                     folderPicker.currentFolder = root.api.folderUrl()
@@ -506,6 +516,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "新建文件夹"
                 onClicked: {
                     folderName.text = "子目录"
@@ -514,6 +525,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "打开文件夹"
                 onClicked: root.api.openFolder()
             }
@@ -525,6 +537,7 @@ RunPanelWindow {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "✅ 确定生成"
                 highlighted: true
 
@@ -535,12 +548,14 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🔙 返回预览窗口"
                 visible: !root.api.quickMode
                 onClicked: root.api.returnPreview()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "取消"
                 onClicked: root.api.cancel()
             }
@@ -609,12 +624,14 @@ RunPanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "确定"
                     highlighted: true
                     onClicked: batchDialog.submit()
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "取消"
                     onClicked: batchDialog.close()
                 }
@@ -682,12 +699,14 @@ RunPanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "确定"
                     highlighted: true
                     onClicked: folderDialog.submit()
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "取消"
                     onClicked: folderDialog.close()
                 }

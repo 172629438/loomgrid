@@ -99,6 +99,7 @@ AuxiliaryWindow {
                         spacing: 3
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             id: radioA
 
                             Layout.fillWidth: true
@@ -114,6 +115,7 @@ AuxiliaryWindow {
                         }
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             id: radioB
 
                             Layout.fillWidth: true
@@ -127,6 +129,7 @@ AuxiliaryWindow {
                         }
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             id: radioC
 
                             Layout.fillWidth: true
@@ -263,7 +266,8 @@ AuxiliaryWindow {
             }
 
             Button {
-                Layout.minimumHeight: 38
+                implicitHeight: theme.ctlMd
+                Layout.minimumHeight: theme.ctlMd
                 Layout.minimumWidth: 100
 
                 text: "❌ 取消"
@@ -274,7 +278,8 @@ AuxiliaryWindow {
             }
 
             Button {
-                Layout.minimumHeight: 38
+                implicitHeight: theme.ctlMd
+                Layout.minimumHeight: theme.ctlMd
                 Layout.minimumWidth: 140
 
                 text: "✅ 进入分析"

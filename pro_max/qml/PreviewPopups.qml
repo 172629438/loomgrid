@@ -338,6 +338,7 @@ Item {
                 ScrollBar.vertical: ScrollBar {}
 
                 delegate: CheckBox {
+                    implicitHeight: theme.ctlSm
                     required property string modelData
 
                     width: ListView.view.width

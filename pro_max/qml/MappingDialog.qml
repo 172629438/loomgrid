@@ -11,7 +11,7 @@ RunPanelWindow {
            + (v.filename || "") + " [" + (v.sheet || "") + "]"
 
     minimumWidth: 950
-    minimumHeight: 680
+    minimumHeight: 560
     defaultWidth: 950
     defaultHeight: 680
 
@@ -231,6 +231,7 @@ RunPanelWindow {
                         spacing: 16
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             text: "长表（单列负荷）"
 
                             checked: root.v.format === "long"
@@ -239,6 +240,7 @@ RunPanelWindow {
                         }
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             text: "宽表（多列时间点负荷）"
 
                             checked: root.v.format === "wide"
@@ -251,6 +253,7 @@ RunPanelWindow {
                         }
 
                         RadioButton {
+                            implicitHeight: theme.ctlSm
                             text: "正向有功示数表（自动差分计算功率）"
 
                             checked: root.v.format === "accumulated"
@@ -262,6 +265,7 @@ RunPanelWindow {
                     }
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         visible: root.v.format === "wide"
                                  || root.v.format === "wide_transposed"
 
@@ -369,6 +373,7 @@ RunPanelWindow {
                         }
 
                         Button {
+                            implicitHeight: theme.ctlMd
                             text: "🔄 刷新列名"
                             onClicked: root.api.refresh()
                         }
@@ -577,6 +582,7 @@ RunPanelWindow {
             enabled: !root.v.busy
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 text: "💾 保存此配置以便下次自动推荐"
                 checked: !!root.v.save
 
@@ -584,6 +590,7 @@ RunPanelWindow {
             }
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 visible: !!root.v.multiSheet
                 text: "应用到所有工作表"
                 checked: !!root.v.allSheets
@@ -592,6 +599,7 @@ RunPanelWindow {
             }
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 visible: !!root.v.batchMultiFile
                 text: "应用到本次所有文件"
                 checked: !!root.v.allFiles
@@ -610,6 +618,7 @@ RunPanelWindow {
             spacing: 6
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "🤖 智能识别"
                 enabled: !!root.v.ready
                 highlighted: true
@@ -617,12 +626,14 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "上次配置"
                 enabled: !!root.v.ready
                 onClicked: root.api.lastMapping()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "撤销上次映射"
                 enabled: !!root.v.ready && !!root.v.canUndo
 
@@ -634,6 +645,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: root.v.wideDetected
                       ? "划定负荷范围" : "可视化选列"
 
@@ -642,6 +654,7 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "数据预览"
                 enabled: !!root.v.ready
                 onClicked: root.openSample(false)
@@ -650,6 +663,7 @@ RunPanelWindow {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "跳过此文件"
 
                 ToolTip.visible: hovered
@@ -660,12 +674,14 @@ RunPanelWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "取消全部"
                 palette.buttonText: root.danger
                 onClicked: root.api.cancel()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "✔ 确认"
                 highlighted: true
                 enabled: !!root.v.ready
@@ -709,6 +725,7 @@ RunPanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "重试"
                     highlighted: true
 
@@ -719,6 +736,7 @@ RunPanelWindow {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "跳过此文件"
 
                     ToolTip.visible: hovered
@@ -732,6 +750,7 @@ RunPanelWindow {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     text: "取消全部"
                     palette.buttonText: root.danger
 

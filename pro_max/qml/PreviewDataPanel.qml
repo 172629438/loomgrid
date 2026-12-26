@@ -115,6 +115,7 @@ Item {
                         spacing: 2
 
                         ToolButton {
+                            implicitHeight: theme.ctlMd
                             Layout.preferredWidth: 24
 
                             text: row.isAsset
@@ -129,6 +130,7 @@ Item {
                         }
 
                         CheckBox {
+                            implicitHeight: theme.ctlSm
                             id: check
 
                             Layout.preferredWidth: 30
@@ -236,30 +238,35 @@ Item {
             rowSpacing: 5
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "全选"
                 Layout.fillWidth: true
                 onClicked: root.b.selectAll(true)
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "全不选"
                 Layout.fillWidth: true
                 onClicked: root.b.selectAll(false)
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "恢复勾选"
                 Layout.fillWidth: true
                 onClicked: root.b.undoSelection()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "重做"
                 Layout.fillWidth: true
                 onClicked: root.b.redoSelection()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "按表号"
                 Layout.fillWidth: true
 
@@ -267,6 +274,7 @@ Item {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "扫描摘要"
                 Layout.fillWidth: true
 

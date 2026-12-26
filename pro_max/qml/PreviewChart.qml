@@ -70,6 +70,7 @@ Rectangle {
             spacing: 5
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "◀"
 
                 enabled: (root.v.current || 0) > 0
@@ -94,6 +95,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 id: previousSize
 
                 text: "▶"
@@ -126,6 +128,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "重配映射"
 
                 enabled: !root.b.busy
@@ -140,6 +143,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: root.ui.compact
                       ? "展开面板"
                       : "专注模式"
@@ -151,6 +155,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: root.ui.gridMode
                       ? "单张视图"
                       : "网格视图"
@@ -170,6 +175,7 @@ Rectangle {
             spacing: 5
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "适应窗口"
 
                 enabled: !root.ui.gridMode
@@ -178,6 +184,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "＋"
 
                 enabled: !root.ui.gridMode
@@ -187,6 +194,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "－"
 
                 enabled: !root.ui.gridMode
@@ -206,6 +214,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 id: fitHeight
 
                 text: "交互模式"
@@ -219,6 +228,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "分析当前"
 
                 enabled: root.b.capabilities.professional
@@ -227,6 +237,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "脱敏生成"
 
                 enabled: root.b.capabilities.desensitize
@@ -403,6 +414,7 @@ Rectangle {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     Layout.alignment: Qt.AlignHCenter
 
                     visible: root.b.chartMessage.indexOf(
@@ -528,6 +540,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "上一页"
 
                         enabled: root.b.gridPage > 0
@@ -544,6 +557,7 @@ Rectangle {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "下一页"
 
                         enabled: root.b.gridPage

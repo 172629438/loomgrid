@@ -58,7 +58,7 @@ ApplicationWindow {
     width: 1400
     height: 900
     minimumWidth: 1000
-    minimumHeight: 650
+    minimumHeight: 560
 
     color: bg
 
@@ -271,6 +271,7 @@ ApplicationWindow {
 
             // B8-05：专业分析入口（Ultra ProfessionalWindow）
             Button {
+                implicitHeight: theme.ctlMd
                 text: "专业分析"
                 enabled: root.b.active
 

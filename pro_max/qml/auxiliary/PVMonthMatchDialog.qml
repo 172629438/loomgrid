@@ -10,7 +10,7 @@ AuxiliaryWindow {
     title: "📅 光伏数据月份匹配"
 
     minimumWidth: 650
-    minimumHeight: 450
+    minimumHeight: 420
 
     width: 820
     height: 560
@@ -206,6 +206,7 @@ AuxiliaryWindow {
                                 spacing: 4
 
                                 CheckBox {
+                                    implicitHeight: theme.ctlSm
                                     id: includeCheck
 
                                     checked:
@@ -326,8 +327,9 @@ AuxiliaryWindow {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
-                        Layout.minimumHeight: 36
+                        Layout.minimumHeight: theme.ctlMd
 
                         text: "应用匹配"
 
@@ -388,7 +390,8 @@ AuxiliaryWindow {
             spacing: 10
 
             Button {
-                Layout.minimumHeight: 38
+                implicitHeight: theme.ctlMd
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "🔄 自动匹配"
 
@@ -404,8 +407,9 @@ AuxiliaryWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: 38
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "✔ 确认"
 
@@ -420,8 +424,9 @@ AuxiliaryWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: 38
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "❌ 取消"
 

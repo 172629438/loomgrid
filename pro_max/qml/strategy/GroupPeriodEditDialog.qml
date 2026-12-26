@@ -496,6 +496,7 @@ StrategyWindow {
                     }
 
                     CheckBox {
+                        implicitHeight: theme.ctlSm
                         id: allMonthsCheck
 
                         text: "全选所有月份"

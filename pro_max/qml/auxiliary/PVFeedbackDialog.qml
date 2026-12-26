@@ -10,7 +10,7 @@ AuxiliaryWindow {
     title: "☀️ 光伏返送详情"
 
     minimumWidth: 700
-    minimumHeight: 500
+    minimumHeight: 440
 
     width: 800
     height: 560
@@ -261,8 +261,9 @@ AuxiliaryWindow {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.minimumWidth: 112
-                Layout.minimumHeight: 38
+                Layout.minimumHeight: theme.ctlMd
 
                 text: "确定"
 

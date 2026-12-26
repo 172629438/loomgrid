@@ -253,6 +253,7 @@ Item {
                     Layout.fillWidth: true
 
                     ToolButton {
+                        implicitHeight: theme.ctlMd
                         text: root.logExpanded ? "▾" : "▸"
                         onClicked: root.logExpanded = !root.logExpanded
                     }
@@ -283,6 +284,7 @@ Item {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         id: pauseButton
                         visible: root.logExpanded
                         text: checked ? "恢复日志滚动" : "暂停日志滚动"
@@ -357,6 +359,7 @@ Item {
                         }
 
                         Button {
+                            implicitHeight: theme.ctlMd
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "展开处理日志"
                             onClicked: root.logExpanded = true

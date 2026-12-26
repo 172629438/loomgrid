@@ -52,6 +52,7 @@ ScrollView {
             Layout.fillWidth: true
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.fillWidth: true
                 text: "表号-年月"
 
@@ -62,6 +63,7 @@ ScrollView {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 Layout.fillWidth: true
                 text: "年月"
 
@@ -106,6 +108,7 @@ ScrollView {
                     Layout.fillWidth: true
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "保存为模板"
@@ -121,6 +124,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "预览模板"
@@ -133,6 +137,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "导入模板…"
@@ -141,6 +146,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "导出模板…"
@@ -181,6 +187,7 @@ ScrollView {
                     Layout.fillWidth: true
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "浏览"
@@ -189,6 +196,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "新建文件夹"
@@ -204,6 +212,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "打开"
@@ -232,6 +241,7 @@ ScrollView {
                 }
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     Layout.fillWidth: true
 
                     text: "按表号创建子文件夹"
@@ -315,6 +325,7 @@ ScrollView {
                 anchors.fill: parent
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     Layout.fillWidth: true
 
                     text: "导出中间宽表（检查数据透视）"
@@ -329,6 +340,7 @@ ScrollView {
                     columns: 2
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "PNG 图片"
@@ -342,6 +354,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "CSV 数据"
@@ -354,6 +367,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "SVG 矢量图"
@@ -367,6 +381,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "PDF 矢量图"

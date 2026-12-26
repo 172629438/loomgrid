@@ -159,6 +159,7 @@ ScrollView {
             ]
 
             delegate: Button {
+                implicitHeight: theme.ctlMd
                 required property var modelData
 
                 Layout.fillWidth: true
@@ -175,6 +176,7 @@ ScrollView {
         }
 
         Button {
+            implicitHeight: theme.ctlMd
             Layout.fillWidth: true
 
             text: "↶ 撤销"
@@ -191,6 +193,7 @@ ScrollView {
         }
 
         Button {
+            implicitHeight: theme.ctlMd
             Layout.fillWidth: true
 
             text: "↷ 重做"
@@ -244,6 +247,7 @@ ScrollView {
                     Layout.fillWidth: true
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "管理策略"
@@ -254,6 +258,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         Layout.fillWidth: true
 
                         text: "专业模式"
@@ -330,6 +335,7 @@ ScrollView {
                         model: [1, 10, 100]
 
                         delegate: Button {
+                            implicitHeight: theme.ctlMd
                             required property int modelData
 
                             Layout.fillWidth: true
@@ -374,6 +380,7 @@ ScrollView {
                 spacing: 8
 
                 CheckBox {
+                    implicitHeight: theme.ctlSm
                     id: billEnabled
 
                     Layout.fillWidth: true
@@ -552,6 +559,7 @@ ScrollView {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     id: demand
 
                     Layout.fillWidth: true

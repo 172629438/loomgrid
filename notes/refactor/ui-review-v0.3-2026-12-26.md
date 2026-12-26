@@ -46,7 +46,7 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | Pro CheckBox（预览页 9 个 + 主窗快速模式 1 个） | **40** | ~20–24 | **32**（`implicitHeight: theme.ctlSm`） | ✅ 已改 |
 | Pro Max 「▶ 开始处理」「取消 Esc」 | **43** | 28 | **36**（`theme.ctlLg`） | ✅ 已改 |
 | Pro Max 预览 footer「恢复默认/取消/生成图表」 | 40 | 28 | **34**（`theme.ctlMd`） | ✅ 已改 |
-| Pro Max 其余 Button / ToolButton / CheckBox（Basic 默认） | 40 | 28 | 建议 32–34 | ⏳ 待改（142 个 Button，需共享组件替换，见 §7） |
+| Pro Max 其余 Button / ToolButton / CheckBox（Basic 默认） | 40 | 28 | **34 / 32**（179 块 + 13 implicitHeight + 11 Layout 高度） | ✅ 第二轮已改（§10） |
 | Pro Max ActionButton（专业分析） | 34 | — | 34 | 合理 |
 | Pro Max StrategyButton | 36 | — | 36 | 合理 |
 
@@ -166,32 +166,34 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | Pro Max aux 光伏返送 | 700×500 | 3 | 同上 |
 | Pro Max aux 模式/月份/策略 | 500–650×400–450 | 2 | 只差 200% 的两个小组合 |
 
-**结论**（按 GPT 的 B 为主 + A 为辅）：
-- **支持基线**：逻辑可用区 ≥ 1093×614（= 1366×768@125%）可以完整用（Pro 主窗差 6px 高，见下）；
-  高 DPI 常见档 1920×1080@125%=1536×864、@150%=1280×720、2560×1440@150%=1707×960、@200%=1280×720 —— 全部通过。
-- **不支持**：1280×720@150%+（853×480 及更小）、1366×768@150%+ —— 属于「逻辑屏 < 900×500」，
-  在 14.5px 字号 + 32px 可点区的下限下要强行塞只能压字号，违背「看得清」→ 本轮**不改 minimum、不硬塞**。
-- **待改**：Pro 主窗 min 960×620 → 960×600 就能过 1366×768@125%（差 6px）；
-  以及按 GPT 建议做 compact 断点（<1100 宽：左栏改比例、日志折叠）。要真改得先做「min size 下不溢出」的几何验收，
-  本轮只出表 + 改法，没动 min。
+**结论**（第二轮按小老板「没做完的继续做」改过 minimum）：
+- 第一轮：窗口 minimum 继承老版/偏大 → 16 组合里主要窗口 7/16 放不下。
+- **第二轮已改**：13 个窗口的 minimumHeight 统一收到 560（Pro 主窗 620→560、预览 650→560、专业分析 700→560、
+  Pro Max 主窗 650→560 / 映射 680→560 / 预览 650→560 / 专业分析 700→560；aux 模拟 520→460 / 光伏返送 500→440 / 月份匹配 450→420；
+  Pro 专业模式 460→420）→ 每窗 fail 从 7 降到 5。
+- **支持基线**：逻辑可用区 ≥ 1024×576（= 1280×720@125%）与 1366×768@125%=1093×614、1920×1080@150%=1280×720、
+  2560×1440@200%=1280×720 —— 全部通过。
+- **仍不支持**（剩余 5 个组合）：1280×720@150%=853×480 / @200%=640×360、1366×768@150%=911×512 / @200%=683×384、
+  1920×1080@200%=960×540 —— 逻辑屏 < 960×560，再压就要缩字号，违背「看得清」。
+- **待改**：compact 响应式断点（GPT：<1100 宽左栏改比例、日志折叠）。
 
 完整 16 组合 × 17 窗口 ✓/✗ 全表：`build_release/ui_review/scale_matrix.md`（`tools/ui_scale_matrix_md.py` 生成）。
 
 | 窗口 | 1280x720@100% | 1280x720@125% | 1280x720@150% | 1280x720@200% | 1366x768@100% | 1366x768@125% | 1366x768@150% | 1366x768@200% | 1920x1080@100% | 1920x1080@125% | 1920x1080@150% | 1920x1080@200% | 2560x1440@100% | 2560x1440@125% | 2560x1440@150% | 2560x1440@200% |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| pro · main | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro · preview | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro · export_confirm | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro · main | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro · preview | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro · export_confirm | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
 | pro · professional_mode | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| pro · professional_window | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro · professional_window | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
 | pro · strategy_manager | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · main | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · mapping | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · preview | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · export_confirm | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · professional_window | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · aux_simulation | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| pro_max · aux_pvfeedback | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · main | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · mapping | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · preview | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · export_confirm | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · professional_window | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · aux_simulation | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| pro_max · aux_pvfeedback | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | pro_max · aux_mode | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | pro_max · aux_match | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | pro_max · strategy_manager | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -220,13 +222,13 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 ### 待改（本轮未动，写清理由）
 
-1. **Pro Max 142 个 Basic 默认 Button（40px）**：要全压到 32–34 得先有一个共享的 `LgButton.qml`/组件层（或改成自定义 style），
-   属于跨 20+ 文件的重构；本轮只动了几处最显眼的（开始处理 43→36、预览 footer 40→34）。
-2. Pro Max ToolButton 40 工具栏（添加文件等 6 个）→ 34。
+1. ~~Pro Max 142 个 Basic 默认 Button（40px）~~ → **第二轮已改**（见 §10：179 块 + 13 + 11）。
+2. ~~Pro Max ToolButton 40 工具栏~~ → 第二轮已改（纳入 179 块）。
 3. 主窗左栏 380 固定 → SplitView 比例（GPT 建议）。
-4. min 尺寸与 compact 断点（§6）。
+4. ~~min 尺寸~~ → 第二轮已改（→560，见 §6/§10）；**compact 断点**仍未做。
 5. Pro Max 预览页签要有常驻文字 / 跨页搜索（GPT §3）。
-6. 「QTest 点不动」的模态残留问题（§5 注）待查。
+6. ~~「QTest 点不动」问题~~ → 已查清（§5 注：harness 策略窗没关干净挡住点击，非产品 bug）。
+7. ~~Pro Max 全部窗口 / Pro 主窗 / 内嵌 dialog 的 button sweep~~ → 仍未做（见 §5.1.1）。
 
 ## 8. 回归
 
@@ -284,3 +286,19 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 口径（补洞）：`ui_button_sweep._buttons` 只取 `BUTTON_CLS` 白名单（LgBtn/B/Act/ToolButton/TabButton/CheckBox/RadioButton/StrategyButton/ActionButton）+ visible + enabled + 有 text 的控件；
 无 text 图标按钮、Menu/Action 菜单项不属按钮类，不在本次巡检范围。
+
+
+## 10. 第二轮整改（小老板「没做完的继续做」· 2026-12-26 夜）
+
+1. **Pro Max 默认控件高度全压**（「按键太大」主因）
+   - 脚本给 179 个 `Button` / `ToolButton` / `CheckBox` / `RadioButton` 块插 `implicitHeight: theme.ctlMd(34)` / `theme.ctlSm(32)`（22 文件）；
+   - 11 处 `Layout.minimumHeight 36–42` → `theme.ctlMd`；13 处只有 Layout 高度没 implicitHeight 的再补 implicitHeight；
+   - 效果（`ui_metric_report` 重跑）：Pro Max 主窗 `h={32:10, 34:51, 36:16, 40:3}`（改前 `{34:1,36:16,40:63}`）；
+     预览 4 页 / 专业分析 / aux 4 件 / 生成确认 13→34 / 映射 → 都是 34 或 32；
+     还剩 40 的只有 `MenuBarItem`（菜单栏）与隐藏的 TabButton/SpinBox 文本项——按钮类 ≤ 36。
+   - e2e_promax 8/8、pytest 1330。
+2. **minimum 尺寸调整**
+   - 13 个窗口 minimumHeight→560（Pro 主窗 620→560、预览 650→560、专业分析 700→560、Pro Max 主窗 650→560、映射 680→560、…；aux 520→460 / 500→440 / 450→420；Pro 专业模式 460→420）
+   - → `ui_scale_matrix` 每窗 fail **7→5**：支持 1280×720@125%（1024×576）/ 1366×768@125%（1093×614）/ 1920×1080@150%（1280×720）/ 2560×1440@200%（1280×720）
+   - `tests/test_preview_qml.py` 的 minimumHeight 断言 650→560 跟改。
+3. 仍未做：Pro Max / Pro 主窗 的 button sweep 全量、compact 断点、浅色残留、GPT 看图中的「LgBtn 分档 / 页签常驻文字」。

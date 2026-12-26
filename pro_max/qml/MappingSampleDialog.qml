@@ -155,6 +155,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "日期列"
                 checkable: true
                 checked: root.mode === "date"
@@ -162,6 +163,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "时间列"
                 checkable: true
                 checked: root.mode === "time"
@@ -173,6 +175,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "资产列"
                 checkable: true
                 checked: root.mode === "asset"
@@ -180,6 +183,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "负荷列"
                 checkable: true
                 checked: root.mode === "load"
@@ -187,6 +191,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 visible: root.formatType !== "long"
 
                 text: "划定负荷范围"
@@ -202,6 +207,7 @@ Dialog {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "清除负荷"
                 onClicked: {
                     root.loadColumns = []
@@ -228,16 +234,19 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "清空日期"
                 onClicked: root.dateColumn = ""
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "清空时间"
                 onClicked: root.timeColumn = ""
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "清空资产"
                 onClicked: root.assetColumn = ""
             }
@@ -422,6 +431,7 @@ Dialog {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 visible: root.visual
                 text: "应用选列结果"
                 highlighted: true
@@ -429,6 +439,7 @@ Dialog {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: root.visual ? "取消" : "关闭"
                 onClicked: root.close()
             }

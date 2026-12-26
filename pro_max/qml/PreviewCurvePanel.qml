@@ -40,6 +40,7 @@ ScrollView {
     }
 
     component OptionCheck: CheckBox {
+        implicitHeight: theme.ctlSm
         required property string field
 
         Layout.fillWidth: true
@@ -136,6 +137,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "应用"
                         highlighted: true
 
@@ -203,6 +205,7 @@ ScrollView {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     Layout.fillWidth: true
 
                     text: "选择文件并融合"
@@ -440,6 +443,7 @@ ScrollView {
                     }
 
                     Button {
+                        implicitHeight: theme.ctlMd
                         text: "执行清洗"
 
                         highlighted: true
@@ -561,6 +565,7 @@ ScrollView {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     visible: !root.caps.holiday
 
                     text: "安装节假日依赖"

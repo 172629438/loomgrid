@@ -127,18 +127,21 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "添加文件"
                 enabled: !app.locked
                 onClicked: root.addRequested()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "移除选中"
                 enabled: !app.locked && root.selectionCount > 0
                 onClicked: root.deleteSelection()
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "清空"
                 enabled: !app.locked && app.files.length > 0
                 onClicked: app.clearFiles()
@@ -162,12 +165,14 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "浏览"
                 enabled: !app.locked
                 onClicked: root.browseRequested()
             }
 
             ToolButton {
+                implicitHeight: theme.ctlMd
                 id: recentButton
                 text: "▾"
                 enabled: !app.locked && app.recentDirs.length > 0
@@ -233,6 +238,7 @@ Rectangle {
                 }
 
                 Button {
+                    implicitHeight: theme.ctlMd
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "添加文件"
                     enabled: !app.locked
@@ -431,6 +437,7 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "↩ 撤销上一步"
                 enabled: !app.locked
                 onClicked: app.undoLastFile()
@@ -441,6 +448,7 @@ Rectangle {
             Layout.fillWidth: true
 
             CheckBox {
+                implicitHeight: theme.ctlSm
                 text: "快速模式（跳过预览）"
                 checked: app.quickMode
                 enabled: !app.locked
@@ -454,6 +462,7 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Button {
+                implicitHeight: theme.ctlMd
                 text: "安装依赖"
                 visible: app.missingDependencies.length > 0
                 enabled: !app.locked
@@ -466,6 +475,7 @@ Rectangle {
             spacing: 9
 
             Button {
+                implicitHeight: theme.ctlLg
                 id: runButton
                 Layout.fillWidth: true
                 Layout.preferredHeight: theme.ctlLg
@@ -501,6 +511,7 @@ Rectangle {
             }
 
             Button {
+                implicitHeight: theme.ctlLg
                 id: cancelButton
                 Layout.preferredWidth: 105
                 Layout.preferredHeight: theme.ctlLg

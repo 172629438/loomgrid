@@ -31,7 +31,7 @@ ApplicationWindow {
     width: 1200
     height: 800
     minimumWidth: 1000
-    minimumHeight: 650
+    minimumHeight: 560
 
     visible: false
 
