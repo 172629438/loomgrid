@@ -4,6 +4,7 @@
 - 回执：`notes/refactor/gpt-code-06a-services-tariff.md`（SRV-01..08，14 个「旧→新」代码块）
 - 落地：`services/config.py` / `services/timeline.py` / `services/tou.py` / `services/tariff_ledger.py`
 - 锁测：`tests/test_gpt_code06a_services_tariff.py`（7 条：SRV-01/02/03/04/05/06/07）
+- 回执来源：`lg_gpt_stream.py` 直连 OpenAI `/v1/responses`（model=gpt-6.3-astra，effort medium，stream）；usage input 25208 / output 11555（reasoning 123）/ total 36763；elapsed 149s；回执 27,444 字符
 
 ## 逐条
 

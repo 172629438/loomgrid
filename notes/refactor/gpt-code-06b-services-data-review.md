@@ -4,6 +4,8 @@
 - 回执：`notes/refactor/gpt-code-06b-services-data.md`（SRV-09..16，14 个「旧→新」代码块）
 - 落地：`services/provider.py` / `services/tasks.py` / `services/capacity.py` / `services/pvfeedback.py` / `services/export.py` / `services/loadsim.py`
 - 锁测：`tests/test_gpt_code06b_services_data.py`（6 条：SRV-09 ×2 / 11 / 12 / 13 / 14）
+- 回执来源：`lg_gpt_stream.py` 直连 OpenAI `/v1/responses`（model=gpt-6.3-astra，effort medium，stream）；usage input 21639 / output 10035（reasoning 83）/ total 31674；elapsed 127s；回执 22,524 字符
+- perf bench：SRV-11 / SRV-14 / SRV-15 → `notes/refactor/gpt-code-perf-bench-2026-12-26.md`（×265 / ×2.1 / ×4.3）
 
 ## 逐条
 

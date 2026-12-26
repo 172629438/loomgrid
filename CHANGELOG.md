@@ -6,6 +6,20 @@
 
 ---
 
+## 未发布 · GPT 写代码批 5–6（plotting / services 深度进化）+ 复核 P3 收尾 — 2026-12-26
+
+> 批 1–4（core ingest / algorithms / pro 管道 / pro_max 对话框）之后的第二批：把剩下两个模块（plotting、services）同样走完 GPT-6.3 Astra 写代码 + 逐条审查 + 落地 + 锁测。
+> 记录：`notes/refactor/gpt-code-05-plotting*.md`、`gpt-code-06a-services-tariff*.md`、`gpt-code-06b-services-data*.md`；模块表 `notes/refactor/module-evolution-2026-12-26.md`（7/7 ✅）。
+> 验收：pytest **1368 passed**（1336 → 1368，+32 条锁）；parity 双 ALL GREEN；e2e_pro 9/9；e2e_promax 8/8；walkthrough PASS。
+
+- **批 5 · plotting**（PLT-01..08）：偶数窗口移动平均长度错（`n+2·⌊w/2⌋−w+1` → 输出长度对不上 x，直接 ValueError）、`n=5..7` 时 `w=1` 静默不出移动平均、Windows 保留名清洗（CONIN$/尾点/多扩展名/截断后再判）、全 NaN 告警与 Inf 污染（`_finite_column_mean`）、`fonts.__all__` 嵌套元组、不再每次重建 fontManager、日曲线共享降采样索引。
+- **批 6a · services 电价/配置**（SRV-01..08）：备份恢复加 Schema 校验（坏备份不再挡住旧的好备份）、无版本号的历史配置走迁移链（不再被提前标成 v14 跳过迁移）、`save()` 前做 Schema 校验 + `allow_nan=False`、timeline `timestamp_position='end'` 改局部副本（校验通过才提交）、并发数脏值归一 1..8、跨午夜区间端点校验、`stale()` 接受 datetime。
+- **批 6b · services 数据服务**（SRV-09..16）：缓存键保留 `load_col` 顺序、`midnight_24_belongs_to` 进分组键、宽表筛选改 `np.flatnonzero` 位置索引、TaskStore 终态与结束事件同锁 + `events_since` 切片、full_load 缺一侧不当有效配对、pv_feedback 形状校验提前、MemoryLimitedCache 计费记账（不重复计费、超大不缓存）、`export_csv` 表头并集 `dict.fromkeys`、loadsim 按月复用光伏向量。
+- **⚠️ 行为收紧（两条）**：SRV-02 —— **无版本号的老配置会走一次迁移并写盘**（以前会被标 v14 直接跳过，旧月份策略读不出来）；SRV-03 —— **`save()` 前 Schema 校验不通过直接返回 False 不落盘**（以前能写出下次启动读不回来的配置）。
+- **复核 P3 收尾**：ui-review 数字对齐（127 条 / 16 窗口 / 1368 口径；§6 放不下表与 §3.1 min 列换 `scale_matrix.json` 实测）；`test_ing03` 真断言；批 4 审查补 8 行逐条表；批 2–4 专属锁测（5+4+4 条）；acceptance 机读副本 `notes/refactor/acceptance-latest-2026-12-26.json` 入库（`build_release/` 被 gitignore）。
+
+---
+
 ## 未发布 · README 项目主页 v0.3 Beta 换代（GPT-6.3 Astra 内容审查） — 2026-12-26
 
 > 按 GPT-6.3 Astra 对 README 的全面深度内容审查改（回执：`notes/refactor/readme-review-gpt-2026-12-26.md`）。

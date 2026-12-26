@@ -4,6 +4,8 @@
 - 回执：`notes/refactor/gpt-code-05-plotting.md`（PLT-01..08，21 个「旧→新」代码块）
 - 落地：`plotting/curves.py` / `plotting/fonts.py` / `plotting/naming.py`
 - 锁测：`tests/test_gpt_code05_plotting.py`（6 条：PLT-01 ×2 / 02 / 04 / 06 / 08）
+- 回执来源：`lg_gpt_stream.py` 直连 OpenAI `/v1/responses`（model=gpt-6.3-astra，effort medium，stream）；usage input 9346 / output 14119（reasoning 275）/ total 23465；elapsed 180s；回执 35,344 字符
+- perf bench：PLT-08 → `notes/refactor/gpt-code-perf-bench-2026-12-26.md`（365 日×2880 点：1.68 ms → 0.01 ms）
 
 ## 逐条
 

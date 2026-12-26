@@ -319,7 +319,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 `tools/ui_button_sweep.py` 新增 `main` / `sim` / `pvfb` 三个 key：
 - 主窗 9 键（LgBtn/CheckBox，文本白名单 + 取消只取 danger 那个）：时段策略→新窗、添加文件→新窗、开始处理→mapping；其余留 idle。槽点：切换主题/快速模式改的是属性（themeName/quickMode），probe 的 state 判据看不到（ui_audit 验过）。
 - 负荷模拟配置 4 键（自动推荐/checkbox/取消/确定）与光伏返送详情 1 键（确定）：从 ProfessionalWindow 里点入口 → 找内嵌 Dialog → probe；取消/确定 → dialog 关闭。
-- 合计 Pro **127 按钮**（10 个窗口-state）全真点；Pro Max 未做 sweep（如实）。
+- 合计 Pro **127 按钮**（10 个窗口-state）全真点；Pro Max 的 sweep 见 §5.2（114 条）。
 
 
 ### 5.2 Pro Max 按钮巡检（button_sweep_promax.json，114 条）
@@ -336,7 +336,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 
 说明：预览 52 / 专业分析 35 的清单里混有 **同窗口树里声明但未打开的 ProfessionalWindow / aux dialogs 子项**
 （Pro Max 把这些 Window 声明在 PreviewDialog.qml 里，`visible` 属性仍为 true，`_buttons` 的判据看不到父子链）——它们点下去无变化（—），属已知判据盲区；不影响已覆盖的主要按钮。
-未 sweep：Pro Max 欢迎页（标题不在可访问对象树里，找不到稳定触发）——3 键（查看手册/进入工作台/复选框）。
+未 sweep（当时）：Pro Max 欢迎页（标题不在可访问对象树里，找不到稳定触发）——3 键（查看手册/进入工作台/复选框）。**已补：见 §5.3（独立脚本 ui_button_sweep_welcome.py，3/3）**。
 
 ### §10 追加（第四轮：GPT 看图小项）
 
@@ -355,7 +355,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - **compact 日志折叠**：Pro 主窗 `logExpanded` 属性 + 状态卡上的「收起日志/展开日志」LgBtn（size: sm）；`onWidthChanged: if (width<1000) logExpanded=false` 窄窗自动折。截图 pro_01_main_empty 可见按钮。
 - **LgBtn 分档**：新增 `size` 属性 sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）；theme `_CTL` 补 ctlXs 26、ctlSm2 28。「收起日志」按钮使用 size: "sm"。
 - 测试：test_lgbtn_size_tiers / test_compact_log_collapse → pytest 1332 passed（当轮快照，最终 1336）；e2e_pro 9/9。
-- **Pro Max 欢迎页 3 键 sweep 仍没做成**：`--one welcome 0` 在临时 debug 脚本里能拿到（visible=True），搬进 sweep 的 run_one 却搜不到（同参数、同顺序）；本轮未继续查，记待办。
+- **Pro Max 欢迎页 3 键 sweep 仍没做成**（当时）：`--one welcome 0` 在临时 debug 脚本里能拿到（visible=True），搬进 sweep 的 run_one 却搜不到（同参数、同顺序）；本轮未继续查，记待办。——**已补：见 §5.3**。
 
 
 ### §5.3 Pro Max 欢迎页 3 键 sweep（补齐，2026-12-26）
