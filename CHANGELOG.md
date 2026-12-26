@@ -6,6 +6,22 @@
 
 ---
 
+## 未发布 · 站点 — 落地页 v0.3 Beta 换代 + GPT-6.3 Astra 评审修 — 2026-12-26
+
+> 按 GPT-6.3 Astra 的落地页深度评审改 `docs/index.html`：内容换代、信息减法、交互精修。
+> 1440 宽整页 8008 → 7039 px；doc_numbers --check 全绿；qa_collision / qa_contrast（含 390 移动）PASS。
+
+- **图标**：README 顶部图示 + docs favicon / apple-touch-icon → 「能量织境」（`assets/loomgrid-icon-256.png`、`docs/assets/loomgrid-icon-{256,180,48,32,16}.png`）；`render_docs_assets.py` 同步改成重渲各尺寸。
+- **第五章换代**：「选择适合你的 LoomGrid。」→ Pro / Pro Max v0.3 Beta 双卡（前身 Fusion/Ultra · 258 MB · 引擎），旧版移到「生产环境优先用稳定版」一行；目录第五条、Hero 刊头（DESKTOP · v0.3 BETA）、卷号 VOL. 02、footer 版本统一。
+- **第二章**：五幅图版换 v0.3 Beta 截图（主工作台 / 配置字段映射 / 负荷曲线预览 / 专业分析 Pro Max / 生成完成）+ 朱点旁注坐标重写。
+- **第三章**：标题 →「同一天，三种调度。」；静态结果表收进 `<details>`；贪心 1% → <1%（`docs_engines.html` 改 + engines.webp 重渲）；年化改写「按相同工况重复 365 天，理论折算约 ¥607,105（LP，按未取整日节省折算）」+「不作为投资收益预测」；补「百分比以本组 LP 日节省为 100%」。
+- **第四章**：去 110k 格（121 / 53 / 18 三栏）；CI 断言 54→53、算法 3,290→3,534 行（README 同步）；新增计算链路一行；四层架构图收进 `<details>`。
+- **Hero / 版式**：CTA → 下载 Windows 版 / 看工作台 / 看它怎么算三路锚点；hero-meta 三组；.sec 留白 96/64；TOC 行 8px；tabular-nums。
+- **交互**：删掉首次访问的「放首歌吗？」自动邀请（tryAuto / armAsk），音乐按钮保留。
+- **数据资产**：`docs/assets/pro-main.png`、`pro-mapping.png`、`pro-preview.png`、`promax-professional.png`、`pro-done.png` + 5 张 thumb webp。
+
+---
+
 ## 未发布 · UI 深度审查 + 多格式数据矩阵 — 2026-12-26
 
 > v0.3 Beta 之后的 UI 深查（深/浅双主题 × 分辨率×缩放 + 前身对照 + GPT-6.3 Astra 看图评审）+ 多格式负荷数据矩阵。

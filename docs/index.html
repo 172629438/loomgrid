@@ -195,7 +195,7 @@ html.pre-on .pre{display:block}
 .ribbon .lbl{right:var(--pad);font-family:var(--mono);font-size:var(--fs-1);letter-spacing:.08em;color:var(--ink-2)}
 
 /* 通用 */
-.sec{max-width:var(--maxw);margin:0 auto;padding:clamp(64px,8vw,120px) var(--pad) clamp(48px,6vw,88px);
+.sec{max-width:var(--maxw);margin:0 auto;padding:clamp(56px,6.7vw,96px) var(--pad) clamp(44px,4.4vw,64px);
   border-top:1px solid var(--rule);scroll-margin-top:58px;position:relative}
 .sec::after{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--ink);
   transform:scaleX(0);transform-origin:0 50%;transition:transform var(--t-4) var(--ease)}
@@ -227,6 +227,7 @@ h2{font-family:var(--serif);font-weight:600;font-size:var(--fs-h2);line-height:1
 .hair{border:0;border-top:1px solid var(--rule);margin:0}
 code{font-family:var(--mono);font-size:.92em}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.nums .n,.eng-table td.n,.crow .cv,.crow .cp,.ver .vv,.toc-row .pg,.cfg-yr,#valSpread{font-variant-numeric:tabular-nums lining-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .skip{position:absolute;left:-9999px;background:var(--ink);color:var(--paper);padding:8px 14px;z-index:99}
 .skip:focus{left:8px;top:8px}
@@ -238,7 +239,7 @@ h2.split.in .u{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){h2.split .u{opacity:1;transform:none;transition:none}}
 
 /* ── Hero ── */
-.hero{max-width:var(--maxw);margin:0 auto;padding:clamp(40px,6vw,86px) var(--pad) 54px;position:relative}
+.hero{max-width:var(--maxw);margin:0 auto;padding:clamp(36px,4.2vw,64px) var(--pad) 46px;position:relative}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(520px circle at var(--mx,66%) var(--my,26%),rgba(176,138,46,.16),transparent 66%);
   opacity:0;transition:opacity var(--t-3) var(--ease)}
@@ -246,7 +247,7 @@ h2.split.in .u{opacity:1;transform:none}
 .hero > *{position:relative;z-index:1}
 .hero .runhead{display:flex;justify-content:space-between;gap:16px;border-top:1px solid transparent;border-bottom:1px solid var(--rule);position:relative;
   padding:6px 0;font-family:var(--mono);font-size:var(--fs-1);letter-spacing:.14em;color:var(--ink-2);text-transform:uppercase}
-.hero-body{position:relative;padding-top:clamp(22px,3vw,40px)}
+.hero-body{position:relative;padding-top:clamp(18px,2.4vw,30px)}
 .kicker{font-size:var(--fs-2);color:var(--ink-2);letter-spacing:.08em;margin:0 0 16px;display:flex;align-items:center;gap:14px}
 .kicker::before{content:"";width:36px;height:1px;background:var(--red)}
 h1{font-family:var(--serif);font-weight:600;font-size:var(--fs-h1);line-height:1.1;margin:0 0 24px;
@@ -313,6 +314,9 @@ html.js.entered .hero .hero-meta{--at:8}
 .btn.ink:hover{background:var(--red)}
 .btn.line{border:1px solid var(--rule);color:var(--ink)}
 .btn.line:hover{border-color:var(--ink)}
+.cta-link{display:inline-flex;align-items:center;gap:8px;align-self:center;margin-left:6px;padding:2px 2px 3px;font-size:var(--fs-2);color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule);transition:color var(--t-1),border-color var(--t-1)}
+.cta-link:hover{color:var(--red);border-color:var(--red)}
+.cta-link .ar{font-family:var(--mono)}
 .hero-meta{display:flex;flex-wrap:wrap;gap:6px 34px;margin-top:26px;border-top:1px solid var(--rule);padding-top:12px;
   font-family:var(--mono);font-size:var(--fs-2);color:var(--ink-2);letter-spacing:.02em}
 .hero-meta b{color:var(--ink);font-weight:500}
@@ -366,11 +370,11 @@ position:relative}
 .cmp-in button:hover{color:var(--red);border-color:var(--red)}
 
 /* ── 目次 ── */
-.toc{max-width:var(--maxw);margin:0 auto;padding:clamp(28px,4vw,52px) var(--pad) clamp(34px,5vw,64px)}
+.toc{max-width:var(--maxw);margin:0 auto;padding:clamp(18px,2.8vw,36px) var(--pad) clamp(22px,3.2vw,44px)}
 .toc-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}
-.toc h2{font-size:var(--fs-2);letter-spacing:.3em;font-family:var(--sans);font-weight:400;color:var(--ink-2);margin:0 0 12px}
+.toc h2{font-size:var(--fs-2);letter-spacing:.3em;font-family:var(--sans);font-weight:400;color:var(--ink-2);margin:0 0 8px}
 .toc .toc-note{font-family:var(--mono);font-size:var(--fs-1);color:var(--ink-3);letter-spacing:.1em}
-.toc-row{display:flex;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule-2);text-decoration:none;color:var(--ink)}
+.toc-row{display:flex;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px solid var(--rule-2);text-decoration:none;color:var(--ink)}
 .toc-row .no{font-family:var(--serif);color:var(--red);width:1.6em;font-size:var(--fs-3);display:inline-block;transition:transform var(--t-2) var(--ease)}
 .toc-row .tt{font-family:var(--serif);font-size:var(--fs-h3);transition:color var(--t-1)}
 .toc-row .dots{flex:1;border-bottom:1px dotted var(--ink-3);transform:translateY(-4px);min-width:20px}
@@ -457,6 +461,13 @@ position:relative}
 .fig-plate img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain;background:var(--paper-2)}
 .fig-plate figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:8px;
   font-family:var(--mono);font-size:var(--fs-1);letter-spacing:.14em;color:var(--ink-2);text-transform:uppercase}
+.eng-det{margin:14px 0 2px}
+.eng-det summary{cursor:pointer;font-family:var(--mono);font-size:var(--fs-2);letter-spacing:.06em;color:var(--ink);list-style:none;padding:5px 0;display:inline-block;border-bottom:1px dotted var(--rule)}
+.eng-det summary::-webkit-details-marker{display:none}
+.eng-det summary::before{content:"▸ ";color:var(--gold)}
+.eng-det[open] summary::before{content:"▾ "}
+.cfg-disc{margin:6px 0 0;font-size:var(--fs-2);color:var(--ink-3)}
+.cfg-disc b{color:var(--ink-2);font-weight:500}
 .eng-table{width:100%;border-collapse:collapse;margin-top:22px;font-size:var(--fs-3)}
 .eng-table th{font-weight:400;color:var(--ink-3);font-size:var(--fs-1);letter-spacing:.16em;text-transform:uppercase;
   padding:0 8px 9px;border-bottom:1px solid var(--ink);text-align:left}
@@ -534,7 +545,7 @@ position:relative}
 }
 
 /* ── 第四章 验证 ── */
-.nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:28px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .nums .cell{padding:20px 16px 16px;border-right:1px solid var(--rule-2)}
 .nums .cell:last-child{border-right:0}
 .nums .n{font-family:var(--serif);font-weight:600;font-size:var(--fs-num);line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -545,6 +556,16 @@ position:relative}
 .trust-links a:hover,.getfoot a:hover,.foot a:hover{color:var(--red);border-color:var(--red)}
 
 /* 架构图（纸本内联） */
+.chain{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 0;margin:22px 0 0;padding:14px 0 0;border-top:1px solid var(--rule);list-style:none;font-size:var(--fs-2)}
+.chain li{display:flex;align-items:baseline;gap:8px;padding-right:30px;position:relative}
+.chain li:not(:last-child)::after{content:"→";position:absolute;right:8px;color:var(--gold)}
+.chain li b{font-family:var(--serif);font-size:var(--fs-3);font-weight:600}
+.chain li i{font-style:normal;font-family:var(--mono);font-size:var(--fs-1);color:var(--ink-3)}
+.arch-det{margin-top:22px}
+.arch-det summary{cursor:pointer;font-family:var(--mono);font-size:var(--fs-2);letter-spacing:.06em;color:var(--ink);list-style:none;padding:5px 0;display:inline-block;border-bottom:1px dotted var(--rule)}
+.arch-det summary::-webkit-details-marker{display:none}
+.arch-det summary::before{content:"▸ ";color:var(--gold)}
+.arch-det[open] summary::before{content:"▾ "}
 .arch{margin:30px 0 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:12px 0 14px}
 .arch-body{display:flex;flex-direction:column}
 .layer{display:grid;grid-template-columns:132px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--rule-2)}
@@ -588,9 +609,9 @@ position:relative}
 .ver-spec div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid var(--rule-2)}
 .ver-spec dt{color:var(--ink-3);letter-spacing:.06em}
 .ver-spec dd{margin:0;color:var(--ink);text-align:right}
-.ver .dl{margin-top:auto;font-family:var(--mono);font-size:var(--fs-2);color:var(--ink);border-bottom:1px solid var(--gold);align-self:flex-start;
-  transition:color var(--t-1),border-color var(--t-1)}
-.ver:hover .dl{color:var(--red);border-color:var(--red)}
+.ver .dl{margin-top:auto;display:inline-flex;align-items:center;align-self:flex-start;padding:11px 20px;background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:var(--fs-2);letter-spacing:.02em;
+  transition:background var(--t-1),color var(--t-1)}
+.ver:hover .dl{background:var(--red);color:var(--paper)}
 .ver.rec{border-color:var(--ink);border-width:1px}
 .ver.rec::before{content:"推荐";position:absolute;right:18px;top:16px;font-family:var(--serif);font-size:var(--fs-2);
   color:var(--red);border:1.5px solid var(--red);padding:2px 6px;letter-spacing:.12em;transform:rotate(-5deg);opacity:.85;
@@ -598,6 +619,10 @@ position:relative}
 .ver.rec:hover::before{transform:rotate(-8deg) scale(1.06)}
 @media (max-width:820px){.vers{grid-template-columns:1fr}}
 .getfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-top:20px;font-size:var(--fs-2);color:var(--ink-2)}
+.vers-old{margin:16px 0 0;font-size:var(--fs-2);color:var(--ink-2)}
+.vers-old a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--gold);padding-bottom:1px;margin-left:8px}
+.vers-old a:hover{color:var(--red);border-color:var(--red)}
+.vers-old .sep{margin:0 8px;color:var(--ink-3)}
 
 /* 页脚 colophon */
 .foot{max-width:var(--maxw);margin:0 auto;padding:34px var(--pad) 96px;border-top:1px solid var(--rule);
@@ -733,7 +758,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <div class="pre-meta"><span>经线 · 96</span><b id="prePct">0%</b><span>纬线 · 24 h</span></div>
     </div>
   </div>
-  <div class="pre-word"><div class="pre-word-in" id="preWordIn"><i>织样册 · VOL. I</i><b>LOOM</b><em>GRID</em></div></div>
+  <div class="pre-word"><div class="pre-word-in" id="preWordIn"><i>织样册 · VOL. 02</i><b>LOOM</b><em>GRID</em></div></div>
   <div class="pre-mark"><span>序 · 穿经</span><i>Threading the loom</i></div>
   <div class="pre-foot"><span>LoomGrid · MMXXVI</span><i>一根线，从 00:00 织到 24:00</i></div>
   <div class="pre-hint">点按任意处 · 跳过</div>
@@ -753,7 +778,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#top">LOOMGRID<i>织样册 · VOL. 1</i></a>
+    <a class="brand" href="#top">LOOMGRID<i>织样册 · VOL. 02</i></a>
     <nav aria-label="页内导航">
       <a href="#why">为什么</a>
       <a href="#work">界面</a>
@@ -767,7 +792,7 @@ html.js [data-rev].in{opacity:1;transform:none}
 
 <main id="main">
 <section class="hero" id="top">
-  <div class="runhead"><span>工商业储能测算工作台</span><span>C&amp;I BESS sizing studio — 第 1 卷</span></div>
+  <div class="runhead"><span>工商业储能测算工作台</span><span>C&amp;I BESS sizing studio — DESKTOP · v0.3 BETA</span></div>
   <div class="hero-body">
     <p class="kicker">一个储能工程师，为解放自己的重复劳动写出来的桌面工具</p>
     <h1>
@@ -778,14 +803,14 @@ html.js [data-rev].in{opacity:1;transform:none}
     <span class="vside" aria-hidden="true">织 · 样 · 册 &nbsp; MMXXVI</span>
     <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。曲线下面跑的是线性规划，不是经验系数表。</p>
     <div class="cta">
-      <a class="btn ink" href="https://github.com/172629438/loomgrid/releases">下载 · Windows 免安装 <span class="ar">→</span></a>
-      <a class="btn line" href="#engine">看它怎么算 <span class="ar">↓</span></a>
+      <a class="btn ink" href="#get">下载 Windows 版 <span class="ar">↓</span></a>
+      <a class="btn line" href="#work">看工作台 <span class="ar">↓</span></a>
+      <a class="cta-link" href="#engine">看它怎么算 <span class="ar">↘</span></a>
     </div>
     <div class="hero-meta">
-      <span><b>15 分钟粒度</b> · 96 点 / 日 · 365 天批量</span>
+      <span><b>15 分钟粒度</b> · 96 点 / 日</span>
       <span><b>33</b> 个电网价区已内置</span>
-      <span><b>MIT</b> 开源（Anthropic 除外）· 纯离线</span>
-      <span id="heroSave"><b>充 3,032 / 放 2,736 kWh</b> · 日省 <b>¥1,663</b></span>
+      <span>本地离线运行</span>
     </div>
   </div>
 
@@ -818,7 +843,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <span class="lg"><i class="sw"></i>负荷</span>
       <span class="lg"><i class="sw ice"></i>SOC</span>
       <span class="lg"><i class="sw gold"></i>峰段电价</span>
-      <span class="src">optimal_dispatch_lp · 非示意</span>
+      <span class="src">optimal_dispatch_lp · 非示意 · 充 3,032 / 放 2,736 kWh · 日省 ¥1,663</span>
       <span class="hint">移动探针读出时刻 · 点两处落下 <b>A / B</b> 两针对比 · 键盘 <kbd>←</kbd><kbd>→</kbd> 移动、<kbd>Enter</kbd> 落针、<kbd>Esc</kbd> 清除</span>
     </figcaption>
   </figure>
@@ -831,9 +856,9 @@ html.js [data-rev].in{opacity:1;transform:none}
   </div>
   <a class="toc-row" href="#why"><span class="no">一</span><span class="tt">一份方案两天，其中一天在搬数据</span><span class="dots"></span><span class="pg">01</span></a>
   <a class="toc-row" href="#work"><span class="no">二</span><span class="tt">拖进去，它认列</span><span class="dots"></span><span class="pg">02</span></a>
-  <a class="toc-row" href="#engine"><span class="no">三</span><span class="tt">三种调度引擎跑同一天</span><span class="dots"></span><span class="pg">03</span></a>
+  <a class="toc-row" href="#engine"><span class="no">三</span><span class="tt">同一天，三种调度</span><span class="dots"></span><span class="pg">03</span></a>
   <a class="toc-row" href="#trust"><span class="no">四</span><span class="tt">每个测算数字都有出口</span><span class="dots"></span><span class="pg">04</span></a>
-  <a class="toc-row" href="#get"><span class="no">五</span><span class="tt">两个版本，一个稳，一个全</span><span class="dots"></span><span class="pg">05</span></a>
+  <a class="toc-row" href="#get"><span class="no">五</span><span class="tt">选择适合你的 LoomGrid</span><span class="dots"></span><span class="pg">05</span></a>
 </nav>
 
 <section class="sec" id="why">
@@ -871,57 +896,57 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot on" data-i="0">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-main-imported.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="assets/pro-main.png" alt="主工作台：拖入文件 → 自动识别列 → 批量生成" width="1120" height="760" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：主工作台">⤢ 放大</button>
         </div>
-        <figcaption class="shot-cap"><span class="pn">图版 02 —</span><b>主工作台</b>· 拖入文件 → 自动识别列 → 批量生成<i>Ultra v3.2.10</i></figcaption>
+        <figcaption class="shot-cap"><span class="pn">图版 02 —</span><b>主工作台</b>· 拖入文件 → 自动识别列 → 批量生成<i>Pro v0.3 Beta</i></figcaption>
       </figure>
       <figure class="shot" data-i="1">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-data-preview.png" alt="数据预览：288 行 × 6 列，三列自动识别" width="880" height="780" loading="lazy" decoding="async">
+            <img src="assets/pro-mapping.png" alt="配置字段映射：宽表 96 个时间点 · 日期列自动识别" width="1120" height="760" loading="lazy" decoding="async">
           </div></div>
-          <button class="zoom" type="button" aria-label="放大查看：数据预览">⤢ 放大</button>
+          <button class="zoom" type="button" aria-label="放大查看：配置字段映射">⤢ 放大</button>
         </div>
-        <figcaption class="shot-cap"><span class="pn">图版 03 —</span><b>数据预览</b>· 288 行 × 6 列 · 三列自动识别<i>Ultra v3.2.10</i></figcaption>
+        <figcaption class="shot-cap"><span class="pn">图版 03 —</span><b>配置字段映射</b>· 宽表 96 个时间点 · 日期列自动识别<i>Pro v0.3 Beta</i></figcaption>
       </figure>
       <figure class="shot" data-i="2">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-sensitivity.png" alt="敏感性：五项参数各带 IRR / NPV" width="560" height="700" loading="lazy" decoding="async">
+            <img src="assets/pro-preview.png" alt="负荷曲线预览：按表号 / 月份分组，曲线预览" width="1200" height="800" loading="lazy" decoding="async">
           </div></div>
-          <button class="zoom" type="button" aria-label="放大查看：敏感性">⤢ 放大</button>
+          <button class="zoom" type="button" aria-label="放大查看：负荷曲线预览">⤢ 放大</button>
         </div>
-        <figcaption class="shot-cap"><span class="pn">图版 04 —</span><b>敏感性</b>· 五项参数各带 IRR / NPV<i>Ultra v3.2.10</i></figcaption>
+        <figcaption class="shot-cap"><span class="pn">图版 04 —</span><b>负荷曲线预览</b>· 按表号 / 月份分组 · 预览后再生成<i>Pro v0.3 Beta</i></figcaption>
       </figure>
       <figure class="shot" data-i="3">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-load-sim.png" alt="负荷模拟器：25 个行业模板" width="1240" height="820" loading="lazy" decoding="async">
+            <img src="assets/promax-professional.png" alt="专业分析：月度充放电空间 · 储能容量规划" width="1260" height="850" loading="lazy" decoding="async">
           </div></div>
-          <button class="zoom" type="button" aria-label="放大查看：负荷模拟器">⤢ 放大</button>
+          <button class="zoom" type="button" aria-label="放大查看：专业分析">⤢ 放大</button>
         </div>
-        <figcaption class="shot-cap"><span class="pn">图版 05 —</span><b>负荷模拟器</b>· 25 个行业模板<i>Ultra v3.2.10</i></figcaption>
+        <figcaption class="shot-cap"><span class="pn">图版 05 —</span><b>专业分析</b>· 月度充放电空间 · 储能容量规划<i>Pro Max v0.3 Beta</i></figcaption>
       </figure>
       <figure class="shot" data-i="4">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/ultra-curve-dark.png" alt="曲线渲染：连续三日负荷曲线" width="3183" height="1578" loading="lazy" decoding="async">
+            <img src="assets/pro-done.png" alt="生成完成：图表、生成报告与储能分析明细表" width="1120" height="760" loading="lazy" decoding="async">
           </div></div>
-          <button class="zoom" type="button" aria-label="放大查看：曲线渲染">⤢ 放大</button>
+          <button class="zoom" type="button" aria-label="放大查看：生成完成">⤢ 放大</button>
         </div>
-        <figcaption class="shot-cap"><span class="pn">图版 06 —</span><b>曲线渲染</b>· 连续三日 · 平均负荷<i>Ultra v3.2.10</i></figcaption>
+        <figcaption class="shot-cap"><span class="pn">图版 06 —</span><b>生成完成</b>· 图表 + 生成报告 + 明细表<i>Pro v0.3 Beta</i></figcaption>
       </figure>
     </div>
     <div class="gal-thumbs" id="galThumbs" role="tablist" aria-label="界面图版">
-      <button class="g-thumb on" type="button" role="tab" aria-selected="true" data-i="0" aria-label="图版 02 主工作台"><span class="th"><img src="assets/ultra-main-imported-thumb.webp" alt="" loading="lazy"></span><span>主工作台</span></button>
-      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="1" tabindex="-1" aria-label="图版 03 数据预览"><span class="th"><img src="assets/ultra-data-preview-thumb.webp" alt="" loading="lazy"></span><span>数据预览</span></button>
-      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="2" tabindex="-1" aria-label="图版 04 敏感性"><span class="th"><img src="assets/ultra-sensitivity-thumb.webp" alt="" loading="lazy"></span><span>敏感性</span></button>
-      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="3" tabindex="-1" aria-label="图版 05 负荷模拟器"><span class="th"><img src="assets/ultra-load-sim-thumb.webp" alt="" loading="lazy"></span><span>负荷模拟器</span></button>
-      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="4" tabindex="-1" aria-label="图版 06 曲线渲染"><span class="th"><img src="assets/ultra-curve-dark-thumb.webp" alt="" loading="lazy"></span><span>曲线渲染</span></button>
+      <button class="g-thumb on" type="button" role="tab" aria-selected="true" data-i="0" aria-label="图版 02 主工作台"><span class="th"><img src="assets/pro-main-thumb.webp" alt="" loading="lazy"></span><span>主工作台</span></button>
+      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="1" tabindex="-1" aria-label="图版 03 配置字段映射"><span class="th"><img src="assets/pro-mapping-thumb.webp" alt="" loading="lazy"></span><span>字段映射</span></button>
+      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="2" tabindex="-1" aria-label="图版 04 负荷曲线预览"><span class="th"><img src="assets/pro-preview-thumb.webp" alt="" loading="lazy"></span><span>曲线预览</span></button>
+      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="3" tabindex="-1" aria-label="图版 05 专业分析"><span class="th"><img src="assets/promax-professional-thumb.webp" alt="" loading="lazy"></span><span>专业分析</span></button>
+      <button class="g-thumb" type="button" role="tab" aria-selected="false" data-i="4" tabindex="-1" aria-label="图版 06 生成完成"><span class="th"><img src="assets/pro-done-thumb.webp" alt="" loading="lazy"></span><span>生成完成</span></button>
     </div>
-    <p class="gal-note">五幅图版 · 点缩略图切换 · 点图放大看细节 · 图上的朱点有旁注</p>
+    <p class="gal-note">五幅图版 · 点缩略图切换 · 点图放大看细节</p>
   </div>
   <span class="folio" aria-hidden="true">— 02 —</span>
 </section>
@@ -930,21 +955,24 @@ html.js [data-rev].in{opacity:1;transform:none}
   <span class="marg" aria-hidden="true">CH.03 · Engines</span>
   <span class="bignum" aria-hidden="true">三</span>
   <div class="chap"><span class="cn">第三章</span><span class="en">Three Engines</span><span class="bar"></span></div>
-  <h2 class="split">三种调度引擎跑同一天，最少那个只省到 1%。</h2>
-  <p class="lead" data-rev>不是实现优劣，是场景不同。同一组数据、同一个坐标系，才看得清该用哪个。</p>
+  <h2 class="split">同一天，三种调度。</h2>
+  <p class="lead" data-rev>一个省了 1,663 元，一个只省了 11 元。同一条负荷曲线、同一组电价、同一套储能配置——差别在于，算法被设计来解决什么问题。</p>
   <figure class="fig-plate" data-rev>
     <img src="assets/engines.webp" alt="三引擎对拍：LP、逐日仿真、贪心在同一条负荷曲线上的 SOC 轨迹" width="2400" height="1320" loading="lazy" decoding="async">
     <figcaption><span><i class="pn">图版 07</i> — 三引擎对拍</span><span>同一 96 点负荷 · 同一电价 · SOC 轨迹</span></figcaption>
   </figure>
+  <p class="eng-note" data-rev>贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，纯套利场景下不会主动从电网买电充。用错场景，比用错算法更危险。</p>
+  <details class="eng-det" data-rev>
+    <summary>查看三引擎日收益数据表</summary>
   <table class="eng-table" id="engTable" data-rev>
-    <thead><tr><th scope="col">引擎</th><th scope="col">日收益</th><th scope="col" style="text-align:right">相对 LP</th></tr></thead>
+    <thead><tr><th scope="col">引擎</th><th scope="col">日收益</th><th scope="col" style="text-align:right">相对 LP 节省</th></tr></thead>
     <tbody>
       <tr class="lp"><td>LP<span class="en">linear programming · 跨时段全局最优</span></td><td class="n">¥1,663</td><td class="rel"><span class="rb"><i style="--w:100%"></i></span>基准</td></tr>
       <tr class="sim"><td>逐日仿真<span class="en">daily simulation · 按时段规则推进</span></td><td class="n">¥1,199</td><td class="rel"><span class="rb"><i style="--w:72%"></i></span>72%</td></tr>
-      <tr class="greedy"><td>贪心<span class="en">greedy · 新能源消纳优先</span></td><td class="n">¥11</td><td class="rel"><span class="rb"><i style="--w:1%"></i></span>1%</td></tr>
+      <tr class="greedy"><td>贪心<span class="en">greedy · 新能源消纳优先</span></td><td class="n">¥11</td><td class="rel"><span class="rb"><i style="--w:1%"></i></span>&lt;1%</td></tr>
     </tbody>
   </table>
-  <p class="eng-note" data-rev>贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，纯套利场景下不会主动从电网买电充。用错场景，比用错算法更危险。</p>
+  </details>
 
   <div class="cfg" id="cfg" data-rev>
     <div class="cfg-head">
@@ -970,9 +998,10 @@ html.js [data-rev].in{opacity:1;transform:none}
     <div class="cfg-out" id="cfgOut" aria-live="polite">
       <div class="crow lp"><span class="cn">LP<em>跨时段全局最优</em></span><span class="track"><i id="barLp"></i></span><b class="cv" id="outLp">¥1,663</b><span class="cp" id="pctLp">100%</span></div>
       <div class="crow sim"><span class="cn">逐日仿真<em>按时段规则推进</em></span><span class="track"><i id="barSim"></i></span><b class="cv" id="outSim">¥1,199</b><span class="cp" id="pctSim">72%</span></div>
-      <div class="crow greedy"><span class="cn">贪心<em>新能源消纳优先</em></span><span class="track"><i id="barGr"></i></span><b class="cv" id="outGr">¥11</b><span class="cp" id="pctGr">1%</span></div>
+      <div class="crow greedy"><span class="cn">贪心<em>新能源消纳优先</em></span><span class="track"><i id="barGr"></i></span><b class="cv" id="outGr">¥11</b><span class="cp" id="pctGr">&lt;1%</span></div>
     </div>
     <div class="cfg-yr" id="cfgYr"></div>
+    <p class="cfg-disc">单日工况演示（百分比以本组 LP 日节省为 100%），未反映全年负荷变化及其他项目成本，<b>不作为投资收益预测</b>。</p>
     <p class="cfg-note">数据由 <code>tools/demo_anim/compare_data.py</code> 在 6×4×5 网格上真跑出来（120 格 × 3 引擎）；网格点之间按价差线性插值，前端不算调度。口径：基准购电成本 − 实际购电成本，含充放效率，逐点计价。</p>
   </div>
   <span class="folio" aria-hidden="true">— 03 —</span>
@@ -983,50 +1012,59 @@ html.js [data-rev].in{opacity:1;transform:none}
   <span class="bignum" aria-hidden="true">四</span>
   <div class="chap"><span class="cn">第四章</span><span class="en">Verification</span><span class="bar"></span></div>
   <h2 class="split">每个测算数字都有出口。</h2>
-  <p class="lead" data-rev>算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；121 个验证脚本、54 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
+  <p class="lead" data-rev>算法从界面里剥出来独立成包，<code>import</code> 进去就能跑，不依赖任何 GUI；121 个验证脚本、53 项 CI 断言守着每一次提交。核心链路另有 18 个手算锚点：同一组数据用笔算一遍，和程序跑出来的结果比。差一分钱就算失败。</p>
   <div class="nums" id="nums" data-rev>
     <div class="cell"><div class="n">121</div><div class="l">个验证脚本</div></div>
-    <div class="cell"><div class="n">54</div><div class="l">项 CI 断言</div></div>
+    <div class="cell"><div class="n">53</div><div class="l">项 CI 断言</div></div>
     <div class="cell"><div class="n">18</div><div class="l">个手算锚点</div></div>
-    <div class="cell"><div class="n">110k</div><div class="l">行源码</div></div>
   </div>
-  <p class="lead" style="margin-top:18px">依赖只向下，领域层不 import 任何 Qt 组件。</p>
-  <p class="lead" style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3)">Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT</p>
+  <ol class="chain" data-rev>
+    <li><b>电表数据</b><i>宽表 · 长表 · 示数表</i></li>
+    <li><b>列识别与清洗</b><i>自动认列</i></li>
+    <li><b>电价匹配</b><i>33 个价区 · 分时时段</i></li>
+    <li><b>调度求解</b><i>LP · MILP · 仿真</i></li>
+    <li><b>收益与方案</b><i>容量 · 回收期 · 图表</i></li>
+  </ol>
+  <details class="arch-det">
+    <summary>展开工程架构与模块说明</summary>
+    <p class="lead" style="margin-top:18px">依赖只向下，领域层不 import 任何 Qt 组件。</p>
+    <p class="lead" style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3)">Python · PySide6 · OR-Tools · matplotlib · PyInstaller · MIT</p>
 
-  <figure class="arch" data-rev>
-    <div class="plate-hat"><span><i class="pn">图版 08</i> — 四层架构</span><span>依赖只向下 · 领域层不认 GUI</span></div>
-    <div class="arch-body">
-      <div class="layer l1">
-        <div class="ln"><b>表现层</b><i>PRESENTATION</i></div>
-        <div class="cells">
-          <span>主工作台<em>MainWindow</em></span><span>专业分析<em>ProfessionalWindow</em></span>
-          <span>对话框族<em>23 Dialogs</em></span><span>图表渲染<em>RenderScheduler</em></span>
+    <figure class="arch" data-rev>
+      <div class="plate-hat"><span><i class="pn">图版 08</i> — 四层架构</span><span>依赖只向下 · 领域层不认 GUI</span></div>
+      <div class="arch-body">
+        <div class="layer l1">
+          <div class="ln"><b>表现层</b><i>PRESENTATION</i></div>
+          <div class="cells">
+            <span>主工作台<em>MainWindow</em></span><span>专业分析<em>ProfessionalWindow</em></span>
+            <span>对话框族<em>23 Dialogs</em></span><span>图表渲染<em>RenderScheduler</em></span>
+          </div>
+        </div>
+        <div class="layer l2">
+          <div class="ln"><b>编排层</b><i>ORCHESTRATION</i></div>
+          <div class="cells">
+            <span>数据加载<em>DataProvider</em></span><span>列类型识别<em>classify_column</em></span>
+            <span>分组与映射<em>GroupSummary</em></span><span>计算调度<em>QThread + Signal</em></span>
+          </div>
+        </div>
+        <div class="layer l3">
+          <div class="ln"><b>领域层</b><i>DOMAIN</i></div>
+          <div class="cells">
+            <span>Load<em>load.py · loadgen.py</em></span><span>Tariff<em>periods.py</em></span>
+            <span>Space<em>spaces.py</em></span><span>Dispatch<em>dispatch.py · milp.py</em></span>
+          </div>
+        </div>
+        <div class="layer l4">
+          <div class="ln"><b>底座层</b><i>FOUNDATION</i></div>
+          <div class="cells">
+            <span>Config<em>column_mapping_config</em></span><span>Cache<em>MemoryLimitedCache</em></span>
+            <span>Threading<em>QThread · Lock</em></span><span>Logging<em>loguru · logs/</em></span>
+          </div>
         </div>
       </div>
-      <div class="layer l2">
-        <div class="ln"><b>编排层</b><i>ORCHESTRATION</i></div>
-        <div class="cells">
-          <span>数据加载<em>DataProvider</em></span><span>列类型识别<em>classify_column</em></span>
-          <span>分组与映射<em>GroupSummary</em></span><span>计算调度<em>QThread + Signal</em></span>
-        </div>
-      </div>
-      <div class="layer l3">
-        <div class="ln"><b>领域层</b><i>DOMAIN</i></div>
-        <div class="cells">
-          <span>Load<em>load.py · loadgen.py</em></span><span>Tariff<em>periods.py</em></span>
-          <span>Space<em>spaces.py</em></span><span>Dispatch<em>dispatch.py · milp.py</em></span>
-        </div>
-      </div>
-      <div class="layer l4">
-        <div class="ln"><b>底座层</b><i>FOUNDATION</i></div>
-        <div class="cells">
-          <span>Config<em>column_mapping_config</em></span><span>Cache<em>MemoryLimitedCache</em></span>
-          <span>Threading<em>QThread · Lock</em></span><span>Logging<em>loguru · logs/</em></span>
-        </div>
-      </div>
-    </div>
-    <p class="arch-note"><b>领域层不 import 任何 Qt 组件</b> —— <code>algorithms/</code> 里 12 个算法模块（3,290 行）可以脱离界面单独跑，这是它敢把 MILP 和 LP 放在一起对拍的前提。</p>
-  </figure>
+      <p class="arch-note"><b>领域层不 import 任何 Qt 组件</b> —— <code>algorithms/</code> 里 12 个算法模块（3,534 行）可以脱离界面单独跑，这是它敢把 MILP 和 LP 放在一起对拍的前提。</p>
+    </figure>
+  </details>
 
   <div class="cmd" data-rev>
     <div class="cmd-bar"><span>在仓库根目录 · 一条命令复现</span><button type="button" id="copyCmd" aria-label="复制验证命令">复制</button><span class="sr" id="copySay" aria-live="polite"></span></div>
@@ -1046,32 +1084,33 @@ html.js [data-rev].in{opacity:1;transform:none}
   <span class="marg" aria-hidden="true">CH.05 · Get It</span>
   <span class="bignum" aria-hidden="true">五</span>
   <div class="chap"><span class="cn">第五章</span><span class="en">Get It</span><span class="bar"></span></div>
-  <h2 class="split">两个版本，一个稳，一个全。</h2>
-  <p class="lead" data-rev>免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。日常算量用 Fusion，出正式方案用 Ultra。</p>
+  <h2 class="split">选择适合你的 LoomGrid。</h2>
+  <p class="lead" data-rev>Pro 与 Pro Max 已进入 v0.3 Beta——全新的桌面界面（QML + Qt Quick），功能与旧版对齐。免安装压缩包，解压双击即用，不需要装 Python 或任何运行库。</p>
   <div class="vers">
-    <a class="ver rec" data-rev href="https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40">
-      <div class="vh"><span class="vt">Fusion</span><span class="vv">v2.3.40</span></div>
-      <div class="tag">生产推荐 · 稳定优先</div>
-      <p>轻量，批处理快。一整个文件夹的电表数据不卡，适合日常算量与消纳。</p>
+    <a class="ver" data-rev href="https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta">
+      <div class="vh"><span class="vt">Pro</span><span class="vv">v0.3 Beta</span></div>
+      <div class="tag">新界面 · 与 Fusion 同功能</div>
+      <p>轻量、批量快——一整个文件夹的电表数据不卡。日常算量与消纳，用它。</p>
       <dl class="ver-spec">
-        <div><dt>代码</dt><dd>9,533 行</dd></div>
-        <div><dt>包体</dt><dd>143 MB</dd></div>
+        <div><dt>前身</dt><dd>Fusion v2.3.40</dd></div>
+        <div><dt>包体</dt><dd>258 MB</dd></div>
         <div><dt>引擎</dt><dd>贪心 · 逐日仿真</dd></div>
       </dl>
-      <span class="dl">下载 Fusion v2.3.40 →</span>
+      <span class="dl">下载 Pro v0.3 Beta →</span>
     </a>
-    <a class="ver" data-rev href="https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10">
-      <div class="vh"><span class="vt">Ultra</span><span class="vv">v3.2.10</span></div>
-      <div class="tag">功能最全 · 正式方案与投资决策</div>
-      <p>MILP 容量规划、LP 调度、Pareto 前沿、13 步诊断。要签的那份方案，在 Ultra 里出。</p>
+    <a class="ver" data-rev href="https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta">
+      <div class="vh"><span class="vt">Pro Max</span><span class="vv">v0.3 Beta</span></div>
+      <div class="tag">新界面 · 功能最全</div>
+      <p>MILP 容量规划、LP 调度、Pareto 前沿、13 步诊断。要签的那份方案，在 Pro Max 里出。</p>
       <dl class="ver-spec">
-        <div><dt>代码</dt><dd>36,476 行</dd></div>
-        <div><dt>包体</dt><dd>282 MB</dd></div>
+        <div><dt>前身</dt><dd>Ultra v3.2.10</dd></div>
+        <div><dt>包体</dt><dd>258 MB</dd></div>
         <div><dt>引擎</dt><dd>LP · MILP · 贪心 · 仿真</dd></div>
       </dl>
-      <span class="dl">下载 Ultra v3.2.10 →</span>
+      <span class="dl">下载 Pro Max v0.3 Beta →</span>
     </a>
   </div>
+  <p class="vers-old" data-rev>生产环境优先用稳定版：<a href="https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40">Fusion v2.3.40（生产推荐）↗</a><span class="sep">·</span><a href="https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10">Ultra v3.2.10 ↗</a></p>
   <div class="getfoot">
     <span>算法、验证脚本、全部历史版本源码 · MIT（Anthropic 除外）</span>
     <a href="https://github.com/172629438/loomgrid">打开仓库 ↗</a>
@@ -1090,7 +1129,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     <span aria-hidden="true">·</span>
     <span style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3)">配乐 We Never（Remix）— Hi Noise</span>
   </span>
-  <span class="rt">LOOMGRID · site v3.2.36 · MIT · MMXXVI</span>
+  <span class="rt">LOOMGRID · v0.3 Beta · MIT · MMXXVI</span>
 </footer>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbTitle" hidden>
@@ -1792,33 +1831,35 @@ html.js [data-rev].in{opacity:1;transform:none}
 
     var PLATES = [
       { n: '图版 02', title: '主工作台', sub: '拖入文件 → 自动识别列 → 批量生成', notes: [
-        { x: 21, y: 14.5, t: '输出目录：算完的结果写回这里' },
-        { x: 13.6, y: 91.8, t: '开始处理（Ctrl+Enter）' },
-        { x: 5.4, y: 84.4, t: '快速模式：跳过细算，先出量级', pos: 'b' },
-        { x: 94.5, y: 4.2, t: '引擎：基础 ↔ 专业', side: 'r' },
-        { x: 59.4, y: 17.3, t: '进度 0%：逐文件推进，日志同屏', pos: 'b' }
+        { x: 12.0, y: 18.3, t: '添加文件 / 移除选中 / 清空', side: 'r' },
+        { x: 37.9, y: 92.6, t: '开始处理（Ctrl+Enter）' },
+        { x: 53.6, y: 92.6, t: '快速模式：跳过预览设置，仍会显示导出确认' },
+        { x: 98.6, y: 8.8, t: '时段策略 · 打开输出 · 切换主题', side: 'r' },
+        { x: 37.4, y: 21.0, t: '状态：就绪', side: 'r' }
       ] },
-      { n: '图版 03', title: '数据预览', sub: '288 行 × 6 列 · 三列自动识别', notes: [
-        { x: 13.2, y: 3.7, t: '日期列', pos: 'b' },
-        { x: 20.6, y: 3.7, t: '时间列：自动补成 15 分钟间隔', pos: 'b' },
-        { x: 26.3, y: 3.7, t: '正向有功功率 → 负荷列', pos: 'b' },
-        { x: 13, y: 96.8, t: '共 288 行 × 6 列：一天 96 点，三天完整数据', pos: 'b', side: 'r' }
+      { n: '图版 03', title: '配置字段映射', sub: '宽表 96 个时间点 · 日期列自动识别', notes: [
+        { x: 6.0, y: 8.4, t: '阶段 1/4：配置字段映射', side: 'r' },
+        { x: 26.5, y: 30.0, t: '数据格式：长表 / 宽表 / 转置 / 正向有功示数表', pos: 'b' },
+        { x: 67.0, y: 31.0, t: '日期列：自动识别到「日期」', pos: 'b' },
+        { x: 66.0, y: 62.0, t: '负荷列：已勾选 96 列', pos: 'b' },
+        { x: 90.4, y: 87.6, t: '确认：记住这套映射', side: 'r' }
       ] },
-      { n: '图版 04', title: '敏感性', sub: '五项参数各带 IRR / NPV', notes: [
-        { x: 30, y: 10.6, t: '峰时电价：拖一下，右边的收益跟着变' },
-        { x: 68, y: 10.6, t: '每动一格，IRR 与 NPV 立即重算', pos: 'b' },
-        { x: 31, y: 50.1, t: '系统单价 1.4 元/Wh：超配与否的分界线' }
+      { n: '图版 04', title: '负荷曲线预览', sub: '按表号 / 月份分组 · 预览后再生成', notes: [
+        { x: 16.0, y: 30.0, t: '按表号 / 月份分组，勾哪组生成哪组', side: 'r' },
+        { x: 73.0, y: 7.6, t: '曲线预览：100% / 适应窗口', pos: 'b' },
+        { x: 20.0, y: 93.0, t: '导出中间宽表（检查数据透视）', pos: 'b' },
+        { x: 86.0, y: 95.0, t: '生成图表 → 进入确认清单', pos: 'b', side: 'r' }
       ] },
-      { n: '图版 05', title: '负荷模拟器', sub: '25 个行业模板', notes: [
-        { x: 9.7, y: 18, t: '25 个行业模板，带来源（这里：河南电网 2017 电气电子）' },
-        { x: 84, y: 13.3, t: '典型日负荷曲线：左边滑杆动，右边即时预览', side: 'r', pos: 'b' },
-        { x: 8, y: 58.6, t: '光伏容量：可叠光，单独看消纳' },
-        { x: 64, y: 96.7, t: '生成：直接落成一份可测算的负荷', pos: 'b', side: 'r' }
+      { n: '图版 05', title: '专业分析', sub: '月度充放电空间 · 储能容量规划', notes: [
+        { x: 4.0, y: 27.5, t: '一键全流程', side: 'r' },
+        { x: 50.0, y: 22.6, t: '月度汇总 / 每日详情 / 月度评估', pos: 'b' },
+        { x: 50.0, y: 53.4, t: '储能容量规划：目标天数 → 计算配置容量', pos: 'b' },
+        { x: 86.0, y: 91.2, t: '导出报告 / 导出 CSV', side: 'r' }
       ] },
-      { n: '图版 06', title: '曲线渲染', sub: '连续三日 · 平均负荷', notes: [
-        { x: 30, y: 22, t: '三段峰：早峰 / 午峰 / 晚峰，一目了然' },
-        { x: 95, y: 10.6, t: '三日叠画 + 平均负荷虚线', side: 'r' },
-        { x: 19, y: 84.7, t: '深夜谷底：充放套利的窗口就在这里' }
+      { n: '图版 06', title: '生成完成', sub: '图表 + 生成报告 + 明细表', notes: [
+        { x: 70.0, y: 44.6, t: '成功生成 1 张图表，失败 0 项', side: 'r' },
+        { x: 66.0, y: 66.5, t: '打开输出目录 / 复制路径 / 打开报告', side: 'r' },
+        { x: 8.0, y: 22.0, t: '文件列表：wide_96.xlsx', side: 'r' }
       ] }
     ];
 
@@ -2127,11 +2168,10 @@ html.js [data-rev].in{opacity:1;transform:none}
       $('barGr').style.width = (gr / maxv * 100).toFixed(1) + '%';
       $('pctLp').textContent = '100%';
       $('pctSim').textContent = lp > 0 ? Math.round(sim / lp * 100) + '%' : '–';
-      $('pctGr').textContent = lp > 0 ? Math.round(gr / lp * 100) + '%' : '–';
+      $('pctGr').textContent = lp > 0 ? ((gr / lp * 100) > 0 && (gr / lp * 100) < 1 ? '<1%' : Math.round(gr / lp * 100) + '%') : '–';
       var exact = SPS.some(function (v) { return Math.abs(v - sp) < 1e-9; });
-      $('cfgYr').innerHTML = CAPS[ci].toLocaleString('en-US') + ' kWh / ' + PMS[pj].toLocaleString('en-US') +
-        ' kW / 价差 ' + sp.toFixed(2) + ' 元 → 年化（×365）：LP <b>' + money(lp * 365) + '</b> · 仿真 <b>' + money(sim * 365) +
-        '</b> · 贪心 <b>' + money(gr * 365) + '</b>' +
+      $('cfgYr').innerHTML = '示例日节省：LP <b>' + money(lp) + '</b> · 逐日仿真 <b>' + money(sim) + '</b> · 贪心 <b>' + money(gr) +
+        '</b>　→　按相同工况重复 365 天，理论折算约 <b>' + money(lp * 365) + '</b>（LP，按未取整日节省折算）' +
         (exact ? '' : ' <span style="color:var(--gold)">· 网格间线性插值</span>');
     }
     if (rng) rng.addEventListener('input', render);
@@ -2349,31 +2389,8 @@ html.js [data-rev].in{opacity:1;transform:none}
       try { localStorage.setItem('lg.tune', 'off'); } catch (e) {}
     });
 
-    /* 不抢开场：浏览器拒绝自动播放时，等用户第一次滚动 / 点按 / 按键后再问
-       （或 9 秒无操作才问）；已经打开播放器或点了“不用”就不再问 */
-    function armAsk() {
-      var armed = true, t0 = 0;
-      function fire() {
-        if (!armed) return;
-        armed = false;
-        clearTimeout(t0);
-        removeEventListener('scroll', fire);
-        document.removeEventListener('pointerdown', fire, true);
-        document.removeEventListener('keydown', fire, true);
-        setTimeout(function () { if (A.paused && want) showAsk(); }, 900);
-      }
-      addEventListener('scroll', fire, { passive: true });
-      document.addEventListener('pointerdown', fire, true);
-      document.addEventListener('keydown', fire, true);
-      t0 = setTimeout(fire, 9000);
-    }
-    function tryAuto() {
-      if (!want) return;
-      var pr;
-      try { pr = A.play(); } catch (e) { armAsk(); return; }
-      if (pr && pr.catch) pr.catch(function () { armAsk(); });
-    }
-    setTimeout(tryAuto, 500);
+    /* 不再主动弹「放首歌吗？」——音乐按钮（tuneFab）留着，愿意听的人自己点。
+       原先 tryAuto 自动试播 + 首次滚动后 armAsk 弹窗，首屏打扰，按 GPT-6.3 Astra 评审删掉。 */
 
     addEventListener('resize', function () { if (!A.paused) drawWave(); }, { passive: true });
     drawWave(); paintMeta();
