@@ -261,9 +261,9 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | ExportConfirmDialog | 13 | 13 | 留在 confirm：倍率… / 容量… / 重置自定义 / 仅显示自定义项 / 全选 / 全不选 / 反选 / 新建文件夹 / 打开文件夹；**浏览** → 新窗「选择目录」（✓）；**确定生成** → generating；**返回预览窗口** → preview + 新窗预览（✓）；**取消** → cancelled |
 | NoticeDialog(生成完成) | 4 | 4 | 打开输出目录 / 复制路径 / 打开报告（留在 done）；**关闭** → 对话框不再 visible |
 
-覆盖边界（如实）：巡检做了的是 Pro 的 7 个窗口-state（mapping 16 + export 13 + notice 4 + preview 46 + promode 2 + prowin 8 + strategy 24 = **113 个按钮全部 QTest 真点**）；
-没做 sweep 的：Pro 主窗（菜单栏/原生文件对话框/反隐藏控件白名单不可靠）、专业分析窗内两个内嵌 Dialog（负荷模拟配置 4 键、光伏返送详情 1 键——它们开在同一窗口内，new-windows 判据看不到）、
-**Pro Max 全部窗口**（本轮 sweep 只接入了 Pro 的 e2e EngineBundle 驱动）。
+覆盖（第三轮补全）：Pro 的 **10 个窗口-state，127 个按钮全部 QTest 真点**——mapping 16 + export 13 + notice 4 + preview 46
++ promode 2 + prowin 8 + strategy 24 + **主窗 9** + **负荷模拟配置 4** + **光伏返送详情 1**（后三项 2026-12-26 夜补）。
+仍没做 sweep 的：**Pro Max 全部窗口**（sweep 只接入了 Pro 的 e2e EngineBundle 驱动）、菜单栏 MenuBarItem / 菜单项 Action（不属按钮类）。
 
 #### 5.1.1 按钮巡检汇总表（button_sweep_pro.json, 113 条）
 
@@ -276,13 +276,14 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | 专业模式选择 | 2 | 2 | —（进入分析在嵌套事件循环里；截图流程已证进入） | 取消 | 0 |
 | 专业分析窗 | 8 | 8 | —（负荷模拟/光伏返送详情 开窗内 Dialog；页签只换内容） | 3 页签・计算容量/天数・关闭 | 0 |
 | 策略管理 | 24 | 24 | —（都是内存内的编辑操作） | 列表操作按钮 | 0 |
+| Pro 主窗 | 9 | 9 | 3（时段策略→新窗「充放时段策略管理」・添加文件→新窗「选择负荷数据文件」・开始处理→mapping） | 切换主题/快速模式（改状态属性不换 state；ui_audit 已验）/打开输出/移除选中/清空/取消 | 0 |
+| 负荷模拟配置（内嵌） | 4 | 4 | 2（取消/确定→对话框关） | 自动推荐、全部缺失月份使用平均曲线 | 0 |
+| 光伏返送详情（内嵌） | 1 | 1 | 1（确定→对话框关） | — | 0 |
 
-未点清单与原因（主窗 / 内嵌 dialog / Pro Max）：
-- **Pro 主窗**：菜单栏文件/视图/帮助（3 个 Menu）与菜单项不属 Button 类（不在 BUTTON_CLS 白名单）；「添加文件」会弹系统原生对话框；
-  「切换主题」「快速模式」「时段策略」「菜单项」已由 ui_audit（2026-12-24 动态 5 项）与本次 strategy sweep 起步点击验证。
-- **专业分析窗的两个内嵌 Dialog**（负荷模拟配置：自动推荐/全部缺失月份使用平均曲线/取消/确定；光伏返送详情：确定）：本轮没逐个扫——
-  入口按钮「负荷模拟」「光伏返送详情」已在 prowin sweep 点过（真实弹窗见截图 04e/04f）。
-- **Pro Max 全部窗口**：未做同类 sweep（它的窗口家族是 RunPanelWindow/AuxiliaryWindow，需要单独驱动）——靠 e2e（20 次 QTest 真点）+ 截图流程（aux 4 件×3、策略、确认、完成，共 11 条弹窗链路）+ 本次修掉的「策略窗未关→点击被挡」问题。
+未点清单与原因（第三轮后只剩这些）：
+- **菜单栏 MenuBarItem（文件/视图/帮助）与菜单项 Action**：不属 Button 类（不在 BUTTON_CLS 白名单），不在按钮巡检范围；
+  「切换主题」「快速模式」已由 ui_audit（2026-12-24 动态 5 项）验过。
+- **Pro Max 全部窗口**：未做同类 sweep（窗口家族是 RunPanelWindow/AuxiliaryWindow，需要单独驱动）——靠 e2e（20 次 QTest 真点）+ 截图流程（aux 4 件×3、策略、确认、完成，共 11 条弹窗链路）。
 
 口径（补洞）：`ui_button_sweep._buttons` 只取 `BUTTON_CLS` 白名单（LgBtn/B/Act/ToolButton/TabButton/CheckBox/RadioButton/StrategyButton/ActionButton）+ visible + enabled + 有 text 的控件；
 无 text 图标按钮、Menu/Action 菜单项不属按钮类，不在本次巡检范围。
@@ -302,3 +303,11 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
    - → `ui_scale_matrix` 每窗 fail **7→5**：支持 1280×720@125%（1024×576）/ 1366×768@125%（1093×614）/ 1920×1080@150%（1280×720）/ 2560×1440@200%（1280×720）
    - `tests/test_preview_qml.py` 的 minimumHeight 断言 650→560 跟改。
 3. 仍未做：Pro Max / Pro 主窗 的 button sweep 全量、compact 断点、浅色残留、GPT 看图中的「LgBtn 分档 / 页签常驻文字」。
+
+
+### §10 追加（第三轮：Pro 按钮巡检补全）
+
+`tools/ui_button_sweep.py` 新增 `main` / `sim` / `pvfb` 三个 key：
+- 主窗 9 键（LgBtn/CheckBox，文本白名单 + 取消只取 danger 那个）：时段策略→新窗、添加文件→新窗、开始处理→mapping；其余留 idle。槽点：切换主题/快速模式改的是属性（themeName/quickMode），probe 的 state 判据看不到（ui_audit 验过）。
+- 负荷模拟配置 4 键（自动推荐/checkbox/取消/确定）与光伏返送详情 1 键（确定）：从 ProfessionalWindow 里点入口 → 找内嵌 Dialog → probe；取消/确定 → dialog 关闭。
+- 合计 Pro **127 按钮**（10 个窗口-state）全真点；Pro Max 未做 sweep（如实）。

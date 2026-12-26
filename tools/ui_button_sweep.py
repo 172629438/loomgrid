@@ -144,6 +144,51 @@ def _probe(app, bridge, target, idx):
     return rec
 
 
+def _probe_from_list(app, bridge, btns, idx, key):
+    """和 _probe 同一套记法，但按钮清单由调用方给（主窗/弹层等 _buttons(win) 不适用时）。"""
+    rec = {'key': key, 'idx': idx, 'n_buttons': len(btns),
+           'buttons': [_button_info(b) for b in btns]}
+    if idx >= len(btns):
+        rec['error'] = 'idx out of range'
+        return rec
+    before_titles = _titles(app)
+    before_state = bridge.state
+    try:
+        _click(btns[idx])
+    except Exception as e:  # noqa: BLE001
+        rec['error'] = repr(e)
+        return rec
+    _pump(app, 25)
+    after_titles = _titles(app)
+    rec['button'] = _button_info(btns[idx])
+    rec['before_state'] = before_state
+    rec['after_state'] = bridge.state
+    rec['new_windows'] = [t for t in after_titles if t not in before_titles]
+    return rec
+
+
+def _main_buttons(root):
+    """Pro 主窗自己的按钮（文本白名单 + 只 LgBtn/CheckBox + 取消只要 danger 那个）。"""
+    names = ('时段策略', '打开输出', '切换主题', '添加文件', '移除选中',
+             '清空', '开始处理', '取消', '快速模式')
+    out = []
+    for o in root.findChildren(QObject):
+        try:
+            if _cls(o) not in ('LgBtn', 'CheckBox'):
+                continue
+            t = str(o.property('text') or '')
+            if not any(t.startswith(n) for n in names):
+                continue
+            if t.startswith('取消') and str(o.property('variant') or '') != 'danger':
+                continue
+            if o.property('visible') is not True:
+                continue
+            out.append(o)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
 def _click_text_item(win, text):
     """按 text 属性找可见项（含 Text 子项）并点它中心。"""
     for o in win.findChildren(QObject):
@@ -210,7 +255,26 @@ def _pro_chooser_flow(app, bundle, preview_win):
             try:
                 if ww.isVisible() and '专业分析 - 模式' in str(ww.title() or ''):
                     _pump(app, 40)
-                    return _probe(app, bridge, ww, idx)
+                    if key == 'prowin':
+                        return _probe(app, bridge, ww, idx)
+                    # sim / pvfb：点专业分析窗里的入口 → 弹在同窗口内的 Dialog
+                    if key == 'sim':
+                        _click_text_item(ww, '负荷模拟')
+                    else:
+                        _click_text_item(ww, '光伏返送详情')
+                    _pump(app, 30)
+                    want = 'SimulationConfigDialog' if key == 'sim' else 'PVFeedbackDialog'
+                    dlg = None
+                    for o in ww.findChildren(QObject):
+                        try:
+                            if want in o.metaObject().className() and o.property('visible') is True:
+                                dlg = o
+                                break
+                        except Exception:  # noqa: BLE001
+                            continue
+                    if dlg is None:
+                        return {'key': key, 'idx': idx, 'error': 'dialog not found'}
+                    return _probe(app, bridge, dlg, idx)
             except Exception:  # noqa: BLE001
                 pass
     return {'key': key, 'idx': idx, 'error': 'professional window not found'}
@@ -230,6 +294,13 @@ def _survey(app, bundle, case, outdir):
     bridge.dialogRequested.connect(on_dialog)
 
     key = getattr(_survey, 'key', None)
+
+    if key == 'main':
+        # 主窗（先加一个文件，让「开始处理」/「清空」等 enabled）
+        bridge.addFiles([case['path']])
+        _pump(app, 30)
+        btns = _main_buttons(root)
+        return _probe_from_list(app, bridge, btns, _survey.idx, 'main')
 
     if key == 'strategy':
         # 主窗（空）→ 点「时段策略」→ StrategyManager 窗口
@@ -271,7 +342,7 @@ def _survey(app, bundle, case, outdir):
                 # 刚弹出时还在读列名（按钮禁着）——等它 ready（同截图流程 pump 20）
                 _pump(app, 25)
                 return _probe(app, bridge, dlg, _survey.idx)
-        if key in ('export', 'notice', 'prowin', 'promode', 'preview'):
+        if key in ('export', 'notice', 'prowin', 'promode', 'preview', 'sim', 'pvfb'):
             if st == 'mapping' and not done_mapping and req['kind'] == 'mapping':
                 dlg = _find_dlg(root, 'MappingDialog')
                 if dlg is not None:
@@ -281,7 +352,7 @@ def _survey(app, bundle, case, outdir):
                             _click(o)
                             done_mapping = True
                             break
-        if key in ('export', 'notice', 'prowin', 'promode', 'preview') and st == 'preview':
+        if key in ('export', 'notice', 'prowin', 'promode', 'preview', 'sim', 'pvfb') and st == 'preview':
             w = None
             for ww in app.topLevelWindows():
                 try:
@@ -296,7 +367,7 @@ def _survey(app, bundle, case, outdir):
                         if str(o.property('text')) == '生成图表':
                             _click(o)
                             break
-                elif key in ('prowin', 'promode'):
+                elif key in ('prowin', 'promode', 'sim', 'pvfb'):
                     return _pro_chooser_flow(app, bundle, w)
                 elif key == 'preview':
                     _pump(app, 25)
@@ -357,7 +428,8 @@ def run_one(key, idx, out_file):
     bridge = bundle.bridge
 
     rec = None
-    if key in ('mapping', 'export', 'notice', 'preview', 'prowin', 'promode', 'strategy'):
+    if key in ('mapping', 'export', 'notice', 'preview', 'prowin', 'promode',
+               'strategy', 'main', 'sim', 'pvfb'):
         rec = _survey(app, bundle, case, outdir)
     else:
         rec = {'key': key, 'idx': idx, 'error': 'unsupported key'}
@@ -373,7 +445,8 @@ def main(argv=None):
     if len(argv) >= 4 and argv[1] == '--one':
         return run_one(argv[2], int(argv[3]), argv[4] if len(argv) > 4 else '')
 
-    keys = ['mapping', 'export', 'notice', 'preview', 'prowin', 'promode', 'strategy']
+    keys = ['mapping', 'export', 'notice', 'preview', 'prowin', 'promode', 'strategy',
+            'main', 'sim', 'pvfb']
     subset = False
     if len(argv) > 1 and not argv[1].startswith('--'):
         keys = argv[1:]
