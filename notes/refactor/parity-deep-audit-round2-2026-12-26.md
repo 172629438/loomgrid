@@ -95,3 +95,5 @@ Qt/QSS/字体/日志/启动环境专属（该丢）、改名或共享包吸收�
 - 测试：`tests/test_promax_simulation_apply.py` 5 条（average / cycle copy / noop / QML openSimulation 入口 / `_tool_fallback_route`）。
 - 未做（留档）：`openMatch`（PVMonthMatchDialog）仍无 QML 入口 —— importPv action 的自动匹配已等价覆盖；`openFeedback` / `openMode` 同（pvFeedback action / command('professional') 已等价）。
 - 回归：pytest 1318 passed。
+
+- 补充（7e028ac）：`openFeedback` / `openMode` 也加了 QML 入口（ProfessionalWindow「光伏返送（对话框）」「专业模式选择…」）；offscreen 实测点按钮 → `activeDialog == "feedback"`；此前实测「负荷模拟配置…」→ `simulation`、`importPvMatch` → `match`。至此 auxiliary 4 个对话框全部有入口 + 有监听。
