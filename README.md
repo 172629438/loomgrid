@@ -112,6 +112,9 @@
 
 ---
 
+<details>
+<summary><b>English summary（点开）</b></summary>
+
 ## English summary
 
 **LoomGrid is a free, source-available desktop tool for sizing behind-the-meter battery storage in China's commercial & industrial market.**
@@ -133,6 +136,8 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 ```
 
 > **When you should use something else:** if your project needs multi-energy microgrid optimisation, off-grid architecture search, or hybrid PV+wind+diesel dispatch, HOMER is built for exactly that and does it better. If you need detailed PV performance modelling with weather files and module databases, NREL SAM covers far more ground. LoomGrid is deliberately narrow: one country, one application, done in full depth.
+
+</details>
 
 ---
 
@@ -177,7 +182,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 授权 | 基于 MIT 修改的许可证（含特定主体排除条款），免费 | 商业授权 | 免费（NREL 出品） | 你已经有 |
 | **中国分时电价** | **内置 33 个价区，带政策文号** | 需自建时段表 | 需自建时段表 | 手填 |
 | 界面语言 | 中文 | 英文 | 英文 | — |
-| 调度求解 | 贪心 / 逐日仿真 / LP / MILP，可互相对拍 | 专有多目标优化 | 专有模型 | 公式，或凭经验拍 |
+| 调度求解 | 贪心 / 逐日仿真 / LP / MILP，可互相对拍 | 专有多目标优化 | 内置模型（开源） | 公式，或凭经验拍 |
 | 免安装 | 是（压缩包双击即用） | 否 | 否 | 视 Office 情况 |
 | 覆盖范围 | 中国单体工商业项目 | 微网 / 离网 / 多能互补 | 光伏光热风电 + 财务建模 | 任何 |
 
@@ -376,15 +381,17 @@ result = dispatch.optimal_dispatch_lp(
 |---|---:|---:|---:|---:|
 | LP（线性规划） | 3,032 | 2,736 | ¥1,663 | 100% |
 | 逐日仿真 | 2,189 | 1,653 | ¥1,199 | 72% |
-| 贪心 | 0 | 38 | ¥11 | 1% |
+| 贪心 | 0 | 38 | ¥11 | &lt;1% |
+
+> 三种策略的充电许可与优化目标可能不同，本表用于解释策略差异，不代表同约束下的求解器性能排名。完整口径（初始 / 终止 SOC、效率、免费初始电量）见 [docs/METHODOLOGY.md](docs/METHODOLOGY.md)。
 
 **差异不是实现细节，是场景不同。**
 
 贪心几乎不动，因为它设计上就是「新能源消纳优先」——没有光伏或风电时，它不会主动从电网买电充电。用它算纯套利收益，会得到接近零的结果。
 
-逐日仿真按时段规则执行，比 LP 少放 39%：它不做跨时段全局优化，只在每个时段按规则动作，所以错过了 LP 找到的「13:00–16:00 补一次充、16:00 再放到 20:00」这类跨段机会。
+逐日仿真按时段规则执行，比 LP 少放 39.6%（2,736 → 1,653 kWh）、日套利少 27.9%（¥1,663 → ¥1,199）：它不做跨时段全局优化，只在每个时段按规则动作，所以错过了 LP 找到的「13:00–16:00 补一次充、16:00 再放到 20:00」这类跨段机会。
 
-**这两个引擎返回的 SOC 单位还不一样**——逐日仿真返回百分比（0–100），贪心返回的值对不上容量（实测 1.6 量级，而容量是 2000 kWh）。所以对拍前得先把口径对齐，这也是为什么图里贪心的轨迹是用充放功率自己积分出来的。
+**这两个引擎返回的 SOC 单位还不一样**——逐日仿真返回百分比（0–100），贪心返回的值对不上容量（实测 1.6 量级，而容量是 2000 kWh）。所以对拍前得先把口径对齐，这也是为什么图里贪心的轨迹是用充放功率自己积分出来的。（这是 v3.2.10 时的口径现状；对拍脚本会先统一口径。）
 
 `examples/quickstart.py` 会算出一条不那么漂亮的结论——**容量不是越大越好，而且这一组参数下大头都不划算**：
 
@@ -434,7 +441,7 @@ result = dispatch.optimal_dispatch_lp(
 
 用的人不会注意到它们，除非它们不在。
 
-### 一、读得进来：什么格式的表都能吃下
+### 一、读得进来：兼容多种现场电表格式
 
 **编码五级回退**
 
@@ -442,7 +449,7 @@ result = dispatch.optimal_dispatch_lp(
 utf-8-sig → gbk → gb18030 → gb2312 → latin1
 ```
 
-现场导出的 CSV 编码五花八门：财务系统导 GBK，电表导 gb2312，老系统导 gb18030，还有人从网页复制粘进 Excel 存成 utf-8-sig。编码试错比报错好，所以一行不匹配就换下一个，五个都不行才认输。
+现场导出的 CSV 编码五花八门：财务系统导 GBK，电表导 gb2312，老系统导 gb18030，还有人从网页复制粘进 Excel 存成 utf-8-sig。编码试错比报错好，所以一行不匹配就换下一个；最后一级的 `latin1` 几乎能解码任何字节，只能当兜底——解出来对不对，还要靠后面的列名匹配与预览核对。
 
 **列名三级匹配**
 
@@ -458,7 +465,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 **文件格式降级**
 
-`.xlsx` 打不开试 `.pyxlsb`（二进制 Excel），CSV 引擎失败就换通用引擎 + 自动分隔符探测。
+`.xlsx` 打不开试 `.xlsb`（二进制 Excel，用 `pyxlsb` 读），CSV 引擎失败就换通用引擎 + 自动分隔符探测。
 
 ### 二、少让人填：能自动的绝不让你点
 
@@ -486,7 +493,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 **IQR 为零时用 MAD**
 
-异常值检测默认用四分位距（IQR）。但如果一天里 90% 的采样点数值完全相同，IQR 就是 0，上下界会收缩成一个点，把所有正常波动都判成异常。所以当 IQR=0 时自动改用 MAD（中位数绝对偏差）。
+异常值检测默认用四分位距（IQR）。但如果一天里 90% 的采样点数值完全相同，IQR 就是 0，上下界会收缩成一个点，把所有正常波动都判成异常。所以当 IQR=0 时自动改用 MAD（中位数绝对偏差）；MAD 也为 0（该列几乎恒定）时直接跳过异常判定，不硬判。
 
 **没有 scipy 就降级**
 
@@ -512,9 +519,9 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 **配置文件原子替换**
 
-写配置时先写临时文件，再 `os.replace` 原子替换。跨文件系统时 `os.replace` 可能失败，那就退回 `shutil.move`。**断电或崩溃不会留下半个配置文件**——这一点在工控机上很重要。
+写配置时先写临时文件，再 `os.replace` 原子替换。跨文件系统时 `os.replace` 可能失败，那就退回 `shutil.move`。正常流程下不会留下半个配置文件；跨文件系统回退 `shutil.move` 时无法保证原子性——这点在工控机上尤其要注意。
 
-**可选依赖全都可缺**
+**可选依赖缺失时的降级**
 
 `loguru` 缺失降级到标准 `logging`；`chinese_calendar` 缺失就跳过节假日识别；`scipy` 缺失降级算法；`pyxlsb` 缺失就只支持 xlsx。**一个库没装，不应该让整个程序起不来。**
 
@@ -532,7 +539,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 ### 界面实拍
 
-新版截图来自 **Pro / Pro Max v0.3 Beta**：`pro-*.png` 四张是 Windows 175% 缩放下的真窗口实拍，`promax-professional.png` 是离屏渲染。注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
+新版截图来自 **Pro / Pro Max v0.3 Beta**：五张都是 Windows 175% 缩放下的真窗口实拍。注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
 
 #### 图版 07 · 工作台
 
@@ -620,58 +627,9 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 
 </details>
 
-<table>
-<tr><td width="26%"><code>WindowAnimator</code></td><td>窗口淡入与位置过渡</td></tr>
-<tr><td><code>RippleButton</code></td><td>点击涟漪扩散</td></tr>
-<tr><td><code>ParticleOverlay</code></td><td>粒子背景层</td></tr>
-<tr><td><code>HslAnimator</code></td><td>HSL 色彩循环动画</td></tr>
-<tr><td><code>BlueprintTransition</code></td><td>页面切换的蓝图描线过渡</td></tr>
-<tr><td><code>MappingProgressTransition</code></td><td>文件映射进度过渡</td></tr>
-<tr><td><code>SplashAnimation</code></td><td>启动画面</td></tr>
-<tr><td><code>TourOverlay</code></td><td>首次使用引导浮层</td></tr>
-<tr><td><code>ToastManager</code></td><td>轻提示队列（带自动清理）</td></tr>
-<tr><td><code>AnimatedDialog</code></td><td>对话框弹出与收起</td></tr>
-<tr><td><code>CircularProgressBar</code></td><td>环形进度指示</td></tr>
-<tr><td><code>DropOverlay</code></td><td>拖放高亮层</td></tr>
-<tr><td><code>SensitivitySliderPanel</code></td><td>敏感性实时滑块</td></tr>
-</table>
+### 动效设计原则
 
-底层用的是 `QPropertyAnimation` + `QEasingCurve`（27 处缓动曲线）+ `QParallelAnimationGroup`，没有引入额外的动画库。
-
-**想听到三类反馈**：
-
-1. **哪里卡了** —— 动效掉帧、动画重叠、窗口缩放时错位
-2. **哪里多了** —— 哪个动效看着热闹但干扰操作，该删
-3. **哪里该有却没有** —— 状态切换太硬、缺少反馈的地方
-
-### 这些动效该怎么看
-
-花里胡哨本身不是问题，**分寸**才是。工具类软件和展示类产品是两套标准：后者要让人「哇」，前者要让人「顺」。顺的标准是——用户感觉不到动画存在，只觉得操作不卡。
-
-按这个标准，上面那 13 个组件分成三层：
-
-<table>
-<tr><th width="18%">层级</th><th width="40%">组件</th><th>理由</th></tr>
-<tr>
-<td><b>必要</b><br><sub>替用户理解状态</sub></td>
-<td><code>CircularProgressBar</code> <code>ToastManager</code> <code>DropOverlay</code> <code>RippleButton</code> <code>AnimatedDialog</code></td>
-<td>进度必须可见、结果必须有反馈、拖放目标必须高亮、点击必须确认。这些不是装饰，是在替用户回答「刚才那下成了吗」。</td>
-</tr>
-<tr>
-<td><b>可接受</b><br><sub>但必须有刹车</sub></td>
-<td><code>SplashAnimation</code> <code>TourOverlay</code> <code>BlueprintTransition</code> <code>MappingProgressTransition</code></td>
-<td>启动画面超过 1.5 秒就该砍；引导层必须 ESC 能退；页面切换控制在 250ms 内——超过 300ms 人会觉得「卡了一下」而不是「有个过渡」。</td>
-</tr>
-<tr>
-<td><b>容易过度</b><br><sub>纯装饰，建议可关</sub></td>
-<td><code>ParticleOverlay</code> <code>HslAnimator</code> <code>WindowAnimator</code></td>
-<td>粒子背景在静态分析时持续吃 GPU，笔记本上会听见风扇；色彩循环看久了晕；窗口淡入第一次觉得高级，第二次启动就嫌慢。</td>
-</tr>
-</table>
-
-**一条铁律，比上面所有建议都重要**：任何一帧动画期间，用户的操作必须能被接收。动效阻塞输入是工具类软件最致命的错——人不会觉得好看，只会觉得卡死。
-
-对工具类软件来说，动效的分寸很难拿。这个分寸我一个人把不住，需要更多人的眼睛。
+工作台的交互动效用于解释状态变化、提示操作结果并保持流程连续——**任何动画都不应阻塞用户输入**。旧版 13 个动效组件与分寸讨论见 [docs/旧版界面与动效设计.md](docs/旧版界面与动效设计.md)。
 
 ---
 
@@ -999,6 +957,30 @@ python tests/verify_algorithms_math.py
 
 ## 常见问题
 
+**v0.3 Beta 可以用于正式项目吗？**
+
+可以拿来做测算，但它仍是 Beta：正式交付前请用同一份数据复核关键结果，或者拿旧版 Fusion / Ultra 对一遍。已有项目建议保留原版与配置，不要直接覆盖。
+
+**Pro 和 Pro Max 的测算结果应该一致吗？**
+
+两条线同源算法。同一份数据、同一组参数下，Pro（前身 Fusion）与 Pro Max（前身 Ultra）的 LP / 逐日仿真 / 贪心应能对拍；一致性由 `tools/parity_pro.py` / `tools/parity_pro_max.py` 守着（48/48）。要是你复算出了对不上的数，请提 Issue 附上数据。
+
+**Fusion / Ultra 的配置和项目文件能直接迁移吗？**
+
+不保证直接兼容。先备份，再用同一份数据在新版里复核关键结果；映射配置一般能重新自动识别一次。
+
+**两个版本能同时装吗？**
+
+可以。两个包是独立目录（`LoomGrid-Pro\` 与 `LoomGrid-ProMax\`），互不干扰。
+
+**为什么两个安装包都是 258 MB？**
+
+两套都带同一套 Python + Qt/QML 运行时，差在 Python 代码层，不改变体积量级。
+
+**遇到测算差异，应该提交什么？**
+
+脱敏的原始文件、所用的映射配置、版本号、电价设置，以及对比的两个结果数字。能给的话附上导出验证表。
+
 **为什么 Ultra 坚持单文件？**
 
 一半强迫症（天秤座），一半实用——拷一个 `.py` 到装了 Python 的机器就能跑。代价写在[架构与设计](#架构与设计)里，不掩饰：36.5k 行没有模块边界，IDE 跳转慢。
@@ -1024,6 +1006,8 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 **启动要好几秒，正常吗？**
 
 正常。首次启动要把 Python 运行时和依赖加载进内存，3–8 秒。如果超过 30 秒还没反应，大概率是杀软在扫 `_internal\` 里的几千个文件。
+
+（上文说的「启动 0.18s / 66 MB」是源码直跑、热态、开发机的实测；打包版首次启动要解包运行时，两者测试条件不同，不能直接比。）
 
 **界面中文显示成方框，或者导出的 CSV 乱码？**
 

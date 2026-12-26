@@ -74,8 +74,8 @@
   --pad:clamp(20px,4.4vw,64px);
   --hdr:48px;
   /* 字阶：文本主尺 6 级（10.5 / 12.5 / 14.5 / 16 / 18 / 22）+ 展示阶 */
-  --fs-1:10.5px;--fs-2:12.5px;--fs-3:14.5px;--fs-4:16px;--fs-5:18px;--fs-6:22px;
-  --fs-lead:clamp(15px,1.22vw,17.5px);--fs-h3:clamp(18px,1.8vw,24px);--fs-h3-xl:clamp(22px,2.3vw,31px);
+  --fs-1:11px;--fs-2:13px;--fs-3:15px;--fs-4:16px;--fs-5:18px;--fs-6:22px;
+  --fs-lead:clamp(15.5px,1.22vw,18px);--fs-h3:clamp(18px,1.8vw,24px);--fs-h3-xl:clamp(22px,2.3vw,31px);
   --fs-h2:clamp(30px,4.4vw,56px);--fs-h1:clamp(36px,6.6vw,96px);--fs-h1-sm:clamp(26px,8.2vw,44px);
   --fs-cover:clamp(46px,9vw,128px);--fs-num:clamp(34px,4vw,58px);--fs-giant:clamp(180px,23vw,330px);
   --fs-seal:40px;--fs-card:32px;
@@ -121,6 +121,7 @@ main,header,footer{position:relative;z-index:2}
 .top .gh:hover{color:var(--red)}
 @media (max-width:860px){.top nav{display:none}}
 @media (max-width:560px){.brand i{display:none}.top .gh{font-size:var(--fs-1)}}
+@media (max-width:420px){.top .gh{display:none}}
 
 /* 阅读进度（一根书签红线） */
 #prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;background:var(--red);
@@ -283,8 +284,8 @@ html.js.entered .hero .hero-meta{--at:8}
 @media (prefers-reduced-motion:reduce){
   html.js h1 .w,html.js.entered h1 .w{opacity:1;transform:none;animation:none}
   h1 em{transition:none}
-  html.js .hero .runhead,html.js .hero .kicker,html.js .hero .vside,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta{opacity:1;animation:none}
-  html.js .hero .seal{opacity:.88;animation:none}
+  html.js .hero .runhead,html.js .hero .kicker,html.js .hero .vside,html.js .hero .lead.sub,html.js .hero .cta,html.js .hero .hero-meta,html.js.entered .hero .runhead,html.js.entered .hero .kicker,html.js.entered .hero .vside,html.js.entered .hero .lead.sub,html.js.entered .hero .cta,html.js.entered .hero .hero-meta{opacity:1;animation:none}
+  html.js .hero .seal,html.js.entered .hero .seal{opacity:.88;animation:none}
   html.js .hero .runhead::before{transform:scaleX(1);animation:none}
 }
 @media (max-width:640px){h1{font-size:var(--fs-h1-sm)}h1 .ln{white-space:normal}
@@ -801,7 +802,7 @@ html.js [data-rev].in{opacity:1;transform:none}
     </h1>
     <div class="seal" aria-hidden="true">织<small>Looms grid</small></div>
     <span class="vside" aria-hidden="true">织 · 样 · 册 &nbsp; MMXXVI</span>
-    <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。曲线下面跑的是线性规划，不是经验系数表。</p>
+    <p class="lead sub">读进客户的电表数据和当地分时电价，算清楚<b>装多大</b>、<b>怎么充放</b>、<b>几年回本</b>。从原始负荷到测算结果，每一步都能复核。</p>
     <div class="cta">
       <a class="btn ink" href="#get">下载 Windows 版 <span class="ar">↓</span></a>
       <a class="btn line" href="#work">看工作台 <span class="ar">↓</span></a>
@@ -923,7 +924,7 @@ html.js [data-rev].in{opacity:1;transform:none}
       <figure class="shot" data-i="3">
         <div class="shot-frame">
           <div class="shot-mat"><div class="shot-hold">
-            <img src="assets/promax-professional.png" alt="专业分析：月度充放电空间 · 储能容量规划" width="1260" height="850" loading="lazy" decoding="async">
+            <img src="assets/promax-professional.png" alt="专业分析：月度充放电空间 · 储能容量规划" width="2205" height="1488" loading="lazy" decoding="async">
           </div></div>
           <button class="zoom" type="button" aria-label="放大查看：专业分析">⤢ 放大</button>
         </div>
@@ -956,7 +957,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   <span class="bignum" aria-hidden="true">三</span>
   <div class="chap"><span class="cn">第三章</span><span class="en">Three Engines</span><span class="bar"></span></div>
   <h2 class="split">同一天，三种调度。</h2>
-  <p class="lead" data-rev>一个省了 1,663 元，一个只省了 11 元。同一条负荷曲线、同一组电价、同一套储能配置——差别在于，算法被设计来解决什么问题。</p>
+  <p class="lead" data-rev>一个省了 1,663 元，一个只省了 11 元。同一条负荷曲线、同一组电价、同一套储能配置——差别在于，算法被设计来解决什么问题。曲线下面跑的是线性规划，不是经验系数表。</p>
   <figure class="fig-plate" data-rev>
     <img src="assets/engines.webp" alt="三引擎对拍：LP、逐日仿真、贪心在同一条负荷曲线上的 SOC 轨迹" width="2400" height="1320" loading="lazy" decoding="async">
     <figcaption><span><i class="pn">图版 07</i> — 三引擎对拍</span><span>同一 96 点负荷 · 同一电价 · SOC 轨迹</span></figcaption>
@@ -1379,6 +1380,7 @@ html.js [data-rev].in{opacity:1;transform:none}
         warpEls.forEach(function (w) { w.setAttribute('opacity', 1); });
         bandEls.forEach(function (b) { b.setAttribute('opacity', 1); });
         ax.classList.add('in'); cursorG.style.display = 'none';
+        showProbe(idxCur);
         return;
       }
       warpEls.forEach(function (w, k) { setTimeout(function () { w.setAttribute('opacity', 1); }, 40 + k * 14); });
@@ -1394,7 +1396,7 @@ html.js [data-rev].in{opacity:1;transform:none}
         var fi = e * (n - 1), i0 = Math.floor(fi), i1 = Math.min(n - 1, i0 + 1), f = fi - i0;
         cDot.setAttribute('cx', cx.toFixed(1));
         cDot.setAttribute('cy', (yL(H.load[i0]) + (yL(H.load[i1]) - yL(H.load[i0])) * f).toFixed(1));
-        if (k < 1) requestAnimationFrame(step); else cursorG.style.display = 'none';
+        if (k < 1) requestAnimationFrame(step); else { cursorG.style.display = 'none'; showProbe(idxCur); }
       });
     }
     if (document.documentElement.classList.contains('pre-on')) {
@@ -1413,7 +1415,8 @@ html.js [data-rev].in{opacity:1;transform:none}
     var ringD = el('circle', { r: 9, fill: 'none', stroke: 'rgba(166,52,39,.55)', 'stroke-width': 1, opacity: 0 }, probeG);
     var pinsG = el('g', {}, svg);
 
-    var idxCur = Math.round(n * 0.36);
+    var idxCur = 0, _mxL = -1;
+    for (i = 0; i < n; i++) { if (H.load[i] > _mxL) { _mxL = H.load[i]; idxCur = i; } }
     var pins = [];
 
     function hhmm(idx) {
@@ -2124,8 +2127,8 @@ html.js [data-rev].in{opacity:1;transform:none}
       });
     }
 
-    function pick(engine, spread) {
-      var row = CD.data[engine][ci][pj];
+    function pickAt(engine, cIdx, pIdx, spread) {
+      var row = CD.data[engine][cIdx][pIdx];
       if (spread <= SPS[0]) return row[0];
       if (spread >= SPS[SPS.length - 1]) return row[row.length - 1];
       for (var k = 0; k < SPS.length - 1; k++) {
@@ -2139,6 +2142,11 @@ html.js [data-rev].in{opacity:1;transform:none}
       }
       return row[0];
     }
+    function pick(engine, spread) { return pickAt(engine, ci, pj, spread); }
+    var DEF_CI = CAPS.indexOf(2000), DEF_PJ = PMS.indexOf(400);
+    if (DEF_CI < 0) DEF_CI = Math.floor(CAPS.length / 2);
+    if (DEF_PJ < 0) DEF_PJ = Math.floor(PMS.length / 2);
+    var BASE_LP = pickAt('lp', DEF_CI, DEF_PJ, 0.9) || 0;
     function money(v) { return '¥' + Math.round(v).toLocaleString('en-US'); }
     function setMoney(id, v) {
       var n = $(id); if (!n) return;
@@ -2172,7 +2180,8 @@ html.js [data-rev].in{opacity:1;transform:none}
       var exact = SPS.some(function (v) { return Math.abs(v - sp) < 1e-9; });
       $('cfgYr').innerHTML = '示例日节省：LP <b>' + money(lp) + '</b> · 逐日仿真 <b>' + money(sim) + '</b> · 贪心 <b>' + money(gr) +
         '</b>　→　按相同工况重复 365 天，理论折算约 <b>' + money(lp * 365) + '</b>（LP，按未取整日节省折算）' +
-        (exact ? '' : ' <span style="color:var(--gold)">· 网格间线性插值</span>');
+        (exact ? '' : ' <span style="color:var(--gold)">· 网格间线性插值</span>') +
+        (function () { var d = lp - BASE_LP; return Math.abs(d) < 1 ? '　·　与默认配置持平' : '　·　较默认配置 ' + (d > 0 ? '+' : '−') + money(Math.abs(d)); })();
     }
     if (rng) rng.addEventListener('input', render);
 

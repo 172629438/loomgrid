@@ -18,6 +18,7 @@
 - **可信度/数字**：已知边界「没有单元测试框架」→ pytest 1330 passed + 121 个 verify 脚本 + CI 53 项；算法行数表按实际更新（spaces 334 / dispatch 660 / milp 431 / finance 226 / battery 156）并补「12 模块 2,966 + _common 502 + __init__ 66 = 3,534」；120 → 121 脚本；「现役代码」→「四份主程序」。
 - **措辞**：offline 承诺改「核心测算完全离线」；杀软 FAQ 改「核实来源→报 Issue」；许可表述改「源码公开、免费使用：基于 MIT 修改的许可证，含特定主体排除条款」；「唯一能直接发现」→「最直观的核验手段之一」；「45 天不是年度」→「连续 45 天的模拟数据」。
 - **版本说明 / 架构**：开头注明现行版本 v0.3 Beta；`### 现役版本` → `### 前代版本（Fusion / Ultra）`；架构章加一段 v0.3 Beta 新工作台（QML + Qt Quick）并指向 docs/adr。
+- **复审 P1 落地**：三引擎口径（少放 39.6% / 套利 −27.9% + 口径声明）；「细节」6 处措辞（latin1 兜底 / .xlsb / MAD=0 跳过 / 原子替换限定 / 依赖降级小标题 / 格式兼容小标题）；竞品 SAM 措辞；FAQ 增 6 条（v0.3 Beta 能否用于正式项目 / 两线一致性 / 迁移 / 并存 / 258MB / 差异提交）；English summary 折叠；动效长文迁 `docs/旧版界面与动效设计.md`。
 
 ---
 
@@ -36,6 +37,7 @@
 - **补图（真窗口）**：`pro-main.png` / `pro-done.png`（1960×1330）、`pro-mapping.png`（1960×1330）、`pro-preview.png`（2100×1400）四张换 `windows` QPA 真窗口重拍：主窗是已载入 wide_96.xlsx 的完成态（不再空态），输出路径改 `D:\DSwork\负荷数据样例\_landing_shots\输出`（不再 Temp 随机串）；图注同步。只剩 `promax-professional.png` 是离屏（Pro Max 窗口）。
 - **复检二**：`engTable` 去 `data-rev`（details 展开时不再等 8s 兜底才显形）；`#tuneAsk` 补 `aria-hidden="true"`。
 - **数据资产**：`docs/assets/pro-main.png`、`pro-mapping.png`、`pro-preview.png`、`promax-professional.png`、`pro-done.png` + 5 张 thumb webp。
+- **复审 P1 落地**：Hero 副标题改写（「每一步都能复核」）、线性规划句迁第三章；图版 01 默认探针（负荷峰值 17:30）；配置区「较默认配置 ±¥」；字号下限（fs-1 11 / fs-2 13 / fs-3 15 / lead 15.5–18）；prefers-reduced-motion 补 `.entered` 选择器（动效 0）；320 宽去 `.gh` 溢出；promax-professional 换真窗口图（2205×1488）。
 
 ---
 
