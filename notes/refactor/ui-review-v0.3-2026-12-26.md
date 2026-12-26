@@ -228,6 +228,35 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 ## 8. 回归
 
-- `python -m pytest tests -q` → **1328 passed**（基线 1321 + 7 新测试）
+- `python -m pytest tests -q` → **1330 passed**（基线 1321 + 9 新测试：regressions 6 + data_format 3）
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS（QML 改动后重跑）
 - 其余见 acceptance bundle。
+
+## 9. 复核整改（独立只读复核后补）
+
+独立复核（只读子代理）给出两点意见，均已处置：
+
+1. **证据过期（P1）**：build_release 里的 metrics / contrast / manifest 是改前快照，报告里写的「已改」与文件对不上。
+   → 已重跑 4 套截图 + `ui_metric_report.py` + `ui_contrast_audit.py`：
+   - Pro 主窗控件高度 h={17:6, **32:14**}（CheckBox 40→32 生效）；Pro Max 主窗 h={34:1, **36:16**, 40:63}（**43 已消失**）；
+   - `contrast_audit.txt` **fails: 0**（danger on bgRaised 5.19:1 OK）。
+2. **「按键检查无盲区」只点了主按钮（P0）**：→ 新增 `tools/ui_button_sweep.py`（按钮巡检）：
+   对 Pro 的对话框窗口，把里面 enabled 的按钮类控件（LgBtn/RadioButton/CheckBox…）逐个 QTest 真点，
+   每个（窗口,按钮）各自一个子进程从零跑（避免互相污染）；记录：点前/点后 state、新窗列表、对话框是否还在。
+   结果 `build_release/ui_review/button_sweep_pro.json`（详见 §5.1）。
+
+### 5.1 按钮巡检结果（button_sweep_pro.json）
+
+`tools/ui_button_sweep.py`：对 Pro 的每个对话框窗口，把里面 enabled 的按钮类控件（LgBtn / RadioButton / CheckBox / B / ToolButton …）
+**逐个 QTest 真点**；每个（窗口,按钮）各自一个子进程从零跑（避免互相污染）；记录点前/点后 state、新窗列表、对话框是否还在。
+共 33 条：MappingDialog 16 + ExportConfirmDialog 13 + NoticeDialog（生成完成）4。
+
+| 窗口 | 按钮数 | 逐个真点 | 结果摘要 |
+|---|---:|---:|---|
+| MappingDialog | 16 | 16 | 留在 mapping：刷新列名 / 4× Radio（长表·宽表·转置·示数表）/ 4×查看示例 / 保存配置 CheckBox / 智能识别 / 上次配置 / 撤销上次映射；**跳过此文件** → state=failed；**取消全部** → cancelled；**确认** → preview + 新窗「负荷曲线预览与设置」（弹窗 ✓） |
+| ExportConfirmDialog | 13 | 13 | 留在 confirm：倍率… / 容量… / 重置自定义 / 仅显示自定义项 / 全选 / 全不选 / 反选 / 新建文件夹 / 打开文件夹；**浏览** → 新窗「选择目录」（✓）；**确定生成** → generating；**返回预览窗口** → preview + 新窗预览（✓）；**取消** → cancelled |
+| NoticeDialog(生成完成) | 4 | 4 | 打开输出目录 / 复制路径 / 打开报告（留在 done）；**关闭** → 对话框不再 visible |
+
+覆盖边界（如实）：巡检做的是 Pro 的 3 个对话框（按钮型控件 33/33）；主窗 / 预览窗 / 专业分析窗的按钮靠
+`ui_dialog_audit`（主按钮）+ e2e（每轮 16 次 QTest 真点）+ 截图流程（弹窗链路），**没逐个全点**；
+Pro Max 的按钮靠 e2e（20 次 QTest）+ 截图流程（aux 4 件 ×3、策略、确认），也没做同类 sweep。

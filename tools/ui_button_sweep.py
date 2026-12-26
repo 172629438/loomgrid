@@ -1,0 +1,313 @@
+# -*- coding: utf-8 -*-
+"""按钮巡检（Pro）：对每个对话框窗口，把它里面 enabled 的「按钮类控件」逐个 QTest 真点，
+记下每一次点击之后发生了什么（弹窗 / 状态变化 / 对话框关闭 / 无可见变化）。
+
+每个 (窗口, 按钮序号) 用一个子进程（--one）跑，状态从零开始，避免互相污染。
+
+用法：
+    python tools/ui_button_sweep.py                  # 批量（子进程）
+    python tools/ui_button_sweep.py --one mapping 3  # 单点
+
+输出： build_release/ui_review/button_sweep_pro.json
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
+
+from PySide6.QtCore import QObject, QPointF, Qt, QTimer  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
+BUTTON_CLS = {'LgBtn', 'B', 'Act', 'ToolButton', 'TabButton', 'CheckBox',
+              'RadioButton', 'StrategyButton', 'ActionButton'}
+
+# PySide 会把「无 QObject 父对象的 QML Dialog」当成 Python 拥有 → wrapper 一没引用就被删。
+# 这里全局保一下，否则 _survey 返回后对象就被回收（已踩：libshiboken Internal C++ object already deleted）。
+_KEEP = []
+
+
+def _cls(o):
+    try:
+        return o.metaObject().className().split('_')[0]
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+def _buttons(win):
+    """win 里 enabled + visible + 有 text 的按钮类控件（保持 findChildren 顺序）。"""
+    out = []
+    for o in win.findChildren(QObject):
+        try:
+            if _cls(o) not in BUTTON_CLS:
+                continue
+            t = o.property('text')
+            if t is None or not str(t).strip():
+                continue
+            if o.property('visible') is not True:
+                continue
+            if o.property('enabled') is False:
+                continue
+            out.append(o)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def _button_info(o):
+    try:
+        return {'cls': _cls(o), 'text': str(o.property('text'))[:30],
+                'w': round(float(o.property('width') or 0), 1),
+                'h': round(float(o.property('height') or 0), 1)}
+    except Exception:  # noqa: BLE001
+        return {'cls': '', 'text': '?', 'w': 0, 'h': 0}
+
+
+def _click(o):
+    p = o.mapToScene(QPointF(o.width() / 2.0, o.height() / 2.0))
+    w = o.window() if hasattr(o, 'window') else None
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, p.toPoint())
+
+
+def _titles(app):
+    out = []
+    for w in app.topLevelWindows():
+        try:
+            if w.isVisible():
+                out.append(str(w.title() or ''))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def _find_dlg(root, cls_sub):
+    for o in root.findChildren(QObject):
+        try:
+            if cls_sub in o.metaObject().className() and o.property('visible') is True:
+                return o
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def _pump(app, n=20, dt=0.05):
+    for _ in range(n):
+        app.processEvents()
+        time.sleep(dt)
+
+
+def _probe(app, bridge, target, idx):
+    """在 target 还活着的时候（同一个栈）读按钮清单 + 点第 idx 个 + 记结果。"""
+    rec = {'key': getattr(_survey, 'key', ''), 'idx': idx}
+    try:
+        btns = _buttons(target)
+    except Exception as e:  # noqa: BLE001
+        rec['error'] = 'buttons: ' + repr(e)
+        return rec
+    info = [_button_info(b) for b in btns]
+    rec['n_buttons'] = len(btns)
+    rec['buttons'] = info
+    if idx >= len(btns):
+        rec['error'] = 'idx out of range'
+        return rec
+    before_titles = _titles(app)
+    before_state = bridge.state
+    try:
+        _click(btns[idx])
+    except Exception as e:  # noqa: BLE001
+        rec['error'] = repr(e)
+        return rec
+    _pump(app, 25)
+    after_titles = _titles(app)
+    rec['button'] = info[idx]
+    rec['before_state'] = before_state
+    rec['after_state'] = bridge.state
+    rec['new_windows'] = [t for t in after_titles if t not in before_titles]
+    try:
+        rec['still_visible'] = bool(target.property('visible'))
+    except Exception:  # noqa: BLE001
+        rec['still_visible'] = None
+    return rec
+
+
+def _survey(app, bundle, case, outdir):
+    """跑流程并把目标窗口找回来；返回目标窗口对象（或 None）。"""
+    from e2e_pro import EngineBundle
+    bridge = bundle.bridge
+    root = bundle.engine.rootObjects()[0]
+
+    req = {'token': None, 'kind': None, 'payload': None}
+
+    def on_dialog(token, kind, payload):
+        req['token'], req['kind'], req['payload'] = token, kind, payload
+
+    bridge.dialogRequested.connect(on_dialog)
+    bridge.addFiles([case['path']])
+    bridge.startWithOutput(outdir)
+
+    key = getattr(_survey, 'key', None)
+    t0 = time.time()
+    done_mapping = False
+    while time.time() - t0 < 90:
+        app.processEvents()
+        st = bridge.state
+        if key == 'mapping' and st == 'mapping':
+            dlg = _find_dlg(root, 'MappingDialog')
+            if dlg is not None:
+                # 刚弹出时还在读列名（按钮禁着）——等它 ready（同截图流程 pump 20）
+                _pump(app, 25)
+                return _probe(app, bridge, dlg, _survey.idx)
+        if key in ('export', 'notice', 'prowin', 'promode'):
+            if st == 'mapping' and not done_mapping and req['kind'] == 'mapping':
+                dlg = _find_dlg(root, 'MappingDialog')
+                if dlg is not None:
+                    # 点确认（自动识别的映射已填好）
+                    for o in _buttons(dlg):
+                        if str(o.property('text')) == '确认':
+                            _click(o)
+                            done_mapping = True
+                            break
+        if key in ('export', 'notice', 'prowin', 'promode') and st == 'preview':
+            w = None
+            for ww in app.topLevelWindows():
+                try:
+                    if ww.isVisible() and '负荷曲线预览与设置' in str(ww.title() or ''):
+                        w = ww
+                        break
+                except Exception:  # noqa: BLE001
+                    pass
+            if w is not None and bridge.preview.active and not getattr(bridge.preview, 'busy', False):
+                if key in ('export', 'notice'):
+                    for o in _buttons(w):
+                        if str(o.property('text')) == '生成图表':
+                            _click(o)
+                            break
+                elif key in ('prowin', 'promode'):
+                    _KEEP.append(w)
+                    return ('preview_ready', w)
+        if key in ('export', 'notice') and st == 'confirm' and bundle.export_confirm.totalCount > 0:
+            w = None
+            for ww in app.topLevelWindows():
+                try:
+                    if ww.isVisible() and '生成确认清单' in str(ww.title() or ''):
+                        w = ww
+                        break
+                except Exception:  # noqa: BLE001
+                    pass
+            if w is not None:
+                if key == 'export':
+                    _pump(app, 10)
+                    return _probe(app, bridge, w, _survey.idx)
+                # notice: 点确定生成
+                for o in _buttons(w):
+                    if str(o.property('text')) == '确定生成':
+                        _click(o)
+                        break
+        if key == 'notice' and st in ('done', 'failed', 'cancelled'):
+            # 生成完成通知
+            for o in root.findChildren(QObject):
+                try:
+                    if (o.property('visible') is True
+                            and str(o.property('title') or '') == '生成完成'):
+                        _pump(app, 8)
+                        return _probe(app, bridge, o, _survey.idx)
+                except Exception:  # noqa: BLE001
+                    pass
+            if time.time() - t0 > 60:
+                break
+        if key in ('prowin', 'promode') and st == 'preview':
+            # 触发专业模式选择（嵌套事件循环）
+            pass
+        time.sleep(0.03)
+    return None
+
+
+def run_one(key, idx, out_file):
+    app = QGuiApplication.instance() or QGuiApplication([])
+    from e2e_pro import EngineBundle
+    import _e2e_fixtures as fx
+
+    tmp = tempfile.mkdtemp(prefix='lg_sweep_')
+    outdir = os.path.join(tmp, 'out')
+    os.makedirs(outdir, exist_ok=True)
+    from services import config as _cfgmod
+    _cfgmod.Config.FILE = os.path.join(tmp, 'column_mapping_config.json')
+    _cfgmod.Config.BACKUP_DIR = os.path.join(tmp, 'config_backups')
+    case = fx.make_wide(tmp)
+
+    bundle = EngineBundle()
+    _survey.key = key
+    _survey.idx = idx
+    bridge = bundle.bridge
+
+    rec = None
+    if key in ('mapping', 'export', 'notice'):
+        rec = _survey(app, bundle, case, outdir)
+    else:
+        rec = {'key': key, 'idx': idx, 'error': 'unsupported key'}
+
+    if rec is None:
+        rec = {'key': key, 'idx': idx, 'error': 'target not found'}
+    print('@@SWEEP@@' + json.dumps(rec, ensure_ascii=False))
+    return 0 if 'error' not in rec or rec.get('n_buttons') else 2
+
+
+def main(argv=None):
+    argv = sys.argv if argv is None else argv
+    if len(argv) >= 4 and argv[1] == '--one':
+        return run_one(argv[2], int(argv[3]), argv[4] if len(argv) > 4 else '')
+
+    keys = ['mapping', 'export', 'notice']
+    subset = False
+    if len(argv) > 1 and not argv[1].startswith('--'):
+        keys = argv[1:]
+        subset = True
+    out = []
+    if subset:
+        path0 = os.path.join(ROOT, 'build_release', 'ui_review', 'button_sweep_pro.json')
+        if os.path.exists(path0):
+            old = json.load(open(path0, encoding='utf-8'))
+            out = [r for r in old if r.get('key') not in keys]
+    for key in keys:
+        # 先跑 idx 0 拿按钮清单
+        p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, '0'],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+        if not line:
+            out.append({'key': key, 'error': 'no output', 'stderr': p.stderr[-500:]})
+            continue
+        first = json.loads(line[len('@@SWEEP@@'):])
+        n = first.get('n_buttons', 0)
+        out.append(first)
+        for i in range(1, n):
+            p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, str(i)],
+                               capture_output=True, text=True, encoding='utf-8', errors='replace')
+            line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+            if line:
+                out.append(json.loads(line[len('@@SWEEP@@'):]))
+            else:
+                out.append({'key': key, 'idx': i, 'error': 'no output'})
+
+    path = os.path.join(ROOT, 'build_release', 'ui_review', 'button_sweep_pro.json')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(out, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    print('sweep records:', len(out), '->', path)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
