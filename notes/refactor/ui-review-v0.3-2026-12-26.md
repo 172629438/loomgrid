@@ -348,3 +348,22 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - **LgBtn 分档**：新增 `size` 属性 sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）；theme `_CTL` 补 ctlXs 26、ctlSm2 28。「收起日志」按钮使用 size: "sm"。
 - 测试：test_lgbtn_size_tiers / test_compact_log_collapse → pytest 1332 passed；e2e_pro 9/9。
 - **Pro Max 欢迎页 3 键 sweep 仍没做成**：`--one welcome 0` 在临时 debug 脚本里能拿到（visible=True），搬进 sweep 的 run_one 却搜不到（同参数、同顺序）；本轮未继续查，记待办。
+
+
+### §5.3 Pro Max 欢迎页 3 键 sweep（补齐，2026-12-26）
+
+`tools/ui_button_sweep_welcome.py`（独立脚本，顺序同 debug：QGuiApplication → _Bundle → pump 3s → 找 title「欢迎使用…」）
+→ `build_release/ui_review/button_sweep_promax_welcome.json`（3 条）：下次启动时显示欢迎页（CheckBox）→ 仍在；查看手册 → 仍在；
+进入工作台 → 对话框关闭（still_visible=false）。
+之前 `ui_button_sweep_promax.py --one welcome` 找不到 dialog（同参数独立脚本能拿到）—— 该路径失效，改用本独立脚本完成。
+
+### §10 追加（第六轮：GPT 高级感看图 → 落地）
+
+- 方案：`gpt-ui-premium-prompt.md`（6 图：pro/promax 深+浅 各 3）+ `gpt-ui-premium-2026-12-26.md`
+- 落地 1（68b7557）：deep bgRaised #181D28 / textSecondary #ADB6C6 / textTertiary #8994A6；
+  light bgBase #F3F5F8 / bgRaised #F7F9FC；LgBtn 禁用态去彩色（bgRaised+lineSubtle+textTertiary）
+- 落地 2（a58d3cb）：pro_max PreviewDialog 补 palette.*（Basic 控件不再浅色）
+- 落地 3（dac6b09）：预览页签选中态显式（accent 底 + accentInk 字）
+- 前后对比截图：`build_release/ui_review/pro_before_premium`（12）/`pro_light_before_premium`（12）
+  对比 `pro/`、`pro_light/`（改后）——用 68b7557 之前的 theme token 重跑得到「前」。
+- 备注：build_release/*.png 在 .gitignore 里（不入库），实物在本地 build_release/ui_review（80+ 张）。
