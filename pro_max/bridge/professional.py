@@ -190,6 +190,8 @@ class ProfessionalBridge(QObject):
 
         # G-13：auxiliary 对话框的 accept 信号要有人接（之前零监听）
         self._auxiliary.simulationAccepted.connect(self._on_simulation_accepted)
+        self._auxiliary.modeAccepted.connect(self._on_mode_accepted)
+        self._auxiliary.feedbackAccepted.connect(self._on_feedback_accepted)
 
         self._signals.finished.connect(
             self._on_finished,
@@ -1111,6 +1113,18 @@ class ProfessionalBridge(QObject):
 
 
     # ---------- B8-07 auxiliary ----------
+
+    def _on_mode_accepted(self, mode) -> None:
+        """G-13：ProfessionalModeDialog 选定模式 → 用该模式打开专业分析窗口。"""
+        if str(mode) in ("A", "B", "C"):
+            try:
+                self.open(str(mode))
+            except Exception:
+                pass
+
+    def _on_feedback_accepted(self) -> None:
+        """G-13：PVFeedbackDialog 确认（只读浏览）→ 刷一下状态。"""
+        self.stateChanged.emit()
 
     def _on_simulation_accepted(self, configs) -> None:
         """G-13：SimulationConfigDialog 确认 → 把模拟月数据写回 model 并重算。"""

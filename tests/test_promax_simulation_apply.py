@@ -88,3 +88,31 @@ def test_tool_fallback_route_opens_professional():
     assert _tool_fallback_route("diagnosis", p) is True
     assert _tool_fallback_route("unknown_tool", p) is False
     assert _tool_fallback_route("simulation", None) is False
+
+
+def test_tool_fallback_route_runs_mapped_action():
+    from pro_max.bridge.app import _tool_fallback_route
+
+    class _PB:
+        def __init__(self):
+            self.calls = []
+
+        def runAction(self, name, payload):
+            self.calls.append((name, payload))
+
+    class _PV:
+        def __init__(self):
+            self.professional = _PB()
+            self.mode = None
+
+        def openProfessional(self, mode):
+            self.mode = mode
+
+    pv = _PV()
+    assert _tool_fallback_route("diagnosis", pv) is True
+    assert pv.mode == "A"
+    assert pv.professional.calls == [("diagnose", {})]
+
+    pv2 = _PV()
+    assert _tool_fallback_route("batch", pv2) is True
+    assert pv2.professional.calls == []  # batch 没有对应专业 action

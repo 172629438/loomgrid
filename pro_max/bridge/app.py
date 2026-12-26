@@ -58,9 +58,17 @@ STATE_TEXT = {
 
 _TOOL_FALLBACK_ROUTES = {"simulation", "diagnosis", "economics", "optimization", "batch"}
 
+# 主窗工具菜单 → 专业分析 action（打开专业窗口后接着跑它的那一项）
+_TOOL_ACTION_MAP = {
+    "diagnosis": "diagnose",
+    "economics": "settlement",
+    "optimization": "optimization",
+    "simulation": "simulation",
+}
+
 
 def _tool_fallback_route(name, preview_ui) -> bool:
-    """G-12：主窗工具菜单在 app_services 里没 service 时，改走「打开专业分析窗口（A 模式）」。"""
+    """G-12：主窗工具菜单在 app_services 里没 service 时，改走「打开专业分析窗口（A 模式）+ 跑对应 action」。"""
     if name not in _TOOL_FALLBACK_ROUTES or preview_ui is None:
         return False
     opener = getattr(preview_ui, "openProfessional", None)
@@ -68,9 +76,20 @@ def _tool_fallback_route(name, preview_ui) -> bool:
         return False
     try:
         opener("A")
-        return True
     except Exception:
         return False
+
+    action = _TOOL_ACTION_MAP.get(name)
+    if action:
+        try:
+            pb = getattr(preview_ui, "professional", None)
+            runner = getattr(pb, "runAction", None) if pb is not None else None
+            if callable(runner):
+                runner(action, {})
+        except Exception:
+            pass
+
+    return True
 
 
 class AppBridge(QObject):
