@@ -42,7 +42,7 @@
 
 <a href="https://172629438.github.io/loomgrid/"><img src="assets/readme/banner.png" alt="LoomGrid — 把一条负荷曲线，织成一份能签的方案（点图进在线版）"></a>
 
-<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、v0.3 Beta 五组界面实拍、四层架构图</sub></div>
+<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、v0.3 Beta 界面实拍、四层架构图</sub></div>
 
 ---
 
@@ -126,7 +126,7 @@ LoomGrid ships **33 grid pricing zones built in**, and does the rest of the chai
 - **Economics** — NPV / IRR / payback / LCOE, with demand charges, battery degradation, and the 114号文 capacity-price mechanism
 - **Output** — dual-theme charts, Excel export, and a printable sizing report
 
-No installer, no Python required: download a release archive, unzip, double-click. Source-available under a modified MIT-based licence (Anthropic excluded); see LICENSE for details. Core sizing runs fully offline — no account, no telemetry, no cloud; an online PV dataset is contacted only when you explicitly ask for it.
+No installer, no Python required: download a release archive, unzip, double-click. Source-available under a modified MIT-based licence (Anthropic excluded); see LICENSE for details. Core sizing needs no network: no account, no telemetry, no cloud. An online PV dataset is contacted only when you explicitly ask for it.
 
 ```text
 pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
@@ -228,7 +228,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 想看看真实项目的弯路长什么样 | **[Reference v2.29](https://github.com/172629438/loomgrid/releases/tag/reference-v2.29.0)** |
 | 想看某个功能最早怎么写的 | **[Fusion v1.1 ~ v2.3.0](https://github.com/172629438/loomgrid/releases)** |
 
-两个现役版本不是「新旧」，是**两条路线**：
+两个前代版本不是「新旧」，是**两条路线**：
 
 <img src="assets/readme/plate-06-versions.png" alt="图版 06 — 两条路线：Fusion 求稳 / Ultra 求全">
 
@@ -236,7 +236,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 | | **Fusion v2.3.40** | **Ultra v3.2.10** |
 |---|---|---|
-| 定位 | **生产推荐** | 功能最全 |
+| 定位 | 稳定优先（当年生产推荐） | 功能最全 |
 | 代码量 | 9,533 行 | 36,476 行 |
 | 架构 | 另写一遍，流式处理 | 单文件全功能 |
 | 吞吐 | Ultra 的三成 | 基准 |
@@ -532,7 +532,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 ### 界面实拍
 
-新版截图来自 **Pro / Pro Max v0.3 Beta 的真窗口**（Windows 175% 缩放、真实渲染）：注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
+新版截图来自 **Pro / Pro Max v0.3 Beta**：`pro-*.png` 四张是 Windows 175% 缩放下的真窗口实拍，`promax-professional.png` 是离屏渲染。注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
 
 #### 图版 07 · 工作台
 
@@ -567,7 +567,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 整套流水线在 `tools/shot_lab.py`，改版后重跑一遍即可刷新全部截图。
 
-#### 图版 07 · 数据接入
+#### 旧图版 · 数据接入
 
 <table>
 <tr>
@@ -579,7 +579,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### 图版 08 · 负荷构造
+#### 旧图版 · 负荷构造
 
 <table>
 <tr>
@@ -588,7 +588,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### 图版 09 · 分析与出图
+#### 旧图版 · 分析与出图
 
 <table>
 <tr>
@@ -600,7 +600,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 </tr>
 </table>
 
-#### 图版 10 · Fusion
+#### 旧图版 · Fusion
 
 Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全用在读表与算账上。
 
@@ -985,7 +985,7 @@ python tests/verify_algorithms_math.py
 
 ### 打算做
 
-- **GUI 路径的自动化回归** —— 现在核心算法有 CI 53 项断言兜底，界面点击路径全靠人工。想用 pytest-qt 把主流程串起来，但模态对话框是硬骨头
+- **GUI 路径的自动化回归** —— 现有 `tools/e2e_pro.py` / `tools/e2e_promax.py`（离屏端到端）与按钮巡检，真实桌面点击仍偏人工。想用 pytest-qt 把主流程串起来，但模态对话框是硬骨头
 - **Fusion 的分层收口** —— `core/` `services/` `plotting/` `api/` 四层已拆完，现在剩下的是 GUI 与业务编排还在 `apps/` 那两个入口文件里。下一步要不要把 GUI 也切出去，看它还能不能保持「一个文件拿得走」的好处
 - **Ultra 的渐进拆分** —— `algorithms/` 已经拆出去了；数据加载层与配置层在 Fusion 那边已成了 `core/ingest.py` 与 `services/config.py`，Ultra 这边还没动。要不要把 Ultra 也往这个方向推，取决于单文件的价值还剩多少
 - **行业参数库改成数据文件** —— 25 个行业的负荷特征现在写在代码里，挪成 YAML 之后，懂行业的人不用会 Python 也能贡献
