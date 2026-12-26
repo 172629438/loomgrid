@@ -1,55 +1,406 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1024" height="1024"
+     viewBox="0 0 1024 1024">
+
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#08111E"/>
-      <stop offset="0.55" stop-color="#0E2036"/>
-      <stop offset="1" stop-color="#163153"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.22" cy="0.18" r="0.75">
-      <stop offset="0" stop-color="#38CEFF" stop-opacity="0.32"/>
-      <stop offset="0.55" stop-color="#38CEFF" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#38CEFF" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="curve" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#2FD4FF"/>
-      <stop offset="0.55" stop-color="#7BE3FF"/>
-      <stop offset="1" stop-color="#FFC857"/>
-    </linearGradient>
-    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4BDCFF" stop-opacity="0.35"/>
-      <stop offset="0.7" stop-color="#4BDCFF" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#4BDCFF" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="round">
-      <rect x="32" y="32" width="960" height="960" rx="220" ry="220"/>
+
+    <!-- Rounded application tile -->
+    <clipPath id="tileClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="220" ry="220"/>
     </clipPath>
+
+    <!-- Midnight navy foundation -->
+    <linearGradient id="background"
+                    gradientUnits="userSpaceOnUse"
+                    x1="140" y1="0" x2="850" y2="1024">
+      <stop offset="0" stop-color="#152F4B"/>
+      <stop offset="0.48" stop-color="#0E2036"/>
+      <stop offset="1" stop-color="#071322"/>
+    </linearGradient>
+
+    <!-- Cool atmospheric illumination -->
+    <radialGradient id="cyanAtmosphere"
+                    gradientUnits="userSpaceOnUse"
+                    cx="290" cy="485" r="500">
+      <stop offset="0" stop-color="#087A9B" stop-opacity="0.30"/>
+      <stop offset="0.52" stop-color="#075978" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#075978" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Restrained warm reflection -->
+    <radialGradient id="goldAtmosphere"
+                    gradientUnits="userSpaceOnUse"
+                    cx="720" cy="310" r="360">
+      <stop offset="0" stop-color="#C59244" stop-opacity="0.13"/>
+      <stop offset="0.55" stop-color="#C59244" stop-opacity="0.045"/>
+      <stop offset="1" stop-color="#C59244" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Machined perimeter -->
+    <linearGradient id="rim"
+                    gradientUnits="userSpaceOnUse"
+                    x1="180" y1="0" x2="850" y2="1024">
+      <stop offset="0" stop-color="#527995"/>
+      <stop offset="0.34" stop-color="#294C68"/>
+      <stop offset="0.72" stop-color="#183650"/>
+      <stop offset="1" stop-color="#34516B"/>
+    </linearGradient>
+
+    <!-- Longitudinal warp threads -->
+    <linearGradient id="warp"
+                    gradientUnits="userSpaceOnUse"
+                    x1="0" y1="265" x2="0" y2="850">
+      <stop offset="0" stop-color="#5BC6C9"/>
+      <stop offset="0.34" stop-color="#36A4BA"/>
+      <stop offset="0.70" stop-color="#237B9E"/>
+      <stop offset="1" stop-color="#164768"/>
+    </linearGradient>
+
+    <!-- Upper transverse weave -->
+    <linearGradient id="weftUpper"
+                    gradientUnits="userSpaceOnUse"
+                    x1="130" y1="600" x2="885" y2="450">
+      <stop offset="0" stop-color="#19B7CE"/>
+      <stop offset="0.37" stop-color="#39C7D1"/>
+      <stop offset="0.68" stop-color="#60C6C3"/>
+      <stop offset="1" stop-color="#648F9D"/>
+    </linearGradient>
+
+    <!-- Lower transverse weave -->
+    <linearGradient id="weftLower"
+                    gradientUnits="userSpaceOnUse"
+                    x1="145" y1="710" x2="890" y2="620">
+      <stop offset="0" stop-color="#1685A8"/>
+      <stop offset="0.44" stop-color="#2599B3"/>
+      <stop offset="1" stop-color="#306484"/>
+    </linearGradient>
+
+    <!-- Woven perimeter -->
+    <linearGradient id="fabricEdge"
+                    gradientUnits="userSpaceOnUse"
+                    x1="140" y1="440" x2="810" y2="850">
+      <stop offset="0" stop-color="#31B4C8"/>
+      <stop offset="0.53" stop-color="#247E9E"/>
+      <stop offset="1" stop-color="#235171"/>
+    </linearGradient>
+
+    <!-- Signature energy spectrum -->
+    <linearGradient id="energy"
+                    gradientUnits="userSpaceOnUse"
+                    x1="110" y1="450" x2="920" y2="340">
+      <stop offset="0" stop-color="#00C4ED"/>
+      <stop offset="0.23" stop-color="#20E1EF"/>
+      <stop offset="0.45" stop-color="#65EDE3"/>
+      <stop offset="0.60" stop-color="#BCEBCC"/>
+      <stop offset="0.74" stop-color="#FFE3A0"/>
+      <stop offset="1" stop-color="#FFB84D"/>
+    </linearGradient>
+
+    <!-- Fine optical edge of the energy ribbon -->
+    <linearGradient id="energyEdge"
+                    gradientUnits="userSpaceOnUse"
+                    x1="110" y1="450" x2="920" y2="340">
+      <stop offset="0" stop-color="#66E9FF"/>
+      <stop offset="0.42" stop-color="#A4FFF4"/>
+      <stop offset="0.72" stop-color="#FFF0BD"/>
+      <stop offset="1" stop-color="#FFD78C"/>
+    </linearGradient>
+
+    <!-- Golden terminal -->
+    <linearGradient id="terminal"
+                    gradientUnits="userSpaceOnUse"
+                    x1="834" y1="365" x2="890" y2="480">
+      <stop offset="0" stop-color="#FFE8AC"/>
+      <stop offset="0.48" stop-color="#FFCC70"/>
+      <stop offset="1" stop-color="#F4A637"/>
+    </linearGradient>
+
+    <radialGradient id="terminalAura"
+                    gradientUnits="userSpaceOnUse"
+                    cx="864" cy="422" r="144">
+      <stop offset="0" stop-color="#FFBE55" stop-opacity="0.29"/>
+      <stop offset="0.45" stop-color="#FFBE55" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#FFBE55" stop-opacity="0"/>
+    </radialGradient>
+
   </defs>
 
-  <g clip-path="url(#round)">
-    <rect x="32" y="32" width="960" height="960" fill="url(#bg)"/>
-    <rect x="32" y="32" width="960" height="960" fill="url(#glow)"/>
+  <!-- ========================================================= -->
+  <!-- 01 / Precision-cut dark tile                              -->
+  <!-- ========================================================= -->
 
-    <!-- loom grid -->
-    <g stroke="#7CC7FF" stroke-opacity="0.10" stroke-width="3">
-      <path d="M160 32V992M320 32V992M480 32V992M640 32V992M800 32V992"/>
-      <path d="M32 160H992M32 320H992M32 480H992M32 640H992M32 800H992"/>
+  <rect x="0" y="0" width="1024" height="1024"
+        rx="220" ry="220" fill="url(#background)"/>
+
+  <g clip-path="url(#tileClip)">
+
+    <rect x="0" y="0" width="1024" height="1024"
+          rx="220" ry="220" fill="url(#cyanAtmosphere)"/>
+
+    <rect x="0" y="0" width="1024" height="1024"
+          rx="220" ry="220" fill="url(#goldAtmosphere)"/>
+
+    <!-- ======================================================= -->
+    <!-- 02 / Sculpted woven data surface                        -->
+    <!-- ======================================================= -->
+
+    <!-- Rear longitudinal threads -->
+    <g fill="none"
+       stroke="url(#warp)"
+       stroke-width="24"
+       stroke-linecap="round"
+       stroke-linejoin="round">
+
+      <path d="M330 573
+               C327 645 324 705 320 760"/>
+
+      <path d="M492 670
+               C497 726 505 775 514 820"/>
+
+      <path d="M685 470
+               C691 547 700 624 711 688"/>
+
     </g>
 
-    <!-- load area -->
-    <path d="M168 720 C 240 720 280 700 330 640 C 390 570 430 470 500 470 C 560 470 600 560 660 560 C 720 560 760 380 830 300 L 830 760 L 168 760 Z"
-          fill="url(#area)"/>
+    <!-- Lower horizontal thread: recessed shadow -->
+    <path d="M143 754
+             C240 754 239 639 327 639
+             C401 639 418 726 498 726
+             C592 726 604 543 693 543
+             C779 543 784 673 881 673"
+          fill="none"
+          stroke="#091D30"
+          stroke-width="44"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
 
-    <!-- load curve -->
-    <path d="M168 720 C 240 720 280 700 330 640 C 390 570 430 470 500 470 C 560 470 600 560 660 560 C 720 560 760 380 830 300"
-          fill="none" stroke="url(#curve)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Lower horizontal thread -->
+    <path d="M143 754
+             C240 754 239 639 327 639
+             C401 639 418 726 498 726
+             C592 726 604 543 693 543
+             C779 543 784 673 881 673"
+          fill="none"
+          stroke="url(#weftLower)"
+          stroke-width="28"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
 
-    <!-- nodes -->
-    <circle cx="500" cy="470" r="26" fill="#E8FBFF"/>
-    <circle cx="500" cy="470" r="52" fill="#7BE3FF" fill-opacity="0.25"/>
-    <circle cx="830" cy="300" r="26" fill="#FFE6A8"/>
-    <circle cx="830" cy="300" r="52" fill="#FFC857" fill-opacity="0.25"/>
+    <!-- Alternating over-under intersections -->
+    <g fill="none"
+       stroke="#0A2033"
+       stroke-width="43"
+       stroke-linecap="round">
 
-    <!-- baseline -->
-    <path d="M168 780 H 830" stroke="#9AD8FF" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round"/>
+      <path d="M246 458
+               C237 577 227 692 245 792"/>
+
+      <path d="M571 358
+               C580 489 597 652 619 754"/>
+
+      <path d="M764 325
+               C772 465 785 618 796 734"/>
+
+    </g>
+
+    <g fill="none"
+       stroke="url(#warp)"
+       stroke-width="23"
+       stroke-linecap="round">
+
+      <path d="M246 458
+               C237 577 227 692 245 792"/>
+
+      <path d="M571 358
+               C580 489 597 652 619 754"/>
+
+      <path d="M764 325
+               C772 465 785 618 796 734"/>
+
+    </g>
+
+    <!-- Upper horizontal thread: recessed shadow -->
+    <path d="M138 667
+             C235 667 240 500 334 500
+             C406 500 410 614 486 614
+             C580 614 583 390 678 390
+             C770 390 770 552 878 552"
+          fill="none"
+          stroke="#0A2033"
+          stroke-width="51"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Upper horizontal thread -->
+    <path d="M138 667
+             C235 667 240 500 334 500
+             C406 500 410 614 486 614
+             C580 614 583 390 678 390
+             C770 390 770 552 878 552"
+          fill="none"
+          stroke="url(#weftUpper)"
+          stroke-width="33"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Foreground warp crossings -->
+    <g fill="none"
+       stroke="#0B2336"
+       stroke-width="43"
+       stroke-linecap="butt">
+
+      <path d="M340 346
+               Q337 472 330 573"/>
+
+      <path d="M480 488
+               Q481 580 492 670"/>
+
+      <path d="M668 228
+               Q672 366 685 470"/>
+
+    </g>
+
+    <g fill="none"
+       stroke="url(#warp)"
+       stroke-width="24"
+       stroke-linecap="round">
+
+      <path d="M340 346
+               Q337 472 330 573"/>
+
+      <path d="M480 488
+               Q481 580 492 670"/>
+
+      <path d="M668 228
+               Q672 366 685 470"/>
+
+    </g>
+
+    <!-- Continuous fabric boundary -->
+    <path d="M152 570
+             C131 666 131 740 166 824
+             C240 824 250 760 320 760
+             C395 760 427 820 514 820
+             C612 820 629 688 711 688
+             C793 688 795 780 872 780
+             C886 675 885 548 864 422"
+          fill="none"
+          stroke="url(#fabricEdge)"
+          stroke-width="26"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- ======================================================= -->
+    <!-- 03 / Signature load curve                               -->
+    <!-- ======================================================= -->
+
+    <!-- Soft outer energy diffusion, no SVG filters required -->
+    <path d="M152 570
+             C250 570 244 346 340 346
+             C408 346 410 488 480 488
+             C569 488 570 228 668 228
+             C762 228 764 422 864 422"
+          fill="none"
+          stroke="url(#energy)"
+          stroke-opacity="0.045"
+          stroke-width="174"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <path d="M152 570
+             C250 570 244 346 340 346
+             C408 346 410 488 480 488
+             C569 488 570 228 668 228
+             C762 228 764 422 864 422"
+          fill="none"
+          stroke="url(#energy)"
+          stroke-opacity="0.085"
+          stroke-width="132"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Optical separation from the woven surface -->
+    <path d="M152 570
+             C250 570 244 346 340 346
+             C408 346 410 488 480 488
+             C569 488 570 228 668 228
+             C762 228 764 422 864 422"
+          transform="translate(0 9)"
+          fill="none"
+          stroke="#061828"
+          stroke-opacity="0.87"
+          stroke-width="104"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Luminous bevel -->
+    <path d="M152 570
+             C250 570 244 346 340 346
+             C408 346 410 488 480 488
+             C569 488 570 228 668 228
+             C762 228 764 422 864 422"
+          fill="none"
+          stroke="url(#energyEdge)"
+          stroke-width="84"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Main high-contrast ribbon -->
+    <path d="M152 570
+             C250 570 244 346 340 346
+             C408 346 410 488 480 488
+             C569 488 570 228 668 228
+             C762 228 764 422 864 422"
+          transform="translate(0 2)"
+          fill="none"
+          stroke="url(#energy)"
+          stroke-width="78"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- ======================================================= -->
+    <!-- 04 / Energy storage terminal                            -->
+    <!-- ======================================================= -->
+
+    <circle cx="864" cy="422" r="144"
+            fill="url(#terminalAura)"/>
+
+    <circle cx="864" cy="429" r="66"
+            fill="#081C2D"
+            fill-opacity="0.85"/>
+
+    <circle cx="864" cy="422" r="62"
+            fill="url(#terminal)"/>
+
+    <circle cx="864" cy="422" r="59"
+            fill="none"
+            stroke="#FFE9BB"
+            stroke-opacity="0.72"
+            stroke-width="3"/>
+
+    <circle cx="864" cy="422" r="28"
+            fill="#10283B"/>
+
+    <circle cx="864" cy="422" r="23"
+            fill="#0B1D30"/>
+
+    <!-- ======================================================= -->
+    <!-- 05 / Windows desktop perimeter definition               -->
+    <!-- ======================================================= -->
+
+    <rect x="4" y="4" width="1016" height="1016"
+          rx="216" ry="216"
+          fill="none"
+          stroke="url(#rim)"
+          stroke-width="8"/>
+
+    <rect x="11" y="11" width="1002" height="1002"
+          rx="209" ry="209"
+          fill="none"
+          stroke="#A9D9F6"
+          stroke-opacity="0.065"
+          stroke-width="2"/>
+
   </g>
+
 </svg>
