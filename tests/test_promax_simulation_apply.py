@@ -55,6 +55,14 @@ def test_apply_simulation_noop():
     assert apply_simulation_configs(model, None) == 0
 
 
+def test_apply_simulation_max_demand_days():
+    model = _model()
+    cfg = {2025: {2: {"src": "1月", "strategy": "最大需量日保留"}}}
+    assert apply_simulation_configs(model, cfg) == 1
+    item = next(it for it in model.monthly_data.values() if str(it.month).endswith("2025-02"))
+    assert item.load_array.shape == (28, 96)
+
+
 def test_qml_has_auxiliary_simulation_entry():
     from pathlib import Path
 

@@ -20,7 +20,8 @@ def _src_month_number(text) -> int | None:
         return None
 
 
-def _simulate_month(src_load: np.ndarray, target_days: int, strategy: str) -> np.ndarray:
+def _simulate_month(src_load: np.ndarray, target_days: int, strategy: str,
+                    time_labels=None, date_labels=None) -> np.ndarray:
     n_points = src_load.shape[1]
     n_src_days = src_load.shape[0]
 
@@ -29,8 +30,22 @@ def _simulate_month(src_load: np.ndarray, target_days: int, strategy: str) -> np
         return np.tile(avg, (target_days, 1))
 
     if strategy == "最大需量日保留":
-        # Ultra 用滑窗需量排序取前 target_days 天；这里用日峰值近似排序（同目的）。
-        peaks = np.nanmax(src_load, axis=1)
+        # Ultra 用「每日滑窗需量」排序取前 target_days 天。
+        peaks = None
+        try:
+            from pro_max.analysis.demand import calc_sliding_window, load_array_to_series
+
+            s = load_array_to_series(src_load, list(time_labels or []), list(date_labels or []))
+            sw = calc_sliding_window(s, 15)
+            per_day = sw.groupby(sw.index.date).max()
+            if len(per_day):
+                peaks = per_day.to_numpy(dtype=float)
+        except Exception:
+            peaks = None
+
+        if peaks is None or len(peaks) != n_src_days:
+            peaks = np.nanmax(src_load, axis=1)
+
         order = np.argsort(peaks)[::-1]
         idx = [order[i % n_src_days] for i in range(target_days)]
         return np.asarray(src_load[idx], dtype=float)
@@ -92,7 +107,11 @@ def apply_simulation_configs(model, configs) -> int:
             continue
 
         target_days = calendar.monthrange(y, m)[1]
-        sim = _simulate_month(src_load, target_days, str(cfg.get("strategy", "")))
+        sim = _simulate_month(
+            src_load, target_days, str(cfg.get("strategy", "")),
+            time_labels=src_item.time_labels,
+            date_labels=src_item.date_labels,
+        )
 
         item.load_array = sim
         item.date_labels = [
