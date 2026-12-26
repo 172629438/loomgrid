@@ -63,11 +63,13 @@ def main() -> None:
         os.remove(os.path.join(HERE, "_raw2.png"))
     except OSError:
         pass
-    # favicon: 用 README 的朱印（seal.png）
-    seal = os.path.join(REPO, "assets", "readme", "seal.png")
-    if os.path.exists(seal):
-        shutil.copyfile(seal, os.path.join(DOCS, "seal.png"))
-        print("docs/assets/seal.png copied")
+    # favicon: GPT-6.3 Astra 设计的「能量织境」图标（assets/loomgrid-icon-256.png）
+    icon = os.path.join(REPO, "assets", "loomgrid-icon-256.png")
+    if os.path.exists(icon):
+        im = Image.open(icon).convert("RGBA")
+        for s in (256, 180, 48, 32, 16):
+            im.resize((s, s), Image.LANCZOS).save(os.path.join(DOCS, "loomgrid-icon-%d.png" % s))
+        print("docs/assets/loomgrid-icon-*.png refreshed")
 
 
 if __name__ == "__main__":

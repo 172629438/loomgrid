@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme/seal.png" width="60" alt="LoomGrid 织">
+<img src="assets/loomgrid-icon-256.png" width="60" alt="LoomGrid 能量织境">
 
 # LoomGrid
 
