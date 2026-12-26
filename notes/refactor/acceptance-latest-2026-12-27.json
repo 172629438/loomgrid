@@ -1,0 +1,331 @@
+{
+  "generated_at": "2026-12-27T00:26:35",
+  "commit": "35d3effb9fb34f0ee01b4adf7491818e12c81424",
+  "git_status_short": "",
+  "last_commit": "35d3eff fix(exe): 冻结包 e2e 入口 + 三个产物侧修复（freeze_support / gbk stdout / QtTest）\n CHANGELOG.md                                       |  13 +\n lgui/e2e_hook.py                                   | 110 ++++\n notes/refactor/exe-deep-test-2026-12-26.md         |  58 ++\n notes/refactor/exe-e2e-pro-report-2026-12-26.json  | 580 +++++++++++++++++++\n .../refactor/exe-e2e-promax-report-2026-12-26.json | 641 +++++++++++++++++++++\n notes/refactor/ui-review-v0.3-2026-12-26.md        |   2 +-\n pro/app.py                                         |  10 +\n pro_max/app.py                                     |  14 +-\n tests/test_frozen_e2e_hook.py                      |  28 +\n tools/exe_deep_test.py                             | 212 +++++++\n tools/pack_ui_exe.py                               |  10 +-\n 11 files changed, 1673 insertions(+), 5 deletions(-)",
+  "env": {
+    "python": "3.12.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "pyside6": "6.11.0",
+    "qt": "6.11.0"
+  },
+  "runs": [
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m pytest tests -q",
+      "returncode": 0,
+      "seconds": 12.7,
+      "tail": [
+        "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\lib\\_function_base_impl.py:4596: RuntimeWarning: invalid value encountered in scalar subtract",
+        "    diff_b_a = b - a",
+        "tests/test_promax_professional_production.py::test_all_actions_end_to_end",
+        "tests/test_promax_professional_production.py::test_monte_carlo_end_to_end",
+        "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\_core\\_methods.py:188: RuntimeWarning: invalid value encountered in subtract",
+        "    x = um.subtract(arr, arrmean, out=...)",
+        "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+        "1370 passed, 11 warnings, 199 subtests passed in 11.78s"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\parity_pro.py",
+      "returncode": 0,
+      "seconds": 10.2,
+      "tail": [
+        "   A07: 4/4",
+        "   A08: 4/4",
+        "   A09: 4/4",
+        "   A10: 4/4",
+        "   A11: 4/4",
+        "   A12: 4/4",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_iw_k6uzu ）",
+        "PARITY_PRO: ALL GREEN"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\parity_pro_max.py",
+      "returncode": 0,
+      "seconds": 12.8,
+      "tail": [
+        "   A07: 4/4",
+        "   A08: 4/4",
+        "   A09: 4/4",
+        "   A10: 4/4",
+        "   A11: 4/4",
+        "   A12: 4/4",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_3u6x5rfs ）",
+        "PARITY_PRO_MAX: ALL GREEN"
+      ],
+      "stderr_tail": [
+        "\u001b[32m00:24:20\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m00:24:20\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m00:24:21\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
+      ]
+    },
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_pro.py",
+      "returncode": 0,
+      "seconds": 31.7,
+      "tail": [
+        "▶ retry ...",
+        "PASS retry  (2.5s)",
+        "   states: starting → mapping → scanning → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done",
+        "▶ retryfail ...",
+        "PASS retryfail  (2.6s)",
+        "   states: starting → mapping → scanning → preloading → preview → confirm → generating → done → starting → generating → done",
+        "E2E PRO: 9/9 PASS",
+        "report: C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_pro_report.json"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_promax.py",
+      "returncode": 0,
+      "seconds": 30.6,
+      "tail": [
+        "▶ retry ...",
+        "PASS retry  (3.0s)",
+        "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
+        "▶ deny ...",
+        "PASS deny  (2.8s)",
+        "   states: idle → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
+        "E2E PRO MAX: 8/8 PASS",
+        "report: C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_promax_report.json"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\user_walkthrough.py",
+      "returncode": 0,
+      "seconds": 71.2,
+      "tail": [
+        "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
+        "▶ deny ...",
+        "PASS deny  (2.9s)",
+        "   states: idle → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
+        "E2E PRO MAX: 8/8 PASS",
+        "report: C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_promax_report.json",
+        "report: C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\user_walkthrough_report.json",
+        "USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True)"
+      ],
+      "stderr_tail": []
+    }
+  ],
+  "e2e_stats": {
+    "e2e_pro": {
+      "report": "C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_pro_report.json",
+      "exists": true,
+      "scenarios": 9,
+      "passed": 9,
+      "real_clicks": 16,
+      "fallback": 0,
+      "skipped_or_asked": 0,
+      "failed_scenarios": 0,
+      "states": {
+        "normal": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "resume": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "quick": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "cancel": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "cancelled"
+        ],
+        "batch": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "badfile": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "badonly": [
+          "starting",
+          "mapping",
+          "scanning",
+          "failed"
+        ],
+        "retry": [
+          "starting",
+          "mapping",
+          "scanning",
+          "failed",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done"
+        ],
+        "retryfail": [
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "starting",
+          "generating",
+          "done"
+        ]
+      }
+    },
+    "e2e_promax": {
+      "report": "C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_promax_report.json",
+      "exists": true,
+      "scenarios": 8,
+      "passed": 8,
+      "real_clicks": 20,
+      "fallback": 0,
+      "skipped_or_asked": 3,
+      "failed_scenarios": 0,
+      "states": {
+        "normal": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ],
+        "quick": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ],
+        "cancel": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "cancelling",
+          "cancelled"
+        ],
+        "batch": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ],
+        "badfile": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ],
+        "badonly": [
+          "idle",
+          "starting",
+          "mapping",
+          "failed"
+        ],
+        "retry": [
+          "idle",
+          "starting",
+          "mapping",
+          "failed",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ],
+        "deny": [
+          "idle",
+          "starting",
+          "mapping",
+          "scanning",
+          "preloading",
+          "preview",
+          "confirm",
+          "generating",
+          "done",
+          "reporting",
+          "done"
+        ]
+      }
+    }
+  }
+}
