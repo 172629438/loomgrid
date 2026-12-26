@@ -41,7 +41,12 @@ def _tariff_prices(province):
 
 
 def _diagnostic_summary(model):
-    """摘要诊断 = EnergyStorageEngineer.diagnose（与 adapters.bind_engineer 同源）。"""
+    """摘要诊断 = EnergyStorageEngineer.diagnose（与 adapters.bind_engineer 同源）。
+
+    v3.2 计算缓存：recalculate() 每次都调本函数，diagnose 很贵 →
+    用 compute_cache._get_or_compute 按（full 的轻量哈希, stage=省+账单）缓存。
+    """
+    from pro_max.analysis.compute_cache import _compute_cache_key, _get_or_compute
     from pro_max.analysis.engineer import EnergyStorageEngineer
 
     data = model.work_data()
@@ -51,16 +56,23 @@ def _diagnostic_summary(model):
 
     full, times, dates = model.full_load()
     first = next(iter(data.values()))
+    billing = getattr(first, "billing", None)
 
-    report = EnergyStorageEngineer.diagnose(
-        full,
-        times,
-        dates,
-        province=model.province,
-        billing=getattr(first, "billing", None),
-    )
+    key = _compute_cache_key(full)
+    stage = "diagnose|%s|%r" % (model.province, billing)
 
-    return report if isinstance(report, dict) else {}
+    def _calc():
+        report = EnergyStorageEngineer.diagnose(
+            full,
+            times,
+            dates,
+            province=model.province,
+            billing=billing,
+        )
+
+        return report if isinstance(report, dict) else {}
+
+    return _get_or_compute(key, stage, _calc)
 
 
 def _demand_summary(model):

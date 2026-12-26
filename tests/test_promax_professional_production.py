@@ -326,3 +326,21 @@ def test_diagnostic_summary_end_to_end():
     for key in ("summary", "load_quality", "economics", "recommendation"):
         assert key in out, key
     assert out["summary"]
+
+
+def test_diagnostic_summary_is_cached():
+    """_diagnostic_summary 走 compute_cache._get_or_compute —— 同一数据第二次是同一对象（缓存命中）。"""
+    model = _model()
+    a = model.services.diagnostic_summary(model)
+    b = model.services.diagnostic_summary(model)
+    assert a is b
+
+
+def test_economic_summary_uses_rainflow_when_larger(monkeypatch):
+    """rainflow 的 rf_annual 大于 daily_cycles×365 时，annual_cycles 取 rf（整合断言）。"""
+    from pro_max.professional import economics as eco
+
+    model = _model()
+    monkeypatch.setattr(eco, "_rainflow_annual_cycles", lambda *a, **k: 99999.0)
+    out = model.services.economic_summary(model)
+    assert out["annual_cycles"] == 99999

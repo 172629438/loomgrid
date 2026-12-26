@@ -333,3 +333,38 @@ def batch_process_projects(project_dirs, output_base=None, skip_animation=True):
 
             results["failed"].append(f"{proj_name}: {e}\n{_tb.format_exc()}")
     return results
+
+# ── v2.27 孤儿临时文件清理（Ultra 原语义；多一个 roots 参数方便测试）──
+def _cleanup_orphan_tempfiles(roots=None):
+    """清理上次崩溃残留的 loadcurve_* 临时文件；返回清理个数。"""
+    import glob as _glob
+    import os
+    import tempfile
+
+    cleaned = 0
+    search_dirs = list(roots) if roots else [tempfile.gettempdir()]
+
+    for search_dir in search_dirs:
+        try:
+            for f in _glob.glob(os.path.join(search_dir, "loadcurve_*")):
+                try:
+                    os.remove(f)
+                    cleaned += 1
+                except OSError:
+                    pass
+            for sub in os.listdir(search_dir):
+                sub_path = os.path.join(search_dir, sub)
+                if os.path.isdir(sub_path):
+                    for f in _glob.glob(os.path.join(sub_path, "loadcurve_*")):
+                        try:
+                            os.remove(f)
+                            cleaned += 1
+                        except OSError:
+                            pass
+        except Exception:
+            pass
+
+    if cleaned > 0:
+        log.info("启动时清理了 %s 个残留临时文件", cleaned)
+
+    return cleaned

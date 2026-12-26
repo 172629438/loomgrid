@@ -45,6 +45,14 @@ def main(argv=None):
     app.setOrganizationName('LoomGrid')
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
+    # v2.27：启动时清理上次崩溃残留的 loadcurve_* 临时文件（失败不影响启动）
+    try:
+        from pro_max.analysis.ultra_legacy import _cleanup_orphan_tempfiles
+
+        _cleanup_orphan_tempfiles()
+    except Exception:
+        pass
+
     # 预览/分析服务（preview_services 工厂一直没人调 → capabilities 全 False）。
     # app_services 只注册仓库里确有实现的那几项，其余能力位保持 False。
     from pro_max.app_services import build_app_services

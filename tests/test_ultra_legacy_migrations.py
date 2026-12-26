@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pro_max.analysis.ultra_legacy import (
+    _cleanup_orphan_tempfiles,
     batch_process_projects,
     is_warning_muted,
     mute_warning,
@@ -62,3 +63,17 @@ def test_batch_process_projects_empty_dir(tmp_path, monkeypatch):
     out = batch_process_projects([str(empty)])
     assert out["success"] == []
     assert any("无数据文件" in s for s in out["failed"])
+
+
+def test_cleanup_orphan_tempfiles(tmp_path):
+    (tmp_path / "loadcurve_x.tmp").write_text("x", encoding="utf-8")
+    (tmp_path / "keep.txt").write_text("k", encoding="utf-8")
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    (sub / "loadcurve_y.tmp").write_text("y", encoding="utf-8")
+
+    n = _cleanup_orphan_tempfiles([str(tmp_path)])
+    assert n == 2
+    assert not (tmp_path / "loadcurve_x.tmp").exists()
+    assert (tmp_path / "keep.txt").exists()
+    assert not (sub / "loadcurve_y.tmp").exists()
