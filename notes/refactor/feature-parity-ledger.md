@@ -153,6 +153,8 @@
 | B8-09 | 性能：_PreviewRenderScheduler(419) / 绑核 / GPU / 渲染子进程 | 12763-13630 | ✅ pro_max/imaging/{performance,render_worker,preview_scheduler}.py + bridge/preview_scheduler.py（44 tests；app.py 启动接入 configure_startup_performance；2026-12-26 审计：预览渲染走 PreviewQueue 等价路径，preview_scheduler adapter 冗余未接） |
 
 
+> **2026-12-26 第二轮深对比（parity-deep-audit-round2-2026-12-26.md）新发现**：G-12 主窗工具菜单 5 个入口空壳（invokeTool 无 service / toolRequested 无监听）；G-13 auxiliary 4 个对话框无入口（open\* 零调用、accepted 信号零监听）。均为**未修**，已入台账待办。
+
 ---
 
 ## C. 交付
