@@ -92,6 +92,13 @@ def pv_feedback(load_array, time_labels, date_labels, multiplier: float = 1.0):
     arr = np.asarray(load_array, dtype=float)
     if arr.ndim != 2:
         raise ValueError("load_array 必须是二维数组")
+
+    # 必须在按时间标签重排列之前检查原始形状：
+    # 标签较少时，高级索引会静默裁掉未被索引的负荷列。
+    n_days, n_pts = arr.shape
+    if len(time_labels) != n_pts:
+        raise ValueError(f"time_labels 长度 {len(time_labels)} 与列数 {n_pts} 不一致")
+
     arr = arr * float(multiplier)
 
     # v2.3.35：时刻乱序时 dt 会被 clip 成 0，返送量静默少算。
@@ -107,9 +114,6 @@ def pv_feedback(load_array, time_labels, date_labels, multiplier: float = 1.0):
         time_labels = [time_labels[i] for i in _idx]
 
     dt = _dt_weights(time_labels)
-    n_days, n_pts = arr.shape
-    if dt.size != n_pts:
-        raise ValueError(f"time_labels 长度 {dt.size} 与列数 {n_pts} 不一致")
 
     daily = []
     total_energy = 0.0

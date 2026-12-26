@@ -132,14 +132,16 @@ def daily_demand_series(charge_segs, discharge_segs,
             # 当成候选。实测：充电 [100]、放电 [300, 280] → 原得 280，
             # 应为 100（唯一可配对的 (c1,d1) 只有 100）。
             # 主程序 _fill_daily_table 里是同一毛病，两处一起改。
-            n_pairs = min(len(charge_segs), len(discharge_segs))
             best = 0.0
-            for i in range(n_pairs):
-                cv = float(charge_segs[i][d]) if d < len(charge_segs[i]) else float('inf')
-                dv = float(discharge_segs[i][d]) if d < len(discharge_segs[i]) else float('inf')
-                pair_min = min(cv, dv)
-                if pair_min != float('inf'):
-                    best = max(best, pair_min)
+            for charge, discharge in zip(charge_segs, discharge_segs):
+                # 段存在不代表当天存在；缺任意一侧都不能形成有效配对。
+                if d >= len(charge) or d >= len(discharge):
+                    continue
+                cv = float(charge[d])
+                dv = float(discharge[d])
+                if not (np.isfinite(cv) and np.isfinite(dv)):
+                    continue
+                best = max(best, min(cv, dv))
             out[d] = best
     return out
 

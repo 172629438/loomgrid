@@ -373,10 +373,14 @@ def _add_pv_to_load(load_array, date_labels, pv_kw, n_points):
     # 月调幅:夏季长冬季短
     month_pv_factor = [0.55,0.65,0.80,0.90,0.95,1.00,0.98,0.92,0.82,0.72,0.60,0.52]
 
-    labels = date_labels
+    # 同月份的光伏调幅向量完全一致；按需计算，每月最多构造一次。
+    # 缓存仅在本次调用内有效，不跨配置、容量或采样精度共享。
+    monthly_pv = {}
     for i in range(len(load_array)):
-        m = int(labels[i][5:7]) if len(labels[i]) >= 7 else 1
-        result = load_array[i] - pv_profile * month_pv_factor[m-1]
-        # v3.1fix: 已通过传入.copy()避免副作用,调用方负责拷贝
-        load_array[i] = result
+        label = date_labels[i]
+        m = int(label[5:7]) if len(label) >= 7 else 1
+        if m not in monthly_pv:
+            monthly_pv[m] = pv_profile * month_pv_factor[m - 1]
+        # load_array 已在函数入口防御性拷贝，不修改调用方原数组。
+        load_array[i] = load_array[i] - monthly_pv[m]
     return load_array

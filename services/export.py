@@ -255,11 +255,8 @@ def export_csv(rows: list[dict], output_dir: str, name: str = "导出.csv") -> s
     # ValueError: dict contains fields not in fieldnames。
     # 实测：第一行 {月份, 充电空间}、第二行多一个 {容量建议} → 整次导出崩。
     # 保序：按首次出现顺序，让表头顺序稳定可预期。
-    fields = []
-    for r in rows:
-        for k in r:
-            if k not in fields:
-                fields.append(k)
+    # dict 按首次插入顺序保序，哈希去重避免宽表反复线性扫描表头。
+    fields = list(dict.fromkeys(k for row in rows for k in row))
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, restval="")
         w.writeheader()

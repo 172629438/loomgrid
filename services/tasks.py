@@ -89,19 +89,19 @@ class TaskStore:
             # 读的一方以 status 为信号，就必须保证 status 变更时 result 已就位。
             t["result"] = result
             t["status"] = "done"
-            t["updated_at"] = time.time()
-        self.emit(tid, "done", result)
+            # RLock 允许 emit 重入；终态与结束事件必须一次对读者可见。
+            # updated_at 由 emit 统一更新。
+            self.emit(tid, "done", result)
 
     def fail(self, tid: str, error: str, failed: list | None = None) -> None:
         with self._lock:
             t = self._tasks.get(tid)
             if not t:
                 return
-            t["status"] = "failed"
             t["error"] = error
-            t["updated_at"] = time.time()
-        # failed 直接透传，前端不用再拼一次
-        self.emit(tid, "stage.error", {"error": error, "failed": failed or []})
+            t["status"] = "failed"
+            # 与 finish 一致：避免订阅端读到终态却遗漏最后一条事件。
+            self.emit(tid, "stage.error", {"error": error, "failed": failed or []})
 
     def events_since(self, tid: str, seq: int) -> tuple[list[dict], bool]:
         """返回 (增量事件, 任务是否已结束)。"""
@@ -109,7 +109,10 @@ class TaskStore:
             t = self._tasks.get(tid)
             if not t:
                 return [], True
-            evs = [e for e in t["events"] if e["seq"] > seq]
+            # seq 从 1 连续递增，事件列表只追加、不裁剪。
+            # 已消费 seq 条，下一条恰好位于列表位置 seq。
+            # 负游标沿用旧行为：回放全部事件。
+            evs = t["events"][max(0, seq):]
             return evs, t["status"] in ("done", "failed")
 
     def cleanup(self) -> int:

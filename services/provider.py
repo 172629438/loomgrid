@@ -48,6 +48,9 @@ class MemoryLimitedCache:
         self.cache = OrderedDict()
         self.max_memory = max_memory_bytes
         self.current_memory = 0
+        # 记录写入时的计费大小；淘汰时不再深度扫描 DataFrame。
+        # cache 仍直接保存原对象，保持 get/items 的返回协议。
+        self._sizes = {}
         self._lock = threading.RLock()
 
     @staticmethod
@@ -65,24 +68,37 @@ class MemoryLimitedCache:
 
     def put(self, key, value):
         with self._lock:
-            size = self._sizeof(value)
+            size = int(self._sizeof(value))
+
+            # 覆盖写入先撤销旧计费；重新插入也会将该键更新为最近使用。
+            if key in self.cache:
+                self.cache.pop(key)
+                self.current_memory -= self._sizes.pop(key)
+
+            # 单个对象放不下时不缓存，也不淘汰其他仍可复用的对象。
+            # 若为同键更新，上面的旧值必须移除，避免继续返回过期内容。
+            if size > self.max_memory:
+                return
+
             while self.current_memory + size > self.max_memory and self.cache:
-                oldest_key = next(iter(self.cache))
-                old_val = self.cache.pop(oldest_key)
-                self.current_memory -= self._sizeof(old_val)
+                oldest_key, _ = self.cache.popitem(last=False)
+                self.current_memory -= self._sizes.pop(oldest_key)
+
             self.cache[key] = value
+            self._sizes[key] = size
             self.current_memory += size
 
     def remove(self, key):
         """安全移除缓存项，维护内存计数"""
         with self._lock:
             if key in self.cache:
-                old_val = self.cache.pop(key)
-                self.current_memory -= self._sizeof(old_val)
+                self.cache.pop(key)
+                self.current_memory -= self._sizes.pop(key)
 
     def clear(self):
         with self._lock:
             self.cache.clear()
+            self._sizes.clear()
             self.current_memory = 0
 
     def __contains__(self, key):
@@ -126,7 +142,9 @@ class DataProvider:
                            or mapping.get('format_type') == 'accumulated')
         transpose = bool(mapping.get('transpose', False))
         if isinstance(load, list):
-            load = tuple(sorted(load))
+            # 列顺序参与取数语义：长表取首列，宽表按指定顺序选列、
+            # 推算时间标签及执行累计示数差分，不能排序后作为缓存键。
+            load = tuple(load)
         mtime = 0
         try:
             mtime = os.path.getmtime(fp)
@@ -152,6 +170,9 @@ class DataProvider:
             self._cache_key(summary.file_path, summary.sheet_name, summary.mapping),
             getattr(summary, 'month_str', None),
             getattr(summary, 'asset_value', None),
+            # 24:00 的跨日归属影响长表解析、月份筛选及最终宽表，
+            # 但不影响原始文件读取，因此只加入分组缓存键。
+            summary.mapping.get('midnight_24_belongs_to', 'auto'),
         )
 
     def get_group_data(self, summary: GroupSummary):
@@ -320,10 +341,12 @@ class DataProvider:
                             _extract_asset_from_name(s.file_path, s.sheet_name),
                             index=df.index)
                     mask = (yms == s.month_str) & (asset_ser == s.asset_value)
-                    idxs = df.index[mask]
-                    if not len(idxs):
+                    # 下游使用 iloc，必须传位置索引，不能传 df.index 的标签。
+                    # 外部注入的 DataFrame 可能保留非连续、重复或字符串索引。
+                    idxs = np.flatnonzero(mask.to_numpy(dtype=bool, na_value=False))
+                    if idxs.size == 0:
                         return None, f"未找到月份 '{s.month_str}' 且资产 '{s.asset_value}' 的数据"
-                    dates = [_fmt_date(dser.iloc[i]) for i in idxs]
+                    dates = [_fmt_date(value) for value in dser.iloc[idxs]]
                     sub = sub_df.iloc[idxs]
                     vcols = _valid_time_cols(sub.columns)
                     if not vcols:
