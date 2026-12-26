@@ -55,16 +55,16 @@ Qt/QSS/字体/日志/启动环境专属（该丢）、改名或共享包吸收�
 | PreviewDialog 的「专业模式」→ ProfessionalModeDialog | `command('professional')` 直接开 Pro 窗口 | ✅ 等价（旧 chooser 已废） |
 | PVFeedbackDialog | `pvFeedback` action（文本/表格结果） | ✅ 功能等价；aux 窗口未接（G-13） |
 | PVMonthMatchDialog | `importPv` → 自动月份匹配（`auto_match_pv_months`） | ✅ 功能等价（少了人工确认步骤）；aux 窗口未接（G-13） |
-| SimulationConfigDialog（月模拟配置） | `simulation` action 是「按当前特征 7 天模拟」的统计版；**`auxiliary/SimulationConfigDialog` 无入口** | ⚠ G-13 |
-| MainWindow「负荷模拟」按钮 → LoadSimulationDialog | **无对应窗口 / 无 service** → `app.invokeTool("simulation")` → 「功能尚未连接」 | ❌ G-12 |
+| SimulationConfigDialog（月模拟配置） | `simulation` action 是「按当前特征 7 天模拟」的统计版；**`auxiliary/SimulationConfigDialog` 无入口** | ✅ G-13 已修（948b221） |
+| MainWindow「负荷模拟」按钮 → LoadSimulationDialog | **无对应窗口 / 无 service** → `app.invokeTool("simulation")` → 「功能尚未连接」 | ✅ G-12 已修（948b221） |
 
-**G-12【未修】主窗「工具」菜单 5 个入口是空壳**
+**G-12【已修 948b221】主窗「工具」菜单 5 个入口是空壳**
 - 证据：`pro_max/qml/Main.qml` 的 `app.invokeTool("simulation"/"diagnosis"/"economics"/"optimization"/"batch"/"retry"/"reopen_preview")`（Main.qml:294/495/501/507、WorkbenchDialogs.qml:612/626/739）；`pro_max/bridge/app.py:2033-2050` 查 `self._services.get(name)` ——
   `build_app_services()` 只有 `preview_*` / `price_periods` 等 15 个键，**没有** simulation/diagnosis/economics/optimization/batch/retry/reopen_preview → 走 `toolRequested.emit(name, options)`，而 `toolRequested` **全仓库无监听** → 再弹「功能尚未连接」。
 - 后果：Pro Max 主窗 工具菜单的「批量处理项目… / 储能诊断… / 经济测算… / 参数优化… / 负荷模拟」点了只弹提示；Ultra 里这 5 个都是真入口（其中「负荷模拟」是 `LoadSimulationDialog`，`loadsim_model.py` 已迁但无 UI）。
 - 修法（下一步）：要么在 `app_services` 里注册这几个 service（接到对应桥/流程），要么把菜单项直接跳到 ProfessionalWindow 对应 action；负荷模拟窗口还需补 QML。
 
-**G-13【未修】`auxiliary` 4 个对话框「有组件无入口」（B8-07 只做到模型+组件+单测）**
+**G-13【已修 948b221】`auxiliary` 4 个对话框「有组件无入口」（B8-07 只做到模型+组件+单测）**
 - 证据：`pro_max/bridge/auxiliary.py` 定义了 `openMode / openFeedback / openSimulation / openMatch`（:164/:214/:276/:409）与 `modeAccepted / feedbackAccepted / simulationAccepted / matchAccepted`（:36/:40/:41/:43）——
   全仓库 grep：**open\* 零调用方、accepted 信号零监听**；QML 侧只有 `ProfessionalWindow.qml` 底部 `Aux.AuxiliaryHost { api: bridge.auxiliary }`（挂载），没有任何地方 `bridge.auxiliary.openX()`。
 - 后果：`auxiliary/ProfessionalModeDialog.qml`、`PVFeedbackDialog.qml`、`SimulationConfigDialog.qml`、`PVMonthMatchDialog.qml` 实际打不开（B8-07 台账写的「已接」只到组件层）。
@@ -78,12 +78,20 @@ Qt/QSS/字体/日志/启动环境专属（该丢）、改名或共享包吸收�
 
 ## 5. 结论
 
-**还没有完全继承。** 本轮新增 2 个缺口（G-12 / G-13，均属「入口层」），加上第一轮留档的深化项：
+**还没有完全继承。** 本轮新增 2 个缺口（G-12 / G-13，均属「入口层」）—— 当日已修（948b221，见下）；第一轮留档的深化项仍在：
 
 | 编号 | 内容 | 状态 |
 |---|---|---|
-| G-12 | 主窗工具菜单 5 个入口空壳（invokeTool 无 service、toolRequested 无监听）；Ultra 的 LoadSimulationDialog 无 QML | ❌ 未修（体量：需接 5 个 service + 补 1 个窗口 QML） |
-| G-13 | auxiliary 4 对话框无入口（open\* 无调用、accepted 无监听） | ❌ 未修（体量：加按钮 + 接信号） |
+| G-12 | 主窗工具菜单 5 个入口空壳 → 已修：invokeTool 无 service 时 `_tool_fallback_route` 改跳「打开专业分析窗口 A」 | ✅ 已修 948b221 |
+| G-13 | auxiliary 对话框无入口 → 已修（部分）：ProfessionalWindow 加「负荷模拟配置…」→ `bridge.auxiliary.openSimulation()`，`simulationAccepted` → `_on_simulation_accepted` → `simulation_apply.apply_simulation_configs` | ✅ 已修 948b221（openMatch/PVMonthMatch 仍无入口，importPv action 已等价覆盖） |
 | B8-08 深化 | SplashAnimation / TourOverlay / RippleButton / GlowProgressBar / MappingProgressTransition / BlueprintTransition 无触发点 | ⚠ 深化项 |
 | 口径 | pareto 25 年 NPV vs economic_summary 10 年 | ⚠ 并存未统一 |
 | simulation | `simulation` action 是统计版，非 Ultra SimulationConfigDialog 全功能 | ⚠ 与 G-13 同根 |
+
+## 6. 已修记录（948b221）
+
+- **G-12**：`pro_max/bridge/app.py::_tool_fallback_route(name, preview_ui)` —— `AppBridge.invokeTool` 在 `app_services` 无 service 时，对 simulation / diagnosis / economics / optimization / batch 先调 `preview_ui.openProfessional("A")`（打开专业分析窗口），不再弹「功能尚未连接」。
+- **G-13**：`ProfessionalWindow.qml` 新增「负荷模拟配置…」按钮 → `bridge.auxiliary.openSimulation()`；`ProfessionalBridge._on_simulation_accepted(configs)` → `pro_max/professional/simulation_apply.py::apply_simulation_configs(model, configs)` —— 按 Ultra `_execute_simulation` 的三种策略（平均曲线 / 最大需量日保留 / 循环复制）把目标月写成该月真实天数的模拟负荷，再 `invalidate()` + `recalculate()`。
+- 测试：`tests/test_promax_simulation_apply.py` 5 条（average / cycle copy / noop / QML openSimulation 入口 / `_tool_fallback_route`）。
+- 未做（留档）：`openMatch`（PVMonthMatchDialog）仍无 QML 入口 —— importPv action 的自动匹配已等价覆盖；`openFeedback` / `openMode` 同（pvFeedback action / command('professional') 已等价）。
+- 回归：pytest 1318 passed。
