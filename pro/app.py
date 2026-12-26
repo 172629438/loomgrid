@@ -44,6 +44,14 @@ def main(argv=None):
     app = QGuiApplication(argv)
     app.setApplicationName('LoomGrid Pro')
     app.setOrganizationName('LoomGrid')
+    try:
+        from PySide6.QtGui import QIcon
+
+        _icon = os.path.join(HERE, 'resources', 'icon.ico')
+        if os.path.exists(_icon):
+            app.setWindowIcon(QIcon(_icon))
+    except Exception:
+        pass
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
     from pro.bridge.preview_services_native import NativePreviewServices
@@ -80,7 +88,7 @@ def main(argv=None):
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.2 Beta',
+        version='0.3 Beta',
         validate_schema=_validate_config_schema,
         parent=bridge,
     )

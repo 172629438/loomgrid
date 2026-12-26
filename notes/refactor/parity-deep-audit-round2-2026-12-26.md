@@ -97,3 +97,13 @@ Qt/QSS/字体/日志/启动环境专属（该丢）、改名或共享包吸收�
 - 回归：pytest 1318 passed。
 
 - 补充（7e028ac）：`openFeedback` / `openMode` 也加了 QML 入口（ProfessionalWindow「光伏返送（对话框）」「专业模式选择…」）；offscreen 实测点按钮 → `activeDialog == "feedback"`；此前实测「负荷模拟配置…」→ `simulation`、`importPvMatch` → `match`。至此 auxiliary 4 个对话框全部有入口 + 有监听。
+
+## 7. 深化项与口径 —— 结论（2026-12-26 第三轮）
+
+| 项 | 结论 | 理由 |
+|---|---|---|
+| SplashAnimation | **不接主流程** | Pro Max 启动 0.18s（Ultra 1.03s），叠 startup splash 是负优化；组件与自测仍在 `motion/` |
+| TourOverlay | **不接**（已有等价） | 主窗「重新启动导览」→ `WorkbenchDialogs.openTour()` 的 tourDlg 已在（菜单可用）；TourOverlay 是 Ultra 的全屏导览版 |
+| RippleButton / GlowProgressBar | **不接** | 主窗/专业窗口按钮统一用 `LgBtn`（主题一致性）；全局替换是视觉重做，不在收尾范围 |
+| MappingProgressTransition / BlueprintTransition | **不接** | QML 映射对话框自带进度条（QML 原生）；transition 层要盖全屏，与现在流程冲突 |
+| pareto 25 年 vs economic_summary 10 年 | **保持双口径** | Ultra 的 `_run_pareto_analysis` 本来就是 25 年/2%衰减/第10年换电；`economic_summary` 是 10 年含税模型。两者同名不同义，报告并存记录——统一会在数值上偏离 Ultra 原口径 |

@@ -43,6 +43,14 @@ def main(argv=None):
     app = QGuiApplication(argv)
     app.setApplicationName('LoomGrid Pro Max')
     app.setOrganizationName('LoomGrid')
+    try:
+        from PySide6.QtGui import QIcon
+
+        _icon = os.path.join(HERE, 'resources', 'icon.ico')
+        if os.path.exists(_icon):
+            app.setWindowIcon(QIcon(_icon))
+    except Exception:
+        pass
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
     # v2.27：启动时清理上次崩溃残留的 loadcurve_* 临时文件（失败不影响启动）
@@ -57,7 +65,7 @@ def main(argv=None):
     # app_services 只注册仓库里确有实现的那几项，其余能力位保持 False。
     from pro_max.app_services import build_app_services
 
-    bridge = AppBridge(services=build_app_services(), version='0.2 Beta')
+    bridge = AppBridge(services=build_app_services(), version='0.3 Beta')
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))

@@ -21,11 +21,13 @@ TARGETS = {
         'name': 'LoomGrid-Pro',
         'entry': os.path.join(REPO, 'tools', 'entry_pro.py'),
         'data': [('pro/qml', 'pro/qml'), ('pro/resources', 'pro/resources')],
+        'icon': os.path.join(REPO, 'pro', 'resources', 'icon.ico'),
     },
     'pro_max': {
         'name': 'LoomGrid-ProMax',
         'entry': os.path.join(REPO, 'tools', 'entry_pro_max.py'),
-        'data': [('pro_max/qml', 'pro_max/qml')],
+        'data': [('pro_max/qml', 'pro_max/qml'), ('pro_max/resources', 'pro_max/resources')],
+        'icon': os.path.join(REPO, 'pro_max', 'resources', 'icon.ico'),
     },
 }
 
@@ -64,6 +66,8 @@ def main():
         '--specpath', work,
         '--paths', REPO,
     ]
+    if t.get('icon') and os.path.exists(t['icon']):
+        cmd += ['--icon', t['icon']]
     for src, dest in t['data']:
         cmd += ['--add-data', f'{os.path.join(REPO, src)}{os.pathsep}{dest}']
     for mod in HIDDEN:
