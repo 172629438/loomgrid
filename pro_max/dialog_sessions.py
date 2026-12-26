@@ -123,11 +123,12 @@ class ExportSession:
                 index=i,
                 asset=asset,
                 month=month,
-                preview=self._preview(i),
+                preview="",
                 mult_text=f"{self.effective_multiplier(i):.4f}",
                 bill_text=self._effective_bill_text(i),
             )
 
+        # 统一生成文件名预览并检查覆盖，避免构造阶段重复生成。
         self.refresh_paths()
 
     def _summary(self, i: int) -> Any:
@@ -346,6 +347,7 @@ class ExportSession:
         path = os.path.join(self.output_dir, name)
         os.makedirs(path, exist_ok=True)
         self.output_dir = path
+        self.refresh_paths()
 
     def result(self) -> dict:
         indices = []
@@ -550,7 +552,12 @@ class MappingSession:
         self.cols = list(result.columns)
         self.sample = result.sample
         self.sample_error = result.sample_error
+
+        # 样本已经替换：识别结论、警告、撤销快照和列预览全部失效。
         self.errors.clear()
+        self.warnings.clear()
+        self.confidence = ""
+        self.pre_auto = None
         self._previews.clear()
 
         first = self.cols[0] if self.cols else ""
@@ -582,9 +589,6 @@ class MappingSession:
 
         if initial and self.cols:
             self.initial_recommend()
-        elif not initial:
-            # 不让旧样本的撤销快照重新引入已消失的列名。
-            self.pre_auto = None
 
     def preview(self, col: str) -> str:
         if not col:
@@ -855,6 +859,10 @@ class MappingSession:
             self.warnings.append(
                 f"{label} '{target}' → '{best}'（相似度 {score:.0%}）"
             )
+        else:
+            self.warnings.append(
+                f"{label} '{target}' 在当前数据中不存在"
+            )
 
     def apply_history(self, mapping: Mapping):
         self.errors.clear()
@@ -882,13 +890,16 @@ class MappingSession:
         loads = _as_columns(mapping.get("load_col"))
 
         if self.multi:
+            available = set(self.cols)
             valid = set()
+
             for col in loads:
-                if col in self.cols:
+                if col in available:
                     valid.add(col)
                 else:
                     self._suggest("负荷列", col)
 
+            # 始终按当前文件列顺序恢复，而非历史配置顺序。
             self.loads = [c for c in self.cols if c in valid]
 
         elif loads:

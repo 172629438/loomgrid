@@ -252,13 +252,31 @@ def update_recent(
     additions: list[str],
     limit: int = 10,
 ) -> list[str]:
-    result = list(previous)
-    for path in additions:
+    # 后加入的路径优先；同一路径保留最后一次传入的原始文本。
+    added_keys: set[str] = set()
+    result: list[str] = []
+
+    for path in reversed(additions):
         if not path:
             continue
+
         key = path_key(path)
-        result = [p for p in result if path_key(p) != key]
-        result.insert(0, path)
+        if key in added_keys:
+            continue
+
+        added_keys.add(key)
+        result.append(path)
+
+    if added_keys:
+        # 仅移除被本次新增项覆盖的历史记录。
+        # 不主动改变 previous 内其他重复项的既有语义。
+        result.extend(
+            path for path in previous
+            if path_key(path) not in added_keys
+        )
+    else:
+        result.extend(previous)
+
     return result[:limit]
 
 
@@ -304,28 +322,42 @@ def default_preview_settings(
     indices = list(range(max(0, count)))
     enabled = bool(cfg["highlight_enabled_default"])
 
-    # 快速模式恢复保存的容量线（只在启用且值 > 0 时给分组兜底容量线）。
+    # 快速模式只接受有限、正数且口径明确的容量线。
+    # kVA 换算失败时不得沿用其他口径的历史容量值。
     billing_value = 0.0
-    try:
-        billing_value = float(str(cfg.get("last_billing_value") or "").strip() or 0)
-    except (TypeError, ValueError):
-        billing_value = 0.0
-    # K8：保存的是 kVA 口径 → 先用同一套 helper 折成 kW 再给分组建容量线
-    # （否则快速模式会把 kVA 数当 kW 当（GPT 复审 #02））。
-    if cfg.get("capacity_basis") == "transformer_kva":
-        try:
-            from services.capacity import resolve_capacity_kw
 
-            kva = float(cfg.get("transformer_kva") or 0)
-            if kva > 0:
-                billing_value = resolve_capacity_kw(
-                    "transformer_kva", transformer_kva=kva,
-                    power_factor=float(cfg.get("power_factor") or 0.9),
-                ) or 0.0
-        except (TypeError, ValueError):
-            pass
-    billing_on = bool(cfg.get("last_billing_enabled", False)) and billing_value > 0
-    bill = {"type": "capacity", "value": round(billing_value, 2)} if billing_on else None
+    if cfg.get("last_billing_enabled", False):
+        if cfg.get("capacity_basis") == "transformer_kva":
+            try:
+                from services.capacity import resolve_capacity_kw
+
+                kva = positive_float(
+                    cfg.get("transformer_kva"), fallback=0.0
+                )
+                pf = float(cfg.get("power_factor", 0.9))
+
+                if kva > 0 and math.isfinite(pf) and 0 < pf <= 1:
+                    billing_value = positive_float(
+                        resolve_capacity_kw(
+                            "transformer_kva",
+                            transformer_kva=kva,
+                            power_factor=pf,
+                        ),
+                        fallback=0.0,
+                    )
+            except (TypeError, ValueError, OverflowError):
+                billing_value = 0.0
+        else:
+            billing_value = positive_float(
+                cfg.get("last_billing_value"), fallback=0.0
+            )
+
+    billing_value = round(billing_value, 2)
+    bill = (
+        {"type": "capacity", "value": billing_value}
+        if billing_value > 0
+        else None
+    )
 
     return {
         "selected_indices": indices,
@@ -735,15 +767,25 @@ def write_generation_reports(
                 continue
 
             array = np.asarray(data["load_array"], dtype=float)
-            if not array.size or not np.isfinite(array).any():
+            if not array.size:
                 continue
+
+            finite = np.isfinite(array)
+            if not finite.any():
+                continue
+
+            # 保持原数组形状及既有 nan 统计口径。
+            # 仅异常数据需要复制，避免修改 provider 持有的原始数组。
+            values = array
+            if not finite.all():
+                values = np.where(finite, array, np.nan)
 
             monthly.append([
                 safe_cell(getattr(summary, "month_str", "")),
                 int(array.shape[0]) if array.ndim == 2 else 1,
-                round(float(np.nanmean(array)), 1),
-                round(float(np.nanmax(array)), 1),
-                round(float(np.nanmin(array)), 1),
+                round(float(np.nanmean(values)), 1),
+                round(float(np.nanmax(values)), 1),
+                round(float(np.nanmin(values)), 1),
             ])
 
         exported = book.create_sheet("导出清单")

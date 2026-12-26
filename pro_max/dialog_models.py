@@ -284,14 +284,17 @@ class SimulationConfigModel:
 
     def existing_months(self, year: int | str) -> list[int]:
         result: list[int] = []
+        pattern = re.compile(
+            rf"{re.escape(str(year))}-(0[1-9]|1[0-2])"
+        )
 
+        # 保留 monthly_data 的插入顺序，供等距离源月份择优使用。
         for key in self.monthly_data:
-            match = re.match(
-                rf"^{year}-(\d{{2}})$",
-                key,
-            )
+            if not isinstance(key, str):
+                continue
 
-            if match:
+            match = pattern.fullmatch(key)
+            if match is not None:
                 result.append(int(match.group(1)))
 
         return result
@@ -591,35 +594,42 @@ class PVMonthMatchModel:
     def auto_match(self) -> None:
         self._match_map.clear()
 
+        # 按需解析 PV 月份，保留精确匹配时提前终止的行为。
+        pending = iter(self.pv_months)
+        first_by_number: dict[int, Any] = {}
+        resolved: dict[int, Any] = {}
+
         for load_month in self.load_months:
             load_number = self._load_number(load_month)
 
-            best = None
+            if load_number not in resolved:
+                if load_number not in first_by_number:
+                    for pv_month in pending:
+                        pv_number = self._pv_number(pv_month)
+                        first_by_number.setdefault(pv_number, pv_month)
 
-            for index, pv_month in enumerate(self.pv_months):
-                pv_number = self._pv_number(pv_month)
+                        if pv_number == load_number:
+                            break
 
-                if pv_number == load_number:
-                    best = index
-                    break
+                if load_number in first_by_number:
+                    resolved[load_number] = first_by_number[load_number]
+                else:
+                    # 此时 PV 候选已全部解析。
+                    # dict 插入顺序保留原先等距离时的首次命中规则。
+                    nearest = min(
+                        first_by_number,
+                        key=lambda n: abs(n - load_number),
+                        default=None,
+                    )
 
-            if best is None:
-                best_distance = 999
+                    if (
+                        nearest is not None
+                        and abs(nearest - load_number) < 999
+                    ):
+                        resolved[load_number] = first_by_number[nearest]
 
-                for index, pv_month in enumerate(
-                    self.pv_months
-                ):
-                    pv_number = self._pv_number(pv_month)
-                    distance = abs(pv_number - load_number)
-
-                    if distance < best_distance:
-                        best_distance = distance
-                        best = index
-
-            if best is not None:
-                self._match_map[load_month] = (
-                    self.pv_months[best]
-                )
+            if load_number in resolved:
+                self._match_map[load_month] = resolved[load_number]
 
     def apply_match(
         self,
