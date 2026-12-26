@@ -62,7 +62,7 @@ badfile / cancel / retry / retryfail / badonly 由 e2e_pro 9/9 与 e2e_promax 8/
 
 ## 未解 / backlog
 
-1. **Pro Max 关窗不退出**：WM_CLOSE → `leaveWindow` → `fadeOut` 动画开启后永远不结束（QML Timer 也不跑），源码同复现；详见文末「追加」。**待修**。
+1. **Pro Max 关窗不退出**：曾在 232f015 构建与带 console.log 的调试包上复现；干净 HEAD 重打后 4/4 正常退出（见文末追加）。**原因未彻底查清**，当作可疑点留档。
 2. **Pro exe：走完完整流程后关主窗，进程驻留**（空状态退出正常）。**待查**。
 3. GPT 终审的结构性 backlog（未做，需下一轮）：图表主题/数字排版、信息层级与主操作唯一化、预览三栏重构、欢迎页焦点、
    空状态区分等（见 batch1~4 的 TOP 5 清单）。
@@ -74,3 +74,5 @@ badfile / cancel / retry / retryfail / badonly 由 e2e_pro 9/9 与 e2e_promax 8/
   - 源码 `python -m pro_max` 关主窗同样卡住（早前「源码正常」的结论是错的：那次把 WM_CLOSE 也发给了附带的控制台窗口）。
   - 临时 console.log 抓 stderr：`onClosing allowClose=false` → `onCloseReady` → `leaveWindow animated=true particles=true` → `fadeOut.start() running=true dur=320`；之后 `onFinished` / `onStopped` 都不来，连 1s 的 QML Timer 也不触发；但再发一次 WM_CLOSE 时 `onClosing` 还能打印（消息循环在）。
   - → 不是 frozen 特有、也不是这轮 UI 改动引入；窗口在 leaveWindow 之后的 QML 动画/Timer 全不走。**待修**（临时只读日志已撤）。
+- **02:10 复查**：撤掉临时 console.log、从干净 HEAD 重打 pro_max 后，`exe_deep_test.py pro_max` 连续 4 次 WM_CLOSE `exit_code 0`（含 `--with-e2e` 的 8/8、启动 1.77s、内存 267.4 MB）。之前多次 timeout 的触发条件未定位（是否与带 console.log 的调试包有关未证实）。**当前最终包关窗正常**；
+  另：源码 `python -m pro_max` 无重定向启动时 WM_CLOSE 也正常退出（rc 0）——之前「源码也复现」的结论是在带调试日志的版本上测的。
