@@ -12,7 +12,7 @@
 | 2 | **Pro Max 预览窗口主题 token 全是错的**（theme.bg / bgCard / bgSoft / text / line / radM / fsBody 都不在 `lgui.theme.theme_map`）→ 全走 `palette.*` 兜底 → 深色主题下预览窗口白底黑字，主题没生效。**已修**。 | 截图 `promax/pro_max_03_preview_data.png`（修前发白）；`tests/test_ui_review_regressions.py` |
 | 3 | **Pro Max 的 auxiliary 专业模式选择对话框打不开**：`ProfessionalModeModel.has_billing` 枚举 `settings_model.summaries`，预览侧传的是 `GroupSettings`（没有 `.summaries`）→ AttributeError → `openMode()` 只发 errorOccurred，界面没反应。**已修**（+回归测试）。 | 修后截图 `pro_max_05c_aux_mode.png`；`test_professional_mode_model_has_billing_with_group_settings` |
 | 4 | **深色 danger 在 bgRaised 上 4.44:1**（AA 4.5 差一丝）→ 提亮 `#EA5559`（当轮 bgRaised 4.92；后续 token 微调后实测 4.77，见 contrast_audit.txt）。其它 33 组对比度全过 AA。**已修**。 | `tools/ui_contrast_audit.py` → `build_release/ui_review/contrast_audit.txt` |
-| 5 | **分辨率×缩放**：16 组合（4×4）里 Pro 主窗原 7 个放不下 → **第二轮 13 窗 minimumHeight→560，每窗 fail 7→5**（过 1280×720@125% / 1366×768@125% / 1920×1080@150% / 2560×1440@200%）；余 5 个极小逻辑屏不支持并写明原因。 | `build_release/ui_review/scale_matrix.json` |
+| 5 | **分辨率×缩放**：16 组合（4×4）里 Pro 主窗原 7 个放不下 → **第二轮 13 窗 minimumHeight→560，主要窗口 fail 7→5（小窗 2）**（过 1280×720@125% / 1366×768@125% / 1920×1080@150% / 2560×1440@200%）；余 5 个极小逻辑屏不支持并写明原因。 | `build_release/ui_review/scale_matrix.json` |
 | 6 | GPT-6.3 Astra（先文字、后看图共 1+8 批）主要判断：**「不能归因于分辨率/缩放，Pro Max 是主要问题」；32/34/36 高度体系基本正确、应保留；40px 默认控件要压到 32–34；Pro 的 32px 不用放大**。 | `notes/refactor/gpt-ui-review-2026-12-26.md`、`gpt-ui-images-batch*.md` |
 
 ## 1. 截图清单（build_release/ui_review/）
@@ -177,10 +177,10 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 - 第一轮：窗口 minimum 继承老版/偏大 → 16 组合里主要窗口 7/16 放不下。
 - **第二轮已改**：13 个窗口的 minimumHeight 统一收到 560（Pro 主窗 620→560、预览 650→560、专业分析 700→560、
   Pro Max 主窗 650→560 / 映射 680→560 / 预览 650→560 / 专业分析 700→560；aux 模拟 520→460 / 光伏返送 500→440 / 月份匹配 450→420；
-  Pro 专业模式 460→420）→ 每窗 fail 从 7 降到 5。
+  Pro 专业模式 460→420）→ 主要窗口 fail 从 7 降到 5，小窗 2（见 §6 实测表）。
 - **支持基线**：逻辑可用区 ≥ 1024×576（= 1280×720@125%）与 1366×768@125%=1093×614、1920×1080@150%=1280×720、
   2560×1440@200%=1280×720 —— 全部通过。
-- **仍不支持**（剩余 5 个组合）：1280×720@150%=853×480 / @200%=640×360、1366×768@150%=911×512 / @200%=683×384、
+- **仍不支持**（剩余 5 个组合）：1280×720@150%=853×480 / @200%=640×360、1366×768@150%=910×512 / @200%=683×384、
   1920×1080@200%=960×540 —— 逻辑屏 < 960×560，再压就要缩字号，违背「看得清」。
 - **待改**：compact 响应式断点（GPT：<1100 宽左栏改比例、日志折叠）。
 
@@ -309,7 +309,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
    - e2e_promax 8/8、pytest 1330（当轮快照）。
 2. **minimum 尺寸调整**
    - 13 个窗口 minimumHeight→560（Pro 主窗 620→560、预览 650→560、专业分析 700→560、Pro Max 主窗 650→560、映射 680→560、…；aux 520→460 / 500→440 / 450→420；Pro 专业模式 460→420）
-   - → `ui_scale_matrix` 每窗 fail **7→5**：支持 1280×720@125%（1024×576）/ 1366×768@125%（1093×614）/ 1920×1080@150%（1280×720）/ 2560×1440@200%（1280×720）
+   - → `ui_scale_matrix` 主要窗口 fail **7→5**（小窗 2）：支持 1280×720@125%（1024×576）/ 1366×768@125%（1093×614）/ 1920×1080@150%（1280×720）/ 2560×1440@200%（1280×720）
    - `tests/test_preview_qml.py` 的 minimumHeight 断言 650→560 跟改。
 3. 仍未做：Pro Max / Pro 主窗 的 button sweep 全量、compact 断点、浅色残留、GPT 看图中的「LgBtn 分档 / 页签常驻文字」。
 
