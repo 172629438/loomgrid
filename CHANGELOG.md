@@ -18,7 +18,7 @@
 - **第四章**：去 110k 格（121 / 53 / 18 三栏）；CI 断言 54→53、算法 3,290→3,534 行（README 同步）；新增计算链路一行；四层架构图收进 `<details>`。
 - **Hero / 版式**：CTA → 下载 Windows 版 / 看工作台 / 看它怎么算三路锚点；hero-meta 三组；.sec 留白 96/64；TOC 行 8px；tabular-nums。
 - **交互**：删掉首次访问的「放首歌吗？」自动邀请（tryAuto / armAsk），音乐按钮保留。
-- **补图（真窗口）**：`pro-main.png` / `pro-done.png` 换 `windows` QPA 真窗口重拍（1960×1330）：主窗是已载入 wide_96.xlsx 的完成态（不再空态），输出路径改 `D:\DSwork\负荷数据样例\_landing_shots\输出`（不再 Temp 随机串）；图注同步。
+- **补图（真窗口）**：`pro-main.png` / `pro-done.png`（1960×1330）、`pro-mapping.png`（1960×1330）、`pro-preview.png`（2100×1400）四张换 `windows` QPA 真窗口重拍：主窗是已载入 wide_96.xlsx 的完成态（不再空态），输出路径改 `D:\DSwork\负荷数据样例\_landing_shots\输出`（不再 Temp 随机串）；图注同步。只剩 `promax-professional.png` 是离屏（Pro Max 窗口）。
 - **复检二**：`engTable` 去 `data-rev`（details 展开时不再等 8s 兜底才显形）；`#tuneAsk` 补 `aria-hidden="true"`。
 - **数据资产**：`docs/assets/pro-main.png`、`pro-mapping.png`、`pro-preview.png`、`promax-professional.png`、`pro-done.png` + 5 张 thumb webp。
 
