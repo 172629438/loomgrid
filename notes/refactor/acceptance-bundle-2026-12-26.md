@@ -1,16 +1,22 @@
 # 验收证据包 · 2026-12-26
 
-> 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
+> 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`（被 .gitignore）。
+> 入库机读副本：`notes/refactor/acceptance-latest-2026-12-26.json`（同源）。本包在 commit `20816d2` 生成，其后的提交只有本文件与这份副本本身。
 
 ## 代码状态
-- commit: `3aeffe011e22332f2d65568b7b5454462769632d`
+- commit: `20816d2a25dd2f6ec211df7224b55053312e3ad4`
 - 工作区未提交改动: （干净）
 
 ```
-3aeffe0 docs(refactor): 模块进化表 7/7 ✅（批 5 plotting + 批 6a/6b services），ui-review 加 §11 口径
- notes/refactor/module-evolution-2026-12-26.md | 19 ++++++++++---------
- notes/refactor/ui-review-v0.3-2026-12-26.md   | 11 ++++++++++-
- 2 files changed, 20 insertions(+), 10 deletions(-)
+20816d2 docs: 收掉「还留着的毛病」——CHANGELOG 记行为收紧 + 性能 bench 数字 + 回执 usage + 旧「未 sweep」注
+ CHANGELOG.md                                       |  14 ++
+ notes/refactor/gpt-code-05-plotting-review.md      |   2 +
+ .../gpt-code-06a-services-tariff-review.md         |   1 +
+ .../refactor/gpt-code-06b-services-data-review.md  |   2 +
+ notes/refactor/gpt-code-perf-bench-2026-12-26.md   |  16 +++
+ notes/refactor/ui-review-v0.3-2026-12-26.md        |   6 +-
+ tools/bench_gpt_code56.py                          | 151 +++++++++++++++++++++
+ 7 files changed, 189 insertions(+), 3 deletions(-)
 ```
 
 ## 环境
@@ -24,12 +30,12 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 12.8 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1368 passed, 11 warnings, 199 subtests passed in 11.89s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 10.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_2v1an91y ） / PARITY_PRO: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 13.0 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_gkym1mif ） / PARITY_PRO_MAX: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 31.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 30.9 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 70.1 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 12.9 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1368 passed, 11 warnings, 199 subtests passed in 11.94s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 10.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_m6w3f94a ） / PARITY_PRO: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.7 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_n74ptv24 ） / PARITY_PRO_MAX: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 31.9 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 30.8 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 71.3 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
