@@ -263,7 +263,8 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 覆盖（第三轮补全）：Pro 的 **10 个窗口-state，127 个按钮全部 QTest 真点**——mapping 16 + export 13 + notice 4 + preview 46
 + promode 2 + prowin 8 + strategy 24 + **主窗 9** + **负荷模拟配置 4** + **光伏返送详情 1**（后三项 2026-12-26 夜补）。
-仍没做 sweep 的：**Pro Max 全部窗口**（sweep 只接入了 Pro 的 e2e EngineBundle 驱动）、菜单栏 MenuBarItem / 菜单项 Action（不属按钮类）。
+Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_promax.json`，114 条：mapping 14 / preview 52 / pro 35 / export 13）。
+仍没做 sweep 的：**Pro Max 欢迎页**（标题不在可访问对象树里）、菜单栏 MenuBarItem / 菜单项 Action（不属按钮类）。
 
 #### 5.1.1 按钮巡检汇总表（button_sweep_pro.json, 113 条）
 
@@ -311,3 +312,20 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 - 主窗 9 键（LgBtn/CheckBox，文本白名单 + 取消只取 danger 那个）：时段策略→新窗、添加文件→新窗、开始处理→mapping；其余留 idle。槽点：切换主题/快速模式改的是属性（themeName/quickMode），probe 的 state 判据看不到（ui_audit 验过）。
 - 负荷模拟配置 4 键（自动推荐/checkbox/取消/确定）与光伏返送详情 1 键（确定）：从 ProfessionalWindow 里点入口 → 找内嵌 Dialog → probe；取消/确定 → dialog 关闭。
 - 合计 Pro **127 按钮**（10 个窗口-state）全真点；Pro Max 未做 sweep（如实）。
+
+
+### 5.2 Pro Max 按钮巡检（button_sweep_promax.json，114 条）
+
+`tools/ui_button_sweep_promax.py`（复用 `ui_review_shots_promax._Bundle` 生产同款装配 + promax 状态机驱动）：
+每个 (窗口, 按钮) 独立子进程从零跑；记录 before/after state、new_windows、still_visible。
+
+| 窗口 | 按钮数 | 逐个真点 | 结果摘要（有 state 迁移/弹窗的） |
+|---|---:|---:|---|
+| 字段映射 | 14 | 14 | 跳过此文件→failed；取消全部→cancelled；✔ 确认→preview + 新窗「负荷曲线预览与设置」 |
+| 预览 | 52 | 52 | 取消→cancelled；生成图表→confirm + 新窗「📋 生成确认清单」；充放电策略管理→新窗「🔋 充放时段策略管理」；分析当前→新窗「专业分析·模式A」 |
+| 专业分析 | 35 | 35 | 导入光伏数据→新窗；光伏返送（对话框）→新窗；专业模式选择…→新窗；导入电价→新窗；导出CSV→新窗；导出报告→新窗；关闭→窗口关 |
+| 生成确认 | 13 | 13 | 浏览→「选择目录」新窗；确定生成→generating；返回预览窗口→preview+新窗；取消→cancelled |
+
+说明：预览 52 / 专业分析 35 的清单里混有 **同窗口树里声明但未打开的 ProfessionalWindow / aux dialogs 子项**
+（Pro Max 把这些 Window 声明在 PreviewDialog.qml 里，`visible` 属性仍为 true，`_buttons` 的判据看不到父子链）——它们点下去无变化（—），属已知判据盲区；不影响已覆盖的主要按钮。
+未 sweep：Pro Max 欢迎页（标题不在可访问对象树里，找不到稳定触发）——3 键（查看手册/进入工作台/复选框）。
