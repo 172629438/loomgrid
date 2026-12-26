@@ -10,7 +10,7 @@
 |---|---|---:|---|---|
 | ING-01 | `_to_dt` 的 `24:00` 子串匹配误伤 `10:24:00` → 改正则 `(?<![\d:])24:00...\Z` | ✓ | 收 | 新增锁 test_ing01：`10:24:00` 不再变成次日 00:00；`24:00` 仍回次日 00:00 |
 | ING-02 | `timestamp` 含 `amp` 被 load_kw_weak 选中当负荷兜底列 | ✓ | 收 | 新增锁 test_ing02 |
-| ING-03 | 文本型累计示数 `groupby('__date__')[load_col].min()` 按字典序 | ✓ | 收 | 改用 load_num（已 to_numeric） |
+| ING-03 | 文本型累计示数 `groupby('__date__')[load_col].min()` 按字典序 | ✓ | 收 | 改用 load_num（已 to_numeric）；锁 test_ing03（['9','10','100','200'] → 1 / 90 / 100 kW） |
 | ING-04 | 多资产累计示数：全表 shift(-1) 跨天标记只覆盖一个资产 → 改为资产组内按 `__date__` 判（3 处 A/B/C 一起） | ✓×3 | 收 | 删除全局 `__crossday__` 计算，保留 `__date__` 到组内，末尾 drop 加 `__date__` |
 | ING-05 | 时间戳同列（date_col==time_col）长表被 `_mapping_is_long_shape` 判成宽表 | ✓ | 收 | 新增锁 test_ing05（str load_col→True；list→False） |
 | ING-06 | `_scan_wide_chunk` 每行重建 `_valid_time_cols(row.index)` 排序 | ✓×2 | 收 | 移到循环前 `vcols = _valid_time_cols(ldf.columns)`；`_file_asset` 懒解析 |

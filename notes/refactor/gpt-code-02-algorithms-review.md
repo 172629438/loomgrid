@@ -3,6 +3,7 @@
 - prompt：`notes/refactor/gpt-code-02-algorithms-prompt.md`（dispatch / milp / finance / battery 全文）
 - 回执：`notes/refactor/gpt-code-02-algorithms.md`（ALG-01..08，15 个「旧→新」代码块）
 - 落地：`algorithms/dispatch.py` / `milp.py` / `finance.py` / `battery.py`
+- 锁测：`tests/test_gpt_code02_algorithms.py`（5 条：ALG-01 / 02 / 04 / 06 / 07）
 
 ## 逐条
 

@@ -45,4 +45,16 @@ def test_ing05_shared_timestamp_long_shape():
 
 
 def test_ing03_text_accumulated_min_by_number():
-    from core.ingest import _convert_accumulated_to_power  # noqa: F401  存在即可
+    """文本型示数求日最小必须按数值：['9','10','100','200'] 字符串 min 是 '10'。"""
+    from core.ingest import _convert_accumulated_to_power
+
+    df = pd.DataFrame({
+        'date': ['2026-07-01'] * 4,
+        'time': ['00:00', '01:00', '02:00', '03:00'],
+        'load': ['9', '10', '100', '200'],
+    })
+    out = _convert_accumulated_to_power(df, 'date', 'time', 'load')
+    assert out.attrs.get('accumulated_error') is None
+    # 差分/间隔：1h 一步 → 1 / 90 / 100 kW（末点跨天置 NaN 后丢弃）
+    vals = [round(float(v), 4) for v in out['load'].tolist()]
+    assert vals == [1.0, 90.0, 100.0]

@@ -3,6 +3,7 @@
 - prompt：`notes/refactor/gpt-code-03-pro-pipeline-prompt.md`（stages.py / runner.py / model/mapping.py 全文）
 - 回执：`notes/refactor/gpt-code-03-pro-pipeline.md`（ALP-01..08，17 个「旧→新」代码块）
 - 落地：`pro/pipeline/runner.py` / `pro/pipeline/stages.py` / `pro/model/mapping.py`
+- 锁测：`tests/test_gpt_code03_pro_pipeline.py`（4 条：ALP-03 / 05 / 06 / 08）
 
 ## 逐条
 

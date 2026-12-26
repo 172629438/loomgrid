@@ -177,7 +177,7 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
   1920×1080@200%=960×540 —— 逻辑屏 < 960×560，再压就要缩字号，违背「看得清」。
 - **待改**：compact 响应式断点（GPT：<1100 宽左栏改比例、日志折叠）。
 
-完整 16 组合 × 17 窗口 ✓/✗ 全表：`build_release/ui_review/scale_matrix.md`（`tools/ui_scale_matrix_md.py` 生成）。
+完整 16 组合 × 16 窗口 ✓/✗ 全表：`build_release/ui_review/scale_matrix.md`（`tools/ui_scale_matrix_md.py` 生成）。
 
 | 窗口 | 1280x720@100% | 1280x720@125% | 1280x720@150% | 1280x720@200% | 1366x768@100% | 1366x768@125% | 1366x768@150% | 1366x768@200% | 1920x1080@100% | 1920x1080@125% | 1920x1080@150% | 1920x1080@200% | 2560x1440@100% | 2560x1440@125% | 2560x1440@150% | 2560x1440@200% |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -232,9 +232,10 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 ## 8. 回归
 
-- `python -m pytest tests -q` → **1330 passed**（基线 1321 + 9 新测试：regressions 6 + data_format 3）
+- `python -m pytest tests -q` → **1336 passed**（基线 1321；当轮快照 1330 → 1332 → 最终 1336，以 acceptance-latest.json 为准）
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS（QML 改动后重跑）
 - 其余见 acceptance bundle。
+- 数字口径：正文各处写的 1330 / 1332 是当轮快照，最终全量是 **1336 passed**；后续批 5 / 批 6 落地后再以最新 acceptance 为准。
 
 ## 9. 复核整改（独立只读复核后补）
 
@@ -242,8 +243,8 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 1. **证据过期（P1）**：build_release 里的 metrics / contrast / manifest 是改前快照，报告里写的「已改」与文件对不上。
    → 已重跑 4 套截图 + `ui_metric_report.py` + `ui_contrast_audit.py`：
-   - Pro 主窗控件高度 h={17:6, **32:14**}（CheckBox 40→32 生效）；Pro Max 主窗 h={34:1, **36:16**, 40:63}（**43 已消失**）；
-   - `contrast_audit.txt` **fails: 0**（danger on bgRaised 5.19:1 OK）。
+   - Pro 主窗控件高度 h={17:6, **32:14**}（CheckBox 40→32 生效）；Pro Max 主窗 h={34:1, **36:16**, 40:63}（**43 已消失**；§10 第二轮压高后为 {32:10, 34:51, 36:16, 40:3}，以 metrics_summary.json 为准）；
+   - `contrast_audit.txt` **fails: 0**（danger on bgRaised：deep 4.77:1 / light 5.16:1，均 OK；这里是 §9 快照值，后续 token 微调后以 contrast_audit.txt 实测为准）。
 2. **「按键检查无盲区」只点了主按钮（P0）**：→ 新增 `tools/ui_button_sweep.py`（按钮巡检）：
    对 Pro 的对话框窗口，把里面 enabled 的按钮类控件（LgBtn/RadioButton/CheckBox…）逐个 QTest 真点，
    每个（窗口,按钮）各自一个子进程从零跑（避免互相污染）；记录：点前/点后 state、新窗列表、对话框是否还在。
@@ -266,7 +267,7 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_promax.json`，114 条：mapping 14 / preview 52 / pro 35 / export 13）。
 仍没做 sweep 的：**Pro Max 欢迎页**（标题不在可访问对象树里）、菜单栏 MenuBarItem / 菜单项 Action（不属按钮类）。
 
-#### 5.1.1 按钮巡检汇总表（button_sweep_pro.json, 113 条）
+#### 5.1.1 按钮巡检汇总表（button_sweep_pro.json, 127 条）
 
 | 窗口 | 可点按钮 | 已点 | 出现状态迁移/弹窗的 | 少数判据看不到的 | 未点 |
 |---|---:|---:|---|---|---|
@@ -298,7 +299,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
    - 效果（`ui_metric_report` 重跑）：Pro Max 主窗 `h={32:10, 34:51, 36:16, 40:3}`（改前 `{34:1,36:16,40:63}`）；
      预览 4 页 / 专业分析 / aux 4 件 / 生成确认 13→34 / 映射 → 都是 34 或 32；
      还剩 40 的只有 `MenuBarItem`（菜单栏）与隐藏的 TabButton/SpinBox 文本项——按钮类 ≤ 36。
-   - e2e_promax 8/8、pytest 1330。
+   - e2e_promax 8/8、pytest 1330（当轮快照）。
 2. **minimum 尺寸调整**
    - 13 个窗口 minimumHeight→560（Pro 主窗 620→560、预览 650→560、专业分析 700→560、Pro Max 主窗 650→560、映射 680→560、…；aux 520→460 / 500→440 / 450→420；Pro 专业模式 460→420）
    - → `ui_scale_matrix` 每窗 fail **7→5**：支持 1280×720@125%（1024×576）/ 1366×768@125%（1093×614）/ 1920×1080@150%（1280×720）/ 2560×1440@200%（1280×720）
@@ -346,7 +347,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 
 - **compact 日志折叠**：Pro 主窗 `logExpanded` 属性 + 状态卡上的「收起日志/展开日志」LgBtn（size: sm）；`onWidthChanged: if (width<1000) logExpanded=false` 窄窗自动折。截图 pro_01_main_empty 可见按钮。
 - **LgBtn 分档**：新增 `size` 属性 sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）；theme `_CTL` 补 ctlXs 26、ctlSm2 28。「收起日志」按钮使用 size: "sm"。
-- 测试：test_lgbtn_size_tiers / test_compact_log_collapse → pytest 1332 passed；e2e_pro 9/9。
+- 测试：test_lgbtn_size_tiers / test_compact_log_collapse → pytest 1332 passed（当轮快照，最终 1336）；e2e_pro 9/9。
 - **Pro Max 欢迎页 3 键 sweep 仍没做成**：`--one welcome 0` 在临时 debug 脚本里能拿到（visible=True），搬进 sweep 的 run_one 却搜不到（同参数、同顺序）；本轮未继续查，记待办。
 
 
