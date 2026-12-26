@@ -65,6 +65,20 @@ def _validate_config_schema(cfg):
     """
     if not isinstance(cfg, dict):
         return False
+
+    # 缺失版本号允许交给历史迁移链处理；
+    # 显式提供的版本号必须能安全参与整数版本比较。
+    version = cfg.get('config_version', 0)
+    if (not isinstance(version, int)
+            or isinstance(version, bool)
+            or version < 0):
+        return False
+
+    # 旧版迁移会调用 old_strategies.update(...)。
+    if ('charge_discharge_strategies' in cfg
+            and not isinstance(cfg['charge_discharge_strategies'], dict)):
+        return False
+
     price_strategies = cfg.get('price_strategies', {})
     if not isinstance(price_strategies, dict):
         return False
@@ -202,9 +216,14 @@ class Config:
         os.makedirs(self.BACKUP_DIR, exist_ok=True)
         self.cfg = self._load()
         with self._lock:
+            # 备份恢复不经过 _load() 的 cleaned 分支。
+            # 非空历史配置缺版本号时，必须在补默认值之前标记为旧版本。
+            if self.cfg and 'config_version' not in self.cfg:
+                self.cfg['config_version'] = 0
             for key, default_val in self.DEFAULT_CONFIG.items():
                 # v2.3.9fix(P2-9): 深拷贝，避免实例与类属性共享同一个嵌套 dict
-                self.cfg.setdefault(key, copy.deepcopy(default_val))
+                if key not in self.cfg:
+                    self.cfg[key] = copy.deepcopy(default_val)
             self._migrate()
             self._validate_highlight_dependency()
             _set_24h_belong(self.cfg['app_settings'].get('24h_belongs_current_month', False))
@@ -320,8 +339,9 @@ class Config:
                         continue
                     if isinstance(v,dict) and 'date_col' in v and 'load_col' in v:
                         cleaned[k] = v
-                if 'config_version' not in cleaned:
-                    cleaned['config_version'] = self.CONFIG_VERSION
+                # 已存在的配置文件没有版本号，视为历史版本。
+                # 不能提前标成当前版本，否则旧月份策略不会进入迁移链。
+                cleaned.setdefault('config_version', 0)
                 cleaned.setdefault('app_settings', {})
                 app = cleaned['app_settings']
                 for key, val in self.DEFAULT_CONFIG['app_settings'].items():
@@ -345,6 +365,9 @@ class Config:
             try:
                 with open(os.path.join(self.BACKUP_DIR,bk),'r',encoding='utf-8') as f:
                     cfg = json.load(f)
+                if not _validate_config_schema(cfg):
+                    log.warning("备份 %s 结构校验失败，继续尝试更早的备份", bk)
+                    continue
                 log.info(f"从备份 {bk} 恢复配置")
                 self.restored_from_backup = True
                 return cfg
@@ -357,9 +380,16 @@ class Config:
     def save(self):
         with self._lock:
             try:
+                # 写临时文件和创建备份之前校验，避免坏配置覆盖正常配置。
+                if not _validate_config_schema(self.cfg):
+                    log.error("配置保存失败：结构校验未通过，原配置文件保持不变")
+                    return False
                 tmp = self.FILE+'.tmp'
                 with open(tmp,'w',encoding='utf-8') as f:
-                    json.dump(self.cfg,f,ensure_ascii=False,indent=2)
+                    json.dump(
+                        self.cfg, f, ensure_ascii=False, indent=2,
+                        allow_nan=False,
+                    )
                 if os.path.exists(self.FILE):
                     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
                     bk = os.path.join(self.BACKUP_DIR,f"config_{timestamp}.json")
@@ -734,14 +764,32 @@ class Config:
                 del self.cfg['preview_templates'][name]
             self.save()
 
+    def _worker_count(self, key, default_factory):
+        """读取并发数；合法值限制在 1-8，脏值回退自动计算。"""
+        value = self.app_set(key)
+        if value is None:
+            return default_factory()
+
+        if isinstance(value, int) and not isinstance(value, bool):
+            count = value
+        elif isinstance(value, float) and value.is_integer():
+            count = int(value)
+        elif isinstance(value, str):
+            try:
+                count = int(value.strip())
+            except ValueError:
+                count = None
+        else:
+            count = None
+
+        if count is None:
+            log.warning("配置项 %s 的并发数无效，使用自动计算值", key)
+            return default_factory()
+
+        return max(1, min(count, 8))
+
     def get_scan_workers(self):
-        user_val = self.app_set('scan_workers')
-        if user_val is not None:
-            return max(1, min(user_val, 8))
-        return _default_scan_workers()
+        return self._worker_count('scan_workers', _default_scan_workers)
 
     def get_plot_processes(self):
-        user_val = self.app_set('plot_processes')
-        if user_val is not None:
-            return max(1, min(user_val, 8))
-        return _default_plot_processes()
+        return self._worker_count('plot_processes', _default_plot_processes)

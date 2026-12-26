@@ -50,18 +50,6 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
     if timestamp_position == "end":
         from core.timegrid import normalize_samples
 
-        for data in monthly_data.values():
-            labels = list(data["time_labels"])
-            times = [_parse_min(t) for t in labels]
-            shifted, _ = normalize_samples(
-                times, times, sample_semantics=sample_semantics,
-                timestamp_position="end", step_minutes=step_minutes,
-            )
-            data["time_labels"] = [
-                "%02d:%02d" % divmod(int(round(m)) % 1440, 60)
-                for m in shifted
-            ]
-
     def _axis(data):
         arr = np.asarray(data["load_array"], dtype=float)
         labels = list(data["time_labels"])
@@ -69,20 +57,44 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
         if arr.ndim != 2 or arr.shape[1] != len(labels):
             raise ValueError("负荷数组与时间标签数量不一致")
 
-        minutes = np.asarray(
-            [_parse_min(t) for t in labels],
-            dtype=float,
-        )
+        times = [_parse_min(t) for t in labels]
+        minutes = np.asarray(times, dtype=float)
 
         if not np.isfinite(minutes).all():
             raise ValueError("存在非法时间标签")
 
-        order = np.argsort(minutes, kind="stable")
-        minutes = minutes[order]
-        labels = [labels[i] for i in order]
-        arr = arr[:, order]
+        # 只转换局部副本。所有月份校验通过之前，不修改调用方数据。
+        if timestamp_position == "end" and labels:
+            shifted, _ = normalize_samples(
+                times, times, sample_semantics=sample_semantics,
+                timestamp_position="end", step_minutes=step_minutes,
+            )
+            labels = [
+                "%02d:%02d" % divmod(int(round(m)) % 1440, 60)
+                for m in shifted
+            ]
+            if len(labels) != arr.shape[1]:
+                raise ValueError("时间标签归一后与负荷数组长度不一致")
+            minutes = np.asarray(
+                [_parse_min(t) for t in labels],
+                dtype=float,
+            )
+            if not np.isfinite(minutes).all():
+                raise ValueError("存在非法时间标签")
 
-        if len(minutes) >= 2 and np.any(np.diff(minutes) <= 0):
+        # 常规有序时间轴不需要排序；乱序时仍使用稳定排序。
+        delta = np.diff(minutes)
+        if np.any(delta < 0):
+            order = np.argsort(minutes, kind="stable")
+            minutes = minutes[order]
+            labels = [labels[i] for i in order]
+            arr = arr[:, order]
+            delta = np.diff(minutes)
+        else:
+            # 保留原有返回矩阵与输入矩阵相互独立的行为。
+            arr = arr.copy()
+
+        if np.any(delta == 0):
             raise ValueError("时间标签存在重复时刻")
 
         return arr, labels, minutes
@@ -94,15 +106,21 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
             minutes[-1] + minutes[-1] - minutes[-2],
         ]
 
-    axes = {
-        month: _axis(data)
-        for month, data in monthly_data.items()
-    }
+    axes = {}
+    for month, data in monthly_data.items():
+        try:
+            axes[month] = _axis(data)
+        except ValueError as exc:
+            raise ValueError(f"月份 {month}：{exc}") from exc
 
     ref_month = max(axes, key=lambda m: len(axes[m][2]))
     _, ref_labels, ref_minutes = axes[ref_month]
 
     if len(ref_minutes) < 2:
+        # 原实现即使不重采样，也会对终点标记执行标签转换。
+        if timestamp_position == "end":
+            for month, data in monthly_data.items():
+                data["time_labels"] = list(axes[month][1])
         return monthly_data
 
     target = _edges(ref_minutes)

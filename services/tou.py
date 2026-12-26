@@ -22,6 +22,8 @@
 """
 from __future__ import annotations
 
+from itertools import chain
+
 __all__ = ["derive_periods", "PROVINCE_TOU", "list_provinces", "periods_for"]
 
 # 平段充电的峰平价差阈值（倍数差）。只有「无谷段」时才用到。
@@ -39,12 +41,28 @@ def _merge_intervals(intervals):
     """
     flat_iv = []
     for a, b in intervals:
-        a, b = float(a), float(b)
+        if isinstance(a, bool) or isinstance(b, bool):
+            raise ValueError(f"电价时段端点不能是布尔值：({a!r}, {b!r})")
+        try:
+            a, b = float(a), float(b)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(
+                f"电价时段端点必须是数值：({a!r}, {b!r})"
+            ) from exc
+
+        # 同时拒绝负数、超过 24 的端点、NaN 和正负无穷。
+        if not (0.0 <= a <= 24.0 and 0.0 <= b <= 24.0):
+            raise ValueError(
+                f"电价时段端点必须在 0 至 24 之间：({a!r}, {b!r})"
+            )
+
         if b > a:
             flat_iv.append((a, b))
-        elif b < a:                 # 跨午夜
-            flat_iv.append((a, 24.0))
-            flat_iv.append((0.0, b))
+        elif b < a:                 # 跨午夜，只保留正时长片段
+            if a < 24.0:
+                flat_iv.append((a, 24.0))
+            if b > 0.0:
+                flat_iv.append((0.0, b))
     if not flat_iv:
         return []
     flat_iv.sort()
@@ -85,12 +103,15 @@ def derive_periods(tou, flat_spread_threshold=FLAT_SPREAD_THRESHOLD):
 
     返回 [{"start": 0.0, "end": 8.0, "type": "charge"}, ...]
     """
-    valley = _merge_intervals(list(tou.get("valley") or []) +
-                              list(tou.get("deep") or []))
-    peak = _merge_intervals(list(tou.get("peak") or []) +
-                            list(tou.get("sharp") or []))
-    flat = _merge_intervals(tou.get("flat") or [])
-    ratios = tou.get("ratios") or {}
+    # 两侧分别合并；chain 避免复制各段列表后再次拼接。
+    valley = _merge_intervals(chain(
+        tou.get("valley") or (),
+        tou.get("deep") or (),
+    ))
+    peak = _merge_intervals(chain(
+        tou.get("peak") or (),
+        tou.get("sharp") or (),
+    ))
 
     periods = []
 
@@ -102,10 +123,13 @@ def derive_periods(tou, flat_spread_threshold=FLAT_SPREAD_THRESHOLD):
             periods.append({"start": a, "end": b, "type": "discharge"})
         return periods
 
-    # 无谷段：评估峰平价差，够大才用平段充电
+    # 无谷段：评估峰平价差，够大才用平段充电。
+    # 有谷段时不解析平段和比价；价差不足时也无需合并平段。
+    ratios = tou.get("ratios") or {}
     peak_ratio = float(ratios.get("peak") or ratios.get("sharp") or 0)
     flat_ratio = float(ratios.get("flat") or 1.0)
     if peak_ratio - flat_ratio >= flat_spread_threshold:
+        flat = _merge_intervals(tou.get("flat") or ())
         for a, b in flat:
             periods.append({"start": a, "end": b, "type": "charge"})
         for a, b in peak:

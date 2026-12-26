@@ -75,6 +75,14 @@ def stale(province: str, today=None, max_age_days: int = 365) -> bool:
         return True
     if today is None:
         today = _dt.date.today()
+    elif isinstance(today, _dt.datetime):
+        # datetime 是 date 的子类，必须先判断。
+        today = today.date()
     elif isinstance(today, str):
         today = _as_date(today)
+
+    if not isinstance(today, _dt.date):
+        # 无法建立可靠的核验基准日，保守标记为待核验。
+        return True
+
     return (today - d).days > max_age_days
