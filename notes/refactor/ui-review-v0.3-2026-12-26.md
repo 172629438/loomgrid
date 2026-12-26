@@ -11,7 +11,7 @@
 | 1 | **「按键太大」有客观数据**：Pro Max 默认 Button/ToolButton/CheckBox = **40px**（Qt Quick Controls Basic 由 14.5px 字号推出来的），「开始处理」**43px**；老版 Fusion QSS 按钮 ≈ **28px**。Pro 的 CheckBox 40，LgBtn 32 合理。 | `build_release/ui_review/metrics_summary.json`；`apps/…Fusion (v2.3).py` 的 `apply_global_stylesheet`：`QPushButton{padding:5px 14px}` |
 | 2 | **Pro Max 预览窗口主题 token 全是错的**（theme.bg / bgCard / bgSoft / text / line / radM / fsBody 都不在 `lgui.theme.theme_map`）→ 全走 `palette.*` 兜底 → 深色主题下预览窗口白底黑字，主题没生效。**已修**。 | 截图 `promax/pro_max_03_preview_data.png`（修前发白）；`tests/test_ui_review_regressions.py` |
 | 3 | **Pro Max 的 auxiliary 专业模式选择对话框打不开**：`ProfessionalModeModel.has_billing` 枚举 `settings_model.summaries`，预览侧传的是 `GroupSettings`（没有 `.summaries`）→ AttributeError → `openMode()` 只发 errorOccurred，界面没反应。**已修**（+回归测试）。 | 修后截图 `pro_max_05c_aux_mode.png`；`test_professional_mode_model_has_billing_with_group_settings` |
-| 4 | **深色 danger 在 bgRaised 上 4.44:1**（AA 4.5 差一丝）→ 提亮 `#EA5559`（bgRaised 4.92）。其它 33 组对比度全过 AA。**已修**。 | `tools/ui_contrast_audit.py` → `build_release/ui_review/contrast_audit.txt` |
+| 4 | **深色 danger 在 bgRaised 上 4.44:1**（AA 4.5 差一丝）→ 提亮 `#EA5559`（当轮 bgRaised 4.92；后续 token 微调后实测 4.77，见 contrast_audit.txt）。其它 33 组对比度全过 AA。**已修**。 | `tools/ui_contrast_audit.py` → `build_release/ui_review/contrast_audit.txt` |
 | 5 | **分辨率×缩放**：16 组合（4×4）里 Pro 主窗原 7 个放不下 → **第二轮 13 窗 minimumHeight→560，每窗 fail 7→5**（过 1280×720@125% / 1366×768@125% / 1920×1080@150% / 2560×1440@200%）；余 5 个极小逻辑屏不支持并写明原因。 | `build_release/ui_review/scale_matrix.json` |
 | 6 | GPT-6.3 Astra（先文字、后看图共 1+8 批）主要判断：**「不能归因于分辨率/缩放，Pro Max 是主要问题」；32/34/36 高度体系基本正确、应保留；40px 默认控件要压到 32–34；Pro 的 32px 不用放大**。 | `notes/refactor/gpt-ui-review-2026-12-26.md`、`gpt-ui-images-batch*.md` |
 
@@ -65,17 +65,19 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 
 ### 3.1 窗口尺寸对照
 
+（min 为第二轮 minimumHeight→560 之后的现行值；改前更大，见 §6 末尾说明）
+
 | 窗口 | Fusion v2.3.40 | Pro（现行） | Pro Max（现行） |
 |---|---|---|---|
-| 主窗 | 900×600（min 900×600） | 1120×760（min 960×620） | 950×700（min 900×650） |
-| 映射 | 850×620（min 820×600） | 主窗内 Dialog（Math.min 自适应） | 950×680（min 同） |
-| 预览 | 1200×800（min 1000×650） | 1200×800（同） | 1400×900（min 1000×650） |
-| 生成确认 | 1100×700（min 900×600） | 1100×700（同） | 1100×700（min 900×600） |
-| 专业分析 | 950×700 | 1220×860（min 950×700） | 1260×850（min 950×700） |
-| 专业模式选择 | min 500×400 | 590×530（min 500×460） | 640×580（min 500×400） |
-| 负荷模拟 | min 650×520 | Dialog 760×680 自适应 | 760×690（min 650×520） |
-| 光伏返送 | min 700×500 | Dialog 800×620 | 800×560（min 700×500） |
-| 策略管理 | 550×400（min 520×400） | 550×400（同） | 550×420 |
+| 主窗 | 900×600（min 900×600） | 1120×760（min 960×560） | 950×700（min 900×560） |
+| 映射 | 850×620（min 820×600） | 主窗内 Dialog（Math.min 自适应） | 950×680（min 950×560） |
+| 预览 | 1200×800（min 1000×650） | 1200×800（min 1000×560） | 1400×900（min 1000×560） |
+| 生成确认 | 1100×700（min 900×600） | 1100×700（min 900×560） | 1100×700（min 900×560） |
+| 专业分析 | 950×700 | 1220×860（min 950×560） | 1260×850（min 950×560） |
+| 专业模式选择 | min 500×400 | 590×530（min 500×420） | 640×580（min 500×400） |
+| 负荷模拟 | min 650×520 | Dialog 760×680 自适应 | 760×690（min 650×460） |
+| 光伏返送 | min 700×500 | Dialog 800×620 | 800×560（min 700×440） |
+| 策略管理 | 550×400（min 520×400） | 550×400（min 520×400） | 550×420（min 550×420） |
 
 ### 3.2 布局差异与「不如之前」的落点
 
@@ -148,23 +150,28 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 `tools/ui_scale_matrix.py` → `build_release/ui_review/scale_matrix.json`。Qt6 默认高 DPI：QML 尺寸是逻辑 px，系统缩放自动乘 DPR。
 所以适配问题 = 「窗口 minimum size 能不能放进逻辑可用区」。
 
-16 组合（4 分辨率 × 4 缩放）里各窗口的「放不下」数量：
+16 组合（4 分辨率 × 4 缩放）里各窗口的「放不下」数量（**第二轮 minimumHeight→560 之后的实测**，`scale_matrix.json`）：
 
 | 窗口 | min | 放不下 /16 | 第一档放不下的组合（举例） |
-|---|---|---|---|
-| Pro 主窗 | 960×620 | 7 | 1280×720@125%=1024×576，1366×768@125%=1093×614（差 6px），1920×1080@200%=960×540 |
-| Pro 预览 | 1000×650 | 7 | 同上 |
-| Pro 生成确认 | 900×600 | 6 | 同 |
-| Pro 专业分析 | 950×700 | 7 | 同 |
-| Pro 专业模式 | 500×460 | 2 | 1280×720@200%，1366×768@200% |
-| Pro 策略管理 | 520×400 | 2 | 同上 |
-| Pro Max 主窗 | 900×650 | 7 | 同上 |
-| Pro Max 映射 | 950×680 | 7 | 同上 |
-| Pro Max 预览 | 1000×650 | 7 | 同上 |
-| Pro Max 专业窗口 | 950×700 | 7 | 同上 |
-| Pro Max aux 负荷模拟 | 650×520 | 4 | 1280×720@150%=853×480 等 |
-| Pro Max aux 光伏返送 | 700×500 | 3 | 同上 |
-| Pro Max aux 模式/月份/策略 | 500–650×400–450 | 2 | 只差 200% 的两个小组合 |
+|---|---:|---:|---|
+| pro · main | 960×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro · preview | 1000×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro · export_confirm | 900×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro · professional_mode | 500×420 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro · professional_window | 950×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro · strategy_manager | 520×400 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro_max · main | 900×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro_max · mapping | 950×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro_max · preview | 1000×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro_max · export_confirm | 900×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro_max · professional_window | 950×560 | 5 | 1280×720@150%（逻辑 853×480） |
+| pro_max · aux_simulation | 650×460 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro_max · aux_pvfeedback | 700×440 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro_max · aux_mode | 500×400 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro_max · aux_match | 650×420 | 2 | 1280×720@200%（逻辑 640×360） |
+| pro_max · strategy_manager | 550×420 | 2 | 1280×720@200%（逻辑 640×360） |
+
+（第一轮旧值已废：当时 min 更大——Pro 主窗 960×620、主窗口类 7/16 放不下；引用请以本表/scale_matrix.json 为准。）
 
 **结论**（第二轮按小老板「没做完的继续做」改过 minimum）：
 - 第一轮：窗口 minimum 继承老版/偏大 → 16 组合里主要窗口 7/16 放不下。
@@ -213,7 +220,7 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
    `pro/qml/LgBtn.qml` height 32→`theme.ctlSm`；`pro/qml/Main.qml` 快速模式 CheckBox 加 `implicitHeight: theme.ctlSm`；
    `pro/qml/PreviewDialog.qml` 9 个 CheckBox 加 `implicitHeight: theme.ctlSm`；`pro_max/qml/FilePanel.qml` 43→`theme.ctlLg`；
    `pro_max/qml/PreviewDialog.qml` footer 3 个 Button 加 `implicitHeight: theme.ctlMd`。
-4. `lgui/theme.py` deep `danger` #E5484D → **#EA5559**（对比度审计 4.44→4.92 on bgRaised）；ADR-0002 加脚注。
+4. `lgui/theme.py` deep `danger` #E5484D → **#EA5559**（对比度审计 4.44→4.92 当轮；token 微调后实测 4.77 on bgRaised）；ADR-0002 加脚注。
 5. 新工具：`tools/ui_review_shots.py` / `ui_review_shots_promax.py` / `ui_metric_report.py` /
    `ui_scale_matrix.py` / `ui_contrast_audit.py`。
 6. 交互打磨：`pro/qml/LgBtn.qml` hover/禁用 color 过渡 (ColorAnimation dur1=120ms) + 按下 scale 0.97 + HoverHandler 手型；
