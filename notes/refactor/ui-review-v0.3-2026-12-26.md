@@ -235,7 +235,7 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 - `python -m pytest tests -q` → **1336 passed**（基线 1321；当轮快照 1330 → 1332 → 最终 1336，以 acceptance-latest.json 为准）
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS（QML 改动后重跑）
 - 其余见 acceptance bundle。
-- 数字口径：正文各处写的 1330 / 1332 是当轮快照，最终全量是 **1336 passed**；后续批 5 / 批 6 落地后再以最新 acceptance 为准。
+- 数字口径：正文各处写的 1330 / 1332 是当轮快照；批 4 后为 1336 passed，批 5 / 批 6（plotting / services）落地后最终为 **1368 passed**，以最新 acceptance 为准。
 
 ## 9. 复核整改（独立只读复核后补）
 
@@ -368,3 +368,12 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - 前后对比截图：`build_release/ui_review/pro_before_premium`（12）/`pro_light_before_premium`（12）
   对比 `pro/`、`pro_light/`（改后）——用 68b7557 之前的 theme token 重跑得到「前」。
 - 备注：build_release/*.png 在 .gitignore 里（不入库），实物在本地 build_release/ui_review（80+ 张）。
+
+### §11 第七轮：GPT 写代码批 5 / 批 6（plotting / services）后的口径
+
+- 批 5 plotting（PLT-01..08，727c91c）、批 6a services 电价/配置（SRV-01..08，716bda5）、批 6b services 数据服务（SRV-09..16，148f30c）——均为代码 + 锁测，不改 UI。
+- `pytest -q` → **1368 passed**（1336 → 1349 → 1355 → 1362 → 1368，含 36 条 GPT 锁测）。
+- `module-evolution-2026-12-26.md` 已改：7/7 模块 ✅，无「未做」。
+- 本轮清掉的复核 P3：ui-review 113→127 条、17→16 窗口、§9 contrast 4.77 / 5.16 实测值、
+  test_ing03 真断言、批 4 审查逐条表、批 2–4 专属锁测（8916dca）。
+
