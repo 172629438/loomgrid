@@ -131,6 +131,9 @@ def calc_irr(investment: float, annual_cashflow: float,
     try:
         rate = guess
         for _ in range(200):
+            # 标准折现现金流的经济有效域为 rate > -1。
+            if not math.isfinite(rate) or rate <= -1.0:
+                break
             npv = -investment
             dnpv = 0.0
             for y in range(1, project_life + 1):
@@ -138,9 +141,12 @@ def calc_irr(investment: float, annual_cashflow: float,
                 d = (1 + rate) ** y
                 npv += cf / d
                 dnpv += -y * cf / ((1 + rate) ** (y + 1))
-            if abs(dnpv) < 1e-12:
+            if (not math.isfinite(npv) or not math.isfinite(dnpv)
+                    or abs(dnpv) < 1e-12):
                 break
             new_rate = rate - npv / dnpv
+            if not math.isfinite(new_rate) or new_rate <= -1.0:
+                break
             if abs(new_rate - rate) < tolerance:
                 return new_rate * 100
             rate = new_rate

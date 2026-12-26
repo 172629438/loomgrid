@@ -57,11 +57,15 @@ def soh_curve_from_cycles(efc_per_year: float, years: int = 10,
 
 def _turning_points(x):
     """去单调中点，取转折点（3 点/4 点法共用）。"""
+    from itertools import islice
+
     tp = [x[0]]
-    for v in x[1:]:
-        if v == tp[-1]:
+    for v in islice(x, 1, None):
+        last = tp[-1]
+        if v == last:
             continue
-        if len(tp) == 1 or (tp[-1] - tp[-2]) * (v - tp[-1]) < 0:
+        # 相邻非零斜率方向相反即为转折点，避免乘法下溢。
+        if len(tp) == 1 or (last > tp[-2]) != (v > last):
             tp.append(v)
         else:
             tp[-1] = v

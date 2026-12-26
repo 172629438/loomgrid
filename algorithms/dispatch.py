@@ -103,6 +103,8 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
         return {'soc_trajectory': np.zeros((n_days, 2)), 'charge_kwh': np.zeros(n_days),
                 'discharge_kwh': np.zeros(n_days), 'final_soc': 0.0,
                 'transformer_limit_events': 0}
+    if not (0.0 < efficiency <= 1.0):
+        raise ValueError(f"充放电效率必须在 (0, 1] 之间: efficiency={efficiency}")
     hours = np.array([_parse_min(_normalize_time_column_name(t)) / 60.0 for t in time_labels])
     soc_trajectory = np.zeros((n_days, n_points + 1))
     charge_kwh = np.zeros(n_days)
@@ -136,7 +138,10 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
         for t in range(n_points):
             seg_code_t = seg_code[t]
             load = load_array[d, t]
-            if np.isnan(load): continue
+            if np.isnan(load):
+                # 缺失负荷不调度，但电池状态必须延续。
+                soc_trajectory[d, t + 1] = soc_trajectory[d, t]
+                continue
             if seg_code_t == 1:
                 # v3.2.5fix: 可充上限要除 η（soc 增量是 power*dt*η），原来少除→充电保守
                 charge_power = min(power_kw, (soc_high - soc) / (dt * efficiency)) if soc < soc_high else 0
@@ -394,6 +399,10 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         raise ValueError("revenue_basis 必须为 'incremental' 或 'net'")
     if T == 0 or not np.isfinite(dt) or dt <= 0:
         raise ValueError("负荷不能为空，dt 必须为正数")
+    if not (0.0 < eta_c <= 1.0 and 0.0 < eta_d <= 1.0):
+        raise ValueError(
+            f"充电/放电效率必须在 (0, 1] 之间: eta_c={eta_c}, eta_d={eta_d}"
+        )
 
     load_arr = np.asarray(load_kw, dtype=float)
     buy = np.asarray(buy_price, dtype=float)
@@ -453,7 +462,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
 
-    inv_eta_d = 1.0 / eta_d if eta_d > 0 else 1.0
+    inv_eta_d = 1.0 / eta_d
     r = 0
     # SOC 递推: soc[t] - eta_c*dt*ch[t] + inv_eta_d*dt*dis[t] - soc[t-1] == base
     for t in range(T):

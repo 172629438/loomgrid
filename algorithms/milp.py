@@ -137,6 +137,16 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
     UB = float(df[["consume", "produce"]].max().max())  # 决策变量上界
     Z_UB = 1000  # 最大设备数
 
+    # 列式提取，避免逐时 df.iloc[i] 构造混合类型 Series。
+    produce_values = df["produce"].to_numpy(dtype=float, copy=False)
+    consume_values = df["consume"].to_numpy(dtype=float, copy=False)
+    fit_values = df["FiT"].to_numpy(dtype=float, copy=False)
+    price_values = df["price"].to_numpy(dtype=float, copy=False)
+    charge_signs = (
+        df["charge_sign"].to_numpy(copy=False)
+        if "charge_sign" in df.columns else None
+    )
+
     solver = pywraplp.Solver.CreateSolver('SCIP')
     if not solver:
         solver = pywraplp.Solver.CreateSolver('CBC')
@@ -167,8 +177,12 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
               for m, peak in buy0.groupby(df["month"]).max().items())
     )
 
-    export_income = solver.Sum(float(df.iloc[i]["FiT"]) * X_OUT[i] * dt for i in range(n))
-    purchase_cost = solver.Sum(float(df.iloc[i]["price"]) * X_IN[i] * dt for i in range(n))
+    export_income = solver.Sum(
+        float(fit_values[i]) * X_OUT[i] * dt for i in range(n)
+    )
+    purchase_cost = solver.Sum(
+        float(price_values[i]) * X_IN[i] * dt for i in range(n)
+    )
     demand_cost = solver.Sum(D[m] * config.demands_price.get(m, 0) for m in months)
     shell_cost = solver.Sum(Z[j] * devices[j].price * 0.4 for j in range(device_n))  # 壳体≈40%总价
     cell_cost = solver.Sum(Z[j] * devices[j].price * 0.6 for j in range(device_n))   # 电芯≈60%总价
@@ -203,17 +217,21 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
 
     # ── 约束条件 ──
     for i in range(n):
-        row = df.iloc[i]
-        prod = float(row["produce"])
-        cons = float(row["consume"])
+        prod = float(produce_values[i])
+        cons = float(consume_values[i])
 
         # 功率平衡
         solver.Add(prod + X_IN[i] - X_OUT[i] + Y_DIS[i] - Y_CH[i] == cons)
-        # 电网约束
+        # 电网约束：统一采用净计量，同一时段不得同时购售电。
         solver.Add(X_IN[i] <= D[n_to_M[i]])
-        solver.Add(X_OUT[i] <= prod)
-        # v3.2fix: 买电不得超过自身负荷——堵住"买谷电转卖"的账面套利(原仅令 X_OUT≤prod, 无耦合)
-        solver.Add(X_IN[i] <= cons)
+        if prod > 0.0 and cons > 0.0:
+            grid_buy = solver.BoolVar(f"grid_buy_{i}")
+            solver.Add(X_IN[i] <= cons * grid_buy)
+            solver.Add(X_OUT[i] <= prod * (1 - grid_buy))
+        else:
+            # 无光伏或无负荷时，原上界已自然确定购售方向。
+            solver.Add(X_IN[i] <= cons)
+            solver.Add(X_OUT[i] <= prod)
         # 储能功率约束
         solver.Add(Y_CH[i] <= P_expr)
         solver.Add(Y_DIS[i] <= P_expr)
@@ -250,7 +268,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
         # 充放电来源约束
         solver.Add(Y_CH[i] <= prod + X_IN[i])
         # 强制充放标记
-        cs = row.get("charge_sign") if "charge_sign" in df.columns else None
+        cs = charge_signs[i] if charge_signs is not None else None
         if cs is not None and not pd.isna(cs):
             if cs < 0:
                 solver.Add(Y_CH[i] == 0)
@@ -291,8 +309,11 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
         soc_raw = np.array([s.solution_value() for s in SOC])
         result.soc = _safe_soc_normalize(soc_raw, result.capacity_kwh)
         result.status = 'optimal' if status == pywraplp.Solver.OPTIMAL else 'feasible'
-    else:
+    elif status == pywraplp.Solver.INFEASIBLE:
         result.status = 'infeasible'
+    else:
+        # 无界、求解异常、未求解等均不等于已证明不可行。
+        result.status = 'error'
 
     return result
 
@@ -401,8 +422,12 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
             else:
                 dt_str = str(raw_date)[:10]
 
+            day_start = pd.Timestamp(dt_str)
+            day_ns = 86_400_000_000_000
+
             for t_idx in range(n_pts):
                 h = t_idx * (24.0 / n_pts)
+                offset_ns = (t_idx * day_ns + n_pts // 2) // n_pts
                 load = float(arr[d_idx, t_idx])
                 if np.isnan(load):
                     load = 0.0
@@ -417,7 +442,7 @@ def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
                     load = 0.0  # 负值全部归光伏
 
                 rows.append({
-                    'datetime': dt_str,
+                    'datetime': day_start + pd.Timedelta(offset_ns, unit="ns"),
                     'consume': max(0, load),
                     'produce': max(0, pv),
                     'FiT': fit_price,
