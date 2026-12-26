@@ -17,6 +17,16 @@ QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
 
 
 def main(argv=None):
+    # 冻结包里 multiprocessing spawn 的 worker 会重新跑本入口：
+    # 必须最先把 `--multiprocessing-fork` 参数交给 freeze_support()（PyInstaller rth 钩子会接管并 exit）。
+    from multiprocessing import freeze_support
+    freeze_support()
+
+    # 冻结包端到端自测：LoomGrid-Pro.exe --e2e-pro（或 LOOMGRID_E2E=pro）
+    from lgui.e2e_hook import wants_e2e, run_e2e
+    if wants_e2e(argv) == 'pro':
+        return run_e2e(list(sys.argv if argv is None else argv), 'pro')
+
     # Qt Quick Controls 的统一基础样式（默认平台样式会跟 palette 打架）
     os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 

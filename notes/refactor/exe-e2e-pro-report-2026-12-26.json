@@ -1,0 +1,580 @@
+[
+  {
+    "scenario": "normal",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_normal_lwdxz0t2\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_normal_lwdxz0t2\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 112714
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_normal_lwdxz0t2\\out\\生成报告.html",
+        "size": 1054
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.58
+  },
+  {
+    "scenario": "resume",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 2,
+    "resumed": true,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "已返回预览窗口。",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_resume_ar3948el\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 返回预览 via QTest click",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_resume_ar3948el\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 107009
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_resume_ar3948el\\out\\生成报告.html",
+        "size": 1054
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 3.12
+  },
+  {
+    "scenario": "quick",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_quick_tq9rdzcf\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=confirm active=False busy=True",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_quick_tq9rdzcf\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 107009
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_quick_tq9rdzcf\\out\\生成报告.html",
+        "size": 1053
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.26
+  },
+  {
+    "scenario": "cancel",
+    "final_state": "cancelled",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "cancelled"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ]
+    ],
+    "confirm_seen": 0,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview state pv.active=True",
+      "preview 取消 via QTest click",
+      "clicked preview cancel",
+      "sig state=preview active=False busy=True",
+      "sig state=cancelled active=False busy=False"
+    ],
+    "outputs": [],
+    "ok": true,
+    "errors": [],
+    "elapsed": 0.77
+  },
+  {
+    "scenario": "batch",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "mapping",
+        "long_basic.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 2 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "映射已确认: long_basic.xlsx（1 个工作表）",
+      "扫描完成，共 2 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "开始生成 2 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "已生成: 未命名_2026-07_负荷曲线_1.png",
+      "完成：生成 2 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_batch_khxwxznb\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_batch_khxwxznb\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 112714
+      },
+      {
+        "name": "未命名_2026-07_负荷曲线_1.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_batch_khxwxznb\\out\\未命名_2026-07_负荷曲线_1.png",
+        "size": 107009
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_batch_khxwxznb\\out\\生成报告.html",
+        "size": 1175
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.79
+  },
+  {
+    "scenario": "badfile",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "mapping",
+        "bad_garbage.csv"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 2 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "映射已确认: bad_garbage.csv（1 个工作表）",
+      "跳过 bad_garbage.csv / CSV文件：所有行的日期都无法识别",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_badfile_jxufdsos\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_badfile_jxufdsos\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 107009
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_badfile_jxufdsos\\out\\生成报告.html",
+        "size": 1055
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.7
+  },
+  {
+    "scenario": "badonly",
+    "final_state": "failed",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "failed"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "bad_empty.csv"
+      ]
+    ],
+    "confirm_seen": 0,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: bad_empty.csv（1 个工作表）",
+      "扫描错误: 发生错误：发生错误：No columns to parse from file",
+      "扫描完成，共 0 个分组",
+      "失败：扫描完成但没有得到任何分组"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=failed active=False busy=False"
+    ],
+    "outputs": [],
+    "ok": true,
+    "errors": [],
+    "elapsed": 0.32
+  },
+  {
+    "scenario": "retry",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "failed",
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "bad_empty.csv"
+      ],
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: bad_empty.csv（1 个工作表）",
+      "扫描错误: 发生错误：发生错误：No columns to parse from file",
+      "扫描完成，共 0 个分组",
+      "失败：扫描完成但没有得到任何分组",
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retry_tad9bdkr\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=failed active=False busy=False",
+      "first run failed → clearFiles + add good file + start again",
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retry_tad9bdkr\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 112714
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retry_tad9bdkr\\out\\生成报告.html",
+        "size": 1053
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.68
+  },
+  {
+    "scenario": "retryfail",
+    "final_state": "done",
+    "states": [
+      "starting",
+      "mapping",
+      "scanning",
+      "preloading",
+      "preview",
+      "confirm",
+      "generating",
+      "done",
+      "starting",
+      "generating",
+      "done"
+    ],
+    "answers": [
+      [
+        "mapping",
+        "wide_96.xlsx"
+      ],
+      [
+        "preview",
+        null
+      ],
+      [
+        "export_confirm",
+        null
+      ]
+    ],
+    "confirm_seen": 1,
+    "resumed": false,
+    "warnings": [],
+    "logs_tail": [
+      "已添加 1 个文件。",
+      "映射已确认: wide_96.xlsx（1 个工作表）",
+      "扫描完成，共 1 个分组",
+      "已注入扫描缓存数据，避免重复读取。",
+      "完成：生成 0 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retryfail_jhd9p6zs\\out",
+      "开始生成 1 张图表...",
+      "已生成: 未命名_2026-07_负荷曲线.png",
+      "完成：生成 1 张图表 → C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retryfail_jhd9p6zs\\out"
+    ],
+    "notes": [
+      "sig state=starting active=False busy=True",
+      "sig state=mapping active=False busy=True",
+      "sig state=preview active=True busy=True",
+      "preview 生成图表 via QTest click",
+      "export confirm 确定生成 via QTest click",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False",
+      "注入失败 → canRetryFailed=True → retryFailed()",
+      "sig state=starting active=False busy=True",
+      "sig state=generating active=False busy=True",
+      "sig state=done active=False busy=False"
+    ],
+    "outputs": [
+      {
+        "name": "未命名_2026-07_负荷曲线.png",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retryfail_jhd9p6zs\\out\\未命名_2026-07_负荷曲线.png",
+        "size": 107009
+      },
+      {
+        "name": "生成报告.html",
+        "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_e2e_pro_retryfail_jhd9p6zs\\out\\生成报告.html",
+        "size": 1057
+      }
+    ],
+    "ok": true,
+    "errors": [],
+    "elapsed": 2.87
+  }
+]

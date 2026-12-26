@@ -379,7 +379,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 ### §11 第七轮：GPT 写代码批 5 / 批 6（plotting / services）后的口径
 
 - 批 5 plotting（PLT-01..08，727c91c）、批 6a services 电价/配置（SRV-01..08，716bda5）、批 6b services 数据服务（SRV-09..16，148f30c）——均为代码 + 锁测，不改 UI。
-- `pytest -q` → **1368 passed**（1336 → 1349 → 1355 → 1362 → 1368，含 36 条 GPT 锁测）。
+- `pytest -q` → **1368 passed**（1336 → 1349 → 1355 → 1362 → 1368，含 36 条 GPT 锁测）；之后 exe 深度测试加 `tests/test_frozen_e2e_hook.py` 2 条 → **1370 passed**。
 - `module-evolution-2026-12-26.md` 已改：7/7 模块 ✅，无「未做」。
 - 本轮清掉的复核 P3：ui-review 113→127 条、17→16 窗口、§9 contrast 4.77 / 5.16 实测值、
   test_ing03 真断言、批 4 审查逐条表、批 2–4 专属锁测（8916dca）。

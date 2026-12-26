@@ -6,6 +6,19 @@
 
 ---
 
+## 未发布 · exe 深度测试（Pro / Pro Max 冻结包）+ 三个产物侧修复 — 2026-12-26
+
+> 重新打包最新代码（PyInstaller onedir）→ 真启动 + 冻结包真 e2e：`python tools/exe_deep_test.py --with-e2e`；报告 `notes/refactor/exe-deep-test-2026-12-26.md`。
+> 结果：**Pro 9/9、Pro Max 8/8**（冻结包里的真 exe 跑完整状态机，含 QTest 真鼠标点）；启动 1.5–1.8s；WM_CLOSE 退出码 0。
+
+- **修**：`pro/app.py` 没调 `multiprocessing.freeze_support()` → 冻结包生成阶段的 `ProcessPoolExecutor`（spawn）worker 重跑入口 → 挂住（实测 4 进程卡死）；两个 `app.main` 都提到最前（pro_max 原来在 e2e 分派之后）。
+- **修**：windowed exe 的 `sys.stdout` 是 gbk 编码 → e2e `print('▶ …')` 抛 UnicodeEncodeError → `lgui/e2e_hook.py` 的 `_ensure_streams` 把 stdout/stderr reconfigure 成 utf-8。
+- **修**：`PySide6.QtTest` 没打进包 → 冻结包 e2e 的 QTest 真点击 `ModuleNotFoundError`（首轮 9 场景只过 2 个）→ `pack_ui_exe.py` HIDDEN 补上。
+- **新增**：`lgui/e2e_hook.py`（exe 带 `--e2e-pro` / `--e2e-promax` → 在冻结环境跑 `tools/e2e_*.py`）；`pack_ui_exe.py` 加 E2E_DATA（e2e 脚本 + 夹具）；`tools/exe_deep_test.py`；`tests/test_frozen_e2e_hook.py` 2 条。
+- pytest 1370 passed（1368 + 2）。
+
+---
+
 ## 未发布 · GPT 写代码批 5–6（plotting / services 深度进化）+ 复核 P3 收尾 — 2026-12-26
 
 > 批 1–4（core ingest / algorithms / pro 管道 / pro_max 对话框）之后的第二批：把剩下两个模块（plotting、services）同样走完 GPT-6.3 Astra 写代码 + 逐条审查 + 落地 + 锁测。

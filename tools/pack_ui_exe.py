@@ -31,9 +31,17 @@ TARGETS = {
     },
 }
 
+# 冻结包端到端自测（lgui/e2e_hook.py）：exe 带 --e2e-pro / --e2e-promax 时跑这两个 e2e 脚本
+E2E_DATA = [
+    ('tools/e2e_pro.py', 'tools'),
+    ('tools/e2e_promax.py', 'tools'),
+    ('tests/_e2e_fixtures.py', 'tests'),
+]
+
 HIDDEN = [
     'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtQuickControls2',
     'PySide6.QtQuickWidgets', 'PySide6.QtWidgets', 'PySide6.QtSvg',
+    'PySide6.QtTest',
     'matplotlib.backends.backend_agg',
     'openpyxl', 'xlrd', 'scipy',
 ]
@@ -68,7 +76,7 @@ def main():
     ]
     if t.get('icon') and os.path.exists(t['icon']):
         cmd += ['--icon', t['icon']]
-    for src, dest in t['data']:
+    for src, dest in list(t['data']) + E2E_DATA:
         cmd += ['--add-data', f'{os.path.join(REPO, src)}{os.pathsep}{dest}']
     for mod in HIDDEN:
         cmd += ['--hidden-import', mod]
