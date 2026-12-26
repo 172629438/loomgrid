@@ -137,9 +137,11 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | Pro Max | 预览「专业分析」→ openProfessional('B') | ProfessionalWindow | ✅（04） |
 | Pro Max | 「负荷模拟配置…」/「光伏返送（对话框）」/「专业模式选择…」 | 3 个 auxiliary | ✅ 05a/05b/05c（05c 修 has_billing 之前打不开） |
 | Pro Max | 「导入光伏数据」→ importPvMatch → PVMonthMatchDialog | 月份匹配 | ✅ 05d |
-| Pro Max | 「生成图表」→「✅ 确定生成」 | done → 结果窗 | ⚠️ 见下注 |
+| Pro Max | 「生成图表」→「✅ 确定生成」 | done → 结果窗 | ✅ 见下注（已查清：harness 窗口泄露，非产品 bug） |
 
-> 注（QTest 点击的已知坑）：Pro Max 走完辅助对话框/策略管理之后，再用 `QTest.mouseClick` 点预览的「生成图表」**不触发**（同一 run 里映射/导出确认的点击是灵的）；脚本兜底 `b.preview.finish()` 才进 confirm → done。怀疑是模态窗口关闭后焦点/模态残留把点击吞了。已记成待查项，不影响截图。
+> 注（已查清）：Pro Max 走完辅助对话框/策略管理之后，`QTest.mouseClick` 点预览的「生成图表」一度不触发。
+> 诊断（打印 topLevelWindows）：「🔋 充放时段策略管理」窗口在 after-pass 时仍 visible=True（脚本里点它的「取消」没命中）→ 把后面预览窗的点击挡住了。
+> 脚本改成确认窗口关干净（`sw.close()`）后重跑：点「生成图表」→ 直接 state confirm → done，不再走 fallback。是 harness 的窗口泄露，不是产品 bug。
 
 ## 6. 分辨率 × 系统缩放表（逻辑可用区 = 分辨率 / 缩放）
 
@@ -257,6 +259,28 @@ Pro Max 走**生产同款装配** `AppBridge(services=build_app_services())`（e
 | ExportConfirmDialog | 13 | 13 | 留在 confirm：倍率… / 容量… / 重置自定义 / 仅显示自定义项 / 全选 / 全不选 / 反选 / 新建文件夹 / 打开文件夹；**浏览** → 新窗「选择目录」（✓）；**确定生成** → generating；**返回预览窗口** → preview + 新窗预览（✓）；**取消** → cancelled |
 | NoticeDialog(生成完成) | 4 | 4 | 打开输出目录 / 复制路径 / 打开报告（留在 done）；**关闭** → 对话框不再 visible |
 
-覆盖边界（如实）：巡检做的是 Pro 的 3 个对话框（按钮型控件 33/33）；主窗 / 预览窗 / 专业分析窗的按钮靠
-`ui_dialog_audit`（主按钮）+ e2e（每轮 16 次 QTest 真点）+ 截图流程（弹窗链路），**没逐个全点**；
-Pro Max 的按钮靠 e2e（20 次 QTest）+ 截图流程（aux 4 件 ×3、策略、确认），也没做同类 sweep。
+覆盖边界（如实）：巡检做了的是 Pro 的 7 个窗口-state（mapping 16 + export 13 + notice 4 + preview 46 + promode 2 + prowin 8 + strategy 24 = **113 个按钮全部 QTest 真点**）；
+没做 sweep 的：Pro 主窗（菜单栏/原生文件对话框/反隐藏控件白名单不可靠）、专业分析窗内两个内嵌 Dialog（负荷模拟配置 4 键、光伏返送详情 1 键——它们开在同一窗口内，new-windows 判据看不到）、
+**Pro Max 全部窗口**（本轮 sweep 只接入了 Pro 的 e2e EngineBundle 驱动）。
+
+#### 5.1.1 按钮巡检汇总表（button_sweep_pro.json, 113 条）
+
+| 窗口 | 可点按钮 | 已点 | 出现状态迁移/弹窗的 | 少数判据看不到的 | 未点 |
+|---|---:|---:|---|---|---|
+| MappingDialog | 16 | 16 | 3（跳过此文件→failed・取消全部→cancelled・确认→preview+新窗） | 查看示例×4（开窗内嵌 Dialog） | 0 |
+| ExportConfirmDialog | 13 | 13 | 5（浏览→新窗选择目录・确定生成→generating・返回预览窗口→preview+新窗・取消→cancelled）×四 | 全选/全不选/反选（改勾选态） | 0 |
+| NoticeDialog(生成完成) | 4 | 4 | 1（关闭→窗口消失） | 打开输出目录/复制路径/打开报告 | 0 |
+| 预览 PreviewDialog | 46 | 46 | 3（导入模板→新窗・取消→cancelled・生成图表→confirm+新窗） | 复选/下拉/缩放等就地操作 | 0 |
+| 专业模式选择 | 2 | 2 | —（进入分析在嵌套事件循环里；截图流程已证进入） | 取消 | 0 |
+| 专业分析窗 | 8 | 8 | —（负荷模拟/光伏返送详情 开窗内 Dialog；页签只换内容） | 3 页签・计算容量/天数・关闭 | 0 |
+| 策略管理 | 24 | 24 | —（都是内存内的编辑操作） | 列表操作按钮 | 0 |
+
+未点清单与原因（主窗 / 内嵌 dialog / Pro Max）：
+- **Pro 主窗**：菜单栏文件/视图/帮助（3 个 Menu）与菜单项不属 Button 类（不在 BUTTON_CLS 白名单）；「添加文件」会弹系统原生对话框；
+  「切换主题」「快速模式」「时段策略」「菜单项」已由 ui_audit（2026-12-24 动态 5 项）与本次 strategy sweep 起步点击验证。
+- **专业分析窗的两个内嵌 Dialog**（负荷模拟配置：自动推荐/全部缺失月份使用平均曲线/取消/确定；光伏返送详情：确定）：本轮没逐个扫——
+  入口按钮「负荷模拟」「光伏返送详情」已在 prowin sweep 点过（真实弹窗见截图 04e/04f）。
+- **Pro Max 全部窗口**：未做同类 sweep（它的窗口家族是 RunPanelWindow/AuxiliaryWindow，需要单独驱动）——靠 e2e（20 次 QTest 真点）+ 截图流程（aux 4 件×3、策略、确认、完成，共 11 条弹窗链路）+ 本次修掉的「策略窗未关→点击被挡」问题。
+
+口径（补洞）：`ui_button_sweep._buttons` 只取 `BUTTON_CLS` 白名单（LgBtn/B/Act/ToolButton/TabButton/CheckBox/RadioButton/StrategyButton/ActionButton）+ visible + enabled + 有 text 的控件；
+无 text 图标按钮、Menu/Action 菜单项不属按钮类，不在本次巡检范围。

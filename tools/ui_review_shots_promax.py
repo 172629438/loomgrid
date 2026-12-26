@@ -200,6 +200,13 @@ def run(app, out_dir, theme='deep'):
                 seen.add('preview')
                 _pmax_preview_pass(sh, app, b, w)
                 sh.pump(20)
+                try:
+                    print('toplevel after pass:',
+                          [(str(x.title() or '')[:24], bool(x.isVisible()),
+                            bool(x.property('enabled')) if x.property('enabled') is not None else None)
+                           for x in app.topLevelWindows()], flush=True)
+                except Exception:  # noqa: BLE001
+                    pass
                 print('after preview pass: state=%s active=%s busy=%s' % (
                     b.state, getattr(b.preview, 'active', '?'),
                     getattr(b.preview, 'busy', '?')), flush=True)
@@ -402,7 +409,19 @@ def _pmax_preview_pass(sh, app, b, w):
             _click_text(sw, '关闭')
             if _click_text(sw, '取消'):
                 pass
-            sh.pump(10)
+            sh.pump(15)
+            # 取消那一下没命中（窗里还有别的同名控件/模态残留）→ 窗口还开着，
+            # 会挡住预览窗点击（已见：after pass 后「充放时段策略管理」仍 visible=True，
+            # 紧接着点「生成图表」无效）。这里把它关干净。
+            try:
+                if bool(sw.property('visible')):
+                    sw.close()
+                    sh.pump(15)
+            except Exception:  # noqa: BLE001
+                pass
+            if bool(sw.property('visible')):
+                sh.manifest.append({'file': 'pro_max_05e_strategy_manager.png',
+                                    'error': 'strategy manager still visible after close'})
 
 
 if __name__ == '__main__':

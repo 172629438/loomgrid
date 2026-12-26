@@ -144,6 +144,78 @@ def _probe(app, bridge, target, idx):
     return rec
 
 
+def _click_text_item(win, text):
+    """按 text 属性找可见项（含 Text 子项）并点它中心。"""
+    for o in win.findChildren(QObject):
+        try:
+            if o.property('text') == text and o.property('visible') is True:
+                p = o.mapToScene(QPointF(o.width() / 2.0, o.height() / 2.0))
+                QTest.mouseClick(win, Qt.MouseButton.LeftButton,
+                                 Qt.KeyboardModifier.NoModifier, p.toPoint())
+                return True
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
+def _pro_chooser_flow(app, bundle, preview_win):
+    """预览窗 → 专业模式选择（嵌套事件循环）→ prowin: ProfessionalWindow | promode: chooser。"""
+    from PySide6.QtCore import QTimer
+
+    bridge = bundle.bridge
+    key = _survey.key
+    idx = _survey.idx
+    state = {}
+
+    def _handle():
+        win = None
+        for ww in app.topLevelWindows():
+            try:
+                if ww.isVisible() and '选择专业分析模式' in str(ww.title() or ''):
+                    win = ww
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+        if win is None:
+            return
+        if key == 'promode':
+            state['rec'] = _probe(app, bridge, win, idx)
+            try:
+                bundle.professional_flow.cancel_chooser()
+            except Exception:  # noqa: BLE001
+                pass
+            return
+        # prowin: 选 B（夹具没省份策略，A 会被 mode_errors 拦）+ 进入分析
+        if not _click_text_item(win, '纯光伏消纳'):
+            try:
+                win.setProperty('selected', 'B')
+            except Exception:  # noqa: BLE001
+                pass
+        _pump(app, 10)
+        _click_text_item(win, '进入分析')
+
+    QTimer.singleShot(600, _handle)
+    try:
+        bridge.preview.command('professional', {})
+    except Exception as e:  # noqa: BLE001
+        return {'key': key, 'idx': idx, 'error': repr(e)}
+
+    if key == 'promode':
+        return state.get('rec', {'key': key, 'idx': idx, 'error': 'chooser not found'})
+
+    for _ in range(200):
+        app.processEvents()
+        time.sleep(0.05)
+        for ww in app.topLevelWindows():
+            try:
+                if ww.isVisible() and '专业分析 - 模式' in str(ww.title() or ''):
+                    _pump(app, 40)
+                    return _probe(app, bridge, ww, idx)
+            except Exception:  # noqa: BLE001
+                pass
+    return {'key': key, 'idx': idx, 'error': 'professional window not found'}
+
+
 def _survey(app, bundle, case, outdir):
     """跑流程并把目标窗口找回来；返回目标窗口对象（或 None）。"""
     from e2e_pro import EngineBundle
@@ -156,10 +228,38 @@ def _survey(app, bundle, case, outdir):
         req['token'], req['kind'], req['payload'] = token, kind, payload
 
     bridge.dialogRequested.connect(on_dialog)
+
+    key = getattr(_survey, 'key', None)
+
+    if key == 'strategy':
+        # 主窗（空）→ 点「时段策略」→ StrategyManager 窗口
+        btn = None
+        for o in root.findChildren(QObject):
+            try:
+                t = o.property('text')
+                if t is not None and str(t).startswith('时段策略') and o.property('visible') is True:
+                    btn = o
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+        if btn is None:
+            return {'key': key, 'idx': _survey.idx, 'error': 'no 时段策略 button'}
+        _click(btn)
+        for _ in range(120):
+            app.processEvents()
+            time.sleep(0.05)
+            for ww in app.topLevelWindows():
+                try:
+                    if ww.isVisible() and '充放时段策略管理' in str(ww.title() or ''):
+                        _pump(app, 20)
+                        return _probe(app, bridge, ww, _survey.idx)
+                except Exception:  # noqa: BLE001
+                    pass
+        return {'key': key, 'idx': _survey.idx, 'error': 'strategy window not found'}
+
     bridge.addFiles([case['path']])
     bridge.startWithOutput(outdir)
 
-    key = getattr(_survey, 'key', None)
     t0 = time.time()
     done_mapping = False
     while time.time() - t0 < 90:
@@ -171,7 +271,7 @@ def _survey(app, bundle, case, outdir):
                 # 刚弹出时还在读列名（按钮禁着）——等它 ready（同截图流程 pump 20）
                 _pump(app, 25)
                 return _probe(app, bridge, dlg, _survey.idx)
-        if key in ('export', 'notice', 'prowin', 'promode'):
+        if key in ('export', 'notice', 'prowin', 'promode', 'preview'):
             if st == 'mapping' and not done_mapping and req['kind'] == 'mapping':
                 dlg = _find_dlg(root, 'MappingDialog')
                 if dlg is not None:
@@ -181,7 +281,7 @@ def _survey(app, bundle, case, outdir):
                             _click(o)
                             done_mapping = True
                             break
-        if key in ('export', 'notice', 'prowin', 'promode') and st == 'preview':
+        if key in ('export', 'notice', 'prowin', 'promode', 'preview') and st == 'preview':
             w = None
             for ww in app.topLevelWindows():
                 try:
@@ -197,8 +297,10 @@ def _survey(app, bundle, case, outdir):
                             _click(o)
                             break
                 elif key in ('prowin', 'promode'):
-                    _KEEP.append(w)
-                    return ('preview_ready', w)
+                    return _pro_chooser_flow(app, bundle, w)
+                elif key == 'preview':
+                    _pump(app, 25)
+                    return _probe(app, bridge, w, _survey.idx)
         if key in ('export', 'notice') and st == 'confirm' and bundle.export_confirm.totalCount > 0:
             w = None
             for ww in app.topLevelWindows():
@@ -255,7 +357,7 @@ def run_one(key, idx, out_file):
     bridge = bundle.bridge
 
     rec = None
-    if key in ('mapping', 'export', 'notice'):
+    if key in ('mapping', 'export', 'notice', 'preview', 'prowin', 'promode', 'strategy'):
         rec = _survey(app, bundle, case, outdir)
     else:
         rec = {'key': key, 'idx': idx, 'error': 'unsupported key'}
@@ -271,7 +373,7 @@ def main(argv=None):
     if len(argv) >= 4 and argv[1] == '--one':
         return run_one(argv[2], int(argv[3]), argv[4] if len(argv) > 4 else '')
 
-    keys = ['mapping', 'export', 'notice']
+    keys = ['mapping', 'export', 'notice', 'preview', 'prowin', 'promode', 'strategy']
     subset = False
     if len(argv) > 1 and not argv[1].startswith('--'):
         keys = argv[1:]
