@@ -6,6 +6,19 @@
 
 ---
 
+## pro v0.2 Beta / pro max v0.2 Beta — 2026-12-26（深对比审计收尾 · QML 25 个 action 全可用 · 主窗动效接线）
+
+> v0.1 Beta 之后的第一个迭代：对等审计的遗留项全部清账（`notes/refactor/parity-deep-audit-2026-12-26.md` §6 无悬空）。
+> 发行包：`LoomGrid-Pro-v0.2-beta-win64.zip` / `LoomGrid-ProMax-v0.2-beta-win64.zip`（PyInstaller onedir，`tools/pack_ui_exe.py`）。
+> 验收：pytest 1313 passed；e2e_pro 9/9、e2e_promax 8/8；user_walkthrough PASS。
+
+- **Pro Max**：QML 的 24 个 actionName + importPrice 全部可用（25/25）。G-01 ProfessionalServices 生产装配；G-02 economic_summary（114 号文容量电价 + rainflow 循环修正）；G-03 PV 算法体系（`pv_algorithm.py`）；G-05 十二个 action adapter（demandReduction / algorithmCompare / scenarioCompare / htmlReport / optimization / milp / simulation / pareto / battery / deviceCompare / pvFeedback / importPv + importPrice）；G-07 forecast 冷启动绑定 INDUSTRY_TEMPLATES + chinese_calendar 跨年兜底；G-08 rainflow；G-09 batch_process_projects / mute_warning；G-10 6 个性能 helper（compute_cache）。
+- **Pro Max 动效（B8-08）**：Main.qml 接 `Motion` + `Effects` —— WindowAnimator 进退场、Toast 换 ToastManager（删旧 toastPopup）。
+- **Pro**：主窗 `tools` 绑定自引用修复（菜单 / 通知队列复话）；importPv 接 FileDialog 入口。
+- **修掉的真 bug**：`tools: tools` 绑定自引用（子组件同名属性 → undefined）；完成弹窗恢复后 `ui_dialog_audit` 被模态窗挡住；forecast 冷启动缺 `INDUSTRY_TEMPLATES`；chinese_calendar 只到 2026（168h 预测到 2027 抛 NotImplementedError）；importPrice 按钮一直 disabled（无 adapter）；`wiring.tariff_prices` 读的不是 importPrice 写入的那个电价库。
+
+---
+
 ## pro v0.1 Beta / pro max v0.1 Beta — 2026-12-26（Pro / Pro Max 重构版首发 · QML 重写）
 
 > 两个新名字的第一个 Release。`Fusion v2.3.40 → Pro`、`Ultra v3.2.10 → Pro Max`（2026-12-24 改名）；
