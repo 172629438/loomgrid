@@ -964,7 +964,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   <p class="eng-note" data-rev>贪心只省 11 元，不是它差——它的设计前提是有光伏或风电时自发自用，纯套利场景下不会主动从电网买电充。用错场景，比用错算法更危险。</p>
   <details class="eng-det" data-rev>
     <summary>查看三引擎日收益数据表</summary>
-  <table class="eng-table" id="engTable" data-rev>
+  <table class="eng-table" id="engTable">
     <thead><tr><th scope="col">引擎</th><th scope="col">日收益</th><th scope="col" style="text-align:right">相对 LP 节省</th></tr></thead>
     <tbody>
       <tr class="lp"><td>LP<span class="en">linear programming · 跨时段全局最优</span></td><td class="n">¥1,663</td><td class="rel"><span class="rb"><i style="--w:100%"></i></span>基准</td></tr>
@@ -1160,7 +1160,7 @@ html.js [data-rev].in{opacity:1;transform:none}
   </div>
   <div class="tune-vol"><span>音量</span><input id="tuneVol" type="range" min="0" max="100" value="90" aria-label="音量"></div>
 </div>
-<div class="tune-ask" id="tuneAsk" role="dialog" aria-label="播放页面配乐">
+<div class="tune-ask" id="tuneAsk" role="dialog" aria-label="播放页面配乐" aria-hidden="true">
   <div class="q">放首歌吗？</div>
   <div class="sub">We Never（Remix）· Hi Noise——写这页时循环的那首。浏览器不允许自动出声，需要你点一下。</div>
   <div class="row"><button class="yes" id="tuneYes" type="button">放一下</button><button class="no" id="tuneNo" type="button">不用</button></div>
