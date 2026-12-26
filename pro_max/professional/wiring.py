@@ -20,9 +20,9 @@ from __future__ import annotations
 
 
 def _tariff_prices(province):
-    """(peak, valley) 元/kWh —— 取自 PROVINCE_TARIFF_DB；查不到返回 None。"""
+    """(peak, valley) 元/kWh —— 取自 PROVINCE_TARIFF_DB（live 副本；importPrice 导入会写它）；查不到返回 None。"""
     try:
-        from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
+        from pro_max.analysis.tariff import PROVINCE_TARIFF_DB
 
         entry = PROVINCE_TARIFF_DB.get(str(province or ""))
 
@@ -180,6 +180,7 @@ def build_professional_services():
     from pro_max.professional.extra_actions4 import (
         bind_battery,
         bind_device_compare,
+        bind_import_price,
         bind_import_pv,
         bind_pv_feedback,
     )
@@ -188,5 +189,6 @@ def build_professional_services():
     bind_device_compare(services)
     bind_pv_feedback(services)
     bind_import_pv(services)
+    bind_import_price(services)
 
     return services

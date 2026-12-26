@@ -197,11 +197,33 @@ def _read_pv_table(path):
     return dates, nums.to_numpy(dtype=float)
 
 
+def _payload_path(payload) -> str:
+    """payload.path 或 payload.url（QFileDialog 的 file:// URL）→ 本地路径。"""
+    payload = payload or {}
+    path = str(payload.get("path") or "").strip()
+    if path:
+        return path
+
+    url = str(payload.get("url") or "").strip()
+    if not url:
+        return ""
+
+    if url.startswith("file:"):
+        from urllib.parse import unquote, urlparse
+
+        p = urlparse(url).path
+        if p.startswith("/") and len(p) > 2 and p[2] == ":":
+            p = p[1:]
+        return unquote(p)
+
+    return url
+
+
 def bind_import_pv(services):
     def import_pv(model, payload, progress, cancel):
         from pro_max.analysis.pv_month_match import auto_match_pv_months
 
-        path = str((payload or {}).get("path") or "").strip()
+        path = _payload_path(payload)
         if not path:
             return {
                 "title": "导入光伏数据",
@@ -244,3 +266,41 @@ def bind_import_pv(services):
         }
 
     services.actions["importPv"] = import_pv
+
+
+def bind_import_price(services):
+    """导入市场化电价（Ultra `_on_import_price` → tariff.import_market_prices）。"""
+
+    def import_price(model, payload, progress, cancel):
+        from pro_max.analysis.tariff import import_market_prices
+
+        path = _payload_path(payload)
+        if not path:
+            return {
+                "title": "导入市场化电价",
+                "text": "请通过「导入电价」文件对话框选择 .csv / .json 电价文件。",
+            }
+
+        if not os.path.isfile(path):
+            raise ValueError("电价文件不存在：%s" % path)
+
+        res = import_market_prices(path)
+
+        if isinstance(res, dict) and res.get("error"):
+            raise ValueError(str(res["error"]))
+
+        parts = []
+        if isinstance(res, dict):
+            if res.get("province"):
+                parts.append("省份 %s" % res["province"])
+            if res.get("count") is not None:
+                parts.append("%s 条" % res["count"])
+            if res.get("format"):
+                parts.append(str(res["format"]))
+
+        return {
+            "title": "导入市场化电价",
+            "text": "已导入市场化电价%s" % (("（%s）" % "，".join(parts)) if parts else ""),
+        }
+
+    services.actions["importPrice"] = import_price

@@ -917,9 +917,16 @@ ApplicationWindow {
                                 onClicked: bridge.applyPv()
                             }
 
-                            ToolAction {
-                                actionName: "importPv"
+                            ActionButton {
+                                Layout.fillWidth: true
+
                                 text: "导入光伏数据"
+
+                                enabled: win.ready
+                                         && !win.bridge.busy
+                                         && win.serviceAvailable("importPv")
+
+                                onClicked: pvDialog.open()
                             }
 
                             Label {
@@ -1807,6 +1814,24 @@ ApplicationWindow {
 
         onAccepted: bridge.runAction(
             "importPrice",
+            { url: selectedFile.toString() }
+        )
+    }
+
+    FileDialog {
+        id: pvDialog
+
+        title: "导入光伏数据"
+
+        fileMode: FileDialog.OpenFile
+
+        nameFilters: [
+            "光伏数据 (*.xlsx *.xls *.csv)",
+            "所有文件 (*)"
+        ]
+
+        onAccepted: bridge.runAction(
+            "importPv",
             { url: selectedFile.toString() }
         )
     }

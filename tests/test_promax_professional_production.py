@@ -206,8 +206,8 @@ def test_extra_actions_batch_c(tmp_path):
     assert model.pv_profile
 
 
-def test_all_qml_actions_available():
-    """G-05 收尾：ProfessionalWindow 用到的 actionName 全部可解析（24 / 24）。"""
+def _qml_action_names():
+    """ProfessionalWindow.qml 里触发 action 的三种写法：actionName / win.run / bridge.runAction。"""
     import re
     from pathlib import Path
 
@@ -216,13 +216,22 @@ def test_all_qml_actions_available():
     ).read_text(encoding="utf-8")
     names = set(re.findall(r'actionName:\s*"([^"]+)"', qml))
     names |= set(re.findall(r'win\.run\("([^"]+)"\)', qml))
+    names |= set(re.findall(r'bridge\.runAction\(\s*"([^"]+)"', qml))
+    return names
+
+
+def test_all_qml_actions_available():
+    """G-05 收尾：ProfessionalWindow 用到的 action 全部可解析（24 个 actionName + importPrice = 25）。"""
+    names = _qml_action_names()
 
     services = build_professional_services()
     builtin = {"stress", "settlement", "heatmap"}
     missing = sorted(n for n in names if n not in services.actions and n not in builtin)
 
     assert not missing, missing
-    assert len(names) == 24, sorted(names)
+    assert len(names) == 25, sorted(names)
+    # importPv / importPrice 走 FileDialog（bridge.runAction），也一样要能解析
+    assert "importPv" in names and "importPrice" in names
 
 
 def test_rainflow_annual_cycles_helper():
@@ -247,17 +256,10 @@ def test_rainflow_annual_cycles_helper():
 
 
 def test_all_actions_end_to_end(tmp_path):
-    """24 个 action 全部经 run_action 跑通（dict 且 title/text 非空）—— 含 G-01 的 6 个老 adapter。"""
-    import re
-    from pathlib import Path
-
+    """全部 action 经 run_action 跑通（dict 且 title/text 非空）—— 含 G-01 的 6 个老 adapter。"""
     from pro_max.professional.actions import run_action
 
-    qml = (
-        Path(__file__).resolve().parents[1] / "pro_max" / "qml" / "ProfessionalWindow.qml"
-    ).read_text(encoding="utf-8")
-    names = set(re.findall(r'actionName:\s*"([^"]+)"', qml))
-    names |= set(re.findall(r'win\.run\("([^"]+)"\)', qml))
+    names = _qml_action_names()
 
     model = _model()
     for name in sorted(names):
@@ -266,6 +268,44 @@ def test_all_actions_end_to_end(tmp_path):
         assert isinstance(res, dict), name
         assert res.get("title"), name
         assert res.get("text"), name
+
+
+def test_import_pv_accepts_url_payload(tmp_path):
+    """importPv 的 payload 既可以 path 也可以是 FileDialog 给的 file:// URL。"""
+    from pro_max.professional.extra_actions4 import _payload_path
+
+    p = tmp_path / "a b.csv"
+    p.write_text("x", encoding="utf-8")
+    url = "file:///" + p.as_posix().replace(" ", "%20")
+
+    assert _payload_path({"url": url}) == p.as_posix()
+    assert _payload_path({"path": str(p)}) == str(p)
+    assert _payload_path({}) == ""
+
+
+def test_import_price_action(tmp_path):
+    """importPrice：FileDialog 选 csv → tariff.import_market_prices → 写入 live PROVINCE_TARIFF_DB。"""
+    from pro_max.analysis.tariff import PROVINCE_TARIFF_DB
+    from pro_max.professional.actions import run_action
+
+    model = _model()
+    csv_path = tmp_path / "prices.csv"
+    csv_path.write_text(
+        "province,peak,valley,flat,mode\n测试省ZZ,1.00,0.30,0.60,两充两放\n",
+        encoding="utf-8",
+    )
+
+    try:
+        res = run_action(
+            model, "importPrice", {"path": str(csv_path)}, lambda a, b: None, threading.Event()
+        )
+        assert res["title"] == "导入市场化电价"
+        assert "已导入" in res["text"]
+        assert "测试省ZZ" in PROVINCE_TARIFF_DB
+        # 导入后 services.tariff_prices 要能读到新值（读的是 live 副本）
+        assert model.services.tariff_prices("测试省ZZ") == (1.0, 0.3)
+    finally:
+        PROVINCE_TARIFF_DB.pop("测试省ZZ", None)
 
 
 def test_monte_carlo_end_to_end():
