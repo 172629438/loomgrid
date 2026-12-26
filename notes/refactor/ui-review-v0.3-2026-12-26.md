@@ -12,7 +12,7 @@
 | 2 | **Pro Max 预览窗口主题 token 全是错的**（theme.bg / bgCard / bgSoft / text / line / radM / fsBody 都不在 `lgui.theme.theme_map`）→ 全走 `palette.*` 兜底 → 深色主题下预览窗口白底黑字，主题没生效。**已修**。 | 截图 `promax/pro_max_03_preview_data.png`（修前发白）；`tests/test_ui_review_regressions.py` |
 | 3 | **Pro Max 的 auxiliary 专业模式选择对话框打不开**：`ProfessionalModeModel.has_billing` 枚举 `settings_model.summaries`，预览侧传的是 `GroupSettings`（没有 `.summaries`）→ AttributeError → `openMode()` 只发 errorOccurred，界面没反应。**已修**（+回归测试）。 | 修后截图 `pro_max_05c_aux_mode.png`；`test_professional_mode_model_has_billing_with_group_settings` |
 | 4 | **深色 danger 在 bgRaised 上 4.44:1**（AA 4.5 差一丝）→ 提亮 `#EA5559`（bgRaised 4.92）。其它 33 组对比度全过 AA。**已修**。 | `tools/ui_contrast_audit.py` → `build_release/ui_review/contrast_audit.txt` |
-| 5 | **分辨率×缩放**：窗口 minimum 尺寸沿用老版 / 偏大 → 16 组合（4×4）里 Pro 主窗 7 个放不下（1366×768@125% 逻辑 1093×614、1920×1080@200% 960×540 等）。本轮给结论 + 门槛 + 改法；**不**强行缩 minimum（会挤坏布局），写进待改。 | `build_release/ui_review/scale_matrix.json` |
+| 5 | **分辨率×缩放**：16 组合（4×4）里 Pro 主窗原 7 个放不下 → **第二轮 13 窗 minimumHeight→560，每窗 fail 7→5**（过 1280×720@125% / 1366×768@125% / 1920×1080@150% / 2560×1440@200%）；余 5 个极小逻辑屏不支持并写明原因。 | `build_release/ui_review/scale_matrix.json` |
 | 6 | GPT-6.3 Astra（先文字、后看图共 1+8 批）主要判断：**「不能归因于分辨率/缩放，Pro Max 是主要问题」；32/34/36 高度体系基本正确、应保留；40px 默认控件要压到 32–34；Pro 的 32px 不用放大**。 | `notes/refactor/gpt-ui-review-2026-12-26.md`、`gpt-ui-images-batch*.md` |
 
 ## 1. 截图清单（build_release/ui_review/）
