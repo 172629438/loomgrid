@@ -10,12 +10,13 @@ DEEP = {
     'name': 'deep',
     'bgBase': '#0A0C11',
     'bgPanel': '#11141C',
-    'bgRaised': '#161A24',
+    # 2026-12-26 GPT 高级感：bgRaised 抬一点亮度、次级文字提亮一阶（层次更分）
+    'bgRaised': '#181D28',
     'lineSubtle': '#14FFFFFF',   # white @ 8%
     'lineStrong': '#29FFFFFF',   # white @ 16%
     'textPrimary': '#F2F4F8',
-    'textSecondary': '#A8B0C0',
-    'textTertiary': '#7F8898',   # 5.15:1 on bgPanel（ADR-0002 下限）
+    'textSecondary': '#ADB6C6',
+    'textTertiary': '#8994A6',
     'accent': '#E3B341',
     'accentGlow': '#FFD98A',
     'accentInk': '#1A1408',
@@ -30,9 +31,10 @@ DEEP = {
 
 LIGHT = {
     'name': 'light',
-    'bgBase': '#EEF3F9',
+    # 2026-12-26 GPT 高级感：浅色底一点灰（#EEF3F9 蓝灰偏重）→ #F3F5F8
+    'bgBase': '#F3F5F8',
     'bgPanel': '#FFFFFF',
-    'bgRaised': '#F7FAFD',
+    'bgRaised': '#F7F9FC',
     # 2026-12-26 GPT 看图（浅色）：「背景/控件/边框三者过于接近，边框看不清」→
     # 浅色边框加深：subtle .10→.16（1.2→约1.45:1）、strong .18→.27。深色不变。
     'lineSubtle': '#290F233C',   # rgba(15,35,60,.16) → ARGB
