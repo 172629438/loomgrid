@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08111E"/>
+      <stop offset="0.55" stop-color="#0E2036"/>
+      <stop offset="1" stop-color="#163153"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#38CEFF" stop-opacity="0.32"/>
+      <stop offset="0.55" stop-color="#38CEFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#38CEFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="curve" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FD4FF"/>
+      <stop offset="0.55" stop-color="#7BE3FF"/>
+      <stop offset="1" stop-color="#FFC857"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4BDCFF" stop-opacity="0.35"/>
+      <stop offset="0.7" stop-color="#4BDCFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#4BDCFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="round">
+      <rect x="32" y="32" width="960" height="960" rx="220" ry="220"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect x="32" y="32" width="960" height="960" fill="url(#bg)"/>
+    <rect x="32" y="32" width="960" height="960" fill="url(#glow)"/>
+
+    <!-- loom grid -->
+    <g stroke="#7CC7FF" stroke-opacity="0.10" stroke-width="3">
+      <path d="M160 32V992M320 32V992M480 32V992M640 32V992M800 32V992"/>
+      <path d="M32 160H992M32 320H992M32 480H992M32 640H992M32 800H992"/>
+    </g>
+
+    <!-- load area -->
+    <path d="M168 720 C 240 720 280 700 330 640 C 390 570 430 470 500 470 C 560 470 600 560 660 560 C 720 560 760 380 830 300 L 830 760 L 168 760 Z"
+          fill="url(#area)"/>
+
+    <!-- load curve -->
+    <path d="M168 720 C 240 720 280 700 330 640 C 390 570 430 470 500 470 C 560 470 600 560 660 560 C 720 560 760 380 830 300"
+          fill="none" stroke="url(#curve)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- nodes -->
+    <circle cx="500" cy="470" r="26" fill="#E8FBFF"/>
+    <circle cx="500" cy="470" r="52" fill="#7BE3FF" fill-opacity="0.25"/>
+    <circle cx="830" cy="300" r="26" fill="#FFE6A8"/>
+    <circle cx="830" cy="300" r="52" fill="#FFC857" fill-opacity="0.25"/>
+
+    <!-- baseline -->
+    <path d="M168 780 H 830" stroke="#9AD8FF" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>

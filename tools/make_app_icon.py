@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-"""把 branding/loomgrid-icon.svg 渲成多尺寸 PNG + icon.ico，并放进 pro/resources 与 pro_max/resources。
-
-用法：python tools/make_app_icon.py
+﻿# -*- coding: utf-8 -*-
+"""鎶?branding/loomgrid-icon.svg 娓叉垚澶氬昂瀵?PNG + icon.ico锛屽苟鏀捐繘 pro/resources 涓?pro_max/resources銆?
+鐢ㄦ硶锛歱ython tools/make_app_icon.py
 """
 from __future__ import annotations
 
@@ -10,7 +9,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SVG = os.path.join(ROOT, "branding", "loomgrid-icon.svg")
+SVG = os.path.join(ROOT, "assets", "loomgrid-icon.svg")
 SIZES = [16, 24, 32, 48, 64, 128, 256]
 
 
@@ -61,3 +60,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

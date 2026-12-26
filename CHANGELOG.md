@@ -8,13 +8,13 @@
 
 ## pro v0.3 Beta / pro max v0.3 Beta — 2026-12-26（应用图标 · 第二轮深对比 · auxiliary 全通）
 
-> v0.2 Beta 之后的迭代：G-12 / G-13 全链接通 + 深对比第二轮审查 + 应用图标（`branding/loomgrid-icon.svg`）。
+> v0.2 Beta 之后的迭代：G-12 / G-13 全链接通 + 深对比第二轮审查 + 应用图标（`assets/loomgrid-icon.svg`）。
 > 发行包：`LoomGrid-Pro-v0.3-beta-win64.zip` / `LoomGrid-ProMax-v0.3-beta-win64.zip`（PyInstaller onedir，`tools/pack_ui_exe.py`）。
 > 验收：pytest 1321 passed；e2e_pro 9/9、e2e_promax 8/8；user_walkthrough PASS。
 
 - **G-12**：主窗工具菜单 5 项（simulation / diagnosis / economics / optimization / batch）→ `_tool_fallback_route` 打开专业分析窗口并跑对应 action（diagnose / settlement / optimization / simulation）
 - **G-13**：auxiliary 4 个对话框全部有入口 + 有监听 —— 「负荷模拟配置…」→ `openSimulation` → `simulationAccepted` → `apply_simulation_configs`；「光伏返送（对话框）」→ `openFeedback`；「专业模式选择…」→ `openMode` → `modeAccepted` → `open(mode)`；pvDialog → `importPvMatch` → PVMonthMatchDialog → `matchAccepted` → `apply_pv_match`
-- **应用图标**：`branding/loomgrid-icon.svg`（深蓝网格 + 青→金负荷曲线）→ 多尺寸 PNG + `icon.ico` → PyInstaller `--icon` + `setWindowIcon`
+- **应用图标**：`assets/loomgrid-icon.svg`（深蓝网格 + 青→金负荷曲线）→ 多尺寸 PNG + `icon.ico` → PyInstaller `--icon` + `setWindowIcon`
 - **深对比第二轮**：`notes/refactor/parity-deep-audit-round2-2026-12-26.md`（类方法层 / 对话框入口层 / 菜单层 + 深化项结论）
 - **修**：`simulation_apply`「最大需量日保留」改用每日滑窗需量（`demand.calc_sliding_window`）
 
