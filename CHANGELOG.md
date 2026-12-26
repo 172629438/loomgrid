@@ -6,6 +6,22 @@
 
 ---
 
+## 未发布 · UI 深度审查 + 多格式数据矩阵 — 2026-12-26
+
+> v0.3 Beta 之后的 UI 深查（深/浅双主题 × 分辨率×缩放 + 前身对照 + GPT-6.3 Astra 看图评审）+ 多格式负荷数据矩阵。
+> 报告：`notes/refactor/ui-review-v0.3-2026-12-26.md`、`notes/refactor/data-format-matrix-2026-12-26.md`。
+> 验收：pytest 1330 passed；e2e_pro 9/9；e2e_promax 8/8；user_walkthrough PASS。
+
+- **修（Pro Max）**：`PreviewDialog.qml` 用的 theme.bg / bgCard / bgSoft / text / line / radM / fsBody 都不在 `lgui.theme.theme_map` → 全走 palette 兜底 → 深色主题下预览窗口白底黑字。改为真 token（bgBase / bgPanel / bgRaised / textPrimary / textSecondary / lineSubtle / rad2 / fs3）。
+- **修（Pro Max）**：`ProfessionalModeModel.has_billing` 枚举 settings_model.summaries，预览侧 GroupSettings 没这个属性 → openMode() 抛 AttributeError → auxiliary 专业模式选择对话框打不开。兼容无 summaries 的 settings（按索引 effective_billing）。
+- **控件尺度 token**：`lgui.theme._CTL` → ctlSm 32 / ctlMd 34 / ctlLg 36 / ctlMin 32（进 theme_map）；LgBtn 32→theme.ctlSm + hover/按下过渡（ColorAnimation dur1）+ HoverHandler 手型；Pro CheckBox 40→32（10 处）；Pro Max 「开始处理/取消」43→theme.ctlLg 36；Pro Max 预览 footer 3 键 40→theme.ctlMd 34。
+- **对比度**：deep `danger` #E5484D → #EA5559（bgRaised 4.44→4.92:1，AA）；新增 `tools/ui_contrast_audit.py`。
+- **数据识别**：`_smart_classify_columns` date_kw 补 `采集时间/采集日期/记录时间/数据时间` → 长表首列「采集时间」自动映射不再失手（xlsx/csv/多资产）。
+- **新工具**：`ui_review_shots.py` / `ui_review_shots_promax.py`（离屏 QML 全窗口截屏 + 控件几何）/ `ui_metric_report.py` / `ui_scale_matrix.py` / `ui_contrast_audit.py` / `data_format_matrix.py`。
+- **未改/待改**：Pro Max 142 个 Basic 默认 40px Button（要共享组件层）、主窗左栏 380 固定、min 尺寸与 compact 断点（见报告 §6-§7）。
+
+---
+
 ## pro v0.3 Beta / pro max v0.3 Beta — 2026-12-26（应用图标 · 第二轮深对比 · auxiliary 全通）
 
 > v0.2 Beta 之后的迭代：G-12 / G-13 全链接通 + 深对比第二轮审查 + 应用图标（`assets/loomgrid-icon.svg`）。
