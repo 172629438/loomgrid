@@ -381,6 +381,7 @@ ApplicationWindow {
                             ]
 
                             delegate: Button {
+                                id: tabBtn
                                 required property int index
                                 required property var modelData
 
@@ -392,6 +393,26 @@ ApplicationWindow {
                                       + modelData.label
 
                                 highlighted: root.currentTab === index
+
+                                // 2026-12-26 GPT 看图：选中的页签反而比未选中还暗（Basic 的 highlighted 只管一点点）。
+                                // 改成显式：选中 = accent 底 + accentInk 字；未选 = raised 底 + muted 字。
+                                background: Rectangle {
+                                    radius: 8
+                                    color: tabBtn.highlighted ? root.accent : root.raised
+                                    border.width: 1
+                                    border.color: tabBtn.highlighted ? root.accent : root.borderColor
+                                }
+
+                                contentItem: Text {
+                                    text: tabBtn.text
+                                    font.pixelSize: 12
+                                    font.bold: tabBtn.highlighted
+                                    color: tabBtn.highlighted
+                                           ? (theme.accentInk || "#1A1408")
+                                           : root.muted
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
 
                                 ToolTip.visible: hovered
                                 ToolTip.text: modelData.tip

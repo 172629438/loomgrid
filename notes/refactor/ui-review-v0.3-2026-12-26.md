@@ -329,3 +329,9 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 说明：预览 52 / 专业分析 35 的清单里混有 **同窗口树里声明但未打开的 ProfessionalWindow / aux dialogs 子项**
 （Pro Max 把这些 Window 声明在 PreviewDialog.qml 里，`visible` 属性仍为 true，`_buttons` 的判据看不到父子链）——它们点下去无变化（—），属已知判据盲区；不影响已覆盖的主要按钮。
 未 sweep：Pro Max 欢迎页（标题不在可访问对象树里，找不到稳定触发）——3 键（查看手册/进入工作台/复选框）。
+
+### §10 追加（第四轮：GPT 看图小项）
+
+- **Pro Max 预览页签选中态**（GPT 批5：「选中的反而比未选中的还暗」）→ PreviewDialog.qml 的页签 delegate 显式写样式：
+  选中 = accent 底 + accentInk 字 + 加粗；未选 = raised 底 + muted 字。截图 promax/pro_max_03_preview_data.png 复验（数据页签黄底金边）。
+- 仍未做：compact 断点、浅色残留（控件边界浅）、LgBtn 分级（26/28/32）。
