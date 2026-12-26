@@ -130,18 +130,33 @@ class ProfessionalModeModel:
         )
 
     def has_billing(self) -> bool:
-        for summary in self.summaries:
-            for index, candidate in enumerate(
-                self.settings_model.summaries
-            ):
-                if candidate == summary:
-                    bill = self.settings_model.effective_billing(
-                        index
-                    )
+        """是否有分组设置了计费容量线。
 
-                    if bill and bill.get("value"):
-                        return True
+        2026-12-26 UI 审查：原实现枚举 settings_model.summaries 再和 self.summaries
+        逐个比较——预览侧的 settings_model 是 GroupSettings（只有 groups /
+        effective_billing，没有 summaries 属性）→ openMode() 时 status() 抛
+        AttributeError，auxiliary ProfessionalModeDialog 打不开
+        （AuxiliaryBridge._report_error 只发 errorOccurred 信号，界面没反应）。
+        改为：settings_model 有 summaries 走旧口径；没有则按索引直接
+        effective_billing（GroupSettings 的索引与 PreviewSession.summaries 同序）。
+        """
+        model_summaries = getattr(self.settings_model, "summaries", None)
+        if model_summaries is not None:
+            for summary in self.summaries:
+                for index, candidate in enumerate(model_summaries):
+                    if candidate == summary:
+                        bill = self.settings_model.effective_billing(index)
+                        if bill and bill.get("value"):
+                            return True
+            return False
 
+        for index in range(len(self.summaries)):
+            try:
+                bill = self.settings_model.effective_billing(index)
+            except Exception:
+                continue
+            if bill and bill.get("value"):
+                return True
         return False
 
     def status(self) -> dict[str, Any]:

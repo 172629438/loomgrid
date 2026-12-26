@@ -14,35 +14,39 @@ ApplicationWindow {
     readonly property var v: b.view
     readonly property var f: v.form || ({})
 
+    // 2026-12-26 UI 审查：原写的 theme.bg / theme.bgCard / theme.bgSoft / theme.text /
+    // theme.line / theme.radM / theme.fsBody 都不在 lgui.theme.theme_map 里（代码的 token 名
+    // 是 bgBase / bgPanel / bgRaised / textPrimary / textSecondary / lineSubtle / rad2 / fs3）→
+    // 全部落到 palette.* 兜底 → 预览窗口永远是系统默认亮色（深色主题下白底黑字，主题没生效）。
     readonly property color bg:
-        theme.bg || palette.window
+        theme.bgBase || palette.window
 
     readonly property color surface:
-        theme.bgCard || theme.bgPanel || palette.base
+        theme.bgPanel || palette.base
 
     readonly property color raised:
-        theme.bgSoft || theme.bgAlt || palette.alternateBase
+        theme.bgRaised || palette.alternateBase
 
     readonly property color fg:
-        theme.text || theme.textPrimary || palette.text
+        theme.textPrimary || palette.text
 
     readonly property color muted:
-        theme.textSecondary || theme.textMuted || palette.mid
+        theme.textSecondary || palette.mid
 
     readonly property color accent:
         theme.accent || palette.highlight
 
     readonly property color borderColor:
-        theme.line || theme.lineSoft || palette.mid
+        theme.lineSubtle || palette.mid
 
     readonly property color danger:
         theme.danger || "#C0392B"
 
     readonly property int radius:
-        theme.radM || theme.rad || 8
+        theme.rad2 || 8
 
     readonly property int bodySize:
-        theme.fsBody || theme.fsM || 13
+        theme.fs3 || 13
 
     property bool compact: false
     property bool gridMode: false
@@ -486,6 +490,7 @@ ApplicationWindow {
 
             Button {
                 text: "恢复默认"
+                implicitHeight: theme.ctlMd
 
                 enabled: root.b.active && !root.b.busy
 
@@ -500,6 +505,7 @@ ApplicationWindow {
 
             Button {
                 text: "取消"
+                implicitHeight: theme.ctlMd
 
                 enabled: root.b.active
 
@@ -508,6 +514,7 @@ ApplicationWindow {
 
             Button {
                 text: "生成图表"
+                implicitHeight: theme.ctlMd
 
                 highlighted: true
 

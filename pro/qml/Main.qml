@@ -371,6 +371,7 @@ ApplicationWindow {
                 }
                 CheckBox {
                     text: "快速模式（跳过预览设置，仍会显示导出确认）"
+                    implicitHeight: theme.ctlSm
                     checked: tools.quickMode
                     onToggled: tools.setQuickMode(checked)
                 }

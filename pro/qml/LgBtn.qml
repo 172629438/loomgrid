@@ -5,7 +5,7 @@ import QtQuick.Controls
 Button {
     id: b
     property string variant: "secondary"
-    height: 32
+    height: theme.ctlSm
     leftPadding: 14
     rightPadding: 14
     font.pixelSize: theme.fs3
@@ -20,7 +20,15 @@ Button {
                     : b.variant === "danger" ? theme.danger
                     : (b.hovered ? theme.accent : theme.lineSubtle)
         opacity: b.enabled ? 1.0 : 0.45
+        // 2026-12-26 UI 审查 · 交互打磨：hover / 禁用态用 token 时长淡入淡出
+        // （dur1=120ms），不用瞬时跳变；按下用 scale 0.97 给一点手感（同 FilePanel runButton）。
+        Behavior on color { ColorAnimation { duration: theme.dur1 } }
+        Behavior on border.color { ColorAnimation { duration: theme.dur1 } }
+        Behavior on opacity { NumberAnimation { duration: theme.dur1 } }
     }
+    scale: b.down ? 0.97 : 1.0
+    Behavior on scale { NumberAnimation { duration: theme.dur1 } }
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
     contentItem: Text {
         text: b.text
         font: b.font

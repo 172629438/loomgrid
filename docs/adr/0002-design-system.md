@@ -36,6 +36,10 @@
 | `danger` | `#E5484D` | 4.70 | `#C0392B` | 5.44 |
 | `info` | `#4C9AE8` | 6.22 | `#1F6FB2` | 5.28 |
 
+> 2026-12-26 对比度审计（`tools/ui_contrast_audit.py`）：deep `danger` 原 `#E5484D` 在 `bg.raised` 只有
+> 4.44:1（AA 正文 4.5 差一丝）→ 提亮 `#EA5559`（bg.raised 4.92 / bg.panel 5.21 / bg.base 5.53）。
+> `series` 第 5 色是数据色（曲线用），不变。
+
 **硬规矩**
 
 - 正文文字 ≥ 4.5:1，大字（≥24px 或 ≥18.66px 且 700+）≥ 3:1。`text.tertiary` 是**下限**（5.1:1），不许再淡。

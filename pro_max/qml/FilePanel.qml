@@ -468,7 +468,7 @@ Rectangle {
             Button {
                 id: runButton
                 Layout.fillWidth: true
-                Layout.preferredHeight: 43
+                Layout.preferredHeight: theme.ctlLg
 
                 text: "▶ 开始处理  Ctrl+Enter"
                 enabled: !app.locked && app.files.length > 0
@@ -503,7 +503,7 @@ Rectangle {
             Button {
                 id: cancelButton
                 Layout.preferredWidth: 105
-                Layout.preferredHeight: 43
+                Layout.preferredHeight: theme.ctlLg
 
                 text: "取消  Esc"
                 enabled: app.locked

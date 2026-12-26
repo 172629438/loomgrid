@@ -1017,7 +1017,14 @@ def _wide_row_accumulated_to_power(df, time_cols):
 
 def _smart_classify_columns(cols, sample_df=None, max_sample=100):
     result = {}
-    date_kw = ['日期','date','时间戳','timestamp']
+    # 2026-12-26 数据格式矩阵实测：长表首列叫「采集时间」时自动映射认不到——
+    # 旧词表只有 日期/date/时间戳/timestamp，而「采集时间」能命中 time_kw（含「时间」）
+    # 却进不了 date_col，于是 auto_mapping 直接 failed → 长表整体跳。
+    # 补上现场常见的中文时间列名（采集时间/采集日期/记录时间/数据时间）。
+    # 注意：这两类列往往同时含日期+时间（如「2026-07-01 00:00」），本来就同时当
+    # date_col 与 time_col；setdefault 保留先出现的那一列（与「日期在前」一致）。
+    date_kw = ['日期', 'date', '时间戳', 'timestamp',
+               '采集时间', '采集日期', '记录时间', '数据时间']
     # v2.3.5fix(K1): 从时间词表删掉单字 '点'。time_col 用 setdefault，
     # 「测点编号」「节点」会同时命中 asset_kw 和 time_kw('点')，
     # 若排在真「时间」列之前就会抢占 time_col，导致整表时刻解析失败。

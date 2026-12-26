@@ -21,7 +21,9 @@ DEEP = {
     'accentInk': '#1A1408',
     'success': '#3FB984',
     'warning': '#E3A008',
-    'danger': '#E5484D',
+    # 2026-12-26 对比度审计：原 #E5484D 在 bgRaised 上 4.44:1（AA 正文 4.5 差一丝）
+    # → 提亮到 #EA5559：bgRaised 4.92:1 / bgPanel 5.21:1 / bgBase 5.53:1
+    'danger': '#EA5559',
     'info': '#4C9AE8',
     'series': ['#E3B341', '#4C9AE8', '#3FB984', '#C66BE0', '#E5484D', '#5BC8D6'],
 }
@@ -54,6 +56,15 @@ _SP = {'sp1': 4, 'sp2': 8, 'sp3': 12, 'sp4': 16, 'sp5': 24, 'sp6': 32, 'sp7': 48
 _RD = {'rad1': 4, 'rad2': 8, 'rad3': 12, 'rad4': 16}
 # 动效（ms）
 _DUR = {'dur1': 120, 'dur2': 200, 'dur3': 320, 'dur4': 480}
+# 控件尺度（2026-12-26 UI 审查增补）：逻辑 px——Qt 6 默认高 DPI，按系统缩放
+# 自动放大（devicePixelRatio），不能再手乘缩放因子。
+# 口径：按钮/复选框这类可点控件 32–36；最小可点区 ≥ 32×32。
+_CTL = {
+    'ctlSm': 32,    # 紧凑按钮 / 复选框行 / 小控件
+    'ctlMd': 34,    # 标准按钮 / 输入框
+    'ctlLg': 36,    # 主操作按钮
+    'ctlMin': 32,   # 最小可点区边长
+}
 
 THEMES = {'deep': DEEP, 'light': LIGHT}
 
@@ -65,4 +76,5 @@ def theme_map(name='deep'):
     base.update(_SP)
     base.update(_RD)
     base.update(_DUR)
+    base.update(_CTL)
     return base

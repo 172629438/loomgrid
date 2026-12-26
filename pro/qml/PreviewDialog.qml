@@ -907,6 +907,7 @@ ApplicationWindow {
                                             }
 
                                             CheckBox {
+                                                implicitHeight: theme.ctlSm
                                                 Layout.preferredWidth: 28
                                                 Layout.fillHeight: true
 
@@ -1362,6 +1363,7 @@ ApplicationWindow {
                                         spacing: 8
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "允许编辑容量线"
 
                                             checked: !!root.v.billEnabled
@@ -1525,6 +1527,7 @@ ApplicationWindow {
                                         spacing: 6
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "每日曲线"
 
                                             checked: root.opts.show_daily !== false
@@ -1537,6 +1540,7 @@ ApplicationWindow {
                                         }
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "平均曲线"
 
                                             checked: root.opts.show_avg !== false
@@ -1549,6 +1553,7 @@ ApplicationWindow {
                                         }
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "显示最大需量"
 
                                             checked: !!root.opts.show_max_demand
@@ -1568,6 +1573,7 @@ ApplicationWindow {
                                         }
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "标记异常值（零/负）"
 
                                             checked: !!root.opts.mark_anomalies
@@ -1781,6 +1787,7 @@ ApplicationWindow {
                                             Layout.fillWidth: true
 
                                             CheckBox {
+                                                implicitHeight: theme.ctlSm
                                                 text: "周末浅灰背景"
 
                                                 checked:
@@ -1820,6 +1827,7 @@ ApplicationWindow {
                                         }
 
                                         CheckBox {
+                                            implicitHeight: theme.ctlSm
                                             text: "暗色图表背景"
 
                                             checked: !!root.opts.dark_theme
@@ -1936,6 +1944,7 @@ ApplicationWindow {
                                 }
 
                                 CheckBox {
+                                    implicitHeight: theme.ctlSm
                                     text: "按表号创建子文件夹"
 
                                     checked: !!root.v.classify
