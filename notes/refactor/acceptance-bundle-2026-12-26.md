@@ -3,16 +3,14 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `f263c1d9756c45a510fd2bf5175c061da3c7daf9`
+- commit: `b9b6715a1050cf286db8b08789f50896dc80a9ea`
 - 工作区未提交改动: （干净）
 
 ```
-f263c1d chore(assets): 图标源文件进 assets/（.gitignore 只放行 assets/）；make_app_icon 路径同步
- CHANGELOG.md                 |   4 ++--
- assets/loomgrid-icon-256.png | Bin 0 -> 27796 bytes
- assets/loomgrid-icon.svg     |  55 +++++++++++++++++++++++++++++++++++++++++++
- tools/make_app_icon.py       |  10 ++++----
- 4 files changed, 62 insertions(+), 7 deletions(-)
+b9b6715 docs(ui-review): 16 组合 × 17 窗口 ✓/✗ 全表嵌入报告 + tools/ui_scale_matrix_md.py
+ notes/refactor/ui-review-v0.3-2026-12-26.md | 23 ++++++++++++++++++++++
+ tools/ui_scale_matrix_md.py                 | 30 +++++++++++++++++++++++++++++
+ 2 files changed, 53 insertions(+)
 ```
 
 ## 环境
@@ -26,12 +24,12 @@ f263c1d chore(assets): 图标源文件进 assets/（.gitignore 只放行 assets/
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 12.2 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1321 passed, 11 warnings, 199 subtests passed in 11.36s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 11.5 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_iy0akval ） / PARITY_PRO: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 11.5 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_isne5n2x ） / PARITY_PRO_MAX: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 32.5 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 28.6 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 68.8 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 13.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1330 passed, 11 warnings, 199 subtests passed in 12.44s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 12.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_cj6ktxkj ） / PARITY_PRO: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_l36q9lea ） / PARITY_PRO_MAX: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 34.9 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 29.7 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 70.4 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
