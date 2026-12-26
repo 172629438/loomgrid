@@ -188,6 +188,9 @@ class ProfessionalBridge(QObject):
             feedback_factory=self._make_feedback_dialog,
         )
 
+        # G-13：auxiliary 对话框的 accept 信号要有人接（之前零监听）
+        self._auxiliary.simulationAccepted.connect(self._on_simulation_accepted)
+
         self._signals.finished.connect(
             self._on_finished,
             Qt.ConnectionType.QueuedConnection,
@@ -1108,6 +1111,22 @@ class ProfessionalBridge(QObject):
 
 
     # ---------- B8-07 auxiliary ----------
+
+    def _on_simulation_accepted(self, configs) -> None:
+        """G-13：SimulationConfigDialog 确认 → 把模拟月数据写回 model 并重算。"""
+        model = getattr(self, "_model", None)
+        if model is None:
+            return
+        try:
+            from pro_max.professional.simulation_apply import apply_simulation_configs
+
+            changed = apply_simulation_configs(model, configs)
+            if changed:
+                model.invalidate()
+                model.recalculate()
+                self.stateChanged.emit()
+        except Exception:
+            pass
 
     def _aux_context(self):
         provider = getattr(self, "_context_provider", None)

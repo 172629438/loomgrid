@@ -56,6 +56,23 @@ STATE_TEXT = {
 }
 
 
+_TOOL_FALLBACK_ROUTES = {"simulation", "diagnosis", "economics", "optimization", "batch"}
+
+
+def _tool_fallback_route(name, preview_ui) -> bool:
+    """G-12：主窗工具菜单在 app_services 里没 service 时，改走「打开专业分析窗口（A 模式）」。"""
+    if name not in _TOOL_FALLBACK_ROUTES or preview_ui is None:
+        return False
+    opener = getattr(preview_ui, "openProfessional", None)
+    if not callable(opener):
+        return False
+    try:
+        opener("A")
+        return True
+    except Exception:
+        return False
+
+
 class AppBridge(QObject):
     stateChanged = Signal()
     filesChanged = Signal()
@@ -2042,6 +2059,9 @@ class AppBridge(QObject):
         fn = self._services.get(name)
 
         if not fn:
+            # G-12：先试改跳转（打开专业分析窗口）；不行再落回「未连接」提示。
+            if _tool_fallback_route(name, getattr(self, "_preview_ui", None)):
+                return
             self.toolRequested.emit(name, options)
             self.message.emit(
                 "功能尚未连接",

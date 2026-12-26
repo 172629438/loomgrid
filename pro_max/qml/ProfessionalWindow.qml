@@ -1033,6 +1033,18 @@ ApplicationWindow {
                                 actionName: "simulation"
                             }
 
+                            // G-13：auxiliary SimulationConfigDialog 的入口（选中月份→策略→确认，
+                            // bridge.auxiliary.simulationAccepted → ProfessionalBridge._on_simulation_accepted）
+                            ActionButton {
+                                Layout.fillWidth: true
+
+                                text: "负荷模拟配置…"
+
+                                enabled: win.ready && !win.bridge.busy
+
+                                onClicked: win.bridge.auxiliary.openSimulation()
+                            }
+
                             ToolAction {
                                 text: "调度仿真"
                                 actionName: "dispatch"
