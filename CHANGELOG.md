@@ -6,6 +6,21 @@
 
 ---
 
+## 未发布 · README 项目主页 v0.3 Beta 换代（GPT-6.3 Astra 内容审查） — 2026-12-26
+
+> 按 GPT-6.3 Astra 对 README 的全面深度内容审查改（回执：`notes/refactor/readme-review-gpt-2026-12-26.md`）。
+> 目标：GitHub 主页与落地页讲同一件事——v0.3 Beta 主推。
+
+- **Hero**：加「Pro / Pro Max · v0.3 Beta · 2026-12-26」版本行 + 两个下载 + 看工作台 / 版本怎么选 / 旧版下载锚点；动态 release 徽章 → 两个静态版本徽章。
+- **该用哪个版本**：重写为 Pro / Pro Max v0.3 Beta 双列表（前身 / 源码 / 下载 / 258 MB），首次用→Pro、Beta 迁移提醒；Fusion/Ultra 对比表与版本号史收进 `<details>`。
+- **快速开始**：① 下载桌面版 → Pro / Pro Max v0.3 Beta；② 源码 → `python -m pro` / `python -m pro_max`；旧版 5 个下载与旧入口进 `<details>`。
+- **界面实拍**：主体换 v0.3 Beta 真窗口截图（pro-main / pro-mapping / pro-preview / promax-professional / pro-done，拷到 `assets/screenshots/`）；旧版 12 张 Fusion/Ultra 截图进 `<details>`。
+- **可信度/数字**：已知边界「没有单元测试框架」→ pytest 1330 passed + 121 个 verify 脚本 + CI 53 项；算法行数表按实际更新（spaces 334 / dispatch 660 / milp 431 / finance 226 / battery 156）并补「12 模块 2,966 + _common 502 + __init__ 66 = 3,534」；120 → 121 脚本；「现役代码」→「四份主程序」。
+- **措辞**：offline 承诺改「核心测算完全离线」；杀软 FAQ 改「核实来源→报 Issue」；许可表述改「源码公开、免费使用：基于 MIT 修改的许可证，含特定主体排除条款」；「唯一能直接发现」→「最直观的核验手段之一」；「45 天不是年度」→「连续 45 天的模拟数据」。
+- **版本说明 / 架构**：开头注明现行版本 v0.3 Beta；`### 现役版本` → `### 前代版本（Fusion / Ultra）`；架构章加一段 v0.3 Beta 新工作台（QML + Qt Quick）并指向 docs/adr。
+
+---
+
 ## 未发布 · 站点 — 落地页 v0.3 Beta 换代 + GPT-6.3 Astra 评审修 — 2026-12-26
 
 > 按 GPT-6.3 Astra 的落地页深度评审改 `docs/index.html`：内容换代、信息减法、交互精修。

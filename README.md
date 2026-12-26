@@ -11,8 +11,18 @@
 
 <br>
 
+**Pro / Pro Max · v0.3 Beta**　·　2026-12-26
+
+<sub>全新 QML + Qt Quick 工作台 · 免安装 · 本地运行</sub>
+
+**[下载 Pro · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta)**　·　**[下载 Pro Max · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta)**
+
+[看工作台](#界面实拍)　·　[版本怎么选](#该用哪个版本)　·　[旧版下载](https://github.com/172629438/loomgrid/releases)
+
+<br>
+
 [![License](https://img.shields.io/badge/license-MIT%20%2B%20Anthropic%20exclusion-2f6b4f?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/172629438/loomgrid?style=flat-square&color=9a7b2e&label=release)](https://github.com/172629438/loomgrid/releases)
+[![Pro v0.3 Beta](https://img.shields.io/badge/Pro-v0.3%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta) [![Pro Max v0.3 Beta](https://img.shields.io/badge/Pro%20Max-v0.3%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta)
 [![verify](https://github.com/172629438/loomgrid/actions/workflows/ci.yml/badge.svg)](https://github.com/172629438/loomgrid/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-1f3a5f?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-6.5%2B-1f3a5f?style=flat-square&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
@@ -25,14 +35,14 @@
 
 <br>
 
-<sub><b>Open-source BESS sizing tool for China's C&amp;I market</b> — feed it a load curve and the local time-of-use tariff, get capacity, dispatch, savings and payback. Free, open-source (MIT, Anthropic excluded), runs offline. 33 grid pricing zones built in.</sub>
+<sub><b>BESS sizing tool for China's C&amp;I market</b> — feed it a load curve and the local time-of-use tariff, get capacity, dispatch, savings and payback. Free to use under a modified MIT-based licence (Anthropic excluded). Core sizing runs offline. 33 grid pricing zones built in.</sub>
 <sub>A free alternative to HOMER Grid, NREL SAM and Excel for behind-the-meter storage sizing — if your project is in China.</sub>
 
 </div>
 
 <a href="https://172629438.github.io/loomgrid/"><img src="assets/readme/banner.png" alt="LoomGrid — 把一条负荷曲线，织成一份能签的方案（点图进在线版）"></a>
 
-<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、五组界面实拍、四层架构图，比这份 README 好读得多</sub></div>
+<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、v0.3 Beta 五组界面实拍、四层架构图</sub></div>
 
 ---
 
@@ -104,7 +114,7 @@
 
 ## English summary
 
-**LoomGrid is a free, open-source desktop tool for sizing behind-the-meter battery storage in China's commercial & industrial market.**
+**LoomGrid is a free, source-available desktop tool for sizing behind-the-meter battery storage in China's commercial & industrial market.**
 
 If you are looking for an open-source alternative to HOMER Grid, HOMER Pro or NREL SAM, and your project is in China, the missing piece in those tools is the tariff. China has no national time-of-use file: every province defines its own peak / flat / valley segments, its own seasonal groupings, and its own prices. Practitioners rebuild that table from provincial NDRC notices, by hand, for every project.
 
@@ -116,7 +126,7 @@ LoomGrid ships **33 grid pricing zones built in**, and does the rest of the chai
 - **Economics** — NPV / IRR / payback / LCOE, with demand charges, battery degradation, and the 114号文 capacity-price mechanism
 - **Output** — dual-theme charts, Excel export, and a printable sizing report
 
-No installer, no Python required: download a release archive, unzip, double-click. MIT licensed (Anthropic excluded). Fully offline — no account, no telemetry, no cloud.
+No installer, no Python required: download a release archive, unzip, double-click. Source-available under a modified MIT-based licence (Anthropic excluded); see LICENSE for details. Core sizing runs fully offline — no account, no telemetry, no cloud; an online PV dataset is contacted only when you explicitly ask for it.
 
 ```text
 pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
@@ -130,7 +140,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 > 一个储能工程师，为解放自己的重复劳动写出来的桌面工具。读进客户的用电曲线和当地分时电价，算清楚「装多大、怎么充放、能省多少、几年回本」。
 
-不是演示 Demo。3.6 万行 Python + PySide6，99 个类。**不优雅，但真实**——包括走得通的路和绕过的弯。
+不是演示 Demo。前身 Ultra 是 3.6 万行 Python + PySide6、99 个类；v0.3 Beta 起是 QML + Qt Quick 的新工作台。**不优雅，但真实**——包括走得通的路和绕过的弯。
 
 ### 你可能需要它，如果：
 
@@ -164,7 +174,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 |  | **LoomGrid** | HOMER Grid / Pro | NREL SAM | Excel 手工 |
 |---|---|---|---|---|
-| 授权 | MIT 开源（Anthropic 除外），免费 | 商业授权 | 免费（NREL 出品） | 你已经有 |
+| 授权 | 基于 MIT 修改的许可证（含特定主体排除条款），免费 | 商业授权 | 免费（NREL 出品） | 你已经有 |
 | **中国分时电价** | **内置 33 个价区，带政策文号** | 需自建时段表 | 需自建时段表 | 手填 |
 | 界面语言 | 中文 | 英文 | 英文 | — |
 | 调度求解 | 贪心 / 逐日仿真 / LP / MILP，可互相对拍 | 专有多目标优化 | 专有模型 | 公式，或凭经验拍 |
@@ -182,6 +192,25 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 ---
 
 ## 该用哪个版本
+
+两条产品线都已推出 **QML + Qt Quick 重构的新工作台**（v0.3 Beta）。前身名字保留：Fusion v2.3.40 → **Pro**，Ultra v3.2.10 → **Pro Max**。
+
+| | **Pro** | **Pro Max** |
+|---|---|---|
+| 当前版本 | **v0.3 Beta** | **v0.3 Beta** |
+| 路线 | 常规测算、日常工作流 | 高级分析、复杂测算 |
+| 前身 | Fusion v2.3.40 | Ultra v3.2.10 |
+| 源码 | `pro/` · `python -m pro` | `pro_max/` · `python -m pro_max` |
+| 下载 | 258 MB · [pro-v0.3-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta) | 258 MB · [pro-max-v0.3-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta) |
+
+**第一次用 → 从 Pro 开始。** 需要更完整的高级分析 → 看 Pro Max。
+
+**正在交付的项目 →** v0.3 仍在 Beta 阶段。已有项目建议保留原版与配置，先用同一份数据复核关键结果，再决定是否迁移。
+
+前代稳定选择（已有项目、迁移过渡）：[Fusion v2.3.40](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) · [Ultra v3.2.10](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10)。新架构定稿见 `docs/adr/`。
+
+<details>
+<summary><b>点开看：Fusion / Ultra 时代的对比表与版本号史</b></summary>
 
 > **命名（2026-12-24 起）**：两条线改名 —— **Fusion v2.3.40 → Pro**，**Ultra v3.2.10 → Pro Max**。
 > 新名下的重构体在 `pro/`（入口 `python -m pro`）与 `pro_max/`（入口 `python -m pro_max`）：QML + Qt Quick 界面，
@@ -223,43 +252,34 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 > **为什么稳定版推荐的是行数少的那个**：Ultra 功能密度更高——MILP、四目标 Pareto、13 步诊断、13 个动效组件、三层引擎回填都在里面，能力上限高，路径也多。Fusion 是另写一遍的轻量路线，吞吐是 Ultra 的三成但内存低、跑得久。这不是谁更好，是你要「稳」还是要「全」。
 
+</details>
+
 ---
 
 ## 快速开始
 
-<table>
-<tr>
-<td width="50%" valign="top">
+**① 下载桌面版（不装环境）**
 
-**① 直接用（不装环境）**
+| 版本 | 下载 | 包体 |
+|---|---|---:|
+| **Pro v0.3 Beta** | [pro-v0.3-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta) | 258 MB |
+| **Pro Max v0.3 Beta** | [pro-max-v0.3-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta) | 258 MB |
 
-到 [Releases](https://github.com/172629438/loomgrid/releases) 选你要的版本——**每个版本一个独立压缩包**，自带完整运行时，不需装 Python。
-
-| 版本 | 适合 | 包体 |
-|---|---|---|
-| [**Fusion v2.3.40**](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) | **正式做方案**，稳定优先选它 | 143 MB |
-| [**Ultra v3.2.10**](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10) | 功能最全，要 MILP / Pareto / 诊断就上 | 282 MB |
-| [Backup v2.29](https://github.com/172629438/loomgrid/releases/tag/backup-v2.29.0) | Ultra 历史快照，含三层叠加引擎原文 | 139 MB |
-| [Reference v2.29](https://github.com/172629438/loomgrid/releases/tag/reference-v2.29.0) | 早期分支，含占位方法，**不要做正式方案** | 267 MB |
-| [Fusion v1.1 ~ v2.3.0](https://github.com/172629438/loomgrid/releases) | 考古、版本对比 | 各 135 MB |
-
+下载压缩包 → 完整解压 → 双击 `LoomGrid-Pro\LoomGrid-Pro.exe`（Pro Max 用 `LoomGrid-ProMax\LoomGrid-ProMax.exe`）。自带完整运行时，不装 Python 也能用。
 `_internal\` 目录必须和 exe 保持同级，不要单独把 exe 拎出来。
 
-还没决定下哪个？[**先去在线版看一眼界面和算法对比 →**](https://172629438.github.io/loomgrid/)
-
-</td>
-<td width="50%" valign="top">
+还没决定下哪个？[**先去在线介绍看一眼界面和算法对比 →**](https://172629438.github.io/loomgrid/)
 
 **② 从源码跑**
 
 ```bash
+git clone https://github.com/172629438/loomgrid.git
+cd loomgrid
 pip install PySide6 numpy pandas scipy matplotlib \
             plotly seaborn openpyxl ortools
-python "apps/负荷曲线批量生成Ultra.py"
 
-# 新名入口（重构中的 Pro / Pro Max，QML + Qt Quick）
-python -m pro            # Fusion v2.3.40 → Pro（对拍 48/48）
-python -m pro_max        # Ultra v3.2.10 → Pro Max（对拍 48/48）
+python -m pro            # Pro（前身 Fusion v2.3.40）—— QML + Qt Quick
+python -m pro_max        # Pro Max（前身 Ultra v3.2.10）
 ```
 
 按 `F1` 查看内置手册。
@@ -272,9 +292,24 @@ python examples/quickstart.py
 
 零外部数据，七个步骤跑通全链路。
 
-</td>
-</tr>
-</table>
+<details>
+<summary><b>点开看：旧版 Fusion / Ultra 的下载与源码入口</b></summary>
+
+到 [Releases](https://github.com/172629438/loomgrid/releases) 选你要的版本——**每个版本一个独立压缩包**，自带完整运行时，不需装 Python。
+
+| 版本 | 适合 | 包体 |
+|---|---|---|
+| [**Fusion v2.3.40**](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) | **正式做方案**，稳定优先选它 | 143 MB |
+| [**Ultra v3.2.10**](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10) | 功能最全，要 MILP / Pareto / 诊断就上 | 282 MB |
+| [Backup v2.29](https://github.com/172629438/loomgrid/releases/tag/backup-v2.29.0) | Ultra 历史快照，含三层叠加引擎原文 | 139 MB |
+| [Reference v2.29](https://github.com/172629438/loomgrid/releases/tag/reference-v2.29.0) | 早期分支，含占位方法，**不要做正式方案** | 267 MB |
+| [Fusion v1.1 ~ v2.3.0](https://github.com/172629438/loomgrid/releases) | 考古、版本对比 | 各 135 MB |
+
+```bash
+python "apps/负荷曲线批量生成Ultra.py"
+```
+
+</details>
 
 ---
 
@@ -312,18 +347,20 @@ result = dispatch.optimal_dispatch_lp(
 | 模块 | 内容 | 行数 |
 |---|---:|---:|
 | [`periods.py`](algorithms/periods.py) | 电价时段归一化、类型词表映射、分段合并、价格序列 | 203 |
-| [`spaces.py`](algorithms/spaces.py) | 充放电空间（逐日 / 分段两种口径） | 332 |
-| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 560 |
-| [`milp.py`](algorithms/milp.py) | MILP 容量规划（多设备选型 + 更换周期 + 需量电费） | 391 |
-| [`finance.py`](algorithms/finance.py) | NPV / IRR / 回收期 / LCOE | 221 |
+| [`spaces.py`](algorithms/spaces.py) | 充放电空间（逐日 / 分段两种口径） | 334 |
+| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 660 |
+| [`milp.py`](algorithms/milp.py) | MILP 容量规划（多设备选型 + 更换周期 + 需量电费） | 431 |
+| [`finance.py`](algorithms/finance.py) | NPV / IRR / 回收期 / LCOE | 226 |
 | [`loadgen.py`](algorithms/loadgen.py) | 三层叠加负荷生成引擎 | 269 |
 | [`diagnostics.py`](algorithms/diagnostics.py) | 负荷指纹分析与行业匹配 | 379 |
-| [`battery.py`](algorithms/battery.py) | rainflow 循环计数 + SOH 曲线（v3.2.12） | 86 |
+| [`battery.py`](algorithms/battery.py) | rainflow 循环计数 + SOH 曲线 | 156 |
 | [`sensitivity.py`](algorithms/sensitivity.py) | tornado 单因子敏感 + Monte Carlo | 77 |
 | [`trace.py`](algorithms/trace.py) | 数字可溯源拆解（NPV / 调度） | 63 |
 | [`pareto.py`](algorithms/pareto.py) | 效率曲线 + 容量 Pareto 扫描 | 70 |
 | [`casefile.py`](algorithms/casefile.py) | case JSON 存取 / 校验 / run_case | 98 |
 | [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：全部模块各调用一遍 | 285 |
+
+> 12 个模块合计 2,966 行；加上 `_common.py`（502 行）与 `__init__.py`（66 行），`algorithms/` 共 **3,534 行**。
 
 想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把全部模块跑一遍，不需要准备任何外部文件，也不用先安装。
 
@@ -495,7 +532,38 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 ### 界面实拍
 
-下面这些图都是**真跑出来的**：脚本造一份商业综合体年度电表数据（45 天 × 96 点，工作日夜峰、周末降 28%、噪声 6%），注入程序，等渲染稳定后直接抓控件。不 P 图、不摆拍空界面。
+新版截图来自 **Pro / Pro Max v0.3 Beta 的真窗口**（Windows 175% 缩放、真实渲染）：注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
+
+#### 图版 07 · 工作台
+
+<table>
+<tr>
+<td width="60%" valign="top"><img src="assets/screenshots/pro-main.png" alt="Pro v0.3 Beta 主工作台（完成态）"><br><sub><b>主工作台</b> —— 载入 wide_96.xlsx 的完成态：状态「完成」，日志「成功生成 1 张图表」</sub></td>
+<td width="40%" valign="top"><img src="assets/screenshots/promax-professional.png" alt="Pro Max v0.3 Beta 专业分析"><br><sub><b>专业分析</b>（Pro Max）—— 月度充放电空间 · 储能容量规划</sub></td>
+</tr>
+</table>
+
+#### 图版 08 · 接入与预览
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/screenshots/pro-mapping.png" alt="Pro v0.3 Beta 配置字段映射"><br><sub><b>配置字段映射</b> —— 宽表 96 个时间点、日期列自动识别</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/pro-preview.png" alt="Pro v0.3 Beta 负荷曲线预览"><br><sub><b>负荷曲线预览</b> —— 按表号 / 月份分组，预览后再生成</sub></td>
+</tr>
+</table>
+
+#### 图版 09 · 交付
+
+<table>
+<tr>
+<td colspan="2" align="center"><img src="assets/screenshots/pro-done.png" alt="Pro v0.3 Beta 生成完成" width="70%"><br><sub><b>生成完成</b> —— 图表 + 生成报告 + 明细表</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>点开看：旧版界面实拍（Fusion / Ultra 时代，12 张）</b></summary>
+
+下面这些图都是**真跑出来的**：脚本造一份连续 45 天的商业综合体模拟电表数据（45 天 × 96 点，工作日夜峰、周末降 28%、噪声 6%），注入程序，等渲染稳定后直接抓控件。不 P 图、不摆拍空界面。
 
 整套流水线在 `tools/shot_lab.py`，改版后重跑一遍即可刷新全部截图。
 
@@ -548,6 +616,9 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 </table>
 
 > 两处已知情况：Ultra 顶部大标题用了渐变画刷 + 扫光动效，静态帧抓下来是模糊的蓝带，真实运行时它是流动的；为了不因为截图去改产品外观，这一点没有处理。
+
+
+</details>
 
 <table>
 <tr><td width="26%"><code>WindowAnimator</code></td><td>窗口淡入与位置过渡</td></tr>
@@ -606,9 +677,9 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 
 ## 版本说明
 
-同一工具的两条技术路线加若干历史快照。**判断版本看文件头部的 `ULTRA_VERSION`，不要看文件名**——历史上目录名当发布批次用过，`v1.4` 目录里装的是 v2.1。
+现行版本是 **Pro / Pro Max v0.3 Beta**（`pro/` · `pro_max/`，见[该用哪个版本](#该用哪个版本)）。下面两张表是前代两条技术路线与历史快照。**判断版本看文件头部的 `ULTRA_VERSION`，不要看文件名**——历史上目录名当发布批次用过，`v1.4` 目录里装的是 v2.1。
 
-### 现役版本
+### 前代版本（Fusion / Ultra）
 
 | 文件 | 内部版本 | 行数 | 定位 | 状态 |
 |---|---|---:|---|---|
@@ -705,7 +776,9 @@ Hana 是本地运行的 AI Agent 平台：能直接读写工作目录的文件�
 
 ## 架构与设计
 
-两条线的架构不一样，分开说，不然容易看岔。
+> **v0.3 Beta 的新工作台**：QML + Qt Quick 做界面，Python 做业务逻辑与测算；两条线分别从 `pro/` 与 `pro_max/` 启动。算法层 `algorithms/` 不变，仍可脱离界面单独跑。重构的设计取舍见 [`docs/adr/`](docs/adr/)。
+
+下面两节讲的是前代 Fusion / Ultra 的架构，两条线不一样，分开说。
 
 ### Ultra：一个文件，四层
 
@@ -777,7 +850,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 <div align="center">
 
-| 现役代码 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
+| 四份主程序 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
 | **110,017** 行 | **12** 个 | **12** 个 | **31** 条 | **121** 个 |
 | Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,534 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>53 项断言 |
@@ -789,10 +862,10 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 已知边界
 
 - **`legacy/参考程序.py` 里有一批未实现的占位方法**。例如月度结算里的 `有储能电费 = 无储能电费 × 0.85`、快速测算里的 `投资 = 容量 × 750`。这些常数是当年为了先跑通界面拍的，不是测算结果。Ultra 里未采纳这些方法。
-- **单文件 3.6 万行**，没有单元测试框架，验证靠脚本巡检（`tests/` 下 121 个验证脚本，其中 3 个进 CI、每次 53 项断言，含 12 项手算对拍，见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)）。
+- **测试**：pytest **1330 passed**（`python -m pytest tests -q`）；另有 121 个 `verify_*.py` 单脚本验证（其中 3 个进 CI、每次 53 项断言，含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
-- **GUI 交互流程没有自动化回归测试**。核心算法有，界面点击路径靠人工。
-- **Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion。
+- **GUI 交互流程**：有 `tools/e2e_pro.py` / `tools/e2e_promax.py`（离屏端到端）与 `tools/ui_dialog_audit.py` / `tools/ui_button_sweep.py`（按钮巡检）；真实桌面上的点击路径仍以人工为准。
+- **（前代）Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion（或 v0.3 Beta 的 Pro Max）。
 - **`legacy/` 里的历史版本仅供考古**，配置格式与现役版本不兼容，不建议使用。
 
 ---
@@ -861,7 +934,7 @@ python tests/verify_algorithms_math.py
 
 **一、画一条折线图看形状对不对**
 
-选中整片数据 → 插入 → 折线图。正常的一天应该是「白天高、夜里低」的连续曲线。如果出现：
+选中整片数据 → 插入 → 折线图。曲线应与企业实际生产班次一致（多数工商业是白天高、夜里低）。如果出现：
 
 - 锯齿状跳变 → 某几个采样点解析错了
 - 突然归零 → 空值被当成 0 填进去了
@@ -879,7 +952,7 @@ python tests/verify_algorithms_math.py
 
 数据清洗是整个流程里**最容易出错、又最不容易发现**的一步。长表转宽表、示数表差分转功率、跨午夜拆分、缺采样点补齐——这些处理做错了，程序不会报错，只会安静地画出一条错误的曲线，然后基于它算出一个错误的容量。
 
-**你看着这张表画出来的折线图，是唯一能直接发现这类错误的东西。** 其他验证手段（单元测试、手算对拍）验的是算法本身，验不了「你这份数据到底读对没有」。
+**你看着这张表画出来的折线图，是最直观的核验手段之一。** 其他验证手段（单元测试、手算对拍）验的是算法本身，验不了「你这份数据到底读对没有」。
 
 ---
 
@@ -894,7 +967,7 @@ python tests/verify_algorithms_math.py
 | [`docs/深度理解报告.md`](docs/深度理解报告.md) | [历史·2026-10] 七层架构、端到端调用链、31 条风险清单（**行号已过期**，现行口径见 METHODOLOGY） |
 | [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
-| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 53 项断言 + 120 个脚本） |
+| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 53 项断言 + 121 个脚本） |
 | [`tools/readme_paper/`](tools/readme_paper/README.md) | README 图版（纸本画册）的 HTML 源与重建脚本：`render_readme.py` / `render_demo.py` |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |
 
@@ -946,7 +1019,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 **exe 被杀毒软件报了，怎么办？**
 
-打包的 Python 程序没有代码签名，国内杀软经常误报（尤其是对 `python3xx.dll` 的启发式规则）。加白名单即可。文件本身没有任何联网代码，源码就在仓库里，可以自己核对。
+打包的 Python 程序没有代码签名，国内杀软偶尔误报（尤其是对 `python3xx.dll` 的启发式规则）。请先确认安装包来自本项目官方 Release，并核对 Release 说明里的 SHA-256；若仍有告警，请暂停运行并提 Issue，附上版本号与检测结果。源码就在仓库里，可以自己核对。
 
 **启动要好几秒，正常吗？**
 
@@ -962,7 +1035,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 **程序会把我的数据传出去吗？**
 
-不会。整个程序没有任何网络请求代码，唯一的外链是 JRC PVGIS（欧盟光伏数据库）的公开接口，而且只在主动点「获取光伏数据」时才调用。负荷数据、电价配置、测算结果全部留在本机。
+不会。核心测算完全离线：负荷数据、电价配置、测算结果全部留在本机。唯一的外链是 JRC PVGIS（欧盟光伏数据库）的公开接口——只有你主动点「获取光伏数据」时才会调用。
 
 **为什么 Fusion 版功能比 Ultra 少？**
 
@@ -994,7 +1067,7 @@ Python 运行时 + numpy + pandas + scipy + matplotlib + Qt 五件套，压成 z
 
 ## 许可
 
-[MIT License — with Anthropic Exclusion](LICENSE)。对所有个人和团体开发者开放，唯独 Anthropic 及其关联方、员工与代理除外。用得上就拿去用，改了欢迎回来说一声。
+[MIT License — with Anthropic Exclusion](LICENSE)。**源码公开、免费使用**：基于 MIT 修改，带特定主体排除条款——对所有个人和团体开发者开放，唯独 Anthropic 及其关联方、员工与代理除外；完整授权范围以 [LICENSE](LICENSE) 为准。用得上就拿去用，改了欢迎回来说一声。
 
 ---
 
