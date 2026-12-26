@@ -149,7 +149,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 刚接触储能测算，不知道容量怎么定 | 12 个可独立运行的算法模块，每个都能单独跑 |
 | 想知道充放电空间到底怎么算 | `spaces.py`：给定曲线和电价时段，逐段算可充/可放 |
 | 在选调度策略 | `dispatch.py`：贪心 / 逐日仿真 / 线性规划，三份实现同文件对照 |
-| 要跟人解释「为什么是这个容量」 | `milp.py`：MILP 全局最优，含多设备选型与更换周期（Ultra 版才有） |
+| 要跟人解释「为什么是这个容量」 | `milp.py`：MILP 全局最优，含多设备选型与更换周期（Pro Max 线） |
 | 想验证自己的经济模型 | `finance.py`：NPV / IRR / 回收期 / LCOE，IRR 有二分法兜底 |
 | 需要一条像样的曲线做测试 | `loadgen.py`：25 行业 × 省份基线 × 设备 Markov × 噪声平滑 |
 
@@ -217,7 +217,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 > 对拍 48/48 全绿（`tools/parity_pro.py` / `parity_pro_max.py`），启动 0.18s / 66 MB（旧版 0.80s / 1.03s）。
 > 新名最新 Release（2026-12-26，**v0.3 Beta**）：[Pro v0.3 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.3-beta) · [Pro Max v0.3 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.3-beta)；上一个 Beta 见 [Pro v0.2 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.2-beta) · [Pro Max v0.2 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.2-beta)。下方表格里旧名（Fusion / Ultra）的链接仍可用。架构定稿见 `docs/adr/`。
 
-**30 秒选完**：
+**30 秒选完（前代 Fusion / Ultra 时代）**：
 
 | 你的情况 | 用这个 |
 |---|---|
@@ -248,7 +248,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 13 个动效组件 | — | ✓ |
 | 稳定性 | 高（跑得久） | 中（功能密度超过测试覆盖） |
 
-> **关于版本号**：2026-10-28 做过一次版本序列重整。原 v3.2.2~v3.2.8 与 v2.3.1~v2.3.3 那些中间版本，源码从未提交进仓库、Release 上的包又打不开，按「每个版本必须有源码、必须有能打开的 exe」的标准撤销了版本号，最终代码统一重新发布为 **Ultra v3.2.2** 与 **Fusion v2.3.1**。原各版本的更新说明全部合并进新版本条目，逐条见 [CHANGELOG](CHANGELOG.md)。重整之后两条线继续迭代，现役为 **Fusion v2.3.40** 与 **Ultra v3.2.10**。
+> **关于版本号**：2026-10-28 做过一次版本序列重整。原 v3.2.2~v3.2.8 与 v2.3.1~v2.3.3 那些中间版本，源码从未提交进仓库、Release 上的包又打不开，按「每个版本必须有源码、必须有能打开的 exe」的标准撤销了版本号，最终代码统一重新发布为 **Ultra v3.2.2** 与 **Fusion v2.3.1**。原各版本的更新说明全部合并进新版本条目，逐条见 [CHANGELOG](CHANGELOG.md)。重整之后两条线继续迭代，前代为 **Fusion v2.3.40** 与 **Ultra v3.2.10**。
 
 > **为什么稳定版推荐的是行数少的那个**：Ultra 功能密度更高——MILP、四目标 Pareto、13 步诊断、13 个动效组件、三层引擎回填都在里面，能力上限高，路径也多。Fusion 是另写一遍的轻量路线，吞吐是 Ultra 的三成但内存低、跑得久。这不是谁更好，是你要「稳」还是要「全」。
 
@@ -813,7 +813,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 
 **另一半是实用。** 拷一个文件到任何装了 Python 的机器上就能跑。给同行发过去时，一个附件解决，不是一段「先建目录再 pip install」的说明。
 
-**代价也说清楚**：36.3k 行堆在一个文件里，没有模块边界，IDE 跳转慢，两个人同时改会冲突。这是真实的技术债，不是美德。
+**代价也说清楚**：36.5k 行堆在一个文件里，没有模块边界，IDE 跳转慢，两个人同时改会冲突。这是真实的技术债，不是美德。
 
 所以 `algorithms/` 目录是这个理念的第一次让步——把能抽的都抽出去，剩下的 GUI 和业务编排继续维持单文件。Fusion 则直接把这条路走到底，拆成了五个目录。两条线由此分岔：一条求「一个文件拿得走」，一条求「一份代码看得懂」。
 
@@ -1001,7 +1001,7 @@ python tests/verify_algorithms_math.py
 
 **为什么 Ultra 坚持单文件？**
 
-一半强迫症（天秤座），一半实用——拷一个 `.py` 到装了 Python 的机器就能跑。代价写在[架构与设计](#架构与设计)里，不掩饰：36.3k 行没有模块边界，IDE 跳转慢。
+一半强迫症（天秤座），一半实用——拷一个 `.py` 到装了 Python 的机器就能跑。代价写在[架构与设计](#架构与设计)里，不掩饰：36.5k 行没有模块边界，IDE 跳转慢。
 
 Fusion 走了另一条：拆成 `core` / `services` / `plotting` / `api` 四层加 `apps` 入口，依赖只向下。代价是不能只拷一个文件，好处是改一处知道会影响哪一层。
 
