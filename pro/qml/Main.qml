@@ -268,9 +268,11 @@ ApplicationWindow {
         spacing: 16
 
         // 左：文件（FileListPanel：多选 / 右键菜单 / 全选 / Delete / 清空确认）
+        // 2026-12-26 GPT：左欄 380 固定 → 窄窗时右欄被挤。改成随窗宽收（1120 时仍是 380，960 时 ≈326，地板 260）。
         FileListPanel {
             id: filePanel
-            Layout.preferredWidth: 380
+            Layout.preferredWidth: Math.max(260, Math.min(380, win.width * 0.34))
+            Layout.minimumWidth: 260
             Layout.fillHeight: true
             onAddRequested: fileDialog.open()
         }

@@ -48,6 +48,19 @@ ApplicationWindow {
     readonly property int bodySize:
         theme.fs3 || 13
 
+    // 2026-12-26 GPT 看图：预览窗里还残留浅色 Basic 控件（ComboBox/TextField 默认配色）。
+    // 把 palette 接到主题色（Pro 的 PreviewDialog 早就有这十条，Pro Max 漏了）。
+    palette.window: bg
+    palette.windowText: fg
+    palette.base: surface
+    palette.text: fg
+    palette.button: raised
+    palette.buttonText: fg
+    palette.highlight: accent
+    palette.highlightedText: theme.accentInk || "#1A1408"
+    palette.placeholderText: muted
+    palette.mid: borderColor
+
     property bool compact: false
     property bool gridMode: false
     property bool programmaticClose: false

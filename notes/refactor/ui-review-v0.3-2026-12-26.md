@@ -337,3 +337,7 @@ Pro Max 也补了 sweep（`tools/ui_button_sweep_promax.py` → `button_sweep_pr
 - 仍未做：compact 断点、浅色残留（控件边界浅）、LgBtn 分级（26/28/32）。
 
 - **浅色边框加深**（GPT 批3/7：「背景、控件、边框三者过于接近」）：LIGHT lineSubtle .10→.16、lineStrong .18→.27（深色不变）；浅色主窗截图复验边界可辨。
+
+- **Pro Max 预览窗 palette**（GPT 批5「预览窗灰控件多、深色一致性 4/10」）：Pro 的 PreviewDialog 有 10 句 palette.*，Pro Max 漏了 → Basic 的 ComboBox/TextField 还是浅色。补上 palette 接主题色 → 截图 promax/pro_max_03_preview_curve.png 转深色一致。
+- **compact 断点（第一部分）**：Pro 主窗左欄 380 固定 → Math.max(260, Math.min(380, win.width*0.34))（1120 仍 380、960 时 326、地板 260）。日志折叠未做。
+- 仍未做：LgBtn 分档（26/28/32）、日志折叠、Pro Max 欢迎页 3 键 sweep。
