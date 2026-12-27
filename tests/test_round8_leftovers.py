@@ -84,15 +84,71 @@ def test_strategy_tree_reports_source_labels():
     assert tree == {"上海": "自定义", "浙江省": "已导入", "北京市": "内置"}
 
 
-def test_strategy_source_is_not_guessed_from_name():
-    """没有来源元数据的配置 → 「来源未记录」，不靠名字猜。"""
+def test_strategy_source_unknown_when_config_has_no_metadata():
+    """配置里没任何来源元数据 → 「来源未记录」，绝不靠名字猜。"""
     from pro_max.model.strategy import StrategyService
 
-    cfg = _Cfg({"广东省": {"type": "province", "groups": _groups()}})
-    # 该 fake 的 get_province_data 返回 dict 但没有 builtin/imported → 自定义（真实配置必有这两标记之一）
-    tree = StrategyService(cfg, None).tree()
-    assert tree[0]["source"] in ("自定义", "已导入", "内置", "来源未记录")
-    assert tree[0]["source"] != "内置"
+    class _NoMeta:
+        def provinces(self):
+            return ["广东省"]
+
+        def get_province_groups(self, name):
+            return _groups()
+
+        def get_province_data(self, name):
+            return {}
+
+    tree = StrategyService(_NoMeta(), None).tree()
+    assert tree[0]["source"] == "来源未记录"
+
+
+def test_import_builtin_marks_imported_then_tree_shows_it():
+    """import_builtin 真的打 imported 标记并落盘到 cfg，tree() 随之显示「已导入」。"""
+    from types import SimpleNamespace
+
+    from pro_max.model.strategy import StrategyService
+
+    class _ImportCfg:
+        def __init__(self):
+            self.cfg = {"price_strategies": {}}
+
+        def provinces(self):
+            return list(self.cfg["price_strategies"])
+
+        def add_province(self, name):
+            if name in self.cfg["price_strategies"]:
+                return False
+            self.cfg["price_strategies"][name] = {"type": "province", "groups": []}
+            return True
+
+        def add_group(self, province, name, months, periods):
+            self.cfg["price_strategies"][province]["groups"].append(
+                {"name": name, "months": list(months), "periods": list(periods)}
+            )
+            return True
+
+        def get_province_data(self, name):
+            return self.cfg["price_strategies"].get(name, {})
+
+        def get_province_groups(self, name):
+            return self.cfg["price_strategies"].get(name, {}).get("groups", [])
+
+    cfg = _ImportCfg()
+    rules = SimpleNamespace(
+        tariff_db={
+            "测试省": {
+                "periods": [((1, 12), [(0, 8, "valley"), (8, 22, "flat")])],
+            }
+        },
+        period_type=SimpleNamespace(CHARGE="charge", DISCHARGE="discharge"),
+    )
+
+    service = StrategyService(cfg, rules)
+    result = service.import_builtin()
+
+    assert result["imported"] == 1
+    assert cfg.cfg["price_strategies"]["测试省"]["imported"] is True
+    assert {r["province"]: r["source"] for r in service.tree()} == {"测试省": "已导入"}
 
 
 def test_strategy_manager_qml_reads_source_from_tree():

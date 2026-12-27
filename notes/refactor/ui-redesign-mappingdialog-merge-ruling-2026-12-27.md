@@ -7,10 +7,10 @@
 
 | 文件 | Pro 行数 | Pro Max 行数 | 同 MD5？ |
 |---|---:|---:|---|
-| MappingDialog.qml | 3835 | 3059 | 否 |
-| ExportConfirmDialog.qml | 3673 | 1892 | 否 |
-| PreviewDialog.qml | 4567 | 2173 | 否 |
-| ProfessionalWindow.qml | 2229 | 6045 | 否 |
+| MappingDialog.qml | 3869 | 3082 | 否 |
+| ExportConfirmDialog.qml | 3737 | 1921 | 否 |
+| PreviewDialog.qml | 4575 | 2193 | 否 |
+| ProfessionalWindow.qml | 2264 | 6066 | 否 |
 | ProfessionalTable.qml | 178 | 263 | 否 |
 
 没有「复制粘贴没改」的重复文件：每一份都已分叉。

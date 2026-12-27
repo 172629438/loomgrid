@@ -56,4 +56,7 @@
 - 紧凑档视觉只抽看了 pro_02_mapping / pro_03_preview / promax 主窗；其余 24 张未逐张目视
 - 映射窗底部「处理日志 / 取消处理」文字被截一半在标准版同样存在（既有现象，未修）
 - MappingDialog 等两份实现不合并（已裁定，见裁定文档；将来要合先满足三条判据）
+- **新发现（未修）**：`pro_max/analysis/tariff_data.PROVINCE_TARIFF_DB` 的键是短名（浙江/江苏…），`services/tou.PROVINCE_TOU` 的键带后缀（浙江省/江苏省…）；
+  `Config.provinces()` 是两者并集，所以 `import_builtin()` 的 `existing = set(provinces())` 不会跳过「浙江」→ 可能出现「浙江（已导入）+ 浙江省（内置）」双行。
+  设计规范明写「禁止在 UI 重构时直接合并 上海 / 上海市」，所以本轮不自动改名，只记录待业务侧裁定。
 
