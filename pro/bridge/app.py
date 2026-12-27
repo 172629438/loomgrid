@@ -17,7 +17,7 @@ from PySide6.QtCore import (
 )
 
 from lgui.requests import ReplyChannel
-from lgui.theme import theme_map
+from lgui.theme import theme_map, system_theme
 
 from pro.bridge.strategy import StrategyBridge
 from pro.bridge.file_input import FileInputBridge
@@ -228,6 +228,13 @@ class AppBridge(QObject):
             if self._theme_name == "deep"
             else "deep"
         )
+
+    @Slot(result=str)
+    def followSystemTheme(self):
+        """跟随系统深浅色：读 Windows AppsUseLightTheme，取不到回退浅色。"""
+        name = system_theme('light')
+        self.setTheme(name)
+        return name
 
     # ---------- 文件 ----------
 

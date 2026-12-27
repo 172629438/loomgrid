@@ -334,3 +334,27 @@ def theme_map(name='light', compact=False) -> dict:
         'chart': dict(palette['chart']),
         'series': list(palette['series']),
     }
+
+
+# ---------------------------------------------------------------------------
+# 跟随系统主题（设计规范 A2.1：「默认跟随系统，取不到时回退浅色」）
+# ---------------------------------------------------------------------------
+
+def system_theme(default='light') -> str:
+    """读 Windows 的深浅色偏好 → 'light' / 'deep'；读不到（非 Windows/注册表异常）→ default。
+
+    Windows 10/11：HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize
+    的 AppsUseLightTheme：1 = 浅色，0 = 深色。
+    """
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize',
+        ) as key:
+            value, _ = winreg.QueryValueEx(key, 'AppsUseLightTheme')
+
+        return 'light' if int(value) else 'deep'
+    except Exception:
+        return default

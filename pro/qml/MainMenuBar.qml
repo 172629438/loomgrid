@@ -25,6 +25,7 @@ MenuBar {
     signal startRequested()
 
     signal toggleThemeRequested()
+    signal followSystemThemeRequested()
     signal toggleLogRequested()
     signal densityRequested(bool compact)
     signal resetLayoutRequested()
@@ -185,11 +186,11 @@ MenuBar {
         Menu {
             title: "主题"
 
-            // 当前桥接层仅提供双主题切换，不伪造系统跟随能力。
+            // 2026-12-27：跟随系统已接线——app.followSystemTheme() 读 Windows AppsUseLightTheme（取不到回退浅色）。
             Action {
-                text: "跟随系统（暂不可用）"
+                text: "跟随系统"
 
-                enabled: false
+                onTriggered: root.followSystemThemeRequested()
             }
 
             MenuSeparator {}

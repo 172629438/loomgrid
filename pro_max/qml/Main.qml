@@ -944,6 +944,15 @@ ApplicationWindow {
                 title: "主题"
 
                 MenuItem {
+                    text: "跟随系统"
+                    enabled: !win.modalOpen
+
+                    onTriggered: app.followSystemTheme()
+                }
+
+                MenuSeparator {}
+
+                MenuItem {
                     text: "浅色模式"
                     checkable: true
                     checked: app.themeName !== "deep"

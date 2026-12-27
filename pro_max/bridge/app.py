@@ -25,7 +25,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
 from lgui.requests import ReplyChannel
-from lgui.theme import theme_map
+from lgui.theme import theme_map, system_theme
 from pro_max.contracts import (
     RunSpec, KIND_MAPPING, KIND_PREVIEW, KIND_EXPORT_CONFIRM,
 )
@@ -676,6 +676,13 @@ class AppBridge(QObject):
     @Slot()
     def toggleTheme(self):
         self.setTheme("light" if self._theme_name == "deep" else "deep")
+
+    @Slot(result=str)
+    def followSystemTheme(self):
+        """跟随系统深浅色：读 Windows AppsUseLightTheme，取不到回退浅色。"""
+        name = system_theme('light')
+        self.setTheme(name)
+        return name
 
     @Slot(str)
     def setEngineMode(self, mode):

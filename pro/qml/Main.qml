@@ -363,6 +363,7 @@ ApplicationWindow {
         onStartRequested: win.startProcessing()
 
         onToggleThemeRequested: app.toggleTheme()
+        onFollowSystemThemeRequested: app.followSystemTheme()
         onToggleLogRequested: win.toggleLog()
 
         onDensityRequested: function(compact) {
