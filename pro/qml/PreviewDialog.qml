@@ -302,6 +302,13 @@ ApplicationWindow {
     onYChanged: updateNormalGeometry()
 
     onClosing: function(close) {
+        // 隐藏状态被程序化 close()（Qt 的 Quit 广播逐个 close() 顶层窗口）：放行，
+        // 不能因为「还 active」就把整个 QEvent::Quit ignore 掉。
+        if (!visible) {
+            close.accepted = true
+            return
+        }
+
         if (!closingInternally && bridge.active) {
             close.accepted = false
             finish(false)

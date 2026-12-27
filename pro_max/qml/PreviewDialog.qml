@@ -148,7 +148,9 @@ ApplicationWindow {
     }
 
     onClosing: function(close) {
-        if (programmaticClose || !b.active) {
+        // !visible：Qt 的 Quit 广播会 close() 每个还持平台句柄的顶层窗口，
+        // 隐藏的窗口不能再把整个 Quit ignore 掉。
+        if (programmaticClose || !b.active || !visible) {
             close.accepted = true
             return
         }

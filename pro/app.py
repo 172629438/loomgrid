@@ -77,6 +77,16 @@ def main(argv=None):
     professional_flow = ProfessionalFlow(engine)
     services.bind_professional_flow(professional_flow)
     app.aboutToQuit.connect(professional_flow.close)
+
+    # 主窗口关闭 = 退出应用，直接 exit(0)。
+    # Qt 6.11 的自动退出是「lastWindowClosed → post QEvent::Quit → QGuiApplication::event()
+    # 把所有还持平台句柄的顶层窗口逐个 close()」；任何一个窗口的 onClosing 设
+    # close.accepted=false（QML 常见的「关闭=取消」写法）就会把整个 Quit 事件 ignore 掉，
+    # app.exec() 永不返回。实证 2026-12-27：Pro 走完流程后关主窗进程驻留
+    # （ExportConfirmDialog 无条件拒绝关闭；空启动则正常退出）。
+    # lastWindowClosed 只在最后一个 primary 窗口关闭时发一次，直接退出不经过广播。
+    app.lastWindowClosed.connect(lambda: app.exit(0))
+
     engine.rootContext().setContextProperty('app', bridge)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     from pro.imaging.provider import PreviewImageProvider

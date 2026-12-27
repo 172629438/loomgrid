@@ -11,12 +11,13 @@ pytest **1370 passed**；parity_pro / parity_pro_max 双 ALL GREEN；e2e_pro 9/9
 
 ## Round 2 · 全按键巡检（重跑，batch 5/6 后）
 
-| 套件 | 记录 | window-state | error | 耗时 |
+| 套件 | 记录 | key 组 | error | 耗时 |
 |---|---:|---|---:|---:|
-| `tools/ui_button_sweep.py`（Pro） | 127 | 10（mapping 16 / export 13 / notice 4 / preview 46 / prowin 8 / promode 2 / strategy 24 / main 9 / sim 4 / pvfb 1） | 0 | 793s |
-| `tools/ui_button_sweep_promax.py`（Pro Max） | 114 | 4（mapping 14 / preview 52 / pro 35 / export 13） | 0 | 893s |
+| `tools/ui_button_sweep.py`（Pro） | 127 | 10（mapping 16 / export 13 / notice 4 / preview 46 / prowin 8 / promode 2 / strategy 24 / main 9 / sim 4 / pvfb 1） | 0 | 751s |
+| `tools/ui_button_sweep_promax.py`（Pro Max） | 114 | 4（mapping 14 / preview 52 / pro 35 / export 13） | 0 | 873s |
 | `tools/ui_button_sweep_welcome.py`（欢迎页） | 3 | 1 | 0 | 18s |
 
+（以上为 232f015 之后的最终代码重跑：`sweep_rerun_2026-12-27.log`（01:36–02:03）；Pro 首轮 793s / Pro Max 893s 是去 Emoji 之前的旧测量，已废。）
 每条记录都含：`button`（文本）、`before_state` / `after_state` / `new_windows` / `still_visible`。零 error。
 
 ## Round 3 · 冻结包 exe（`python tools/exe_deep_test.py --with-e2e`）
@@ -26,8 +27,19 @@ pytest **1370 passed**；parity_pro / parity_pro_max 双 ALL GREEN；e2e_pro 9/9
 | exe 体积 / dist 文件 | 31.3 MB / 4033 | 31.3 MB / 4056 |
 | 启动到窗口 | 1.78 s | 1.78 s |
 | 10s 存活 / WorkingSet | ✓ / 248.9 MB | ✓ / 265.5 MB |
-| WM_CLOSE 退出码 | 0 | **timeout→killed**（首次测量，当时为 232f015 构建；干净重打后复查全 0，见文末「关窗退出复查」） |
+| WM_CLOSE 退出码 | 0 | 0（10/10 连测，见 §关闭稳定性） |
 | 冻结包 e2e（`--e2e-pro` / `--e2e-promax`） | 9/9，34.1s | 8/8，32.5s |
+
+### 关闭稳定性（`tools/exe_close_stability.py`，2026-12-27）
+
+每轮：启动 exe（cwd=临时目录）→ 等主窗 → 3s → WM_CLOSE → 等退出（20s 上限），落盘 `build_release/ui_review/<key>_close_stability.json`（含 exe sha256 + mtime）。
+
+| exe | sha256 前 16 位 | mtime | 结果 | 关闭耗时 |
+|---|---|---|---|---|
+| LoomGrid-Pro.exe | `154396320a0e517d` | 01:17:31 | **10/10 exit 0** | 0.16–0.18 s |
+| LoomGrid-ProMax.exe | `e2929de74c8e92f1` | 02:06:28 | **10/10 exit 0** | 0.46–0.48 s |
+
+（此前的 WM_CLOSE timeout→killed 发生在 232f015 构建与带 console.log 的调试包上；同一份源码干净重打后的指纹见上表。）
 
 ## Round 4 · 真实用户 GUI 走查（可见窗口，exe，真鼠标）
 

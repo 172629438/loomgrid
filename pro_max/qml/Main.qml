@@ -175,7 +175,11 @@ ApplicationWindow {
         function onExitReady() {
             win.allowClose = true
             win.close()
-            Qt.quit()
+            // 不能用 Qt.quit()：它会发 QEvent::Quit → QGuiApplication::event() 逐个 close()
+            // 其余还持平台句柄的顶层窗口，任一窗口 onClosing 拒绝（close.accepted=false）
+            // 就把整个 Quit ignore 掉 → 进程驻留（Qt 6.11；2026-12-27 实证）。
+            // exit(0) 直接落 exit 标志，不经过广播。
+            Qt.exit(0)
         }
     }
 

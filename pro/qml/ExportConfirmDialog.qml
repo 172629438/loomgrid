@@ -240,6 +240,14 @@ ApplicationWindow {
     }
 
     onClosing: function(close) {
+        // 隐藏状态下被程序化 close()（Qt 的 Quit 广播会 close() 每个还持平台句柄的
+        // 顶层窗口）：放行。这里拒绝的话整个 QEvent::Quit 会被 ignore →
+        // 主窗口关了进程也不退（2026-12-27 实证的驻留根因）。
+        if (!visible) {
+            close.accepted = true
+            return
+        }
+
         // ApplicationWindow 被复用，只隐藏，不销毁。
         close.accepted = false
         cancelGeneration()

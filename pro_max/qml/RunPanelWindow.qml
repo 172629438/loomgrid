@@ -101,7 +101,8 @@ ApplicationWindow {
     }
 
     onClosing: function(close) {
-        if (panelActive) {
+        // 只有可见窗口的关闭才算「用户取消」；隐形的（已被 Quit 广播 close()）必须放行。
+        if (panelActive && visible) {
             close.accepted = false
             api.cancel()
         }

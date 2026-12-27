@@ -61,6 +61,12 @@ def main(argv=None):
         pass
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
+    # 主窗口关闭 = 退出应用，直接 exit(0)。
+    # Qt 6.11 的自动退出走 QEvent::Quit 广播（QGuiApplication::event 逐个 close() 还持平台
+    # 句柄的顶层窗口），任一窗口 onClosing 设 close.accepted=false 就把整个 Quit ignore 掉
+    # → app.exec() 不返回（Pro 走完流程关主窗驻留的实证根因，2026-12-27；Pro Max 同源）。
+    app.lastWindowClosed.connect(lambda: app.exit(0))
+
     # v2.27：启动时清理上次崩溃残留的 loadcurve_* 临时文件（失败不影响启动）
     try:
         from pro_max.analysis.ultra_legacy import _cleanup_orphan_tempfiles
