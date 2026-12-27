@@ -70,3 +70,7 @@
   `Config.provinces()` 是两者并集，所以 `import_builtin()` 的 `existing = set(provinces())` 不会跳过「浙江」→ 可能出现「浙江（已导入）+ 浙江省（内置）」双行。
   设计规范明写「禁止在 UI 重构时直接合并 上海 / 上海市」，所以本轮不自动改名，只记录待业务侧裁定。
 
+
+---
+
+> 第 9 轮（ui-redesign-round9-2026-12-27.md）已把上面的「仍未做」逐条清掉：紧凑 27 张过目无异常、映射窗截字结论为弹层遮挡非缺陷、run_dialogs 面板几何落盘、import_builtin 归一化判重、e2e_pro warnings 归零、C15 save 断言补上。

@@ -45,4 +45,12 @@
 
 ## 七、验收证据
 
-（待填）
+- `python -m pytest tests -q` → **1407 passed**（1403 + 本轮新 4 条），199 subtests
+- `tools/parity_pro.py` / `tools/parity_pro_max.py` → ALL GREEN
+- `tools/e2e_pro.py` → 9/9 PASS（warnings **0**）；`tools/e2e_promax.py` → 8/8 PASS（warnings 0）；`tools/user_walkthrough.py` → PASS
+- 21:35:47 验收包（commit `602ac82`）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
+- 代码提交：`beb7ab0`（实现）→ `602ac82`（测试 + 记录）
+
+## 仍未做
+
+- 本轮无新增未做项。
