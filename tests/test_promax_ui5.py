@@ -1301,14 +1301,15 @@ class TestOptionalStrategyQml(unittest.TestCase):
         )
 
         if window is not None:
+            # 2026-12-27 Fluent 重构（C15）：左导航 240 + 右策略详情 两欄布局 → 最小宽高改为 800×540
             self.assertEqual(
                 window.property("minimumWidth"),
-                550,
+                800,
             )
 
             self.assertEqual(
                 window.property("minimumHeight"),
-                420,
+                540,
             )
 
             window.deleteLater()
