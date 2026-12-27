@@ -143,11 +143,22 @@ def run(app, out_dir, theme='deep'):
 
     sh.pump(60)
 
-    # 欢迎页（若显示）
+    # 欢迎页（若显示）—— 2026-12-27 C9 后它是窗口内 Popup（不再是有 title 的独立窗），
+    # 用欢迎标题文本找它。
     wd = _find_dialog_by_title(root, '欢迎使用')
+    if wd is None:
+        for o in root.findChildren(QObject):
+            try:
+                if (o.property('visible') is True
+                        and str(o.property('text') or '') == '开始使用 LoomGrid Pro Max'):
+                    wd = o
+                    break
+            except Exception:  # noqa: BLE001
+                continue
     if wd is not None:
         sh.save_window(root, 'pro_max_00_welcome.png', '欢迎页')
-        _click_text(root, '进入工作台')
+        if not _click_text(root, '进入工作台'):
+            _click_text(root, '关闭引导')
         sh.pump(30)
 
     sh.save_window(root, 'pro_max_01_main_empty.png', '主窗口（空列表）')

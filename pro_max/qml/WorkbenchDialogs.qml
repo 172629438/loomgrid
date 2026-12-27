@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import QtCore as Core
 
 Item {
     id: root
@@ -17,7 +18,7 @@ Item {
 
     readonly property bool modalOpen:
         noticeDialog.visible || settingsDlg.visible
-        || welcomeDlg.visible || helpDlg.visible
+        || helpDlg.visible
         || resultDlg.visible || retryDlg.visible
         || batchDlg.visible || tourDlg.visible
         || folderPicker.visible
@@ -158,7 +159,14 @@ Item {
         }
 
         function onWelcomeRequested() {
-            welcomeAgain.checked = app.settings.show_welcome
+            if (welcomeDlg.visible)
+                return
+
+            // 首次引导默认不重复显示。
+            // 完成过引导后，尊重用户明确保存的显示偏好。
+            welcomeAgain.checked = welcomeState.hasDismissed
+                    && app.settings.show_welcome === true
+
             welcomeDlg.open()
         }
 
@@ -314,7 +322,7 @@ Item {
                 CheckBox {
                     implicitHeight: theme.ctlSm
                     id: debugBox
-                    text: "调试模式（详细日志）"
+                    text: "调试模式"
                 }
 
                 CheckBox {
@@ -365,66 +373,357 @@ Item {
         }
     }
 
-    Modal {
-        id: welcomeDlg
+    // -----------------------------------------------------------------
+    // C9 · 非阻塞首次引导
+    //
+    // show_welcome 仍由 AppBridge 负责读取和保存。
+    // 本地仅记录是否完成过首次引导，用于区分默认 True 与后续主动勾选。
+    // -----------------------------------------------------------------
 
-        width: Math.min(560, root.width - 60)
-        title: "欢迎使用 LoomGrid Pro Max"
-        closePolicy: Popup.NoAutoClose
+    Core.Settings {
+        id: welcomeState
 
-        contentItem: ColumnLayout {
-            spacing: 18
+        location: Core.StandardPaths.writableLocation(
+                      Core.StandardPaths.AppConfigLocation)
+                  + "/loomgrid-pro-max-welcome.ini"
 
-            Text {
-                Layout.fillWidth: true
-                text: "从负荷数据到储能项目分析"
-                color: theme.accent
-                font.pixelSize: theme.fs5
-                font.bold: true
-                wrapMode: Text.Wrap
-            }
+        category: "QuickStart"
 
-            Label {
-                Layout.fillWidth: true
+        property bool hasDismissed: false
+    }
 
-                text: "导入 Excel 或 CSV 数据，配置列映射，"
-                      + "预览曲线并生成报告。\n\n"
-                      + "首次使用建议关闭快速模式，"
-                      + "核对一次数据映射和图表设置。"
+    // 欢迎层专用按钮，不改变其他对话框的 Button 样式。
+    component WelcomeButton: Button {
+        id: welcomeButton
 
-                color: theme.textSecondary
-                wrapMode: Text.Wrap
-                font.pixelSize: theme.fs3
-            }
+        implicitWidth: Math.max(
+                           88,
+                           implicitContentWidth + leftPadding + rightPadding)
+        implicitHeight: 34
 
-            CheckBox {
-                implicitHeight: theme.ctlSm
-                id: welcomeAgain
-                text: "下次启动时显示欢迎页"
-            }
+        leftPadding: 14
+        rightPadding: 14
+        topPadding: 0
+        bottomPadding: 0
 
-            RowLayout {
-                Layout.fillWidth: true
+        hoverEnabled: true
 
-                Button {
-                    implicitHeight: theme.ctlMd
-                    text: "查看手册"
-                    onClicked: root.openManual()
+        font.pixelSize: 13
+        font.weight: Font.Medium
+
+        contentItem: Text {
+            text: welcomeButton.text
+            font: welcomeButton.font
+
+            color: welcomeButton.highlighted
+                   ? "#ffffff"
+                   : theme.textPrimary
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+
+            elide: Text.ElideRight
+            opacity: welcomeButton.enabled ? 1.0 : 0.45
+        }
+
+        background: Rectangle {
+            radius: 2
+
+            color: {
+                if (welcomeButton.highlighted) {
+                    if (welcomeButton.down)
+                        return Qt.darker(theme.accent, 1.18)
+
+                    if (welcomeButton.hovered)
+                        return Qt.darker(theme.accent, 1.08)
+
+                    return theme.accent
                 }
 
-                Item { Layout.fillWidth: true }
+                if (welcomeButton.down)
+                    return Qt.alpha(theme.accent, 0.14)
 
-                Button {
-                    implicitHeight: theme.ctlMd
-                    text: "进入工作台"
-                    highlighted: true
+                if (welcomeButton.hovered)
+                    return Qt.alpha(theme.accent, 0.08)
 
-                    onClicked: {
-                        app.setWelcomeVisible(welcomeAgain.checked)
-                        welcomeDlg.close()
-                        Qt.callLater(function() {
-                            app.afterWelcome()
-                        })
+                return welcomeButton.flat
+                        ? "transparent"
+                        : theme.bgPanel
+            }
+
+            border.width: welcomeButton.visualFocus ? 2 : 1
+
+            border.color: {
+                if (welcomeButton.visualFocus)
+                    return theme.accent
+
+                if (welcomeButton.highlighted || welcomeButton.flat)
+                    return "transparent"
+
+                return welcomeButton.hovered
+                        ? theme.accent
+                        : theme.lineSubtle
+            }
+
+            opacity: welcomeButton.enabled ? 1.0 : 0.45
+        }
+    }
+
+    Popup {
+        id: welcomeDlg
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+
+        width: Math.min(520, root.width - 60)
+        height: Math.min(340, Math.max(0, root.height - 40))
+
+        padding: 24
+
+        // 非模态、不遮暗主窗口、不抢占启动时的键盘焦点。
+        modal: false
+        dim: false
+        focus: false
+
+        // 点击外部仍可操作主窗口，不因此意外关闭引导。
+        closePolicy: Popup.CloseOnEscape
+
+        // 所有关闭路径统一写回偏好，并在关闭后继续启动流程。
+        onClosed: {
+            app.setWelcomeVisible(welcomeAgain.checked)
+
+            welcomeState.hasDismissed = true
+            welcomeState.sync()
+
+            Qt.callLater(function() {
+                app.afterWelcome()
+            })
+        }
+
+        background: Rectangle {
+            color: theme.bgPanel
+            radius: theme.rad3
+
+            border.width: 1
+            border.color: theme.lineSubtle
+        }
+
+        contentItem: ScrollView {
+            id: welcomeScroll
+
+            clip: true
+
+            contentWidth: availableWidth
+            contentHeight: welcomeContent.implicitHeight
+
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+            ColumnLayout {
+                id: welcomeContent
+
+                width: Math.max(
+                           0,
+                           welcomeScroll.availableWidth
+                           - welcomeScroll.effectiveScrollBarWidth)
+
+                spacing: 10
+
+                // 标题与关闭入口。
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 28
+
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+
+                        text: "开始使用 LoomGrid Pro Max"
+
+                        color: theme.textPrimary
+
+                        font.pixelSize: 20
+                        font.weight: Font.DemiBold
+
+                        wrapMode: Text.Wrap
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    WelcomeButton {
+                        implicitWidth: 28
+                        implicitHeight: 28
+
+                        leftPadding: 0
+                        rightPadding: 0
+
+                        flat: true
+                        text: "×"
+
+                        Accessible.name: "关闭引导"
+
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: "关闭引导"
+
+                        onClicked: welcomeDlg.close()
+                    }
+                }
+
+                // 产品说明。
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    text: "导入负荷数据，完成曲线核对、储能分析与结果导出。"
+
+                    color: theme.textSecondary
+                    font.pixelSize: 14
+
+                    wrapMode: Text.Wrap
+                }
+
+                // 三步快速入门，仅使用中性编号与线条。
+                ColumnLayout {
+                    Layout.fillWidth: true
+
+                    spacing: 0
+
+                    Repeater {
+                        model: [
+                            "添加 Excel 或 CSV 文件",
+                            "核对字段映射与负荷曲线",
+                            "生成图表或进入专业分析"
+                        ]
+
+                        delegate: RowLayout {
+                            id: welcomeStep
+
+                            required property int index
+                            required property string modelData
+
+                            Layout.fillWidth: true
+                            Layout.minimumHeight: 34
+
+                            spacing: 10
+
+                            Rectangle {
+                                implicitWidth: 20
+                                implicitHeight: 20
+
+                                Layout.minimumWidth: 20
+                                Layout.maximumWidth: 20
+                                Layout.minimumHeight: 20
+                                Layout.maximumHeight: 20
+
+                                Layout.alignment: Qt.AlignVCenter
+
+                                radius: 10
+                                color: "transparent"
+
+                                border.width: 1
+                                border.color: theme.lineSubtle
+
+                                Text {
+                                    anchors.centerIn: parent
+
+                                    text: String(welcomeStep.index + 1)
+
+                                    color: theme.textSecondary
+
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.alignment: Qt.AlignVCenter
+
+                                text: welcomeStep.modelData
+
+                                color: theme.textPrimary
+                                font.pixelSize: 14
+
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                }
+
+                // 首次使用提示。
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    text: "首次使用建议关闭快速模式，以便检查数据。"
+
+                    color: theme.textSecondary
+                    font.pixelSize: 13
+
+                    wrapMode: Text.Wrap
+                }
+
+                // 操作区。极窄窗口下自动切换为单列。
+                GridLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    columns: welcomeContent.width >= 220 ? 2 : 1
+
+                    columnSpacing: 8
+                    rowSpacing: 8
+
+                    WelcomeButton {
+                        Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+                        Layout.maximumWidth: welcomeContent.width
+
+                        text: "查看手册"
+
+                        onClicked: root.openManual()
+                    }
+
+                    WelcomeButton {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        Layout.maximumWidth: welcomeContent.width
+
+                        text: "关闭引导"
+                        highlighted: true
+
+                        onClicked: welcomeDlg.close()
+                    }
+                }
+
+                // 首次默认不勾选；后续由已保存的显示偏好初始化。
+                CheckBox {
+                    id: welcomeAgain
+
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 28
+
+                    padding: 0
+                    spacing: 8
+
+                    checked: false
+
+                    text: "下次启动时显示欢迎页"
+
+                    font.pixelSize: 13
+
+                    contentItem: Text {
+                        text: welcomeAgain.text
+                        font: welcomeAgain.font
+
+                        color: theme.textSecondary
+
+                        leftPadding: welcomeAgain.indicator.width
+                                     + welcomeAgain.spacing
+
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -518,9 +817,7 @@ Item {
 
         title: root.result.count > 0 ? "生成完成" : "未生成图表"
         width: Math.min(680, root.width - 60)
-        height: Math.min(450, root.height - 50)
-
-        standardButtons: Dialog.Ok
+        height: Math.min(450, root.height - 40)
 
         contentItem: ColumnLayout {
             spacing: 14
@@ -552,8 +849,8 @@ Item {
                 TextArea {
                     readOnly: true
                     selectByMouse: true
-                    textFormat: TextEdit.PlainText
                     wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
                     background: null
 
                     color: (root.result.failed || []).length
@@ -617,7 +914,6 @@ Item {
                         retryEncoding.currentIndex = Math.max(
                                     0, retryEncoding.find(
                                         app.settings.last_csv_encoding))
-                        retryHeader.value = 1
                         retryDlg.open()
                     }
                 }
@@ -664,18 +960,6 @@ Item {
                     "auto", "utf-8", "utf-8-sig",
                     "gb18030", "gbk", "gb2312", "latin1"
                 ]
-            }
-
-            Label {
-                text: "标题行（1 = 第一行）"
-                color: theme.textPrimary
-            }
-
-            SpinBox {
-                id: retryHeader
-                from: 1
-                to: 20
-                editable: true
             }
         }
     }
@@ -777,7 +1061,7 @@ Item {
         onAccepted: {
             var folder = app.localPath(selectedFolder)
 
-            if (targetKind === "log") {
+            if (folderPicker.targetKind === "log") {
                 logPath.text = folder
             } else if (root.batchDirs.indexOf(folder) < 0) {
                 root.batchDirs = root.batchDirs.concat([folder])
