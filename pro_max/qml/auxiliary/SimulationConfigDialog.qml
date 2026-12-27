@@ -55,30 +55,28 @@ AuxiliaryWindow {
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        spacing: 12
+        spacing: theme.sp3
 
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 12
+            spacing: theme.sp3
 
             Label {
                 text: "目标年份:"
 
-                color: root.skin.text0
+                color: theme.textPrimary
 
-                font.pixelSize: root.skin.fsBody
+                font.pixelSize: theme.fBody
+                font.weight: Font.DemiBold
             }
 
-            ComboBox {
+            AuxiliaryWindow.FieldCombo {
                 id: yearCombo
 
-                Layout.minimumHeight: 36
                 Layout.preferredWidth: 210
 
                 model: root.yearOptions
-
-                font.pixelSize: root.skin.fsBody
 
                 onActivated: {
                     const grid = root.api.simulationYear(currentText)
@@ -94,77 +92,111 @@ AuxiliaryWindow {
             }
         }
 
-        Rectangle {
+        AuxiliaryWindow.Panel {
+            id: gridPanel
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
 
-            color: root.skin.bg1
+            // 表头和编辑行使用完全相同的列宽与列间距。
+            readonly property int monthColumnWidth: 64
+            readonly property int statusColumnWidth: 92
+            readonly property int sourceColumnWidth: 130
 
-            radius: root.skin.radMd
-            border.color: root.skin.line0
+            readonly property int columnSpacing: theme.sp3
+            readonly property int horizontalInset: theme.sp3
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.margins: 1
 
-                spacing: 4
+                spacing: 0
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 38
+                    Layout.preferredHeight: theme.rowHeight
+                                            + theme.sp1
 
-                    color: root.skin.bg2
+                    topLeftRadius: Math.max(0, theme.radiusPanel - 1)
+                    topRightRadius: Math.max(0, theme.radiusPanel - 1)
 
-                    radius: root.skin.radMd
+                    color: theme.surfaceSubtle
 
                     RowLayout {
                         anchors.fill: parent
 
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 22
+                        anchors.leftMargin: gridPanel.horizontalInset
 
-                        spacing: 12
+                        anchors.rightMargin:
+                            gridPanel.horizontalInset
+                            + gridScroll.rightPadding
+
+                        spacing: gridPanel.columnSpacing
 
                         Label {
-                            Layout.preferredWidth: 64
+                            Layout.preferredWidth:
+                                gridPanel.monthColumnWidth
 
                             text: "月份"
-                            color: root.skin.text0
 
-                            font.bold: true
-                            font.pixelSize: root.skin.fsBody
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            verticalAlignment: Text.AlignVCenter
                         }
 
                         Label {
-                            Layout.preferredWidth: 92
+                            Layout.preferredWidth:
+                                gridPanel.statusColumnWidth
 
                             text: "状态"
-                            color: root.skin.text0
 
-                            font.bold: true
-                            font.pixelSize: root.skin.fsBody
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
                         }
 
                         Label {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
 
                             text: "模拟策略"
-                            color: root.skin.text0
 
-                            font.bold: true
-                            font.pixelSize: root.skin.fsBody
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            verticalAlignment: Text.AlignVCenter
+
+                            elide: Text.ElideRight
                         }
 
                         Label {
-                            Layout.preferredWidth: 130
+                            Layout.preferredWidth:
+                                gridPanel.sourceColumnWidth
 
                             text: "源月份"
-                            color: root.skin.text0
 
-                            font.bold: true
-                            font.pixelSize: root.skin.fsBody
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            verticalAlignment: Text.AlignVCenter
                         }
                     }
+                }
+
+                AuxiliaryWindow.Divider {
+                    color: theme.border
                 }
 
                 ScrollView {
@@ -172,17 +204,23 @@ AuxiliaryWindow {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 0
 
                     clip: true
 
+                    rightPadding: effectiveScrollBarWidth
+
                     contentWidth: availableWidth
+                    contentHeight: gridContent.implicitHeight
 
                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                     Column {
+                        id: gridContent
+
                         width: gridScroll.availableWidth
 
-                        spacing: 2
+                        spacing: 0
 
                         Label {
                             width: parent.width
@@ -191,13 +229,20 @@ AuxiliaryWindow {
 
                             text: root.gridData.hint || ""
 
-                            color: root.skin.text1
+                            color: theme.info
 
-                            padding: 18
+                            leftPadding: theme.sp4
+                            rightPadding: theme.sp4
+                            topPadding: theme.sp3
+                            bottomPadding: theme.sp3
+
+                            font.pixelSize: theme.fBody
 
                             wrapMode: Text.WordWrap
 
-                            font.pixelSize: root.skin.fsBody
+                            background: Rectangle {
+                                color: theme.infoBg
+                            }
                         }
 
                         Repeater {
@@ -210,58 +255,119 @@ AuxiliaryWindow {
                                 required property var modelData
 
                                 width: gridScroll.availableWidth
-                                height: 48
 
-                                color: index % 2 === 0
-                                       ? root.skin.bg1
-                                       : root.skin.bg2
+                                height: theme.inputHeight
+                                        + theme.sp1 * 2
+
+                                color: {
+                                    if (monthHover.hovered)
+                                        return theme.surfaceHover
+
+                                    return index % 2 === 0
+                                           ? theme.surface
+                                           : theme.surfaceSubtle
+                                }
+
+                                HoverHandler {
+                                    id: monthHover
+                                }
 
                                 RowLayout {
                                     anchors.fill: parent
 
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
+                                    anchors.leftMargin:
+                                        gridPanel.horizontalInset
 
-                                    spacing: 12
+                                    anchors.rightMargin:
+                                        gridPanel.horizontalInset
 
-                                    Label {
-                                        Layout.preferredWidth: 64
-
-                                        text: monthRow.modelData.month + "月"
-
-                                        color: root.skin.text0
-
-                                        font.pixelSize: root.skin.fsBody
-                                    }
+                                    spacing: gridPanel.columnSpacing
 
                                     Label {
-                                        Layout.preferredWidth: 92
+                                        Layout.preferredWidth:
+                                            gridPanel.monthColumnWidth
 
-                                        text: monthRow.modelData.existing
-                                              ? "已有数据"
-                                              : "缺失"
+                                        text: monthRow.modelData.month
+                                              + "月"
 
-                                        color: monthRow.modelData.existing
-                                               ? root.skin.text1
-                                               : root.skin.danger
+                                        color: theme.textPrimary
 
-                                        font.bold: !monthRow.modelData.existing
+                                        font.pixelSize: theme.fTable
+                                        font.weight: Font.DemiBold
 
-                                        font.pixelSize: root.skin.fsBody
+                                        verticalAlignment: Text.AlignVCenter
+
+                                        elide: Text.ElideRight
                                     }
 
-                                    ComboBox {
+                                    Item {
+                                        Layout.preferredWidth:
+                                            gridPanel.statusColumnWidth
+
+                                        Layout.fillHeight: true
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+
+                                            width: Math.min(
+                                                parent.width,
+                                                statusLabel.implicitWidth
+                                                + theme.sp3 * 2
+                                            )
+
+                                            height: Math.min(
+                                                parent.height,
+                                                statusLabel.implicitHeight
+                                                + theme.sp1 * 2
+                                            )
+
+                                            radius: theme.radiusCtl
+
+                                            color:
+                                                monthRow.modelData.existing
+                                                ? theme.okBg
+                                                : theme.dangerBg
+
+                                            Label {
+                                                id: statusLabel
+
+                                                anchors.centerIn: parent
+
+                                                text:
+                                                    monthRow.modelData.existing
+                                                    ? "已有数据"
+                                                    : "缺失"
+
+                                                color:
+                                                    monthRow.modelData.existing
+                                                    ? theme.ok
+                                                    : theme.danger
+
+                                                font.pixelSize: theme.fCaption
+                                                font.weight: Font.DemiBold
+
+                                                horizontalAlignment:
+                                                    Text.AlignHCenter
+
+                                                verticalAlignment:
+                                                    Text.AlignVCenter
+                                            }
+                                        }
+                                    }
+
+                                    AuxiliaryWindow.FieldCombo {
                                         Layout.fillWidth: true
-                                        Layout.minimumHeight: 34
+                                        Layout.minimumWidth: 0
 
-                                        enabled: !monthRow.modelData.existing
+                                        enabled:
+                                            !monthRow.modelData.existing
 
                                         model: root.strategyOptions
 
                                         currentIndex:
                                             monthRow.modelData.strategyIndex
 
-                                        font.pixelSize: root.skin.fsBody
+                                        font.pixelSize: theme.fTable
 
                                         onActivated: {
                                             root.api.simulationStrategy(
@@ -271,16 +377,16 @@ AuxiliaryWindow {
                                         }
                                     }
 
-                                    ComboBox {
-                                        Layout.preferredWidth: 130
-                                        Layout.minimumHeight: 34
+                                    AuxiliaryWindow.FieldCombo {
+                                        Layout.preferredWidth:
+                                            gridPanel.sourceColumnWidth
 
                                         model: root.gridData.sources || []
 
                                         currentIndex:
                                             monthRow.modelData.sourceIndex
 
-                                        font.pixelSize: root.skin.fsBody
+                                        font.pixelSize: theme.fTable
 
                                         onActivated: {
                                             root.api.simulationSource(
@@ -290,25 +396,36 @@ AuxiliaryWindow {
                                         }
                                     }
                                 }
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+
+                                    height: 1
+
+                                    color: theme.borderSubtle
+                                }
                             }
                         }
                     }
                 }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: theme.sp1
+                }
             }
         }
 
+        // 批量模拟操作与编辑表格相邻。
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 14
+            spacing: theme.sp4
 
-            Button {
-                implicitHeight: theme.ctlMd
-                Layout.minimumHeight: theme.ctlMd
-
+            AuxiliaryWindow.ActionButton {
                 text: "自动推荐"
-
-                font.pixelSize: root.skin.fsBody
 
                 onClicked: {
                     const response = root.api.simulationRecommend()
@@ -323,13 +440,21 @@ AuxiliaryWindow {
             }
 
             CheckBox {
-                implicitHeight: theme.ctlSm
                 id: averageAll
+
+                implicitHeight: theme.controlHeight
 
                 text: "全部缺失月份使用平均曲线"
 
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
+                hoverEnabled: true
+
+                font.pixelSize: theme.fBody
+                font.weight: Font.DemiBold
+
+                palette.highlight: theme.accent
+                palette.button: theme.surfaceInput
+                palette.buttonText: theme.textPrimary
+                palette.windowText: theme.textPrimary
 
                 onToggled: {
                     const grid = root.api.simulationAverageAll(checked)
@@ -343,61 +468,51 @@ AuxiliaryWindow {
             }
         }
 
-        Button {
-            implicitHeight: theme.ctlMd
-            Layout.fillWidth: true
-            Layout.minimumHeight: theme.ctlMd
+        AuxiliaryWindow.Divider {}
 
-            text: "恢复原始数据"
-
-            enabled: root.canRestore
-
-            font.pixelSize: root.skin.fsBody
-
-            onClicked: {
-                root.ask(
-                    "确认",
-                    "确定要恢复为原始数据,清除所有模拟结果吗?",
-                    function() {
-                        if (root.api.restoreSimulation())
-                            root.canRestore = false
-                    }
-                )
-            }
-        }
-
+        // 恢复操作与提交操作分置，降低误操作概率。
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 10
+            spacing: theme.sp2
+
+            AuxiliaryWindow.ActionButton {
+                text: "恢复原始数据"
+
+                enabled: root.canRestore
+
+                destructive: true
+
+                onClicked: {
+                    root.ask(
+                        "确认",
+                        "确定要恢复为原始数据,清除所有模拟结果吗?",
+                        function() {
+                            if (root.api.restoreSimulation())
+                                root.canRestore = false
+                        }
+                    )
+                }
+            }
 
             Item {
                 Layout.fillWidth: true
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: theme.ctlMd
 
                 text: "取消"
-
-                font.pixelSize: root.skin.fsBody
 
                 onClicked: root.cancelDialog()
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: theme.ctlMd
 
                 text: "确定"
 
                 highlighted: true
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
 
                 onClicked: {
                     const warning = root.api.acceptSimulation()

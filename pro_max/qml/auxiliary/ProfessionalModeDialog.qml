@@ -32,6 +32,7 @@ AuxiliaryWindow {
 
     ButtonGroup {
         id: modeGroup
+
         exclusive: true
     }
 
@@ -45,47 +46,186 @@ AuxiliaryWindow {
         return "C"
     }
 
+    // 每个分析场景将选项与对应说明组合为一个选择区域。
+    component ModeOption: RadioButton {
+        id: option
+
+        required property string description
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: 1
+
+        implicitHeight: Math.max(
+            theme.controlHeight,
+            implicitContentHeight + topPadding + bottomPadding
+        )
+
+        hoverEnabled: true
+
+        leftPadding: indicator.width + theme.sp3 * 2
+        rightPadding: theme.sp3
+        topPadding: theme.sp3
+        bottomPadding: theme.sp3
+
+        font.pixelSize: theme.fBody
+        font.weight: checked ? Font.DemiBold : Font.Normal
+
+        Accessible.description: description
+
+        indicator: Rectangle {
+            implicitWidth: 18
+            implicitHeight: 18
+
+            x: theme.sp3
+            y: Math.round((option.height - height) / 2)
+
+            radius: width / 2
+
+            color: {
+                if (!option.enabled)
+                    return theme.disabledBg
+
+                if (option.checked)
+                    return theme.accent
+
+                return theme.surfaceInput
+            }
+
+            border.width: option.checked ? 0 : 1
+
+            border.color: option.hovered
+                          ? theme.accent
+                          : theme.borderStrong
+
+            Rectangle {
+                anchors.centerIn: parent
+
+                width: 8
+                height: 8
+
+                visible: option.checked
+
+                radius: width / 2
+
+                color: option.enabled
+                       ? theme.onAccent
+                       : theme.textDisabled
+            }
+        }
+
+        contentItem: Column {
+            spacing: theme.sp1
+
+            Label {
+                width: parent.width
+
+                text: option.text
+
+                color: {
+                    if (!option.enabled)
+                        return theme.textDisabled
+
+                    return option.checked
+                           ? theme.accent
+                           : theme.textPrimary
+                }
+
+                font: option.font
+
+                wrapMode: Text.WordWrap
+            }
+
+            Label {
+                width: parent.width
+
+                text: option.description
+
+                color: option.enabled
+                       ? theme.textSecondary
+                       : theme.textDisabled
+
+                font.pixelSize: theme.fCaption
+
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (option.down)
+                    return theme.surfacePressed
+
+                if (option.checked) {
+                    return option.hovered
+                           ? theme.selectionHover
+                           : theme.selection
+                }
+
+                return option.hovered
+                       ? theme.surfaceHover
+                       : theme.transparent
+            }
+
+            border.width: option.visualFocus ? 2 : 1
+
+            border.color: {
+                if (option.visualFocus)
+                    return theme.focus
+
+                return option.checked
+                       ? theme.accent
+                       : theme.transparent
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        spacing: 12
+        spacing: theme.sp3
 
         ScrollView {
             id: scroll
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
 
             clip: true
 
+            rightPadding: effectiveScrollBarWidth
+
             contentWidth: availableWidth
+            contentHeight: sections.implicitHeight
 
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
             ColumnLayout {
+                id: sections
+
                 width: scroll.availableWidth
-                spacing: 12
+
+                spacing: theme.sp3
 
                 Label {
                     Layout.fillWidth: true
 
                     text: "请选择分析场景:"
-                    color: root.skin.text0
+                    color: theme.textPrimary
 
-                    font.pixelSize: root.skin.fsBody
-                    font.bold: true
+                    font.pixelSize: theme.fSectionTitle
+                    font.weight: Font.DemiBold
                 }
 
-                Rectangle {
+                AuxiliaryWindow.Panel {
                     Layout.fillWidth: true
 
-                    implicitHeight: modeContent.implicitHeight + 24
-
-                    color: root.skin.bg1
-                    border.color: root.skin.line0
-
-                    radius: root.skin.radMd
+                    implicitHeight: modeContent.implicitHeight
+                                    + theme.sp2 * 2
 
                     ColumnLayout {
                         id: modeContent
@@ -94,97 +234,52 @@ AuxiliaryWindow {
                         anchors.right: parent.right
                         anchors.top: parent.top
 
-                        anchors.margins: 12
+                        anchors.margins: theme.sp2
 
-                        spacing: 3
+                        spacing: theme.sp1
 
-                        RadioButton {
-                            implicitHeight: theme.ctlSm
+                        ModeOption {
                             id: radioA
 
-                            Layout.fillWidth: true
-
                             text: "A:需量管理 / 峰谷套利"
+
+                            description:
+                                "A:充放电时段+容量线,适用于需量管理/峰谷套利"
 
                             checked: true
 
                             ButtonGroup.group: modeGroup
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: checked
                         }
 
-                        RadioButton {
-                            implicitHeight: theme.ctlSm
+                        ModeOption {
                             id: radioB
-
-                            Layout.fillWidth: true
 
                             text: "B:纯光伏消纳"
 
-                            ButtonGroup.group: modeGroup
+                            description:
+                                "B:仅光伏返送存电,无需充放策略和容量线,需输入储能额定功率"
 
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: checked
+                            ButtonGroup.group: modeGroup
                         }
 
-                        RadioButton {
-                            implicitHeight: theme.ctlSm
+                        ModeOption {
                             id: radioC
-
-                            Layout.fillWidth: true
 
                             text: "C:光伏消纳 + 峰谷套利(混合)"
 
-                            ButtonGroup.group: modeGroup
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: checked
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 1
-
-                            Layout.topMargin: 6
-                            Layout.bottomMargin: 6
-
-                            color: root.skin.line0
-                        }
-
-                        Repeater {
-                            model: [
-                                "A:充放电时段+容量线,适用于需量管理/峰谷套利",
-                                "B:仅光伏返送存电,无需充放策略和容量线,需输入储能额定功率",
+                            description:
                                 "C:光伏充电+峰谷放电,需策略放电时段,可选容量限制"
-                            ]
 
-                            delegate: Label {
-                                required property string modelData
-
-                                Layout.fillWidth: true
-
-                                text: modelData
-                                color: root.skin.text1
-
-                                wrapMode: Text.WordWrap
-
-                                font.pixelSize: root.skin.fsSmall
-                            }
+                            ButtonGroup.group: modeGroup
                         }
                     }
                 }
 
-                Rectangle {
+                AuxiliaryWindow.Panel {
                     Layout.fillWidth: true
 
-                    implicitHeight: statusContent.implicitHeight + 28
-
-                    color: root.skin.bg1
-
-                    border.color: root.skin.line0
-
-                    radius: root.skin.radMd
+                    implicitHeight: statusContent.implicitHeight
+                                    + theme.sp4 * 2
 
                     ColumnLayout {
                         id: statusContent
@@ -193,101 +288,126 @@ AuxiliaryWindow {
                         anchors.right: parent.right
                         anchors.top: parent.top
 
-                        anchors.margins: 14
+                        anchors.margins: theme.sp4
 
-                        spacing: 8
+                        spacing: theme.sp2
 
                         Label {
+                            Layout.fillWidth: true
+
                             text: "当前参数状态"
+                            color: theme.textPrimary
 
-                            color: root.skin.text0
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: true
+                            font.pixelSize: theme.fBodyStrong
+                            font.weight: Font.DemiBold
                         }
+
+                        AuxiliaryWindow.Divider {}
 
                         Label {
                             Layout.fillWidth: true
 
                             text: "当前省份:" + root.statusInfo.province
 
-                            color: root.skin.text1
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fBody
 
                             wrapMode: Text.WordWrap
-
-                            font.pixelSize: root.skin.fsBody
                         }
 
-                        Label {
-                            text: "策略组数量:" + root.statusInfo.groupCount
+                        RowLayout {
+                            Layout.fillWidth: true
 
-                            color: root.skin.text1
+                            spacing: theme.sp4
 
-                            font.pixelSize: root.skin.fsBody
-                        }
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
 
-                        Label {
-                            text: "容量线:"
-                                  + (root.statusInfo.hasBilling
-                                     ? "已设置"
-                                     : "未设置")
+                                text: "策略组数量:"
+                                      + root.statusInfo.groupCount
 
-                            color: root.skin.text1
+                                color: theme.textSecondary
 
-                            font.pixelSize: root.skin.fsBody
+                                font.pixelSize: theme.fBody
+
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+
+                                text: "容量线:"
+                                      + (root.statusInfo.hasBilling
+                                         ? "已设置"
+                                         : "未设置")
+
+                                color: root.statusInfo.hasBilling
+                                       ? theme.ok
+                                       : theme.textSecondary
+
+                                font.pixelSize: theme.fBody
+
+                                wrapMode: Text.WordWrap
+                            }
                         }
                     }
-                }
-
-                Label {
-                    Layout.fillWidth: true
-
-                    visible: root.warning.length > 0
-
-                    text: root.warning
-
-                    color: root.skin.danger
-
-                    wrapMode: Text.WordWrap
-
-                    font.pixelSize: root.skin.fsBody
-                    font.bold: true
                 }
             }
         }
 
+        Label {
+            Layout.fillWidth: true
+
+            visible: root.warning.length > 0
+
+            text: root.warning
+            color: theme.danger
+
+            leftPadding: theme.sp3
+            rightPadding: theme.sp3
+            topPadding: theme.sp2
+            bottomPadding: theme.sp2
+
+            font.pixelSize: theme.fBody
+            font.weight: Font.DemiBold
+
+            wrapMode: Text.Wrap
+
+            background: Rectangle {
+                radius: theme.radiusCtl
+
+                color: theme.dangerBg
+            }
+        }
+
+        AuxiliaryWindow.Divider {}
+
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 10
+            spacing: theme.sp2
 
             Item {
                 Layout.fillWidth: true
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
-                Layout.minimumHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 100
 
                 text: "取消"
 
-                font.pixelSize: root.skin.fsBody
-
                 onClicked: root.cancelDialog()
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
-                Layout.minimumHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 140
 
                 text: "进入分析"
 
                 highlighted: true
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
 
                 onClicked: {
                     root.warning = root.api.enterMode(

@@ -103,72 +103,77 @@ AuxiliaryWindow {
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        spacing: 12
+        spacing: theme.sp3
 
         Label {
             Layout.fillWidth: true
 
             text: "请匹配客供负荷月份与光伏发电量月份："
 
-            color: root.skin.text0
+            color: theme.textPrimary
 
-            font.pixelSize: root.skin.fsBody
-            font.bold: true
+            font.pixelSize: theme.fSectionTitle
+            font.weight: Font.DemiBold
+
+            wrapMode: Text.WordWrap
         }
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
 
-            spacing: 12
+            spacing: theme.sp3
 
-            Rectangle {
+            // 左侧：负荷月份、勾选状态与匹配结果。
+            AuxiliaryWindow.Panel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 340
-
-                color: root.skin.bg1
-
-                border.color: root.skin.line0
-                radius: root.skin.radMd
+                Layout.minimumWidth: 0
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: theme.sp3
 
-                    spacing: 10
+                    spacing: theme.sp2
 
                     Label {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: theme.controlHeight
+
+                        leftPadding: theme.sp1
 
                         text: "客供负荷月份"
 
-                        color: root.skin.text0
+                        color: theme.textPrimary
 
-                        font.pixelSize: root.skin.fsBody
-                        font.bold: true
+                        font.pixelSize: theme.fBodyStrong
+                        font.weight: Font.DemiBold
+
+                        verticalAlignment: Text.AlignVCenter
                     }
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-
-                        color: root.skin.line0
-                    }
+                    AuxiliaryWindow.Divider {}
 
                     ListView {
                         id: loadList
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumHeight: 0
 
                         clip: true
 
                         model: root.loadRows
 
+                        spacing: theme.sp1
+
                         boundsBehavior: Flickable.StopAtBounds
 
-                        ScrollBar.vertical: ScrollBar {}
+                        ScrollBar.vertical: ScrollBar {
+                            id: loadBar
+                        }
 
                         Keys.onPressed: function(event) {
                             if (event.key === Qt.Key_A
@@ -185,34 +190,78 @@ AuxiliaryWindow {
                             required property int index
                             required property var modelData
 
+                            readonly property bool selected:
+                                root.isSelected(index)
+
                             width: loadList.width
-                            height: 42
+                            height: theme.rowHeight + theme.sp2
 
-                            radius: root.skin.radMd
+                            radius: theme.radiusCtl
 
-                            color: root.isSelected(index)
-                                   ? root.skin.bg2
-                                   : root.skin.bg1
+                            color: {
+                                if (selected) {
+                                    return loadHover.hovered
+                                           ? theme.selectionHover
+                                           : theme.selection
+                                }
 
-                            border.width: root.isSelected(index) ? 1 : 0
+                                return loadHover.hovered
+                                       ? theme.surfaceHover
+                                       : theme.transparent
+                            }
 
-                            border.color: root.skin.accent
+                            border.width: selected
+                                          && loadList.activeFocus
+                                          && loadList.currentIndex === index
+                                          ? 1
+                                          : 0
+
+                            border.color: theme.focus
+
+                            HoverHandler {
+                                id: loadHover
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                anchors.leftMargin: theme.sp1
+
+                                visible: loadDelegate.selected
+
+                                width: 3
+                                height: parent.height - theme.sp3 * 2
+
+                                radius: width / 2
+
+                                color: theme.accent
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 4
-                                anchors.rightMargin: 10
 
-                                spacing: 4
+                                anchors.leftMargin: theme.sp2
+                                anchors.rightMargin: theme.sp2
+                                                     + loadBar.width
+
+                                spacing: theme.sp1
 
                                 CheckBox {
-                                    implicitHeight: theme.ctlSm
                                     id: includeCheck
+
+                                    implicitHeight: theme.controlHeight
+
+                                    hoverEnabled: true
 
                                     checked:
                                         root.checkedRows[
                                             loadDelegate.index
                                         ] === true
+
+                                    palette.highlight: theme.accent
+                                    palette.button: theme.surfaceInput
+                                    palette.buttonText: theme.textPrimary
 
                                     onToggled: {
                                         root.setChecked(
@@ -225,6 +274,7 @@ AuxiliaryWindow {
                                 Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
+                                    Layout.minimumWidth: 0
 
                                     Label {
                                         anchors.fill: parent
@@ -233,17 +283,19 @@ AuxiliaryWindow {
                                               + "  →  "
                                               + loadDelegate.modelData.matched
 
-                                        color: root.isSelected(
-                                                   loadDelegate.index
-                                               )
-                                               ? root.skin.accent
-                                               : root.skin.text0
+                                        color: loadDelegate.selected
+                                               ? theme.accent
+                                               : theme.textPrimary
+
+                                        font.pixelSize: theme.fBody
+
+                                        font.weight: loadDelegate.selected
+                                                     ? Font.DemiBold
+                                                     : Font.Normal
 
                                         verticalAlignment: Text.AlignVCenter
 
                                         elide: Text.ElideRight
-
-                                        font.pixelSize: root.skin.fsBody
                                     }
 
                                     MouseArea {
@@ -263,77 +315,81 @@ AuxiliaryWindow {
                 }
             }
 
+            // 保留原有匹配方向与文字。
             Label {
                 Layout.preferredWidth: 32
+                Layout.alignment: Qt.AlignVCenter
 
                 text: "→\n匹\n配"
 
+                color: theme.accent
+
+                font.pixelSize: theme.fBodyStrong
+                font.weight: Font.DemiBold
+
                 horizontalAlignment: Text.AlignHCenter
-
-                color: root.skin.accent
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
+                verticalAlignment: Text.AlignVCenter
             }
 
-            Rectangle {
+            // 右侧：光伏月份选择与应用操作。
+            AuxiliaryWindow.Panel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 300
-
-                color: root.skin.bg1
-
-                border.color: root.skin.line0
-                radius: root.skin.radMd
+                Layout.minimumWidth: 0
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: theme.sp3
 
-                    spacing: 10
+                    spacing: theme.sp2
 
                     Label {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: theme.controlHeight
+
+                        leftPadding: theme.sp1
 
                         text: "光伏发电量月份"
 
-                        color: root.skin.text0
+                        color: theme.textPrimary
 
-                        font.pixelSize: root.skin.fsBody
-                        font.bold: true
+                        font.pixelSize: theme.fBodyStrong
+                        font.weight: Font.DemiBold
+
+                        verticalAlignment: Text.AlignVCenter
                     }
+
+                    AuxiliaryWindow.Divider {}
 
                     Label {
                         Layout.fillWidth: true
 
+                        leftPadding: theme.sp1
+                        rightPadding: theme.sp1
+
                         text: "为每个负荷月份选择对应的光伏月份:"
 
-                        color: root.skin.text1
+                        color: theme.textSecondary
+
+                        font.pixelSize: theme.fCaption
 
                         wrapMode: Text.WordWrap
-
-                        font.pixelSize: root.skin.fsSmall
                     }
 
-                    ComboBox {
+                    AuxiliaryWindow.FieldCombo {
                         id: pvCombo
 
                         Layout.fillWidth: true
-                        Layout.minimumHeight: 36
+                        Layout.minimumWidth: 0
 
                         model: root.pvOptions
-
-                        font.pixelSize: root.skin.fsBody
                     }
 
-                    Button {
-                        implicitHeight: theme.ctlMd
+                    AuxiliaryWindow.ActionButton {
                         Layout.fillWidth: true
-                        Layout.minimumHeight: theme.ctlMd
 
                         text: "应用匹配"
-
-                        font.pixelSize: root.skin.fsBody
 
                         onClicked: {
                             root.loadRows = root.api.applyMatch(
@@ -343,11 +399,8 @@ AuxiliaryWindow {
                         }
                     }
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-
-                        color: root.skin.line0
+                    AuxiliaryWindow.Divider {
+                        Layout.topMargin: theme.sp1
                     }
 
                     ListView {
@@ -355,27 +408,98 @@ AuxiliaryWindow {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumHeight: 0
 
                         clip: true
 
                         model: root.pvOptions
 
+                        spacing: theme.sp1
+
                         boundsBehavior: Flickable.StopAtBounds
 
-                        ScrollBar.vertical: ScrollBar {}
+                        ScrollBar.vertical: ScrollBar {
+                            id: pvBar
+                        }
 
                         delegate: ItemDelegate {
+                            id: pvDelegate
+
                             required property int index
                             required property string modelData
 
                             width: pvList.width
-                            height: 38
+                            height: theme.rowHeight + theme.sp1
+
+                            leftPadding: theme.sp3
+                            rightPadding: theme.sp2 + pvBar.width
+                            topPadding: 0
+                            bottomPadding: 0
 
                             text: modelData
 
                             highlighted: pvList.currentIndex === index
 
-                            font.pixelSize: root.skin.fsBody
+                            hoverEnabled: true
+
+                            font.pixelSize: theme.fBody
+
+                            font.weight: highlighted
+                                         ? Font.DemiBold
+                                         : Font.Normal
+
+                            contentItem: Text {
+                                text: pvDelegate.text
+                                font: pvDelegate.font
+
+                                color: pvDelegate.highlighted
+                                       ? theme.accent
+                                       : theme.textPrimary
+
+                                horizontalAlignment: Text.AlignLeft
+                                verticalAlignment: Text.AlignVCenter
+
+                                elide: Text.ElideRight
+                            }
+
+                            background: Rectangle {
+                                radius: theme.radiusCtl
+
+                                color: {
+                                    if (pvDelegate.down)
+                                        return theme.surfacePressed
+
+                                    if (pvDelegate.highlighted) {
+                                        return pvDelegate.hovered
+                                               ? theme.selectionHover
+                                               : theme.selection
+                                    }
+
+                                    return pvDelegate.hovered
+                                           ? theme.surfaceHover
+                                           : theme.transparent
+                                }
+
+                                border.width: pvDelegate.visualFocus ? 1 : 0
+                                border.color: theme.focus
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter:
+                                        parent.verticalCenter
+
+                                    anchors.leftMargin: theme.sp1
+
+                                    visible: pvDelegate.highlighted
+
+                                    width: 3
+                                    height: parent.height - theme.sp2 * 2
+
+                                    radius: width / 2
+
+                                    color: theme.accent
+                                }
+                            }
 
                             onClicked: pvList.currentIndex = index
                         }
@@ -384,18 +508,15 @@ AuxiliaryWindow {
             }
         }
 
+        AuxiliaryWindow.Divider {}
+
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 10
+            spacing: theme.sp2
 
-            Button {
-                implicitHeight: theme.ctlMd
-                Layout.minimumHeight: theme.ctlMd
-
+            AuxiliaryWindow.ActionButton {
                 text: "自动匹配"
-
-                font.pixelSize: root.skin.fsBody
 
                 onClicked: {
                     root.loadRows = root.api.autoMatch()
@@ -406,31 +527,22 @@ AuxiliaryWindow {
                 Layout.fillWidth: true
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: theme.ctlMd
 
                 text: "确认"
 
                 highlighted: true
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
 
                 onClicked: {
                     root.api.acceptMatch(root.checkedRows)
                 }
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
-                Layout.minimumHeight: theme.ctlMd
 
                 text: "取消"
-
-                font.pixelSize: root.skin.fsBody
 
                 onClicked: root.cancelDialog()
             }

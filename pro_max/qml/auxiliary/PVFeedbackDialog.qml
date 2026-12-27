@@ -32,33 +32,127 @@ AuxiliaryWindow {
         table.positionViewAtBeginning()
     }
 
+    // 表头和数据行共用列宽、对齐方式和内边距。
+    component FeedbackLine: Row {
+        id: line
+
+        required property string dateText
+        required property string energyText
+        required property string powerText
+
+        property bool isHeader: false
+
+        property int endPadding: theme.sp5
+
+        spacing: 0
+
+        Label {
+            width: line.width * 0.32
+            height: line.height
+
+            leftPadding: theme.sp4
+            rightPadding: theme.sp2
+
+            text: line.dateText
+
+            color: line.isHeader
+                   ? theme.textSecondary
+                   : theme.textPrimary
+
+            font.pixelSize: line.isHeader
+                            ? theme.fTableHeader
+                            : theme.fTable
+
+            font.weight: line.isHeader
+                         ? Font.DemiBold
+                         : Font.Normal
+
+            horizontalAlignment: Text.AlignLeft
+            verticalAlignment: Text.AlignVCenter
+
+            elide: Text.ElideRight
+        }
+
+        Label {
+            width: line.width * 0.32
+            height: line.height
+
+            leftPadding: theme.sp2
+            rightPadding: theme.sp4
+
+            text: line.energyText
+
+            color: line.isHeader
+                   ? theme.textSecondary
+                   : theme.textPrimary
+
+            font.pixelSize: line.isHeader
+                            ? theme.fTableHeader
+                            : theme.fTable
+
+            font.weight: line.isHeader
+                         ? Font.DemiBold
+                         : Font.Normal
+
+            horizontalAlignment: Text.AlignRight
+            verticalAlignment: Text.AlignVCenter
+
+            elide: Text.ElideRight
+        }
+
+        Label {
+            width: line.width * 0.36
+            height: line.height
+
+            leftPadding: theme.sp2
+            rightPadding: line.endPadding
+
+            text: line.powerText
+
+            color: line.isHeader
+                   ? theme.textSecondary
+                   : theme.textPrimary
+
+            font.pixelSize: line.isHeader
+                            ? theme.fTableHeader
+                            : theme.fTable
+
+            font.weight: line.isHeader
+                         ? Font.DemiBold
+                         : Font.Normal
+
+            horizontalAlignment: Text.AlignRight
+            verticalAlignment: Text.AlignVCenter
+
+            elide: Text.ElideRight
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.contentPadding
 
-        spacing: 12
+        spacing: theme.sp3
 
         RowLayout {
             Layout.fillWidth: true
 
-            spacing: 12
+            spacing: theme.sp3
 
             Label {
                 text: "选择月份:"
-                color: root.skin.text0
+                color: theme.textPrimary
 
-                font.pixelSize: root.skin.fsBody
+                font.pixelSize: theme.fBody
+                font.weight: Font.DemiBold
             }
 
-            ComboBox {
+            AuxiliaryWindow.FieldCombo {
                 id: monthCombo
 
                 Layout.preferredWidth: 170
-                Layout.minimumHeight: 36
 
                 model: root.monthOptions
-
-                font.pixelSize: root.skin.fsBody
 
                 onActivated: {
                     root.sheet = root.api.feedbackSheet(currentText)
@@ -71,14 +165,29 @@ AuxiliaryWindow {
             }
         }
 
-        Rectangle {
+        AuxiliaryWindow.Panel {
             Layout.fillWidth: true
-            Layout.preferredHeight: summaryText.implicitHeight + 28
 
-            radius: root.skin.radMd
+            implicitHeight: summaryText.implicitHeight
+                            + theme.sp3 * 2
 
-            color: root.skin.bg1
-            border.color: root.skin.line0
+            color: theme.infoBg
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+
+                anchors.leftMargin: theme.sp3
+                anchors.topMargin: theme.sp3
+                anchors.bottomMargin: theme.sp3
+
+                width: 3
+
+                radius: width / 2
+
+                color: theme.accent
+            }
 
             Label {
                 id: summaryText
@@ -87,28 +196,29 @@ AuxiliaryWindow {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.leftMargin: theme.sp3 * 2 + 3
+                anchors.rightMargin: theme.sp4
 
                 text: root.sheet.summary || ""
 
-                color: root.skin.accent
+                color: theme.accent
+
+                font.pixelSize: theme.fBodyStrong
+                font.weight: Font.DemiBold
 
                 wrapMode: Text.WordWrap
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
             }
         }
 
-        Rectangle {
+        AuxiliaryWindow.Panel {
+            id: tablePanel
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
 
-            radius: root.skin.radMd
-
-            color: root.skin.bg1
-            border.color: root.skin.line0
+            readonly property int lastColumnPadding:
+                theme.sp4 + tableBar.width
 
             ColumnLayout {
                 anchors.fill: parent
@@ -118,60 +228,29 @@ AuxiliaryWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 42
+                    Layout.preferredHeight: theme.rowHeight
+                                            + theme.sp1
 
-                    color: root.skin.bg2
+                    topLeftRadius: Math.max(0, theme.radiusPanel - 1)
+                    topRightRadius: Math.max(0, theme.radiusPanel - 1)
 
-                    Row {
+                    color: theme.surfaceSubtle
+
+                    FeedbackLine {
                         anchors.fill: parent
 
-                        Label {
-                            width: parent.width * 0.32
-                            height: parent.height
+                        isHeader: true
 
-                            leftPadding: 16
+                        dateText: "日期"
+                        energyText: "返送电量 (kWh)"
+                        powerText: "最大返送功率 (kW)"
 
-                            text: "日期"
-                            color: root.skin.text0
-
-                            verticalAlignment: Text.AlignVCenter
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: true
-                        }
-
-                        Label {
-                            width: parent.width * 0.32
-                            height: parent.height
-
-                            rightPadding: 16
-
-                            text: "返送电量 (kWh)"
-                            color: root.skin.text0
-
-                            horizontalAlignment: Text.AlignRight
-                            verticalAlignment: Text.AlignVCenter
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: true
-                        }
-
-                        Label {
-                            width: parent.width * 0.36
-                            height: parent.height
-
-                            rightPadding: 24
-
-                            text: "最大返送功率 (kW)"
-                            color: root.skin.text0
-
-                            horizontalAlignment: Text.AlignRight
-                            verticalAlignment: Text.AlignVCenter
-
-                            font.pixelSize: root.skin.fsBody
-                            font.bold: true
-                        }
+                        endPadding: tablePanel.lastColumnPadding
                     }
+                }
+
+                AuxiliaryWindow.Divider {
+                    color: theme.border
                 }
 
                 ListView {
@@ -179,6 +258,7 @@ AuxiliaryWindow {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 0
 
                     clip: true
 
@@ -186,91 +266,78 @@ AuxiliaryWindow {
 
                     boundsBehavior: Flickable.StopAtBounds
 
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: ScrollBar {
+                        id: tableBar
+                    }
 
                     delegate: Rectangle {
+                        id: feedbackRow
+
                         required property int index
                         required property var modelData
 
                         width: table.width
-                        height: 38
+                        height: theme.rowHeight
 
-                        color: index % 2 === 0
-                               ? root.skin.bg1
-                               : root.skin.bg2
+                        color: {
+                            if (rowHover.hovered)
+                                return theme.surfaceHover
 
-                        Row {
+                            return index % 2 === 0
+                                   ? theme.surface
+                                   : theme.surfaceSubtle
+                        }
+
+                        HoverHandler {
+                            id: rowHover
+                        }
+
+                        FeedbackLine {
                             anchors.fill: parent
 
-                            Label {
-                                width: parent.width * 0.32
-                                height: parent.height
+                            dateText: feedbackRow.modelData.date
+                            energyText: feedbackRow.modelData.energy
+                            powerText: feedbackRow.modelData.power
 
-                                leftPadding: 16
+                            endPadding: tablePanel.lastColumnPadding
+                        }
 
-                                text: modelData.date
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
 
-                                color: root.skin.text0
-                                elide: Text.ElideRight
+                            height: 1
 
-                                verticalAlignment: Text.AlignVCenter
-
-                                font.pixelSize: root.skin.fsBody
-                            }
-
-                            Label {
-                                width: parent.width * 0.32
-                                height: parent.height
-
-                                rightPadding: 16
-
-                                text: modelData.energy
-                                color: root.skin.text0
-
-                                horizontalAlignment: Text.AlignRight
-                                verticalAlignment: Text.AlignVCenter
-
-                                font.pixelSize: root.skin.fsBody
-                            }
-
-                            Label {
-                                width: parent.width * 0.36
-                                height: parent.height
-
-                                rightPadding: 24
-
-                                text: modelData.power
-                                color: root.skin.text0
-
-                                horizontalAlignment: Text.AlignRight
-                                verticalAlignment: Text.AlignVCenter
-
-                                font.pixelSize: root.skin.fsBody
-                            }
+                            color: theme.borderSubtle
                         }
                     }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: theme.sp1
                 }
             }
         }
 
+        AuxiliaryWindow.Divider {}
+
         RowLayout {
             Layout.fillWidth: true
+
+            spacing: theme.sp2
 
             Item {
                 Layout.fillWidth: true
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
+            AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 112
-                Layout.minimumHeight: theme.ctlMd
 
                 text: "确定"
 
                 highlighted: true
-
-                font.pixelSize: root.skin.fsBody
-                font.bold: true
 
                 onClicked: root.api.acceptFeedback()
             }
