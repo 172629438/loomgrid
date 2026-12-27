@@ -425,13 +425,20 @@ def _pmax_preview_pass(sh, app, b, w):
     except Exception:  # noqa: BLE001
         pass
     sh.pump(15)
+    sm = None
+    for _o in w.findChildren(QObject):
+        try:
+            if 'StrategyManager' in _o.metaObject().className():
+                sm = _o
+                break
+        except Exception:  # noqa: BLE001
+            continue
     opened = _click_text(w, '充放电策略管理')
     if not opened:
         # fallback（2026-12-27 重构后按钮在页签内、可能要 b.active 才 enabled）：
         # 直接调 PreviewDialog 里的 StrategyManager.openManager()
         from PySide6.QtCore import QMetaObject
 
-        sm = None
         for o in w.findChildren(QObject):
             try:
                 if 'StrategyManager' in o.metaObject().className():
@@ -441,9 +448,11 @@ def _pmax_preview_pass(sh, app, b, w):
                 continue
         if sm is not None:
             try:
-                QMetaObject.invokeMethod(sm, 'openManager')
+                _ok = QMetaObject.invokeMethod(sm, 'openManager')
+                print('DBG invokeMethod openManager ->', _ok, flush=True)
                 opened = True
-            except Exception:  # noqa: BLE001
+            except Exception as _e:  # noqa: BLE001
+                print('DBG invokeMethod err', repr(_e), flush=True)
                 pass
     if opened:
         sw = None
@@ -454,6 +463,16 @@ def _pmax_preview_pass(sh, app, b, w):
             if sw is not None:
                 break
             time.sleep(0.05)
+        if sw is None and sm is not None:
+            # 点击没打开（或只找到对象但模拟点击没生效）→ 直接调 openManager()
+            try:
+                from PySide6.QtCore import QMetaObject as _QMO
+
+                _QMO.invokeMethod(sm, 'openManager')
+                sh.pump(25)
+                sw = sh.find_top('充放时段策略管理')
+            except Exception:  # noqa: BLE001
+                pass
         if sw is not None:
             sh.pump(20)
             sh.save_window(sw, 'pro_max_05e_strategy_manager.png', '充放时段策略管理')

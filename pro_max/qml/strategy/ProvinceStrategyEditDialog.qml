@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 StrategyWindow {
@@ -11,8 +12,8 @@ StrategyWindow {
     minimumWidth: 750
     minimumHeight: 500
 
-    initialWidth: 800
-    initialHeight: 550
+    initialWidth: 840
+    initialHeight: 580
 
     title: "编辑省份策略 - " + provinceName
 
@@ -202,140 +203,306 @@ StrategyWindow {
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 22
+    // 兼容数值字号及 QFont 类型的字阶 token。
+    component UiText: Text {
+        id: textControl
 
-        spacing: 12
+        property var typeToken: root.skin.fBody
+        property bool emphasized: false
 
-        RowLayout {
-            Layout.fillWidth: true
+        textFormat: Text.PlainText
 
-            Label {
-                text: "省份: " + root.provinceName
+        color: root.skin.textPrimary
 
-                color: root.textColor
-
-                font.pixelSize: root.fontLarge
-                font.bold: true
+        font: {
+            if (typeof typeToken === "number") {
+                return Qt.font({
+                    pixelSize: typeToken,
+                    weight: emphasized
+                            ? Font.DemiBold
+                            : Font.Normal
+                })
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Label {
-                text: root.provinceData.groups.length
-                      + " 个策略组"
-
-                color: root.mutedColor
-                font.pixelSize: root.fontSmall
-            }
+            return typeToken
         }
 
-        Rectangle {
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
+
+    component Divider: Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1
+
+        color: root.skin.borderSubtle
+    }
+
+    // 表头与数据行共用列宽，避免滚动时列错位。
+    component GroupColumns: RowLayout {
+        id: columns
+
+        property bool header: false
+        property var entry: null
+
+        anchors.fill: parent
+
+        anchors.leftMargin: root.skin.sp4
+        anchors.rightMargin: root.skin.sp5
+
+        spacing: root.skin.sp3
+
+        UiText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: 240
+
+            text: columns.header
+                  ? "策略组名称"
+                  : columns.entry
+                    ? columns.entry.name
+                    : ""
+
+            typeToken: columns.header
+                       ? root.skin.fTableHeader
+                       : root.skin.fTable
+
+            emphasized: columns.header
+
+            color: columns.header
+                   ? root.skin.textSecondary
+                   : root.skin.textPrimary
+        }
+
+        UiText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: 300
+
+            text: columns.header
+                  ? "适用月份"
+                  : columns.entry
+                    ? columns.entry.months
+                    : ""
+
+            typeToken: columns.header
+                       ? root.skin.fTableHeader
+                       : root.skin.fTable
+
+            emphasized: columns.header
+
+            color: root.skin.textSecondary
+        }
+
+        UiText {
+            Layout.minimumWidth: 80
+            Layout.preferredWidth: 80
+            Layout.maximumWidth: 80
+
+            text: columns.header
+                  ? "时段数"
+                  : columns.entry
+                    ? String(columns.entry.periodCount)
+                    : ""
+
+            typeToken: columns.header
+                       ? root.skin.fTableHeader
+                       : root.skin.fTable
+
+            emphasized: columns.header
+
+            color: columns.header
+                   ? root.skin.textSecondary
+                   : root.skin.textPrimary
+
+            horizontalAlignment: Text.AlignHCenter
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+
+        spacing: 0
+
+        // 主工作区
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: 130
 
-            color: root.panelColor
+            Layout.margins: root.skin.sp4
 
-            radius: root.radiusNormal
+            spacing: root.skin.sp3
 
-            border.width: 1
-            border.color: root.lineColor
+            // 省份摘要
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.skin.controlHeight
 
-            clip: true
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 1
-
-                spacing: 0
+                spacing: root.skin.sp3
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 38
+                    Layout.preferredWidth: 3
+                    Layout.preferredHeight: 20
 
-                    color: root.raisedColor
+                    radius: 1.5
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 18
-
-                        spacing: 12
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 240
-
-                            text: "策略组名称"
-
-                            color: root.textColor
-                            font.bold: true
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 260
-
-                            text: "适用月份"
-
-                            color: root.textColor
-                            font.bold: true
-                        }
-
-                        Label {
-                            Layout.preferredWidth: 90
-
-                            text: "时段数"
-
-                            color: root.textColor
-                            font.bold: true
-
-                            horizontalAlignment:
-                                Text.AlignHCenter
-                        }
-                    }
+                    color: root.skin.accent
                 }
 
-                ListView {
-                    id: groupList
-
+                UiText {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
 
-                    model: root.provinceData.groups
+                    text: "省份: " + root.provinceName
 
-                    currentIndex: -1
+                    typeToken: root.skin.fDialogTitle
+                    emphasized: true
+                }
 
-                    clip: true
+                Rectangle {
+                    implicitWidth: groupCountLabel.implicitWidth
+                                   + root.skin.sp3 * 2
 
-                    boundsBehavior: Flickable.StopAtBounds
+                    implicitHeight: 24
 
-                    ScrollBar.vertical: ScrollBar {}
+                    radius: root.skin.radiusCtl
+                    color: root.skin.surfaceSubtle
 
-                    delegate: Rectangle {
-                        id: groupRow
+                    border.width: 1
+                    border.color: root.skin.borderSubtle
 
-                        required property int index
-                        required property var modelData
+                    UiText {
+                        id: groupCountLabel
 
-                        width: groupList.width
-                        height: 42
+                        anchors.centerIn: parent
 
-                        color: ListView.isCurrentItem
-                               ? root.tint(
-                                     root.accentColor,
-                                     0.17
-                                 )
-                               : rowMouse.containsMouse
-                                 ? root.tint(
-                                       root.accentColor,
-                                       0.06
-                                   )
-                                 : root.panelColor
+                        text: root.provinceData.groups.length
+                              + " 个策略组"
+
+                        typeToken: root.skin.fCaption
+
+                        color: root.skin.textSecondary
+                    }
+                }
+            }
+
+            // 策略组工作面
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 150
+
+                radius: root.skin.radiusPanel
+
+                color: root.skin.surface
+
+                border.width: 1
+                border.color: root.skin.border
+
+                clip: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 1
+
+                    spacing: 0
+
+                    // 44 px 命令栏
+                    Item {
+                        Layout.fillWidth: true
+
+                        Layout.preferredHeight:
+                            root.skin.toolbarHeight
+
+                        RowLayout {
+                            anchors.fill: parent
+
+                            anchors.leftMargin: root.skin.sp2
+                            anchors.rightMargin: root.skin.sp3
+
+                            spacing: root.skin.sp2
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "添加策略组"
+                                kind: "primary"
+
+                                onClicked: root.addGroup()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "编辑选中组"
+
+                                enabled: !!root.selectedGroup
+
+                                onClicked: root.editGroup()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "删除选中组"
+                                kind: "danger"
+
+                                enabled: !!root.selectedGroup
+
+                                onClicked: root.deleteGroup()
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 20
+
+                                color: root.skin.border
+                            }
+
+                            BusyIndicator {
+                                Layout.preferredWidth: 22
+                                Layout.preferredHeight: 22
+
+                                running: root.priceBusy
+                                visible: running
+
+                                palette.dark: root.skin.accent
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: root.priceBusy
+                                      ? "正在拉取…"
+                                      : "拉取电价参考"
+
+                                enabled: !root.priceBusy
+
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "联网拉取各省电价参考表（按省名匹配，不区分月份和电压等级）；需手动填写时段配置，不会自动修改当前策略"
+
+                                onClicked: root.fetchPrice()
+                            }
+                        }
+                    }
+
+                    Divider {}
+
+                    // 表头
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.skin.rowHeight
+
+                        color: root.skin.surfaceSubtle
+
+                        GroupColumns {
+                            header: true
+                        }
 
                         Rectangle {
                             anchors.left: parent.left
@@ -344,256 +511,322 @@ StrategyWindow {
 
                             height: 1
 
-                            color: root.lineColor
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 18
-
-                            spacing: 12
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 240
-
-                                text: groupRow.modelData.name
-
-                                color: root.textColor
-
-                                elide: Text.ElideRight
-                            }
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 260
-
-                                text: groupRow.modelData.months
-
-                                color: root.mutedColor
-
-                                elide: Text.ElideRight
-                            }
-
-                            Label {
-                                Layout.preferredWidth: 90
-
-                                text:
-                                    groupRow.modelData.periodCount
-
-                                color: root.accentColor
-
-                                font.bold: true
-
-                                horizontalAlignment:
-                                    Text.AlignHCenter
-                            }
-                        }
-
-                        MouseArea {
-                            id: rowMouse
-
-                            anchors.fill: parent
-
-                            hoverEnabled: true
-
-                            onClicked: {
-                                groupList.currentIndex =
-                                    groupRow.index
-                            }
-
-                            onDoubleClicked: {
-                                groupList.currentIndex =
-                                    groupRow.index
-
-                                root.editGroup()
-                            }
+                            color: root.skin.borderSubtle
                         }
                     }
 
-                    Label {
-                        anchors.centerIn: parent
+                    // 策略组列表
+                    ListView {
+                        id: groupList
 
-                        visible: groupList.count === 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                        text: "暂未配置策略组"
+                        model: root.provinceData.groups
 
-                        color: root.mutedColor
+                        currentIndex: -1
+
+                        clip: true
+
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                        }
+
+                        delegate: Rectangle {
+                            id: groupRow
+
+                            required property int index
+                            required property var modelData
+
+                            readonly property bool selected:
+                                ListView.isCurrentItem
+
+                            width: groupList.width
+                            height: root.skin.rowHeight
+
+                            color: {
+                                if (selected) {
+                                    if (!root.active) {
+                                        return root.skin.selectionInactive
+                                    }
+
+                                    return rowMouse.containsMouse
+                                            ? root.skin.selectionHover
+                                            : root.skin.selection
+                                }
+
+                                if (rowMouse.pressed) {
+                                    return root.skin.surfacePressed
+                                }
+
+                                if (rowMouse.containsMouse) {
+                                    return root.skin.surfaceHover
+                                }
+
+                                return root.skin.surface
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.verticalCenter:
+                                    parent.verticalCenter
+
+                                anchors.leftMargin: 2
+
+                                width: 3
+                                height: Math.min(18, parent.height - 8)
+
+                                radius: 1.5
+
+                                visible: groupRow.selected
+
+                                color: root.skin.accent
+                            }
+
+                            GroupColumns {
+                                entry: groupRow.modelData
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+
+                                height: 1
+
+                                color: root.skin.borderSubtle
+
+                                visible: !groupRow.selected
+                            }
+
+                            MouseArea {
+                                id: rowMouse
+
+                                anchors.fill: parent
+
+                                hoverEnabled: true
+
+                                onClicked: {
+                                    groupList.currentIndex =
+                                        groupRow.index
+                                }
+
+                                onDoubleClicked: {
+                                    groupList.currentIndex =
+                                        groupRow.index
+
+                                    root.editGroup()
+                                }
+                            }
+                        }
+
+                        UiText {
+                            anchors.centerIn: parent
+
+                            width: Math.max(
+                                0,
+                                parent.width - root.skin.sp4 * 2
+                            )
+
+                            visible: groupList.count === 0
+
+                            text: "暂未配置策略组"
+
+                            typeToken: root.skin.fBody
+
+                            color: root.skin.textTertiary
+
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                    }
+                }
+            }
+
+            // 月份覆盖
+            Rectangle {
+                Layout.fillWidth: true
+
+                implicitHeight: coverageLayout.implicitHeight
+                                + root.skin.sp3 * 2
+
+                radius: root.skin.radiusPanel
+
+                color: root.skin.surface
+
+                border.width: 1
+                border.color: root.skin.border
+
+                ColumnLayout {
+                    id: coverageLayout
+
+                    anchors.fill: parent
+                    anchors.margins: root.skin.sp3
+
+                    spacing: root.skin.sp2
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        spacing: root.skin.sp3
+
+                        UiText {
+                            text: "月份覆盖:"
+
+                            typeToken: root.skin.fSectionTitle
+                            emphasized: true
+                        }
+
+                        UiText {
+                            text: "已覆盖 "
+                                  + root.provinceData.covered.length
+                                  + " / 12"
+
+                            typeToken: root.skin.fCaption
+
+                            color: root.skin.textSecondary
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        UiText {
+                            text: "● 已覆盖"
+
+                            typeToken: root.skin.fCaption
+
+                            color: root.skin.ok
+                        }
+
+                        UiText {
+                            text: "● 未覆盖"
+
+                            typeToken: root.skin.fCaption
+
+                            color: root.skin.danger
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+
+                        columns: 6
+
+                        rowSpacing: root.skin.sp2
+                        columnSpacing: root.skin.sp2
+
+                        Repeater {
+                            model: 12
+
+                            delegate: Rectangle {
+                                id: monthCell
+
+                                required property int index
+
+                                readonly property int month:
+                                    index + 1
+
+                                readonly property bool covered:
+                                    root.provinceData.covered
+                                        .indexOf(month) >= 0
+
+                                readonly property color stateColor:
+                                    covered
+                                    ? root.skin.ok
+                                    : root.skin.danger
+
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 100
+
+                                Layout.preferredHeight:
+                                    root.skin.rowHeight - 4
+
+                                radius: root.skin.radiusCtl
+
+                                color: covered
+                                       ? root.skin.okBg
+                                       : root.skin.dangerBg
+
+                                border.width: 1
+
+                                border.color: Qt.rgba(
+                                    stateColor.r,
+                                    stateColor.g,
+                                    stateColor.b,
+                                    0.22
+                                )
+
+                                RowLayout {
+                                    anchors.centerIn: parent
+
+                                    spacing: root.skin.sp2
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 6
+                                        Layout.preferredHeight: 6
+
+                                        radius: 3
+
+                                        color: monthCell.stateColor
+                                    }
+
+                                    UiText {
+                                        text: monthCell.month + "月"
+
+                                        typeToken: root.skin.fCaption
+                                        emphasized: true
+
+                                        color: monthCell.stateColor
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        RowLayout {
+        // 底部操作栏
+        Rectangle {
             Layout.fillWidth: true
+            Layout.preferredHeight: 56
+            Layout.minimumHeight: 56
 
-            Label {
-                text: "月份覆盖:"
+            color: root.skin.surfaceSubtle
 
-                color: root.textColor
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
 
-                font.bold: true
+                height: 1
+
+                color: root.skin.border
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
+            RowLayout {
+                anchors.fill: parent
 
-            Label {
-                text: "已覆盖 "
-                      + root.provinceData.covered.length
-                      + " / 12"
+                anchors.leftMargin: root.skin.sp4
+                anchors.rightMargin: root.skin.sp4
 
-                color: root.mutedColor
+                spacing: root.skin.sp2
 
-                font.pixelSize: root.fontSmall
-            }
-
-            Label {
-                text: "● 已覆盖"
-
-                color: root.successColor
-
-                font.pixelSize: root.fontSmall
-            }
-
-            Label {
-                text: "● 未覆盖"
-
-                color: root.dangerColor
-
-                font.pixelSize: root.fontSmall
-            }
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-
-            columns: 4
-
-            rowSpacing: 6
-            columnSpacing: 10
-
-            Repeater {
-                model: 12
-
-                delegate: Rectangle {
-                    required property int index
-
-                    readonly property int month: index + 1
-
-                    readonly property bool covered:
-                        root.provinceData.covered
-                            .indexOf(month) >= 0
-
-                    readonly property color stateColor:
-                        covered
-                        ? root.successColor
-                        : root.dangerColor
-
+                Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 29
-
-                    radius: root.radiusSmall
-
-                    color: root.tint(stateColor, 0.11)
-
-                    border.width: 1
-                    border.color: root.tint(stateColor, 0.36)
-
-                    Label {
-                        anchors.centerIn: parent
-
-                        text: parent.month + "月"
-
-                        color: parent.stateColor
-
-                        font.bold: true
-                        font.pixelSize: root.fontSmall
-                    }
                 }
-            }
-        }
 
-        RowLayout {
-            Layout.fillWidth: true
+                StrategyButton {
+                    skin: root.skin
 
-            spacing: 9
+                    Layout.minimumWidth: 88
 
-            StrategyButton {
-                skin: root.skin
+                    text: "关闭"
 
-                text: "添加策略组"
-                kind: "primary"
-
-                onClicked: root.addGroup()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "编辑选中组"
-
-                enabled: !!root.selectedGroup
-
-                onClicked: root.editGroup()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "删除选中组"
-                kind: "danger"
-
-                enabled: !!root.selectedGroup
-
-                onClicked: root.deleteGroup()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: root.priceBusy
-                      ? "正在拉取…"
-                      : "拉取电价参考"
-
-                ToolTip.visible: hovered
-                ToolTip.delay: 500
-                ToolTip.text: "联网拉取各省电价参考表（按省名匹配，不区分月份和电压等级）；需手动填写时段配置，不会自动修改当前策略"
-
-                enabled: !root.priceBusy
-
-                onClicked: root.fetchPrice()
-            }
-
-            BusyIndicator {
-                Layout.preferredWidth: 26
-                Layout.preferredHeight: 26
-
-                running: root.priceBusy
-                visible: running
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "关闭"
-
-                onClicked: root.close()
+                    onClicked: root.close()
+                }
             }
         }
     }

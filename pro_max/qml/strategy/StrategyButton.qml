@@ -1,4 +1,3 @@
-
 import QtQuick
 import QtQuick.Controls.Basic as Basic
 
@@ -17,97 +16,193 @@ Basic.Button {
         skin.danger
 
     readonly property color mainText:
-        skin.text
+        skin.textPrimary
 
     readonly property color lineColor:
-        skin.line
+        skin.border
 
     readonly property color surfaceColor:
-        skin.bg2 ?? skin.bg
+        skin.surfaceRaised
 
     readonly property color actionColor:
         kind === "danger"
         ? dangerColor
         : accentColor
 
+    readonly property bool primaryButton:
+        kind === "primary"
+
+    readonly property bool dangerButton:
+        kind === "danger"
+
     function tint(c, alpha) {
         return Qt.rgba(c.r, c.g, c.b, alpha)
     }
 
-    implicitHeight: 36
-    implicitWidth: Math.max(68, label.implicitWidth + 24)
+    implicitHeight: primaryButton
+                    ? skin.primaryHeight
+                    : skin.controlHeight
 
-    leftPadding: 12
-    rightPadding: 12
-    topPadding: 7
-    bottomPadding: 7
+    implicitWidth: Math.max(
+        68,
+        label.implicitWidth + leftPadding + rightPadding
+    )
+
+    leftPadding: skin.sp3
+    rightPadding: skin.sp3
+    topPadding: 0
+    bottomPadding: 0
 
     hoverEnabled: true
 
-    opacity: enabled ? 1 : 0.43
+    focusPolicy: Qt.StrongFocus
+
+    font: {
+        let token = control.skin.fControl
+
+        if (typeof token === "number") {
+            return Qt.font({
+                pixelSize: token,
+                weight: control.primaryButton
+                        ? Font.DemiBold
+                        : Font.Normal
+            })
+        }
+
+        return token
+    }
 
     contentItem: Text {
         id: label
 
         text: control.text
 
-        color: control.kind === "primary"
-               ? (control.skin.textOnAccent ?? control.skin.bg)
-               : control.kind === "danger"
-                 ? control.dangerColor
-                 : control.mainText
+        textFormat: Text.PlainText
 
-        font.pixelSize: control.skin.fsMd ?? 14
-        font.bold: control.kind === "primary"
+        font: control.font
+
+        color: {
+            if (!control.enabled) {
+                return control.skin.textDisabled
+            }
+
+            if (control.primaryButton) {
+                return control.skin.onAccent
+            }
+
+            if (control.dangerButton) {
+                return control.down
+                        ? control.skin.onDanger
+                        : control.dangerColor
+            }
+
+            return control.mainText
+        }
 
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
+
         elide: Text.ElideRight
     }
 
     background: Rectangle {
-        radius: control.skin.radMd ?? 7
+        radius: control.skin.radiusCtl
 
         color: {
-            if (control.kind === "primary") {
-                return control.down
-                        ? Qt.darker(control.accentColor, 1.13)
-                        : control.hovered
-                          ? Qt.lighter(control.accentColor, 1.08)
-                          : control.accentColor
+            if (!control.enabled) {
+                return control.skin.disabledBg
+            }
+
+            if (control.primaryButton) {
+                if (control.down) {
+                    return control.skin.accentPressed
+                }
+
+                if (control.hovered) {
+                    return control.skin.accentHover
+                }
+
+                return control.accentColor
+            }
+
+            if (control.dangerButton) {
+                if (control.down) {
+                    return control.skin.dangerFill
+                }
+
+                if (control.hovered) {
+                    return control.skin.dangerBg
+                }
+
+                return control.surfaceColor
             }
 
             if (control.down) {
-                return control.tint(control.actionColor, 0.20)
+                return control.skin.surfacePressed
             }
 
             if (control.hovered) {
-                return control.tint(control.actionColor, 0.12)
-            }
-
-            if (control.kind === "danger") {
-                return control.tint(control.dangerColor, 0.07)
+                return control.skin.surfaceHover
             }
 
             return control.surfaceColor
         }
 
-        border.width: control.activeFocus ? 2 : 1
+        border.width: control.enabled && control.visualFocus
+                      ? 2
+                      : 1
 
         border.color: {
-            if (control.activeFocus || control.hovered) {
-                return control.actionColor
+            if (!control.enabled) {
+                return control.skin.borderSubtle
             }
 
-            if (control.kind === "danger") {
-                return control.tint(control.dangerColor, 0.45)
+            if (control.visualFocus) {
+                return control.skin.focus
             }
 
-            if (control.kind === "primary") {
-                return control.accentColor
+            if (control.primaryButton) {
+                return color
+            }
+
+            if (control.dangerButton) {
+                if (control.down) {
+                    return control.skin.dangerFill
+                }
+
+                if (control.hovered) {
+                    return control.dangerColor
+                }
+
+                return control.skin.border
+            }
+
+            if (control.hovered || control.down) {
+                return control.skin.borderStrong
             }
 
             return control.lineColor
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+
+            anchors.leftMargin: parent.radius
+            anchors.rightMargin: parent.radius
+
+            height: 1
+
+            visible: control.enabled
+                     && !control.primaryButton
+                     && !control.down
+                     && !control.visualFocus
+                     && !control.hovered
+
+            color: control.skin.borderStrong
+
+            opacity: 0.35
         }
     }
 }

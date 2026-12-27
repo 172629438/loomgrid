@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 StrategyWindow {
@@ -11,8 +12,8 @@ StrategyWindow {
     minimumWidth: 820
     minimumHeight: 640
 
-    initialWidth: 850
-    initialHeight: 640
+    initialWidth: 920
+    initialHeight: 700
 
     title: stateData.editing
            ? "编辑策略组"
@@ -35,7 +36,7 @@ StrategyWindow {
     property var selectedRows: []
     property int selectionAnchor: -1
 
-    property int rowHeight: 40
+    property int rowHeight: skin.rowHeight
 
     property bool dragging: false
     property int dropSlot: -1
@@ -330,6 +331,59 @@ StrategyWindow {
         close()
     }
 
+    // 仅用于绘制预览，不参与提交、校验及草稿计算。
+    // 无法明确识别的显示格式不绘制，避免推断业务含义。
+    function previewMinute(value) {
+        let text = String(value).trim()
+
+        if (text === "24:00") {
+            return 1440
+        }
+
+        let parts = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text)
+
+        if (!parts) {
+            return -1
+        }
+
+        return Number(parts[1]) * 60 + Number(parts[2])
+    }
+
+    readonly property var previewSegments: {
+        let periods = root.stateData.periods
+        let segments = []
+
+        for (let i = 0; i < periods.length; ++i) {
+            let period = periods[i]
+
+            let start = root.previewMinute(period.start)
+            let end = root.previewMinute(period.end)
+
+            if (start < 0 || end < 0 || end <= start) {
+                return []
+            }
+
+            // 不用显示层的覆盖顺序掩盖重叠区间。
+            for (let j = 0; j < segments.length; ++j) {
+                if (
+                    start < segments[j].end
+                    && end > segments[j].start
+                ) {
+                    return []
+                }
+            }
+
+            segments.push({
+                start: start,
+                end: end,
+                charge: period.charge,
+                rowIndex: i
+            })
+        }
+
+        return segments
+    }
+
     onClosing: function(closeEvent) {
         cancelDrag()
 
@@ -417,665 +471,1430 @@ StrategyWindow {
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 20
+    component UiText: Text {
+        property var typeToken: root.skin.fBody
+        property bool emphasized: false
 
-        spacing: 10
+        textFormat: Text.PlainText
 
-        RowLayout {
-            Layout.fillWidth: true
+        color: root.skin.textPrimary
 
-            spacing: 12
-
-            Label {
-                text: "策略组名称:"
-
-                color: root.textColor
-
-                font.pixelSize: root.fontNormal
-                font.bold: true
+        font: {
+            if (typeof typeToken === "number") {
+                return Qt.font({
+                    pixelSize: typeToken,
+                    weight: emphasized
+                            ? Font.DemiBold
+                            : Font.Normal
+                })
             }
 
-            TextField {
-                id: nameField
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-
-                placeholderText: "如:夏季高峰"
-
-                selectByMouse: true
-            }
-
-            Label {
-                text: root.stateData.province
-
-                color: root.mutedColor
-                font.pixelSize: root.fontSmall
-            }
+            return typeToken
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 158
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
 
-            color: root.panelColor
-            radius: root.radiusNormal
+    component Divider: Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1
 
-            border.width: 1
-            border.color: root.lineColor
+        color: root.skin.borderSubtle
+    }
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 12
+    component CommandDivider: Rectangle {
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 18
 
-                spacing: 3
+        color: root.skin.border
+    }
 
-                RowLayout {
-                    Layout.fillWidth: true
+    // Basic CheckBox 保留原生键盘、点击和三态逻辑。
+    // 指示器使用几何图形，不依赖特殊字体。
+    component MonthCheck: CheckBox {
+        id: checkControl
 
-                    Label {
-                        text: "适用月份"
+        implicitHeight: root.skin.controlHeight
 
-                        color: root.textColor
-                        font.bold: true
-                    }
+        padding: 0
 
-                    Item {
-                        Layout.fillWidth: true
-                    }
+        leftPadding: root.skin.sp2
+        rightPadding: root.skin.sp2
 
-                    Label {
-                        text: "已选 "
-                              + root.stateData.months.length
-                              + " / 12"
+        spacing: root.skin.sp2
 
-                        color: root.mutedColor
-                        font.pixelSize: root.fontSmall
-                    }
+        hoverEnabled: true
 
-                    CheckBox {
-                        implicitHeight: theme.ctlSm
-                        id: allMonthsCheck
+        readonly property bool hasMark:
+            checkState !== Qt.Unchecked
 
-                        text: "全选所有月份"
+        indicator: Rectangle {
+            id: checkBoxShape
 
-                        tristate: true
+            implicitWidth: 16
+            implicitHeight: 16
 
-                        checkState: {
-                            let count =
-                                root.stateData.months.length
+            x: checkControl.leftPadding
 
-                            if (count === 12) {
-                                return Qt.Checked
-                            }
+            y: Math.round(
+                (checkControl.height - height) / 2
+            )
 
-                            if (count > 0) {
-                                return Qt.PartiallyChecked
-                            }
+            radius: Math.min(4, root.skin.radiusCtl)
 
-                            return Qt.Unchecked
-                        }
-
-                        nextCheckState: function() {
-                            return checkState === Qt.Checked
-                                    ? Qt.Unchecked
-                                    : Qt.Checked
-                        }
-
-                        onClicked: {
-                            root.perform(
-                                "setAllMonths",
-                                {
-                                    checked:
-                                        checkState === Qt.Checked
-                                },
-                                true
-                            )
-                        }
-                    }
+            color: {
+                if (!checkControl.enabled) {
+                    return root.skin.disabledBg
                 }
 
-                GridLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    columns: 4
-                    columnSpacing: 18
-                    rowSpacing: 0
-
-                    Repeater {
-                        model: 12
-
-                        delegate: CheckBox {
-                            required property int index
-
-                            readonly property int month:
-                                index + 1
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 29
-
-                            text: month + "月"
-
-                            checked:
-                                root.stateData.months
-                                    .indexOf(month) >= 0
-
-                            onClicked: {
-                                root.setMonth(month, checked)
-                            }
-                        }
+                if (checkControl.hasMark) {
+                    if (checkControl.down) {
+                        return root.skin.accentPressed
                     }
+
+                    if (checkControl.hovered) {
+                        return root.skin.accentHover
+                    }
+
+                    return root.skin.accent
                 }
+
+                if (checkControl.down) {
+                    return root.skin.surfacePressed
+                }
+
+                return root.skin.surfaceInput
             }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: 128
-
-            color: root.panelColor
-            radius: root.radiusNormal
 
             border.width: 1
-            border.color: root.lineColor
 
-            clip: true
+            border.color: {
+                if (!checkControl.enabled) {
+                    return root.skin.border
+                }
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 1
+                if (checkControl.hasMark) {
+                    return color
+                }
 
-                spacing: 0
+                return checkControl.hovered
+                        ? root.skin.accent
+                        : root.skin.borderStrong
+            }
+
+            Item {
+                anchors.centerIn: parent
+
+                width: 12
+                height: 12
+
+                visible: checkControl.checkState === Qt.Checked
 
                 Rectangle {
+                    x: 0.8
+                    y: 5.9
+
+                    width: 5.5
+                    height: 1.8
+
+                    radius: 0.9
+
+                    rotation: 45
+
+                    color: root.skin.onAccent
+                }
+
+                Rectangle {
+                    x: 3.4
+                    y: 5.0
+
+                    width: 8.5
+                    height: 1.8
+
+                    radius: 0.9
+
+                    rotation: -48
+
+                    color: root.skin.onAccent
+                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+
+                width: 9
+                height: 2
+
+                radius: 1
+
+                visible: checkControl.checkState
+                         === Qt.PartiallyChecked
+
+                color: root.skin.onAccent
+            }
+        }
+
+        contentItem: UiText {
+            leftPadding: checkControl.indicator.width
+                         + checkControl.spacing
+
+            text: checkControl.text
+
+            typeToken: root.skin.fControl
+
+            color: checkControl.enabled
+                   ? root.skin.textPrimary
+                   : root.skin.textDisabled
+        }
+
+        background: Rectangle {
+            radius: root.skin.radiusCtl
+
+            color: {
+                if (!checkControl.enabled) {
+                    return root.skin.transparent
+                }
+
+                if (checkControl.down) {
+                    return root.skin.surfacePressed
+                }
+
+                if (checkControl.hovered) {
+                    return root.skin.surfaceHover
+                }
+
+                return root.skin.transparent
+            }
+
+            border.width: checkControl.visualFocus ? 2 : 0
+            border.color: root.skin.focus
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+
+        spacing: 0
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Layout.margins: root.skin.sp4
+
+            spacing: root.skin.sp3
+
+            // 策略组基本信息
+            RowLayout {
+                Layout.fillWidth: true
+
+                spacing: root.skin.sp3
+
+                UiText {
+                    text: "策略组名称:"
+
+                    typeToken: root.skin.fBodyStrong
+                    emphasized: true
+                }
+
+                TextField {
+                    id: nameField
+
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 36
+                    Layout.minimumWidth: 120
+                    Layout.preferredHeight: root.skin.inputHeight
 
-                    color: root.raisedColor
+                    placeholderText: "如:夏季高峰"
 
-                    RowLayout {
-                        anchors.fill: parent
+                    selectByMouse: true
+                    hoverEnabled: true
 
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 12
+                    leftPadding: root.skin.sp3
+                    rightPadding: root.skin.sp3
+                    topPadding: 0
+                    bottomPadding: 0
 
-                        spacing: 8
+                    verticalAlignment: TextInput.AlignVCenter
 
-                        Label {
-                            Layout.preferredWidth: 30
+                    color: root.skin.textPrimary
 
-                            text: "排序"
+                    placeholderTextColor:
+                        root.skin.textTertiary
 
-                            color: root.mutedColor
-                            font.pixelSize: root.fontSmall
+                    selectionColor: root.skin.accent
+                    selectedTextColor: root.skin.onAccent
+
+                    font: {
+                        let token = root.skin.fControl
+
+                        return typeof token === "number"
+                                ? Qt.font({ pixelSize: token })
+                                : token
+                    }
+
+                    background: Rectangle {
+                        radius: root.skin.radiusCtl
+
+                        color: nameField.enabled
+                               ? root.skin.surfaceInput
+                               : root.skin.disabledBg
+
+                        border.width: 1
+
+                        border.color: {
+                            if (nameField.activeFocus) {
+                                return root.skin.focus
+                            }
+
+                            if (nameField.hovered) {
+                                return root.skin.borderStrong
+                            }
+
+                            return root.skin.border
                         }
 
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 160
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
 
-                            text: "开始"
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
 
-                            color: root.textColor
-                            font.bold: true
-                        }
+                            height: nameField.activeFocus ? 2 : 1
 
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 160
+                            radius: 1
 
-                            text: "结束"
-
-                            color: root.textColor
-                            font.bold: true
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 220
-
-                            text: "类型"
-
-                            color: root.textColor
-                            font.bold: true
+                            color: nameField.activeFocus
+                                   ? root.skin.accent
+                                   : root.skin.borderStrong
                         }
                     }
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                Rectangle {
+                    implicitWidth: Math.min(
+                        180,
+                        provinceLabel.implicitWidth
+                        + root.skin.sp3 * 2
+                    )
 
-                    clip: true
+                    implicitHeight: 26
 
-                    ListView {
-                        id: periodsView
+                    radius: root.skin.radiusCtl
+
+                    color: root.skin.surfaceSubtle
+
+                    border.width: 1
+                    border.color: root.skin.borderSubtle
+
+                    UiText {
+                        id: provinceLabel
 
                         anchors.fill: parent
 
-                        model: root.stateData.periods
+                        anchors.leftMargin: root.skin.sp3
+                        anchors.rightMargin: root.skin.sp3
+
+                        text: root.stateData.province
+
+                        typeToken: root.skin.fCaption
+
+                        color: root.skin.textSecondary
+
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+            }
+
+            // 月份选择工作面
+            Rectangle {
+                Layout.fillWidth: true
+
+                implicitHeight: monthLayout.implicitHeight
+                                + root.skin.sp2 * 2
+
+                radius: root.skin.radiusPanel
+
+                color: root.skin.surface
+
+                border.width: 1
+                border.color: root.skin.border
+
+                ColumnLayout {
+                    id: monthLayout
+
+                    anchors.fill: parent
+
+                    anchors.leftMargin: root.skin.sp3
+                    anchors.rightMargin: root.skin.sp3
+                    anchors.topMargin: root.skin.sp2
+                    anchors.bottomMargin: root.skin.sp2
+
+                    spacing: root.skin.sp1
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        spacing: root.skin.sp3
+
+                        UiText {
+                            Layout.leftMargin: root.skin.sp2
+
+                            text: "适用月份"
+
+                            typeToken: root.skin.fSectionTitle
+
+                            emphasized: true
+                        }
+
+                        Rectangle {
+                            implicitWidth: monthCount.implicitWidth
+                                           + root.skin.sp2 * 2
+
+                            implicitHeight: 22
+
+                            radius: root.skin.radiusCtl
+
+                            color: root.skin.surfaceSubtle
+
+                            UiText {
+                                id: monthCount
+
+                                anchors.centerIn: parent
+
+                                text: "已选 "
+                                      + root.stateData.months.length
+                                      + " / 12"
+
+                                typeToken: root.skin.fCaption
+
+                                color: root.skin.textSecondary
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        MonthCheck {
+                            id: allMonthsCheck
+
+                            text: "全选所有月份"
+
+                            tristate: true
+
+                            checkState: {
+                                let count =
+                                    root.stateData.months.length
+
+                                if (count === 12) {
+                                    return Qt.Checked
+                                }
+
+                                if (count > 0) {
+                                    return Qt.PartiallyChecked
+                                }
+
+                                return Qt.Unchecked
+                            }
+
+                            nextCheckState: function() {
+                                return checkState === Qt.Checked
+                                        ? Qt.Unchecked
+                                        : Qt.Checked
+                            }
+
+                            onClicked: {
+                                root.perform(
+                                    "setAllMonths",
+                                    {
+                                        checked:
+                                            checkState === Qt.Checked
+                                    },
+                                    true
+                                )
+                            }
+                        }
+                    }
+
+                    Divider {}
+
+                    GridLayout {
+                        Layout.fillWidth: true
+
+                        columns: 6
+
+                        columnSpacing: root.skin.sp3
+                        rowSpacing: 0
+
+                        Repeater {
+                            model: 12
+
+                            delegate: MonthCheck {
+                                id: monthCheck
+
+                                required property int index
+
+                                readonly property int month:
+                                    index + 1
+
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 100
+
+                                Layout.preferredHeight:
+                                    root.skin.controlHeight - 2
+
+                                text: month + "月"
+
+                                checked:
+                                    root.stateData.months
+                                        .indexOf(month) >= 0
+
+                                onClicked: {
+                                    root.setMonth(month, checked)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 时段工作面
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 150
+
+                radius: root.skin.radiusPanel
+
+                color: root.skin.surface
+
+                border.width: 1
+                border.color: root.skin.border
+
+                clip: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 1
+
+                    spacing: 0
+
+                    // 时段命令栏
+                    Item {
+                        Layout.fillWidth: true
+
+                        Layout.preferredHeight:
+                            root.skin.toolbarHeight
+
+                        RowLayout {
+                            anchors.fill: parent
+
+                            anchors.leftMargin: root.skin.sp2
+                            anchors.rightMargin: root.skin.sp2
+
+                            spacing: root.skin.sp1
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "添加"
+                                kind: "primary"
+
+                                onClicked: periodEditor.openPeriod(-1)
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "编辑"
+
+                                enabled: root.selectedRows.length > 0
+
+                                onClicked: root.editSelected()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "删除"
+                                kind: "danger"
+
+                                enabled: root.selectedRows.length > 0
+
+                                onClicked: root.deleteSelected()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "清空"
+
+                                enabled:
+                                    root.stateData.periods.length > 0
+
+                                onClicked: root.clearAll()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "改类型"
+
+                                enabled: root.selectedRows.length > 0
+
+                                onClicked: root.changeSelectedType()
+                            }
+
+                            CommandDivider {
+                                Layout.leftMargin: root.skin.sp1
+                                Layout.rightMargin: root.skin.sp1
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "经典模板"
+
+                                onClicked: root.perform(
+                                    "preset",
+                                    { kind: "classic" },
+                                    false
+                                )
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "夏季模板"
+
+                                onClicked: root.perform(
+                                    "preset",
+                                    { kind: "summer" },
+                                    false
+                                )
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                            }
+
+                            CommandDivider {
+                                Layout.leftMargin: root.skin.sp1
+                                Layout.rightMargin: root.skin.sp1
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "撤销"
+
+                                enabled: root.stateData.canUndo
+
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "撤销 Ctrl+Z"
+
+                                onClicked: root.undo()
+                            }
+
+                            StrategyButton {
+                                skin: root.skin
+
+                                text: "重做"
+
+                                enabled: root.stateData.canRedo
+
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "重做 Ctrl+Y"
+
+                                onClicked: root.redo()
+                            }
+                        }
+                    }
+
+                    Divider {}
+
+                    // 时段表头
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.skin.rowHeight
+
+                        color: root.skin.surfaceSubtle
+
+                        RowLayout {
+                            anchors.fill: parent
+
+                            anchors.leftMargin: root.skin.sp3
+                            anchors.rightMargin: root.skin.sp5
+
+                            spacing: root.skin.sp3
+
+                            UiText {
+                                Layout.minimumWidth: 42
+                                Layout.preferredWidth: 42
+                                Layout.maximumWidth: 42
+
+                                text: "排序"
+
+                                typeToken: root.skin.fTableHeader
+                                emphasized: true
+
+                                color: root.skin.textSecondary
+
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+
+                            UiText {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.preferredWidth: 160
+
+                                text: "开始"
+
+                                typeToken: root.skin.fTableHeader
+                                emphasized: true
+
+                                color: root.skin.textSecondary
+                            }
+
+                            UiText {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.preferredWidth: 160
+
+                                text: "结束"
+
+                                typeToken: root.skin.fTableHeader
+                                emphasized: true
+
+                                color: root.skin.textSecondary
+                            }
+
+                            UiText {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.preferredWidth: 220
+
+                                text: "类型"
+
+                                typeToken: root.skin.fTableHeader
+                                emphasized: true
+
+                                color: root.skin.textSecondary
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+
+                            height: 1
+
+                            color: root.skin.borderSubtle
+                        }
+                    }
+
+                    // 时段列表和拖放插入线
+                    Item {
+                        id: periodsViewport
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: root.rowHeight * 2
 
                         clip: true
 
-                        interactive: !root.dragging
+                        ListView {
+                            id: periodsView
 
-                        boundsBehavior: Flickable.StopAtBounds
+                            anchors.fill: parent
 
-                        // 时段列表通常很短；拖动自动滚动时
-                        // 保持源 delegate 不被回收。
-                        cacheBuffer: Math.max(
-                            height,
-                            count * root.rowHeight
-                        )
+                            model: root.stateData.periods
 
-                        ScrollBar.vertical: ScrollBar {}
+                            clip: true
 
-                        delegate: Rectangle {
-                            id: periodRow
+                            interactive: !root.dragging
 
-                            required property int index
-                            required property var modelData
+                            boundsBehavior: Flickable.StopAtBounds
 
-                            readonly property bool selected:
-                                root.selectedRows.indexOf(index)
-                                >= 0
+                            // 拖动自动滚动时保持源 delegate 不被回收。
+                            cacheBuffer: Math.max(
+                                height,
+                                count * root.rowHeight
+                            )
 
-                            width: periodsView.width
-                            height: root.rowHeight
-
-                            color: selected
-                                   ? root.tint(
-                                         root.accentColor,
-                                         0.17
-                                     )
-                                   : rowMouse.containsMouse
-                                     ? root.tint(
-                                           root.accentColor,
-                                           0.06
-                                       )
-                                     : root.panelColor
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-
-                                height: 1
-                                color: root.lineColor
+                            ScrollBar.vertical: ScrollBar {
+                                policy: ScrollBar.AsNeeded
                             }
 
-                            MouseArea {
-                                id: rowMouse
+                            delegate: Rectangle {
+                                id: periodRow
 
-                                anchors.fill: parent
+                                required property int index
+                                required property var modelData
 
-                                hoverEnabled: true
+                                readonly property bool selected:
+                                    root.selectedRows.indexOf(index)
+                                    >= 0
 
-                                onClicked: function(mouse) {
-                                    root.selectRow(
-                                        periodRow.index,
-                                        mouse.modifiers
-                                    )
-                                }
+                                readonly property bool rowHovered:
+                                    rowMouse.containsMouse
+                                    || dragHandle.containsMouse
 
-                                onDoubleClicked: function(mouse) {
-                                    root.selectedRows = [
-                                        periodRow.index
-                                    ]
+                                width: periodsView.width
+                                height: root.rowHeight
 
-                                    root.selectionAnchor =
-                                        periodRow.index
-
-                                    root.editSelected()
-                                }
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 12
-
-                                spacing: 8
-
-                                Item {
-                                    Layout.preferredWidth: 30
-                                    Layout.fillHeight: true
-
-                                    Label {
-                                        anchors.centerIn: parent
-
-                                        text: "⠿"
-
-                                        font.pixelSize:
-                                            root.fontLarge
-
-                                        color: root.mutedColor
-                                    }
-
-                                    MouseArea {
-                                        id: dragHandle
-
-                                        anchors.fill: parent
-
-                                        preventStealing: true
-
-                                        cursorShape:
-                                            pressed
-                                            ? Qt.ClosedHandCursor
-                                            : Qt.OpenHandCursor
-
-                                        onPressed: function(mouse) {
-                                            let point = mapToItem(
-                                                periodsView,
-                                                mouse.x,
-                                                mouse.y
-                                            )
-
-                                            root.startDrag(
-                                                periodRow.index,
-                                                point.y
-                                            )
+                                color: {
+                                    if (selected) {
+                                        if (!root.active) {
+                                            return root.skin.selectionInactive
                                         }
 
-                                        onPositionChanged:
-                                            function(mouse) {
-                                                if (!pressed) {
-                                                    return
+                                        return rowHovered
+                                                ? root.skin.selectionHover
+                                                : root.skin.selection
+                                    }
+
+                                    if (rowMouse.pressed) {
+                                        return root.skin.surfacePressed
+                                    }
+
+                                    if (rowHovered) {
+                                        return root.skin.surfaceHover
+                                    }
+
+                                    return root.skin.surface
+                                }
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter:
+                                        parent.verticalCenter
+
+                                    anchors.leftMargin: 2
+
+                                    width: 3
+                                    height: Math.min(
+                                        18,
+                                        parent.height - 8
+                                    )
+
+                                    radius: 1.5
+
+                                    visible: periodRow.selected
+
+                                    color: root.skin.accent
+                                }
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+
+                                    height: 1
+
+                                    visible: !periodRow.selected
+
+                                    color: root.skin.borderSubtle
+                                }
+
+                                MouseArea {
+                                    id: rowMouse
+
+                                    anchors.fill: parent
+
+                                    hoverEnabled: true
+
+                                    onClicked: function(mouse) {
+                                        root.selectRow(
+                                            periodRow.index,
+                                            mouse.modifiers
+                                        )
+                                    }
+
+                                    onDoubleClicked: function(mouse) {
+                                        root.selectedRows = [
+                                            periodRow.index
+                                        ]
+
+                                        root.selectionAnchor =
+                                            periodRow.index
+
+                                        root.editSelected()
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+
+                                    anchors.leftMargin: root.skin.sp3
+                                    anchors.rightMargin: root.skin.sp5
+
+                                    spacing: root.skin.sp3
+
+                                    // 六点拖动手柄，避免特殊字形依赖。
+                                    Item {
+                                        Layout.minimumWidth: 42
+                                        Layout.preferredWidth: 42
+                                        Layout.maximumWidth: 42
+                                        Layout.fillHeight: true
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+
+                                            width: 28
+                                            height: 24
+
+                                            radius: root.skin.radiusCtl
+
+                                            color: {
+                                                if (dragHandle.pressed) {
+                                                    return root.skin.surfacePressed
                                                 }
 
+                                                if (dragHandle.containsMouse) {
+                                                    return root.skin.surfaceRaised
+                                                }
+
+                                                return root.skin.transparent
+                                            }
+                                        }
+
+                                        Grid {
+                                            anchors.centerIn: parent
+
+                                            columns: 2
+
+                                            rowSpacing: 3
+                                            columnSpacing: 3
+
+                                            Repeater {
+                                                model: 6
+
+                                                delegate: Rectangle {
+                                                    width: 3
+                                                    height: 3
+
+                                                    radius: 1.5
+
+                                                    color: dragHandle.pressed
+                                                           || dragHandle.containsMouse
+                                                           ? root.skin.accent
+                                                           : root.skin.textTertiary
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: dragHandle
+
+                                            anchors.fill: parent
+
+                                            hoverEnabled: true
+
+                                            preventStealing: true
+
+                                            cursorShape:
+                                                pressed
+                                                ? Qt.ClosedHandCursor
+                                                : Qt.OpenHandCursor
+
+                                            onPressed: function(mouse) {
                                                 let point = mapToItem(
                                                     periodsView,
                                                     mouse.x,
                                                     mouse.y
                                                 )
 
-                                                root.dragY = point.y
-
-                                                root.updateDropSlot()
+                                                root.startDrag(
+                                                    periodRow.index,
+                                                    point.y
+                                                )
                                             }
 
-                                        onReleased: root.finishDrag()
+                                            onPositionChanged:
+                                                function(mouse) {
+                                                    if (!pressed) {
+                                                        return
+                                                    }
 
-                                        onCanceled: root.cancelDrag()
+                                                    let point = mapToItem(
+                                                        periodsView,
+                                                        mouse.x,
+                                                        mouse.y
+                                                    )
+
+                                                    root.dragY = point.y
+
+                                                    root.updateDropSlot()
+                                                }
+
+                                            onReleased: root.finishDrag()
+
+                                            onCanceled: root.cancelDrag()
+                                        }
                                     }
-                                }
 
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 160
+                                    UiText {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredWidth: 160
 
-                                    text: periodRow.modelData.start
+                                        text: periodRow.modelData.start
 
-                                    color: root.textColor
-                                }
+                                        typeToken: root.skin.fTable
 
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 160
+                                        color: root.skin.textPrimary
+                                    }
 
-                                    text: periodRow.modelData.end
+                                    UiText {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredWidth: 160
 
-                                    color: root.textColor
-                                }
+                                        text: periodRow.modelData.end
 
-                                Item {
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 220
-                                    Layout.fillHeight: true
+                                        typeToken: root.skin.fTable
 
-                                    Rectangle {
-                                        anchors.verticalCenter:
-                                            parent.verticalCenter
+                                        color: root.skin.textPrimary
+                                    }
 
-                                        width: Math.min(
-                                            parent.width,
-                                            typeLabel.implicitWidth
-                                            + 22
-                                        )
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredWidth: 220
+                                        Layout.fillHeight: true
 
-                                        height: 26
+                                        Rectangle {
+                                            id: typeBadge
 
-                                        radius: root.radiusSmall
-
-                                        color: root.tint(
-                                            periodRow.modelData.charge
-                                            ? root.successColor
-                                            : root.dangerColor,
-                                            0.13
-                                        )
-
-                                        Label {
-                                            id: typeLabel
-
-                                            anchors.centerIn: parent
-
-                                            text:
-                                                periodRow.modelData
-                                                    .typeLabel
-
-                                            color:
+                                            readonly property bool charge:
                                                 periodRow.modelData.charge
-                                                ? root.successColor
-                                                : root.dangerColor
 
-                                            font.bold: true
+                                            readonly property color stateColor:
+                                                charge
+                                                ? root.skin.ok
+                                                : root.skin.danger
 
-                                            font.pixelSize:
-                                                root.fontSmall
+                                            anchors.verticalCenter:
+                                                parent.verticalCenter
+
+                                            width: Math.min(
+                                                parent.width,
+                                                typeLabel.implicitWidth
+                                                + root.skin.sp3 * 2
+                                                + 10
+                                            )
+
+                                            height: Math.min(
+                                                23,
+                                                parent.height - 4
+                                            )
+
+                                            radius: root.skin.radiusCtl
+
+                                            color: charge
+                                                   ? root.skin.okBg
+                                                   : root.skin.dangerBg
+
+                                            border.width: 1
+
+                                            border.color: Qt.rgba(
+                                                stateColor.r,
+                                                stateColor.g,
+                                                stateColor.b,
+                                                0.18
+                                            )
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+
+                                                anchors.leftMargin:
+                                                    root.skin.sp2
+
+                                                anchors.verticalCenter:
+                                                    parent.verticalCenter
+
+                                                width: 6
+                                                height: 6
+
+                                                radius: 3
+
+                                                color: typeBadge.stateColor
+                                            }
+
+                                            UiText {
+                                                id: typeLabel
+
+                                                anchors.fill: parent
+
+                                                anchors.leftMargin:
+                                                    root.skin.sp2 + 12
+
+                                                anchors.rightMargin:
+                                                    root.skin.sp2
+
+                                                text: periodRow.modelData
+                                                      .typeLabel
+
+                                                typeToken: root.skin.fCaption
+                                                emphasized: true
+
+                                                color: typeBadge.stateColor
+
+                                                horizontalAlignment:
+                                                    Text.AlignHCenter
+                                            }
                                         }
                                     }
                                 }
                             }
+
+                            UiText {
+                                anchors.centerIn: parent
+
+                                width: Math.max(
+                                    0,
+                                    parent.width - root.skin.sp4 * 2
+                                )
+
+                                visible: periodsView.count === 0
+
+                                text: "暂无时段，请添加或应用快速模板"
+
+                                typeToken: root.skin.fBody
+
+                                color: root.skin.textTertiary
+
+                                horizontalAlignment: Text.AlignHCenter
+                            }
                         }
 
-                        Label {
-                            anchors.centerIn: parent
+                        Rectangle {
+                            id: dropIndicator
 
-                            visible: periodsView.count === 0
+                            visible: root.dragging
+                                     && root.dropSlot >= 0
 
-                            text: "暂无时段，请添加或应用快速模板"
+                            z: 10
 
-                            color: root.mutedColor
+                            x: 0
+
+                            width: parent.width
+                            height: 2
+
+                            color: root.skin.accent
+
+                            y: Math.max(
+                                0,
+                                Math.min(
+                                    parent.height - height,
+                                    root.dropSlot * root.rowHeight
+                                    - periodsView.contentY
+                                    + periodsView.originY
+                                )
+                            )
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.verticalCenter:
+                                    parent.verticalCenter
+
+                                width: 6
+                                height: 6
+
+                                radius: 3
+
+                                color: root.skin.accent
+                            }
                         }
                     }
 
+                    // 只读 24 小时预览。
+                    // 无有效显示数据时不额外占用列表高度。
+                    Divider {
+                        visible: root.previewSegments.length > 0
+                    }
+
+                    Item {
+                        id: timeline
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+
+                        visible: root.previewSegments.length > 0
+
+                        Item {
+                            id: timelineContent
+
+                            anchors.fill: parent
+
+                            anchors.leftMargin: root.skin.sp4
+                            anchors.rightMargin: root.skin.sp4
+
+                            Rectangle {
+                                id: timelineTrack
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+
+                                anchors.topMargin: 6
+
+                                height: 10
+
+                                radius: 3
+
+                                color: root.skin.surfaceSubtle
+
+                                border.width: 1
+                                border.color: root.skin.borderSubtle
+
+                                clip: true
+
+                                Repeater {
+                                    model: root.previewSegments
+
+                                    delegate: Rectangle {
+                                        id: timelineSegment
+
+                                        required property var modelData
+
+                                        readonly property bool selected:
+                                            root.selectedRows.indexOf(
+                                                modelData.rowIndex
+                                            ) >= 0
+
+                                        x: Math.round(
+                                            timelineTrack.width
+                                            * modelData.start / 1440
+                                        )
+
+                                        width: Math.max(
+                                            0,
+                                            Math.round(
+                                                timelineTrack.width
+                                                * modelData.end / 1440
+                                            ) - x
+                                        )
+
+                                        height: timelineTrack.height
+
+                                        color: modelData.charge
+                                               ? root.skin.ok
+                                               : root.skin.danger
+
+                                        opacity: selected ? 1.0 : 0.68
+
+                                        border.width: selected ? 1 : 0
+                                        border.color: root.skin.focus
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+
+                                            width: 1
+
+                                            visible: parent.width > 3
+
+                                            color: root.skin.surface
+                                        }
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                model: 5
+
+                                delegate: UiText {
+                                    required property int index
+
+                                    y: 18
+
+                                    x: Math.max(
+                                        0,
+                                        Math.min(
+                                            timelineContent.width - width,
+                                            timelineContent.width
+                                            * index / 4 - width / 2
+                                        )
+                                    )
+
+                                    text: String(index * 6)
+                                          .padStart(2, "0")
+                                          + ":00"
+
+                                    typeToken: root.skin.fCaption
+
+                                    color: root.skin.textTertiary
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 冲突信息保持后端原文；不在 QML 内重新判断保存权限。
+            Rectangle {
+                id: conflictPanel
+
+                readonly property bool hasConflict:
+                    !!root.stateData.conflict
+
+                Layout.fillWidth: true
+
+                implicitHeight: Math.max(
+                    26,
+                    conflictRow.implicitHeight
+                    + (hasConflict ? root.skin.sp2 * 2 : 0)
+                )
+
+                radius: root.skin.radiusCtl
+
+                color: hasConflict
+                       ? root.skin.dangerBg
+                       : root.skin.transparent
+
+                border.width: hasConflict ? 1 : 0
+
+                border.color: Qt.rgba(
+                    root.skin.danger.r,
+                    root.skin.danger.g,
+                    root.skin.danger.b,
+                    0.22
+                )
+
+                RowLayout {
+                    id: conflictRow
+
+                    anchors.fill: parent
+
+                    anchors.leftMargin: conflictPanel.hasConflict
+                                        ? root.skin.sp3
+                                        : 0
+
+                    anchors.rightMargin: conflictPanel.hasConflict
+                                         ? root.skin.sp3
+                                         : 0
+
+                    anchors.topMargin: conflictPanel.hasConflict
+                                       ? root.skin.sp2
+                                       : 0
+
+                    anchors.bottomMargin: conflictPanel.hasConflict
+                                          ? root.skin.sp2
+                                          : 0
+
+                    spacing: root.skin.sp2
+
                     Rectangle {
-                        visible: root.dragging
-                                 && root.dropSlot >= 0
+                        Layout.preferredWidth: 3
+                        Layout.preferredHeight: 16
 
-                        z: 10
+                        visible: conflictPanel.hasConflict
 
-                        x: 0
+                        radius: 1.5
 
-                        width: parent.width
-                        height: 2
+                        color: root.skin.danger
+                    }
 
-                        color: root.accentColor
+                    UiText {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
 
-                        y: root.dropSlot * root.rowHeight
-                           - periodsView.contentY
-                           + periodsView.originY
+                        text: root.stateData.conflict
+
+                        typeToken: root.skin.fCaption
+
+                        color: root.skin.danger
+
+                        emphasized: true
+
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideNone
+                    }
+
+                    UiText {
+                        text: root.selectedRows.length
+                              ? "已选 "
+                                + root.selectedRows.length
+                                + " 项"
+                              : "共 "
+                                + root.stateData.periods.length
+                                + " 个时段"
+
+                        typeToken: root.skin.fCaption
+
+                        color: root.skin.textSecondary
                     }
                 }
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-
-                text: root.stateData.conflict
-
-                color: root.dangerColor
-                font.bold: true
-
-                font.pixelSize: root.fontSmall
-
-                wrapMode: Text.WordWrap
-            }
-
-            Label {
-                text: root.selectedRows.length
-                      ? "已选 " + root.selectedRows.length + " 项"
-                      : "共 "
-                        + root.stateData.periods.length
-                        + " 个时段"
-
-                color: root.mutedColor
-                font.pixelSize: root.fontSmall
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            spacing: 7
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "添加"
-                kind: "primary"
-
-                onClicked: periodEditor.openPeriod(-1)
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "编辑"
-
-                enabled: root.selectedRows.length > 0
-
-                onClicked: root.editSelected()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "删除"
-                kind: "danger"
-
-                enabled: root.selectedRows.length > 0
-
-                onClicked: root.deleteSelected()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "清空"
-
-                enabled: root.stateData.periods.length > 0
-
-                onClicked: root.clearAll()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "改类型"
-
-                enabled: root.selectedRows.length > 0
-
-                onClicked: root.changeSelectedType()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "经典模板"
-
-                onClicked: root.perform(
-                    "preset",
-                    { kind: "classic" },
-                    false
-                )
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "夏季模板"
-
-                onClicked: root.perform(
-                    "preset",
-                    { kind: "summer" },
-                    false
-                )
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "撤销"
-
-                enabled: root.stateData.canUndo
-
-                ToolTip.visible: hovered
-                ToolTip.text: "撤销 Ctrl+Z"
-
-                onClicked: root.undo()
-            }
-
-            StrategyButton {
-                skin: root.skin
-
-                text: "重做"
-
-                enabled: root.stateData.canRedo
-
-                ToolTip.visible: hovered
-                ToolTip.text: "重做 Ctrl+Y"
-
-                onClicked: root.redo()
-            }
-        }
-
+        // 底部操作栏
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 1
+            Layout.preferredHeight: 56
+            Layout.minimumHeight: 56
 
-            color: root.lineColor
-        }
+            color: root.skin.surfaceSubtle
 
-        RowLayout {
-            Layout.fillWidth: true
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
 
-            Label {
-                Layout.fillWidth: true
+                height: 1
 
-                text: "支持 Ctrl / Shift 多选，拖动左侧手柄调整顺序"
-
-                color: root.mutedColor
-                font.pixelSize: root.fontSmall
+                color: root.skin.border
             }
 
-            StrategyButton {
-                skin: root.skin
-                text: "取消"
+            RowLayout {
+                anchors.fill: parent
 
-                onClicked: root.close()
-            }
+                anchors.leftMargin: root.skin.sp4
+                anchors.rightMargin: root.skin.sp4
 
-            StrategyButton {
-                skin: root.skin
+                spacing: root.skin.sp2
 
-                text: "保存"
-                kind: "primary"
+                UiText {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
 
-                onClicked: root.saveGroup()
+                    text: "支持 Ctrl / Shift 多选，拖动左侧手柄调整顺序"
+
+                    typeToken: root.skin.fCaption
+
+                    color: root.skin.textSecondary
+                }
+
+                StrategyButton {
+                    skin: root.skin
+
+                    Layout.minimumWidth: 88
+
+                    text: "取消"
+
+                    onClicked: root.close()
+                }
+
+                StrategyButton {
+                    skin: root.skin
+
+                    Layout.minimumWidth: 88
+
+                    text: "保存"
+                    kind: "primary"
+
+                    onClicked: root.saveGroup()
+                }
             }
         }
     }
