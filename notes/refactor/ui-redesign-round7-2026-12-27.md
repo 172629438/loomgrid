@@ -95,3 +95,7 @@
 - 日志行高 / 滚动条宽度 / 复选框大小 / 图标按钮 四个新 token 目前 0 处 QML 引用（只存未用；本轮真消费的是 headerRowHeight / bottomBarHeight / workspacePadding）
 - Pro 的密度菜单只有 标准 / 紧凑 两项（没有「跟随设计系统」项；resetLayout 会回到 -1）
 - 紧凑档视觉细节还需一轮细看（这次只改了度量与几处消费点）
+
+---
+
+> 第 8 轮（遗留清零）已逐条闭合本节：已做的见 `ui-redesign-round8-2026-12-27.md`；不合并的（MappingDialog 两份实现）见 `ui-redesign-mappingdialog-merge-ruling-2026-12-27.md` 裁定。

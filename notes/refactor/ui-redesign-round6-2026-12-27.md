@@ -38,3 +38,7 @@
 - C15「策略来源」字段（bridge tree 无来源数据 → 恒显示「来源未记录」）
 - Pro Max 的界面密度不持久化（bridge 无密度持久化接口，重启回默认；Pro 已写 workspaceSettings.density）
 - 「界面密度」的紧凑档视觉还有细节未打磨（目前改的是行高/工具条高度等指标，基于 theme compact 值）
+
+---
+
+> 第 8 轮（遗留清零）已逐条闭合本节：已做的见 `ui-redesign-round8-2026-12-27.md`；不合并的（MappingDialog 两份实现）见 `ui-redesign-mappingdialog-merge-ruling-2026-12-27.md` 裁定。

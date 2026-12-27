@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-27T20:49:51",
-  "commit": "0f6bf0f06fdea9da5eee3581cf2ec7461d803107",
-  "git_status_short": "",
-  "last_commit": "0f6bf0f fix(ui): 复核 P0——A5.1「组内间距」拆 groupGapMin/groupGapMax 两 token（20/20 行全映射）；A5.1 测试改为直接解析规范表逐行核对（不再手抄期望值、不再有假覆盖的断言）\n lgui/theme.py                                   |   5 ++\n notes/refactor/ui-redesign-round7-2026-12-27.md |   8 +-\n tests/test_density_round7.py                    | 100 ++++++++++++++++--------\n 3 files changed, 77 insertions(+), 36 deletions(-)",
+  "generated_at": "2026-12-27T21:02:50",
+  "commit": "9278c13a253486ba532394b7287869206f107d11",
+  "git_status_short": "?? notes/refactor/ui-redesign-round8-2026-12-27.md",
+  "last_commit": "9278c13 test(ui): 第 8 轮测试（三档菜单 / 4 token 消费 / C15 来源标签）+ A5.1 测试改稳健（28×28 两维、去 4000 字滑窗）+ ui_review_shots --compact + MappingDialog 共享化裁定\n ...design-mappingdialog-merge-ruling-2026-12-27.md |  41 ++++++++\n tests/test_density_round7.py                       |  31 ++++---\n tests/test_round8_leftovers.py                     | 103 +++++++++++++++++++++\n tools/ui_review_shots.py                           |  12 ++-\n tools/ui_review_shots_promax.py                    |   4 +-\n 5 files changed, 175 insertions(+), 16 deletions(-)",
   "env": {
     "python": "3.12.9",
     "platform": "Windows-10-10.0.19045-SP0",
@@ -14,7 +14,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m pytest tests -q",
       "returncode": 0,
-      "seconds": 24.5,
+      "seconds": 23.6,
       "tail": [
         "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\lib\\_function_base_impl.py:4596: RuntimeWarning: invalid value encountered in scalar subtract",
         "    diff_b_a = b - a",
@@ -23,7 +23,7 @@
         "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\_core\\_methods.py:188: RuntimeWarning: invalid value encountered in subtract",
         "    x = um.subtract(arr, arrmean, out=...)",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "1397 passed, 11 warnings, 199 subtests passed in 23.61s"
+        "1402 passed, 11 warnings, 199 subtests passed in 22.68s"
       ],
       "stderr_tail": []
     },
@@ -38,7 +38,7 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_gigqzkcm ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_5vdhpy67 ）",
         "PARITY_PRO: ALL GREEN"
       ],
       "stderr_tail": []
@@ -54,13 +54,13 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_ucqepp6w ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_0y70to9z ）",
         "PARITY_PRO_MAX: ALL GREEN"
       ],
       "stderr_tail": [
-        "\u001b[32m20:47:20\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m20:47:20\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m20:47:21\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
+        "\u001b[32m21:00:19\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m21:00:19\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m21:00:20\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
       ]
     },
     {
@@ -82,7 +82,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_promax.py",
       "returncode": 0,
-      "seconds": 35.8,
+      "seconds": 35.9,
       "tail": [
         "▶ retry ...",
         "PASS retry  (3.3s)",
@@ -98,7 +98,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\user_walkthrough.py",
       "returncode": 0,
-      "seconds": 79.3,
+      "seconds": 79.6,
       "tail": [
         "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
         "▶ deny ...",

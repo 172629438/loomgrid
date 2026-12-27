@@ -34,3 +34,7 @@
 - 界面密度（标准/紧凑）切换未接线（theme_map 的 compact 参数已在，UI 未接）
 - 「主题跟随系统」未做（现默认浅色、手动切换）
 - 小部分旧文件名/重复实现仍在（Pro 与 Pro Max 各一套 MappingDialog 等，未合并为共享组件）
+
+---
+
+> 第 8 轮（遗留清零）已逐条闭合本节：已做的见 `ui-redesign-round8-2026-12-27.md`；不合并的（MappingDialog 两份实现）见 `ui-redesign-mappingdialog-merge-ruling-2026-12-27.md` 裁定。
