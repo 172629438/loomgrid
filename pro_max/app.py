@@ -84,7 +84,7 @@ def main(argv=None):
     strategy_cfg = _StrategyConfig()
     bridge = AppBridge(
         services=build_app_services(config_manager=strategy_cfg),
-        version='0.5 Beta',
+        version='0.6 Beta',
     )
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)

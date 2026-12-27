@@ -6,6 +6,37 @@
 
 ---
 
+## pro v0.6 Beta / pro max v0.6 Beta — 界面打磨季：动效与交互全面升级 — 2026-12-28
+
+> v0.5 Beta 之后的 UI 打磨版本：两线共用一套动效/交互 token；按钮六态、弹层过渡、窗口进出场、列表/标签/进度微过渡补齐；接入系统「减少动态效果」。
+
+### 这版改了什么
+
+**设计 token（lgui/theme.py）**
+- 新增 `motionOn`（Windows `SPI_GETCLIENTAREAANIMATION`，环境变量 `LGM_MOTION=0|1` 可覆盖）、`pressShift`=1、`focusRingWidth`=2、`stagger1`=24、`stagger2`=60。
+- 动画时长一律 `theme.motionOn ? … : 0`（关动画，不关反馈）。
+
+**Pro**
+- `LgBtn` 六态升级：按下 0.985 缩放 + 文字下沉 1px 回弹、hover 描边 `borderStrong`、focus 环 2px 淡入、新增 `busy` 态（居中旋转圆弧 + 文字让位）、颜色过渡跟随 `motionOn`。
+- 新增 `LgPopupIn` / `LgPopupOut` 过渡组件（0.965→1 + 淡入 200ms / 淡出 120ms）。
+- 13 个 Dialog 接入 enter/exit（MappingDialog 根 + rawDlg + noticeDlg、PVFeedbackDialog、SimulationConfigDialog、Main.noticeDialog、HelpIcon、FileListPanel ×2、ExportConfirmDialog.ConfirmPopup、PreviewDialog ×5）。
+- 新增 `LgWindowFade`（contentItem opacity + 0.985→1 淡入 / 150ms 淡出）；主窗、PreviewDialog、ExportConfirmDialog、ProfessionalWindow、ProfessionalModeDialog 接入进场，前三者带退场后关闭。
+- 主窗 `onClosing` 区分用户关窗与 Quit 广播：`AppBridge` 安装 `QEvent::Quit` 事件过滤器并暴露 `quitRequested`，Quit 广播直接放行（保住 tests/test_quit_not_vetoed.py）。
+- 预览窗 `B` 按钮组加按压缩放/文字下沉/颜色过渡；检查标签下划线从中间展开（dur2）；FileListPanel 行 hover/选中底色渐变；进度条宽度平滑跟随、不确定进度遵循 reduced-motion。
+
+**Pro Max**
+- `Fx.Motion.reduceMotion` 绑定 `!theme.motionOn`。
+- 新增 `LgButton`（对话框动作按钮统一组件）替换 WorkbenchDialogs（15）、RunDialogs（7）、MappingSampleDialog（6 非 checkable）里的原生 `Button`；`WorkButton`、`AuxiliaryWindow.ActionButton` 加按压缩放/文字下沉/颜色过渡。
+- Dialog enter/exit：WorkbenchDialogs.Modal、MappingSampleDialog、RunDialogs、RunPanelWindow.messageBox、ExportConfirmDialog ×3、MappingDialog、ProfessionalWindow ×4、PreviewPopups.FluentDialog、StrategyWindow.messageDialog。
+- 窗口动画：RunPanelWindow（present/dismiss）、AuxiliaryWindow、PreviewDialog（showPreview / closeFromBridge）、ProfessionalWindow 进场；PreviewDialog 退场后 hide 并清理会话。
+- PreviewDialog PanelTab 下划线展开 + 文字颜色过渡；FilePanel 行 hover/选中底色渐变。
+
+### 验收（2026-12-28）
+- pytest **1475 passed**（含新增 tests/test_ui_polish_v06.py 8 条）；e2e_pro 9/9、e2e_promax 8/8；ui_review_shots 两线无错；ci_local 11/11。
+- 版本号 0.6.0-beta / 窗口 0.6 Beta；release_hints PROD=pro-v0.6-beta、PREV=pro-v0.5-beta。
+
+---
+
 ## pro v0.5 Beta / pro max v0.5 Beta — 维护季：数值修复 + 单源配置 + 门禁收口 — 2026-12-28
 
 > v0.4 Beta 之后的维护版本：收编 2026-12-27 工作树的 62 文件修复，并追加 v0.5 增补修复（见下）。
