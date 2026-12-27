@@ -23,7 +23,7 @@
 - `e2e_pro` → 9/9；`e2e_promax` → **8/8 PASS**
 - 截图：pro/pro_light 各 12 张、promax/promax_light 各 15 张（深/浅已重拍）
 - `tools/acceptance_bundle.py --with-walkthrough` → 刷新 `build_release/acceptance-latest.json`
-- `HEAD == origin/main == fe7fc4b`（含后续 docs commit）
+- `HEAD == origin/main == 85bdda4`（16c 是 `fe7fc4b`；之后 docs：9a5a48a 对照表、85bdda4 本轮报告 + acceptance）
 
 ## 仍未做（下一轮）
 
