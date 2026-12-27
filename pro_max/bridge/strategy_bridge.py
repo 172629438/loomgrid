@@ -23,6 +23,11 @@ from ..model.strategy import (
     StrategyService,
 )
 
+from ui.window_state import (
+    get_window_geometry as _load_window_geometry,
+    set_window_geometry as _save_window_geometry,
+)
+
 
 log = logging.getLogger(__name__)
 
@@ -243,9 +248,7 @@ class StrategyBridge(QObject):
             return {}
 
         try:
-            raw = self._cfg.get_window_geometry(
-                self._geometry_key(name)
-            )
+            raw = _load_window_geometry(self._cfg, self._geometry_key(name))
 
             if not raw:
                 return {}
@@ -304,10 +307,7 @@ class StrategyBridge(QObject):
                 ).encode("utf-8")
             )
 
-            self._cfg.set_window_geometry(
-                self._geometry_key(name),
-                raw,
-            )
+            _save_window_geometry(self._cfg, self._geometry_key(name), raw)
 
         except Exception:
             log.warning(

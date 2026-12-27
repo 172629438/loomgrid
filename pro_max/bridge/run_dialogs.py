@@ -31,6 +31,11 @@ from ..dialog_sessions import (
     read_columns_and_sample,
 )
 
+from ui.window_state import (
+    get_window_geometry as _load_window_geometry,
+    set_window_geometry as _save_window_geometry,
+)
+
 log = logging.getLogger(__name__)
 
 
@@ -226,7 +231,7 @@ class PanelBridge(QObject):
             return {}
 
         try:
-            raw = self._cfg.get_window_geometry(self.geometry_key)
+            raw = _load_window_geometry(self._cfg, self.geometry_key)
             if not raw:
                 return {}
 
@@ -252,8 +257,8 @@ class PanelBridge(QObject):
                 "height": height,
             }).encode("utf-8")
 
-            self._cfg.set_window_geometry(
-                self.geometry_key, QByteArray(payload)
+            _save_window_geometry(
+                self._cfg, self.geometry_key, QByteArray(payload)
             )
         except Exception:
             log.exception("保存窗口几何失败")

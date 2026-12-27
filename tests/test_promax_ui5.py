@@ -130,7 +130,16 @@ class FakeConfig:
         self.saved = {}
         self.geometry = {}
 
+        # ui.window_state.get/set_window_geometry 直接读写 cfg.cfg 字典（真 Config 同款接口）
+        import threading
+
+        self.cfg = {"window_geometry": {}}
+        self._lock = threading.RLock()
+
         self.deny_save = False
+
+    def save(self):
+        return not self.deny_save
 
     def provinces(self):
         return list(self.data)
