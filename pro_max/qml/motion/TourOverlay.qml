@@ -29,7 +29,7 @@ Stage {
                 + "列映射→数据扫描→预览设置→批量生成",
 
             position: "top",
-            icon: "▶"
+            icon: "→"
         },
         {
             widgetName: "settings_btn",

@@ -164,7 +164,7 @@ Control {
                 implicitHeight: 16
 
                 enabled: !control.readOnly
-                text: "▴"
+                text: "＋"
                 padding: 0
                 autoRepeat: true
 
@@ -178,7 +178,7 @@ Control {
                 implicitHeight: 16
 
                 enabled: !control.readOnly
-                text: "▾"
+                text: "－"
                 padding: 0
                 autoRepeat: true
 
