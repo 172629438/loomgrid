@@ -71,6 +71,8 @@ def test_import_builtin_with_real_union_skips_suffixed_duplicates():
     result = StrategyService(cfg, rules).import_builtin()
 
     assert result["skipped"] >= 25, result
+    assert result["imported"] == 3, result
+    assert set(cfg.added) == {"河北", "蒙东", "蒙西"}
     assert "浙江" not in cfg.added, "同名（归一化后）已有浙江省，不应再导入浙江"
     assert len(cfg.added) == result["imported"]
 
