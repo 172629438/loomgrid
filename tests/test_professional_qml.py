@@ -174,6 +174,15 @@ def test_professional_window_loads(gui, filename):
         "rad3": 10,
     }
 
+    # 2026-12-27 Fluent 重构：LgBtn 等控件改用新 token（surfaceHover / onAccent /
+    # focus / primaryHeight / controlHeight / radiusCtl / fControl …）。
+    # 手写的旧主题碎片已经不够用 → 用真实 theme_map 打底，旧键再覆盖（仍测旧主题兼容）。
+    from lgui.theme import theme_map
+
+    merged = dict(theme_map("light"))
+    merged.update(theme)
+    theme = merged
+
     engine.rootContext().setContextProperty("theme", theme)
 
     bridge = SmokeBridge()

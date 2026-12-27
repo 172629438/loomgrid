@@ -157,12 +157,14 @@ def test_ctl_tokens_in_theme_map():
         assert 32 <= t['ctlSm'] <= 36 and 32 <= t['ctlMd'] <= 36 and 32 <= t['ctlLg'] <= 36
 
 def test_lgbtn_size_tiers():
-    """LgBtn 三档：size sm/md/lg → ctlXs 26 / ctlSm2 28 / ctlSm 32（默认 lg 不变）。"""
+    """LgBtn 尺寸（2026-12-27 Fluent 重构）：sm/md → ctlSm2(28)，lg → controlHeight(32)，
+    primary → primaryHeight(36)。旧 ctl 尺度 token 仍保留值不变。"""
     t = __import__('lgui.theme', fromlist=['theme_map']).theme_map('deep')
     assert t['ctlXs'] == 26 and t['ctlSm2'] == 28
     s = io.open(os.path.join(ROOT, 'pro', 'qml', 'LgBtn.qml'), encoding='utf-8').read()
     assert 'property string size' in s
-    assert 'theme.ctlXs' in s and 'theme.ctlSm2' in s
+    assert 'theme.ctlSm2' in s
+    assert 'theme.controlHeight' in s and 'theme.primaryHeight' in s
 
 
 def test_compact_log_collapse():

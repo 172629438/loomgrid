@@ -82,7 +82,8 @@ class AppBridge(QObject):
         super().__init__(parent)
 
         self._state = "idle"
-        self._theme_name = "deep"
+        # 2026-12-27 Fluent 重构：浅色为基准主题（设计规范 A2.1），深色为同等的可选工作主题
+        self._theme_name = "light"
         self._busy = False
 
         self._progress = 0

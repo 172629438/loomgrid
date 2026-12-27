@@ -1,86 +1,336 @@
-# -*- coding: utf-8 -*-
-"""lgui 主题 token —— 严格执行 ADR-0002 设计系统 v1。
+"""LoomGrid Fluent Workspace 1.0 设计系统。
 
-- 颜色用 QML 可直读的串：`#RRGGBB` 或 `#AARRGGBB`（A 在最前，QML 的写法）。
-- 所有数值来自 ADR-0002（含实测对比度）。
-- 只允许引用 token，不允许在 QML 里内联生值。
+QML 通过 context property `theme` 读取 theme_map() 返回的 QVariantMap。
+默认使用浅色主题；保留旧版颜色、字号、间距和控件尺度 token。
 """
 
-DEEP = {
-    'name': 'deep',
-    'bgBase': '#0A0C11',
-    'bgPanel': '#11141C',
-    # 2026-12-26 GPT 高级感：bgRaised 抬一点亮度、次级文字提亮一阶（层次更分）
-    'bgRaised': '#181D28',
-    'lineSubtle': '#14FFFFFF',   # white @ 8%
-    'lineStrong': '#29FFFFFF',   # white @ 16%
-    'textPrimary': '#F2F4F8',
-    'textSecondary': '#ADB6C6',
-    'textTertiary': '#8994A6',
-    'accent': '#E3B341',
-    'accentGlow': '#FFD98A',
-    'accentInk': '#1A1408',
-    'success': '#3FB984',
-    'warning': '#E3A008',
-    # 2026-12-26 对比度审计：原 #E5484D 在 bgRaised 上 4.44:1（AA 正文 4.5 差一丝）
-    # → 提亮到 #EA5559：bgRaised 4.92:1 / bgPanel 5.21:1 / bgBase 5.53:1
-    'danger': '#EA5559',
-    'info': '#4C9AE8',
-    'series': ['#E3B341', '#4C9AE8', '#3FB984', '#C66BE0', '#E5484D', '#5BC8D6'],
-}
+from __future__ import annotations
+
+
+# ---------------------------------------------------------------------------
+# Fluent 色板
+# ---------------------------------------------------------------------------
 
 LIGHT = {
     'name': 'light',
-    # 2026-12-26 GPT 高级感：浅色底一点灰（#EEF3F9 蓝灰偏重）→ #F3F5F8
-    'bgBase': '#F3F5F8',
-    'bgPanel': '#FFFFFF',
-    'bgRaised': '#F7F9FC',
-    # 2026-12-26 GPT 看图（浅色）：「背景/控件/边框三者过于接近，边框看不清」→
-    # 浅色边框加深：subtle .10→.16（1.2→约1.45:1）、strong .18→.27。深色不变。
-    'lineSubtle': '#290F233C',   # rgba(15,35,60,.16) → ARGB
-    'lineStrong': '#450F233C',   # rgba(15,35,60,.27)
-    'textPrimary': '#0E1624',
-    'textSecondary': '#4A5A6E',
-    'textTertiary': '#5F6F84',
-    'accent': '#1F6FB2',
-    'accentGlow': '#55A5E0',
-    'accentInk': '#FFFFFF',
-    'success': '#1F7A4D',
-    'warning': '#8A5A00',
-    'danger': '#C0392B',
-    'info': '#1F6FB2',
-    'series': ['#B97F0F', '#1F6FB2', '#1F7A4D', '#7B3FA0', '#C0392B', '#1E7F8C'],
+
+    # 工作区与表面
+    'bg': '#F3F4F6',
+    'surface': '#FFFFFF',
+    'surfaceRaised': '#FFFFFF',
+    'surfaceSubtle': '#F7F8FA',
+    'surfaceInput': '#FFFFFF',
+    'surfaceHover': '#E9EDF2',
+    'surfacePressed': '#DFE5EB',
+
+    # 边框
+    'border': '#D8DCE2',
+    'borderSubtle': '#E8EBEF',
+    'borderStrong': '#838B95',
+
+    # 文本
+    'textPrimary': '#1B1B1B',
+    'textSecondary': '#4D5661',
+    'textTertiary': '#606975',
+    'textDisabled': '#9299A3',
+
+    # 强调色
+    'accent': '#0067B8',
+    'accentHover': '#005DA6',
+    'accentPressed': '#004C87',
+    'onAccent': '#FFFFFF',
+
+    # 选中、焦点与禁用
+    'selection': '#DCEEFF',
+    'selectionHover': '#CDE6FC',
+    'selectionInactive': '#E8EBEF',
+    'focus': '#005FB8',
+    'disabledBg': '#ECEEF1',
+
+    # 语义色
+    'danger': '#B42318',
+    'dangerBg': '#FDECEB',
+    'dangerFill': '#B42318',
+    'onDanger': '#FFFFFF',
+    'warn': '#875500',
+    'warnBg': '#FFF4D6',
+    'ok': '#176B35',
+    'okBg': '#E6F5EB',
+    'info': '#005FA3',
+    'infoBg': '#EAF4FF',
+
+    # 图表色
+    'chart': {
+        'load': '#1976C9',
+        'average': '#252525',
+        'pv': '#B86700',
+        'charge': '#007F72',
+        'discharge': '#7553BD',
+        'anomaly': '#C3352B',
+        'capacity': '#A64B82',
+        'grid': '#E1E5EA',
+        'axis': '#4D5661',
+    },
 }
 
-# 字阶（ADR-0002 §2）
-_FS = {'fs1': 10.5, 'fs2': 12.5, 'fs3': 14.5, 'fs4': 16, 'fs5': 18, 'fs6': 22, 'fs7': 28, 'fs8': 34}
-# 间距（4 8 12 16 24 32 48）
-_SP = {'sp1': 4, 'sp2': 8, 'sp3': 12, 'sp4': 16, 'sp5': 24, 'sp6': 32, 'sp7': 48}
-# 圆角 4 / 8 / 12 / 16
-_RD = {'rad1': 4, 'rad2': 8, 'rad3': 12, 'rad4': 16}
-# 动效（ms）
-_DUR = {'dur1': 120, 'dur2': 200, 'dur3': 320, 'dur4': 480}
-# 控件尺度（2026-12-26 UI 审查增补）：逻辑 px——Qt 6 默认高 DPI，按系统缩放
-# 自动放大（devicePixelRatio），不能再手乘缩放因子。
-# 口径：按钮/复选框这类可点控件 32–36；最小可点区 ≥ 32×32。
+DEEP = {
+    'name': 'deep',
+
+    # 工作区与表面
+    'bg': '#1B1B1B',
+    'surface': '#232323',
+    'surfaceRaised': '#2D2D2D',
+    'surfaceSubtle': '#282828',
+    'surfaceInput': '#1E1E1E',
+    'surfaceHover': '#343434',
+    'surfacePressed': '#3E3E3E',
+
+    # 边框
+    'border': '#404040',
+    'borderSubtle': '#333333',
+    'borderStrong': '#858585',
+
+    # 文本
+    'textPrimary': '#F2F2F2',
+    'textSecondary': '#C5C5C5',
+    'textTertiary': '#A6A6A6',
+    'textDisabled': '#797979',
+
+    # 强调色
+    'accent': '#60B6FF',
+    'accentHover': '#80C5FF',
+    'accentPressed': '#42A5F5',
+    'onAccent': '#101820',
+
+    # 选中、焦点与禁用
+    'selection': '#153C58',
+    'selectionHover': '#1B4C6C',
+    'selectionInactive': '#353535',
+    'focus': '#8ACBFF',
+    'disabledBg': '#303030',
+
+    # 语义色
+    'danger': '#FF9991',
+    'dangerBg': '#412523',
+    'dangerFill': '#FF9991',
+    'onDanger': '#27100E',
+    'warn': '#FFD078',
+    'warnBg': '#3B301D',
+    'ok': '#79D99A',
+    'okBg': '#193725',
+    'info': '#8ACBFF',
+    'infoBg': '#193449',
+
+    # 图表色
+    'chart': {
+        'load': '#67B7FF',
+        'average': '#F0F0F0',
+        'pv': '#FFB457',
+        'charge': '#47D5BC',
+        'discharge': '#B49BFF',
+        'anomaly': '#FF827A',
+        'capacity': '#EE94C6',
+        'grid': '#3B3B3B',
+        'axis': '#C5C5C5',
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# 旧颜色 token 兼容层
+# ---------------------------------------------------------------------------
+
+_LEGACY_COLORS = {
+    'bgBase': 'bg',
+    'bgPanel': 'surface',
+    'bgRaised': 'surfaceSubtle',
+    'lineSubtle': 'borderSubtle',
+    'lineStrong': 'border',
+    'accentGlow': 'accentHover',
+    'accentInk': 'onAccent',
+    'success': 'ok',
+    'warning': 'warn',
+}
+
+_SERIES_ORDER = (
+    'load',
+    'pv',
+    'charge',
+    'discharge',
+    'anomaly',
+    'capacity',
+)
+
+
+def _complete_palette(palette: dict) -> None:
+    """补齐旧接口，使直接读取 LIGHT / DEEP 的代码也能继续工作。"""
+    for legacy_name, token_name in _LEGACY_COLORS.items():
+        palette[legacy_name] = palette[token_name]
+
+    palette['series'] = [
+        palette['chart'][key]
+        for key in _SERIES_ORDER
+    ]
+
+    # QML 中的透明背景也统一通过 token 引用。
+    palette['transparent'] = '#00000000'
+
+
+_complete_palette(LIGHT)
+_complete_palette(DEEP)
+
+
+THEMES = {
+    'light': LIGHT,
+    'deep': DEEP,
+}
+
+
+# ---------------------------------------------------------------------------
+# 旧版基础度量
+# 以下 token 的名称和值保持不变，不受 compact 影响。
+# ---------------------------------------------------------------------------
+
+_FS = {
+    'fs1': 10.5,
+    'fs2': 12.5,
+    'fs3': 14.5,
+    'fs4': 16,
+    'fs5': 18,
+    'fs6': 22,
+    'fs7': 28,
+    'fs8': 34,
+}
+
+_SP = {
+    'sp1': 4,
+    'sp2': 8,
+    'sp3': 12,
+    'sp4': 16,
+    'sp5': 24,
+    'sp6': 32,
+    'sp7': 48,
+}
+
+_RD = {
+    'rad1': 4,
+    'rad2': 8,
+    'rad3': 12,
+    'rad4': 16,
+}
+
+_DUR = {
+    'dur1': 120,
+    'dur2': 200,
+    'dur3': 320,
+    'dur4': 480,
+}
+
 _CTL = {
-    'ctlXs': 26,    # 超紧凑：行内/卡片里的次要操作（GPT 看图：Compact 26）
-    'ctlSm2': 28,   # 紧凑：普通辅助按钮（GPT：Normal 28）
-    'ctlSm': 32,    # 紧凑按钮 / 复选框行 / 小控件
-    'ctlMd': 34,    # 标准按钮 / 输入框
-    'ctlLg': 36,    # 主操作按钮
-    'ctlMin': 32,   # 最小可点区边长
+    'ctlXs': 26,
+    'ctlSm2': 28,
+    'ctlSm': 32,
+    'ctlMd': 34,
+    'ctlLg': 36,
+    'ctlMin': 32,
 }
 
-THEMES = {'deep': DEEP, 'light': LIGHT}
+
+# ---------------------------------------------------------------------------
+# Fluent 字体阶梯
+# 单位：逻辑像素，供 QML font.pixelSize 使用。
+# ---------------------------------------------------------------------------
+
+_FONT = {
+    'fDisplay': 26,
+    'fPageTitle': 20,
+    'fDialogTitle': 18,
+    'fSectionTitle': 15,
+    'fBody': 14,
+    'fBodyStrong': 14,
+    'fControl': 13,
+    'fTable': 13,
+    'fTableHeader': 13,
+    'fCaption': 12,
+    'fMetric': 22,
+    'fMono': 13,
+    'fStatus': 12,
+}
 
 
-def theme_map(name='deep'):
-    """返回给 QML 的扁平 token 表（QVariantMap 直接读 theme.accent 这种）。"""
-    base = dict(THEMES.get(name) or DEEP)
-    base.update(_FS)
-    base.update(_SP)
-    base.update(_RD)
-    base.update(_DUR)
-    base.update(_CTL)
-    return base
+# ---------------------------------------------------------------------------
+# Fluent 圆角
+# ---------------------------------------------------------------------------
+
+_RADIUS = {
+    'radiusWork': 0,
+    'radiusCtl': 2,
+    'radiusMenu': 3,
+    'radiusPanel': 4,
+}
+
+
+# ---------------------------------------------------------------------------
+# Fluent 密度度量
+# ---------------------------------------------------------------------------
+
+_METRICS_STANDARD = {
+    'controlHeight': 32,
+    'primaryHeight': 36,
+    'rowHeight': 32,
+    'toolbarHeight': 44,
+    'menuBarHeight': 30,
+    'statusBarHeight': 26,
+    'tabHeight': 38,
+    'inputHeight': 32,
+}
+
+_METRICS_COMPACT = {
+    'controlHeight': 28,
+    'primaryHeight': 32,
+    'rowHeight': 26,
+    'toolbarHeight': 36,
+    'menuBarHeight': 26,
+    'statusBarHeight': 22,
+    'tabHeight': 32,
+    'inputHeight': 32,
+}
+
+
+# ---------------------------------------------------------------------------
+# QML 公共入口
+# ---------------------------------------------------------------------------
+
+def theme_map(name='light', compact=False) -> dict:
+    """返回可直接传递给 QQmlContext.setContextProperty 的主题字典。
+
+    Args:
+        name: 'light' 或 'deep'，未知名称回落到 'light'。
+        compact: 是否启用紧凑密度。
+
+    每次调用均返回独立字典，包括独立的 chart 和 series 容器。
+    """
+    palette = THEMES.get(name, LIGHT)
+    compact = bool(compact)
+
+    metrics = (
+        _METRICS_COMPACT
+        if compact
+        else _METRICS_STANDARD
+    )
+
+    return {
+        **palette,
+        **_FS,
+        **_SP,
+        **_RD,
+        **_DUR,
+        **_CTL,
+        **_FONT,
+        **_RADIUS,
+        **metrics,
+
+        'compact': compact,
+        'chart': dict(palette['chart']),
+        'series': list(palette['series']),
+    }
