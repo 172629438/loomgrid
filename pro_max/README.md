@@ -1,6 +1,6 @@
-# LoomGrid Pro Max（v0.4 Beta）
+# LoomGrid Pro Max（v0.5 Beta）
 
-> 2026-12-27 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `0.4.0-beta`，`pro_max/app.py` 的窗口版本为 `0.4 Beta`。
+> 2026-12-28 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `0.5.0-beta`，`pro_max/app.py` 的窗口版本为 `0.5 Beta`。
 > Pro Max 是 Ultra v3.2.10 的 QML + Qt Quick 重构体，入口 `python -m pro_max`。`apps/负荷曲线批量生成Ultra.py` 与 `legacy/` 仅作历史、回滚与对拍参考。
 > 架构背景见 `docs/adr/0003-pro-max-architecture.md`（2026-12-24 设计稿）。**§D2 的 18 文件表是设计稿，不是现状**；接手先读该文顶部的「2026-12-27 实施现状」。
 

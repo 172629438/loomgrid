@@ -6,10 +6,23 @@
 
 ---
 
-## 未发布 · 维护修复（单源配置 / 算法口径 / API / 打包 / 测试契约）— 2026-12-27
+## pro v0.5 Beta / pro max v0.5 Beta — 维护季：数值修复 + 单源配置 + 门禁收口 — 2026-12-28
 
-> 在 v0.4 Beta UI 重构之后做的一轮全仓维护：先审计定位，再按模块修复；改动留在工作树，未发版、未改版本号。
-> 验收：pytest **1447 passed**（199 subtests，较上轮 +37）；`tools/ci_local.py` **11/11**（已把 pytest 纳入本地门禁）；`tools/run_all_tests.py --core` **PASS 99 / FAIL 0 / ENV 7**；`tools/parity_pro.py` 与 `tools/parity_pro_max.py` 均 **48/48**；`tests/verify_accuracy.py` 18/18；`tests/verify_sam_crosscheck.py` PASS 3 / FAIL 0；`tests/verify_alg_parity.py` PASS 22 / FAIL 0（ADVANCED 6）。
+> v0.4 Beta 之后的维护版本：收编 2026-12-27 工作树的 62 文件修复，并追加 v0.5 增补修复（见下）。
+> 验收：pytest **1467 passed**（199 subtests）；`tools/ci_local.py` **11/11**；`tools/run_all_tests.py --core` **PASS 99 / FAIL 0 / ENV 7**；`tools/parity_pro.py` 与 `tools/parity_pro_max.py` 均 **48/48**；`tests/verify_accuracy.py` 18/18；`e2e_pro.py` 9/9、`e2e_promax.py` 8/8。
+
+### v0.5 增补修复（2026-12-28）
+
+- **forecast**：`_naive` 误差改为真实的滞后差分（旧实现拿模板和自身比较恒 0，权重 1/0.001=1000 压过集成）；`fit_predict` 加样本外留出回测，MAPE/RMSE/resid_std 与集成权重都来自留出段（旧代码拿未来预测对训练集尾）。
+- **mpc**：`feedback()` 默认 `step_idx=-1` 现在正确指向最近一步；`MPCStep.cost_saving` 改为单步值（旧为累计值）；`MPCConfig.tariff_periods` 支持用户时段（未覆盖时刻为平段，不再回落到旧硬编码窗口）；adapter 用系统总功率（units×unit_power）而非单柜功率，并传日期/时间。
+- **optimizer**：折现回收期标准累计折现插值（修 `discount**year` 笔误）；贪心分支返回真实 `pv` 充电量（旧恒 0.0）。
+- **Monte Carlo**：图表取 `samples['irr'] / samples['payback']`（旧取不存在的 `irr_samples`）；**compute_cache**：键改为 shape + 全数组字节哈希（旧用一位小数统计量，形状相同/统计相近即碰撞），数据覆盖时 `_invalidate_compute_cache()`；**extensions**：diagnose 生产装配（wiring / adapters）默认传 `DEFAULT_EXT_CONFIG`；**PVLIB** 失败回退 KLEIN 辐照（旧回退全零）并补齐模块 `log`。
+- **Pro**：映射对话框的 `encoding` 经 `mapping.encoding` 进入 `_scan_file_worker` 与 `DataProvider`；`PreviewSession.result()` 带 `highlight_flags`、`resumeFor` 回填，返回预览不再重置高亮；`date_col == load_col` 校验；内置省份首次写入自动 `materialize_province`（不再必失败/误报月份重叠）；`startupNotices()` 接回启动；重试失败项保留已有成功产物与报告条目；run-dialog 映射答复回写 `_mappings`。
+- **core / services / api**：`satisfied-days` 缺侧不再补 `inf`（按序号配对，缺侧即不满足）；`/api/calc/spaces` 返回的段 `type` 取自请求而非 `sum(charge)!=0`；`summarize_daily_demand` 透传 `drop_zero_placeholders` 并修 `target_days` 超限（旧返回全期最大值 → 0）；`export_midwide` 走 `_reserve_output_path` 防覆盖，`plot_group` 失败清理 0 字节 PNG；`algorithms/_common._parse_min(23.999)` → `24:00`（旧标签 `23:60`）；`Config._migrate` 不再把 >14 的版本压回 14；`core.spaces`/`algorithms.spaces` 全时刻非法改抛 `ValueError`；`DataProvider._cache_key` 加入 encoding 并把 mtime 放回末位（旧 `fkey[-1]` 是 transpose，mtime 失效检查形同虚设）。
+- **门禁 / 工具链**：`tests/verify_algorithms_math.py` 失败时 `sys.exit(1)`（旧失败也退 0）；`tools/run_all_tests.py` 把 TIMEOUT 计为失败；`.github/workflows/ci.yml` 新增 windows offscreen pytest job；`tools/release_hints.py` 现行 tag → v0.5、上一版 → v0.4；README/站点/模块 README 版本与数字同步。
+- **新增测试**：`tests/test_v041_fixes.py`（20 条，覆盖以上修复）。
+
+### 2026-12-27 收编修复（原工作树，62 文件）
 
 - **Pro Max 单源配置**：`pro_max/app.py` 只建一个 `services.config.Config`，同时给 `build_app_services` 与 `install_strategy_bridge`；`app_services` 的省份列表 / 分月时段优先走 Config；`bridge/preview.py` 真正绑定 `StrategyBinding` 的 `strategySaved` / `strategySelected` / `configurationChanged` / `provinceRenamed` / `provinceDeleted` 信号；专业分析的 `pw_*` 参数现在写入共享 Config，重启读回。
 - **Pro Max 能力位 / 设置**：`health` 能力接入（`_scan_health` 自动映射 → 扫描 → DataProvider → 健康评分，多分组取最低分）；`batch` 不再假开专业窗，无活动预览时 `invokeTool` 提示先开始处理，主窗批量入口按能力位禁用 / 隐藏；文件选择器与 `SUPPORTED_SUFFIXES` 支持 `.xlsm` / `.xlsb`；`Runner` 的扫描线程 / 绘图进程数读取工作台设置并钳制（scan 1..32，plot 1..8）。
