@@ -111,6 +111,11 @@ def test_import_builtin_marks_imported_then_tree_shows_it():
     class _ImportCfg:
         def __init__(self):
             self.cfg = {"price_strategies": {}}
+            self.save_calls = 0
+
+        def save(self):
+            self.save_calls += 1
+            return True
 
         def provinces(self):
             return list(self.cfg["price_strategies"])
@@ -125,6 +130,7 @@ def test_import_builtin_marks_imported_then_tree_shows_it():
             self.cfg["price_strategies"][province]["groups"].append(
                 {"name": name, "months": list(months), "periods": list(periods)}
             )
+            self.save()   # 真 Config.add_group 也是 append 后 return self.save()
             return True
 
         def get_province_data(self, name):
@@ -149,6 +155,45 @@ def test_import_builtin_marks_imported_then_tree_shows_it():
     assert result["imported"] == 1
     assert cfg.cfg["price_strategies"]["测试省"]["imported"] is True
     assert {r["province"]: r["source"] for r in service.tree()} == {"测试省": "已导入"}
+    assert cfg.save_calls >= 1, "import_builtin 必须跑到 save 落盘"
+
+
+def test_import_builtin_skips_suffix_equivalent_province():
+    """tariff_db 的短名（浙江）与已存在的后缀名（浙江省）同省 → 跳过，不产生双行。"""
+    from types import SimpleNamespace
+
+    from pro_max.model.strategy import StrategyService
+
+    class _Cfg:
+        def __init__(self):
+            self.cfg = {"price_strategies": {"浙江省": {"type": "province", "builtin": True, "groups": []}}}
+
+        def provinces(self):
+            return list(self.cfg["price_strategies"])
+
+        def add_province(self, name):
+            self.cfg["price_strategies"][name] = {"type": "province", "groups": []}
+            return True
+
+        def add_group(self, province, name, months, periods):
+            return True
+
+        def get_province_data(self, name):
+            return self.cfg["price_strategies"].get(name, {})
+
+        def get_province_groups(self, name):
+            return self.cfg["price_strategies"].get(name, {}).get("groups", [])
+
+    rules = SimpleNamespace(
+        tariff_db={"浙江": {"periods": [((1, 12), [(0, 8, "valley")])]}},
+        period_type=SimpleNamespace(CHARGE="charge", DISCHARGE="discharge"),
+    )
+    cfg = _Cfg()
+    result = StrategyService(cfg, rules).import_builtin()
+
+    assert result["imported"] == 0
+    assert result["skipped"] == 1
+    assert "浙江" not in cfg.cfg["price_strategies"]
 
 
 def test_strategy_manager_qml_reads_source_from_tree():
