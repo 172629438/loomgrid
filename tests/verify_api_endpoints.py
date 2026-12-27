@@ -19,6 +19,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 from fastapi.testclient import TestClient
 from api.app import app
 
+import logging  # noqa: E402
+
+# httpx2 的每次请求都打 INFO：子进程 stderr 会把失败原因挤出输出末尾，这里静音。
+logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 C = TestClient(app, raise_server_exceptions=False)
 
 ok, bad, note = [], [], []
@@ -36,8 +42,23 @@ def check(name, cond, detail=""):
 print("=" * 80)
 print("① 路由表完整性")
 print("=" * 80)
+def _iter_routes(rs):
+    """展开路由表。FastAPI >= 0.16x 的 app.routes 把 include_router 存成 _IncludedRouter
+    （path=None、methods=None，真正的 APIRoute 在 .original_router.routes 里）；旧版是平铺。"""
+    for r in rs:
+        inner = getattr(r, "original_router", None)
+        if inner is not None:
+            yield from _iter_routes(inner.routes)
+            continue
+        sub = getattr(r, "routes", None)
+        if sub and not hasattr(r, "methods"):
+            yield from _iter_routes(sub)
+            continue
+        yield r
+
+
 routes = []
-for r in app.routes:
+for r in _iter_routes(app.routes):
     if hasattr(r, "methods") and hasattr(r, "path"):
         methods = sorted(m for m in r.methods if m not in ("HEAD", "OPTIONS"))
         if methods:

@@ -52,16 +52,40 @@ def check(ok: bool, label: str, detail: str = "") -> None:
 
 def main() -> int:
     print("[① 未设 LGM_DEV_TOOLS 时路由不注册]")
+    # 递归展开路由表：新版 FastAPI 把 include_router 存成 _IncludedRouter（path=None），
+    # 只看 app.routes 顶层拿不到真实路径，旧写法在那种版本上永远是 []（空过）。
+    walk_src = (
+        "def walk(routes):\n"
+        "    for r in routes:\n"
+        "        inner = getattr(r, 'original_router', None)\n"
+        "        if inner is not None:\n"
+        "            yield from walk(inner.routes)\n"
+        "            continue\n"
+        "        sub = getattr(r, 'routes', None)\n"
+        "        if sub and not hasattr(r, 'methods'):\n"
+        "            yield from walk(sub)\n"
+        "            continue\n"
+        "        yield r\n"
+    )
     probe = (
-        "import os; os.environ.pop('LGM_DEV_TOOLS', None);"
-        "from api.app import app;"
-        "print([r.path for r in app.routes if 'adopt' in getattr(r,'path','')])"
+        "import os\n"
+        "os.environ.pop('LGM_DEV_TOOLS', None)\n"
+        "from api.app import app\n"
+        + walk_src +
+        "print([p for p in (getattr(r,'path',None) for r in walk(app.routes)) if p and 'adopt' in p])\n"
     )
     out = subprocess.run([sys.executable, "-c", probe], cwd=str(ROOT),
                          capture_output=True, text=True)
     check(out.stdout.strip() == "[]",
           "子进程未设变量 → routes 里没有 /adopt",
           f"stdout={out.stdout.strip()} stderr={out.stderr.strip()[:200]}")
+    # 正对照：本进程设了 LGM_DEV_TOOLS=1，walk 必须能找到 /adopt；找不到说明 walk 失灵。
+    _ns: dict = {}
+    exec(walk_src, _ns)
+    here = [p for p in (getattr(r, "path", None) for r in _ns["walk"](app.routes))
+            if p and "adopt" in p]
+    check(any(p == "/api/export/adopt" for p in here),
+          "正对照：设了变量时 walk 能找到 /api/export/adopt", str(here))
 
     print("\n[⑤⑥ 正常目录]")
     d = Path(tempfile.mkdtemp(prefix="lg-adopt-"))
@@ -93,12 +117,16 @@ def main() -> int:
               "status 可读且为 done", str(s))
 
     print("\n[③ 系统目录被拒]")
-    win = os.environ.get("SystemRoot", r"C:\Windows")
-    r = CLIENT.post("/api/export/adopt", json={"output_dir": win})
+    # 平台分支：POSIX 上没有 C:\Windows，用 /etc（在 _POSIX_FORBIDDEN_ROOTS 里）
+    if os.name == "nt":
+        sysdir = os.environ.get("SystemRoot", r"C:\Windows")
+    else:
+        sysdir = "/etc"
+    r = CLIENT.post("/api/export/adopt", json={"output_dir": sysdir})
     body = r.json()
     code = (body.get("error") or {}).get("code")
     check(body.get("ok") is False and code == "EXPORT_ADOPT_FORBIDDEN",
-          f"拒绝扫描 {win}", str(body))
+          f"拒绝扫描 {sysdir}", str(body))
 
     print("\n[④ 非法路径被拒]")
     r = CLIENT.post("/api/export/adopt", json={"output_dir": str(d / "不存在")})

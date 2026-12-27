@@ -37,6 +37,7 @@ os.environ.pop("LGM_ALLOW_ROOTS", None)
 from fastapi.testclient import TestClient  # noqa: E402
 
 from api.app import app  # noqa: E402
+from api.routes_ingest import _is_forbidden_path, _norm  # noqa: E402
 
 CLIENT = TestClient(app)
 
@@ -92,22 +93,35 @@ def main() -> int:
             check("不支持的文件类型" in reason, f"{ext} 拒绝原因可读", reason)
 
     print("\n[② 系统目录]")
-    win_ini = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "win.ini")
+    if os.name == "nt":
+        sysdir, sys_file = os.environ.get("SystemRoot", r"C:\Windows"), "win.ini"
+    else:
+        # POSIX 没有 C:\Windows：/etc 与 /usr 在 _POSIX_FORBIDDEN_ROOTS 里
+        sysdir, sys_file = "/etc", "passwd"
+    win_ini = os.path.join(sysdir, sys_file)
     data = allow([win_ini])
     check(len(data["rejected"]) == 1, f"系统文件拒绝（{win_ini}）", str(data))
     check("系统目录" in data.get("reasons", {}).get(win_ini, "")
           or "不支持的文件类型" in data.get("reasons", {}).get(win_ini, ""),
           "拒绝原因可读", str(data.get("reasons")))
+    # 扩展名合规（.csv）但位于系统目录：必须由 _is_forbidden_path 拦下
+    check(_is_forbidden_path(_norm(os.path.join(sysdir, "lg_probe.csv"))),
+          f"系统目录内 .csv 也判 FORBIDDEN（{sysdir}）")
 
     print("\n[③ 程序目录]")
-    pf = os.environ.get("ProgramFiles", r"C:\Program Files")
-    probe = os.path.join(pf, "desktop.ini")
+    if os.name == "nt":
+        pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+        probe = os.path.join(pf, "desktop.ini")
+    else:
+        pf, probe = "/usr", "/usr/bin/env"
     data = allow([probe])
     check(len(data["rejected"]) == 1, f"程序目录拒绝（{probe}）", str(data))
+    check(_is_forbidden_path(_norm(os.path.join(pf, "lg_probe.csv"))),
+          f"程序目录内 .csv 也判 FORBIDDEN（{pf}）")
 
     print("\n[④ 盘符根 / 目录 / 不存在 / 空字符串]")
-    data = allow(["C:\\"])
-    check(len(data["rejected"]) == 1, "盘符根拒绝", str(data))
+    data = allow(["C:\\" if os.name == "nt" else "/"])
+    check(len(data["rejected"]) == 1, "盘符根/文件系统根拒绝", str(data))
 
     data = allow([str(tmp)])
     check(len(data["rejected"]) == 1, "目录拒绝", str(data))
@@ -121,7 +135,10 @@ def main() -> int:
           "空白字符串被忽略", str(data))
 
     print("\n[⑤ 路径穿越]")
-    traversal = str(tmp / ".." / ".." / "Windows" / "win.ini")
+    if os.name == "nt":
+        traversal = str(tmp / ".." / ".." / "Windows" / "win.ini")
+    else:
+        traversal = str(tmp / ".." / ".." / "etc" / "passwd")
     data = allow([traversal])
     check(len(data["added"]) == 0, "路径穿越不获得授权", str(data))
 

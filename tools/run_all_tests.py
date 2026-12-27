@@ -99,7 +99,13 @@ def main():
         if status in ("FAIL", "TIMEOUT"):
             failed.append(name)
             if args.verbose:
-                print("\n".join(out.strip().splitlines()[-25:]))
+                lines = out.strip().splitlines()
+                # stdout 在前、stderr 在后：httpx2 的 INFO 日志会把真正的断言输出挤出尾 25 行
+                # 所以先单独列出带 [FAIL] 断言的 stdout 行，再打尾部。
+                marks = [ln for ln in lines if "[FAIL]" in ln]
+                if marks:
+                    print("\n".join(marks[:20]))
+                print("\n".join(lines[-25:]))
         elif status == "ENV":
             env_failed.append((name, status))
 
