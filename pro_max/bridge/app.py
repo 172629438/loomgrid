@@ -92,6 +92,26 @@ def _tool_fallback_route(name, preview_ui) -> bool:
     return True
 
 
+class _BridgeGeometryStore:
+    """PanelBridge 几何存取用的 cfg 适配器。
+
+    ui.window_state 需要的是 .cfg（字典）/ ._lock / .save()；AppBridge 的配置就是 _cfg 字典 + _save()。
+    之前 PanelBridge._cfg 取的是会话的 cfg（MappingSession.cfg 是映射历史对象，现网恒为 None）→
+    mapping/export 面板的 geometry()/saveGeometry() 永远提前 return，窗口位置从未落盘。
+    """
+
+    def __init__(self, bridge):
+        self._bridge = bridge
+        self._lock = threading.RLock()
+
+    @property
+    def cfg(self):
+        return self._bridge._cfg
+
+    def save(self):
+        return self._bridge._save()
+
+
 class AppBridge(QObject):
     stateChanged = Signal()
     filesChanged = Signal()
@@ -257,6 +277,8 @@ class AppBridge(QObject):
             cancel=self._dialog_cancel,
             parent=self,
         )
+        # 映射/导出面板的窗口几何存储：把本桥的配置字典包成 ui.window_state 认可的 cfg
+        self._dialog_router.set_geometry_store(_BridgeGeometryStore(self))
         self._dialog_kind = None
 
     @Property(QObject, constant=True)

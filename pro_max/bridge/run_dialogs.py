@@ -208,6 +208,12 @@ class PanelBridge(QObject):
         self._done = done
         self._active = False
         self._cfg = None
+        # 几何存储（ui.window_state 需要的 cfg 对象）；由 AppBridge 在构造路由器后注入。
+        # 跟 _cfg 分开：_cfg 是会话的映射历史对象（MappingSession.cfg），现网恒为 None。
+        self._geom_cfg = None
+
+    def set_geometry_store(self, store):
+        self._geom_cfg = store
 
     def _finish(self, result=None, *, cancelled=False, back=False):
         if not self._active:
@@ -227,11 +233,11 @@ class PanelBridge(QObject):
 
     @Slot(result="QVariantMap")
     def geometry(self):
-        if not self._cfg:
+        if not self._geom_cfg:
             return {}
 
         try:
-            raw = _load_window_geometry(self._cfg, self.geometry_key)
+            raw = _load_window_geometry(self._geom_cfg, self.geometry_key)
             if not raw:
                 return {}
 
@@ -245,7 +251,7 @@ class PanelBridge(QObject):
 
     @Slot(int, int, int, int)
     def saveGeometry(self, x, y, width, height):
-        if not self._cfg:
+        if not self._geom_cfg:
             return
 
         try:
@@ -258,7 +264,7 @@ class PanelBridge(QObject):
             }).encode("utf-8")
 
             _save_window_geometry(
-                self._cfg, self.geometry_key, QByteArray(payload)
+                self._geom_cfg, self.geometry_key, QByteArray(payload)
             )
         except Exception:
             log.exception("保存窗口几何失败")
@@ -891,6 +897,11 @@ class RunDialogRouter(QObject):
 
         self._export = ExportBridge(tools, self._done, self)
         self._mapping = MappingBridge(tools, self._done, self)
+
+    def set_geometry_store(self, store):
+        """面板几何存储：给 mapping/export 两个面板注入同一个几何 cfg（见 PanelBridge._geom_cfg）。"""
+        self._export.set_geometry_store(store)
+        self._mapping.set_geometry_store(store)
 
     @Property(QObject, constant=True)
     def exportPanel(self):

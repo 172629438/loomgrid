@@ -127,6 +127,21 @@ def overnight_indices(periods: Sequence[Period]) -> set[int]:
     return result
 
 
+_PROVINCE_SUFFIXES = (
+    "壮族自治区", "回族自治区", "维吾尔自治区", "特别行政区",
+    "自治区", "省", "市",
+)
+
+
+def _province_name_key(name: str) -> str:
+    """省份名判重用归一化：去空白 + 去行政后缀（只用于判重，不改显示名）。"""
+    text = str(name or "").strip().replace(" ", "")
+    for suffix in _PROVINCE_SUFFIXES:
+        if text.endswith(suffix) and len(text) > len(suffix):
+            return text[: -len(suffix)]
+    return text
+
+
 def builtin_groups(
     province: str,
     info: Mapping[str, Any],
@@ -887,16 +902,21 @@ class StrategyService:
         return saved
 
     def import_builtin(self) -> dict[str, Any]:
-        existing = set(self.cfg.provinces())
+        # 短名/后缀名归一化判重：tariff_db 用的是「浙江」，内置 TOU 用的是「浙江省」。
+        # 两边同时存在时直接比字符串会同一省出现两行（双行风险），这里按去后缀后的名字判重。
+        existing_norm = {
+            _province_name_key(name) for name in self.cfg.provinces()
+        }
 
         imported = 0
         skipped = 0
         failures: list[str] = []
 
         for province, info in self.rules.tariff_db.items():
-            if province in existing:
+            if _province_name_key(province) in existing_norm:
                 skipped += 1
                 continue
+            existing_norm.add(_province_name_key(province))
 
             try:
                 groups = builtin_groups(

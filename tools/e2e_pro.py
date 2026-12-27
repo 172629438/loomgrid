@@ -596,6 +596,9 @@ def main(argv):
     if args and args[0] == '--one':
         # 子进程模式：一个进程只跑一个场景（QML 引擎/窗口的销毁不适合同进程复用）
         _app = QGuiApplication.instance() or QGuiApplication([])
+        # QML Settings 需要 organizationName/domain，否则报 QSettings 初始化失败（18 条 warnings）
+        _app.setOrganizationName('LoomGrid')
+        _app.setApplicationName('LoomGrid Pro')
         r = run_scenario(args[1])
         print('@@RESULT@@' + json.dumps(r, ensure_ascii=False))
         return 0 if r.get('ok') else 1
