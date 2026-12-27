@@ -271,7 +271,11 @@ class AppBridge(QObject):
     def skin(self):
         # RunPanelWindow / MappingDialog / ExportConfirmDialog 用的 skin 别名
         t = theme_map(self._theme_name)
-        return {
+        # 2026-12-27 Fluent 重构：skin 之前只导出旧别名；新策略窗（StrategyButton 等）会裸读
+        # skin.<新 token>（radiusCtl / fControl / controlHeight / onAccent / surfaceHover …）
+        # → 直接把全量 theme token 也当底色带上，再叠旧别名。
+        d = dict(t)
+        d.update({
             "bg0": t.get("bgBase"),
             "bg1": t.get("bgPanel"),
             "bg2": t.get("bgRaised"),
@@ -295,7 +299,11 @@ class AppBridge(QObject):
             "fsSm": t.get("fs2"),
             "fsMd": t.get("fs3"),
             "textOnAccent": t.get("accentInk"),
-        }
+            # 旧 strategy QML 还用过、theme_map 里没有的两个别名
+            "fsLg": t.get("fs4"),
+            "radSm": t.get("rad1"),
+        })
+        return d
 
     # ---------- QML 属性 ----------
 
