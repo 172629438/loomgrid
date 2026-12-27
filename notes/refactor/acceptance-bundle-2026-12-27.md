@@ -3,16 +3,20 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `fe7fc4b89c16748039c1b63c7e78531d742a61e7`
-- 工作区未提交改动: ?? notes/refactor/ui-redesign-round4-2026-12-27.md
+- commit: `7d644df28a8581d0eeb5cff6f452e7729453c46b`
+- 工作区未提交改动: ?? notes/refactor/ui-redesign-round5-2026-12-27.md
 
 ```
-fe7fc4b feat(ui): Pro Max 预览策略面板 + 弹层 Fluent 重构 16c（PreviewStrategyPanel / PreviewPopups）
- .../gpt-code-16c-promax-strategy-popups-prompt.md  | 1387 +++++++++++++
- .../gpt-code-16c-promax-strategy-popups.md         | 2128 ++++++++++++++++++++
- pro_max/qml/PreviewPopups.qml                      |  703 ++++++-
- pro_max/qml/PreviewStrategyPanel.qml               |  684 +++++--
- 4 files changed, 4688 insertions(+), 214 deletions(-)
+7d644df feat(ui): Pro Max 辅助窗 Fluent 重构（GPT 写码批 19，auxiliary/*）
+ notes/refactor/gpt-code-19-promax-aux-prompt.md  | 1750 ++++++++++++++++
+ notes/refactor/gpt-code-19-promax-aux.md         | 2382 ++++++++++++++++++++++
+ pro_max/qml/auxiliary/AuxiliaryHost.qml          |    4 +
+ pro_max/qml/auxiliary/AuxiliaryWindow.qml        |  317 ++-
+ pro_max/qml/auxiliary/PVFeedbackDialog.qml       |  313 +--
+ pro_max/qml/auxiliary/PVMonthMatchDialog.qml     |  300 ++-
+ pro_max/qml/auxiliary/ProfessionalModeDialog.qml |  350 ++--
+ pro_max/qml/auxiliary/SimulationConfigDialog.qml |  335 ++-
+ 8 files changed, 5279 insertions(+), 472 deletions(-)
 ```
 
 ## 环境
@@ -26,12 +30,12 @@ fe7fc4b feat(ui): Pro Max 预览策略面板 + 弹层 Fluent 重构 16c（Previe
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 25.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1379 passed, 11 warnings, 199 subtests passed in 24.51s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 9.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_hs5xnpq4 ） / PARITY_PRO: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_3ban7m3j ） / PARITY_PRO_MAX: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 33.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 35.1 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 78.1 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 23.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1379 passed, 11 warnings, 199 subtests passed in 22.40s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 9.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_jutumun0 ） / PARITY_PRO: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.3 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_d7c4pe8r ） / PARITY_PRO_MAX: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 34.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 36.4 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 79.7 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
