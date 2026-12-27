@@ -107,7 +107,7 @@ class _Bundle:
         del self.engine
 
 
-def run(app, out_dir, theme='deep'):
+def run(app, out_dir, theme='deep', compact=False):
     from ui_review_shots import Shooter, _click_text, _fixtures
 
     sh = Shooter(app, out_dir)
@@ -122,6 +122,8 @@ def run(app, out_dir, theme='deep'):
 
     bundle = _Bundle(config_path, theme)
     b = bundle.bridge
+    if compact:
+        b.setDensityMode(1)
     root = bundle.engine.rootObjects()[0]
     logs = []
     try:

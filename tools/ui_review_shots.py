@@ -169,7 +169,7 @@ def _find_child_visible(root, cls_sub, title=None):
 
 
 # ─────────────────────────── Pro ───────────────────────────
-def run_pro(app, out_dir, theme='deep'):
+def run_pro(app, out_dir, theme='deep', compact=False):
     from e2e_pro import EngineBundle
 
     sh = Shooter(app, out_dir)
@@ -187,6 +187,9 @@ def run_pro(app, out_dir, theme='deep'):
 
     bundle = EngineBundle()
     bridge = bundle.bridge
+    if compact:
+        bridge.setCompact(True)
+        sh.pump(20)
     root = bundle.engine.rootObjects()[0]
     if theme == 'light':
         try:
@@ -411,6 +414,9 @@ def main(argv):
     if '--theme' in args:
         theme = args[args.index('--theme') + 1]
     suffix = '' if theme == 'deep' else '_' + theme
+    compact = '--compact' in args
+    if compact:
+        suffix += '_compact'
     out_dir = os.path.join(ROOT, 'build_release', 'ui_review', which + suffix)
     if '--out' in args:
         out_dir = args[args.index('--out') + 1]
@@ -419,10 +425,10 @@ def main(argv):
     _install_fonts(app)
 
     if which == 'pro':
-        m = run_pro(app, out_dir, theme)
+        m = run_pro(app, out_dir, theme, compact)
     elif which == 'promax':
         import ui_review_shots_promax as pm
-        m = pm.run(app, out_dir, theme)
+        m = pm.run(app, out_dir, theme, compact)
     else:
         print('unknown app:', which)
         return 2

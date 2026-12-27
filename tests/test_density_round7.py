@@ -124,22 +124,26 @@ A51_TOKENS = {
 
 
 def _a51_rows():
-    """从规范文档 A5.1 节读表：[(控件, 紧凑格, 标准格), ...]。"""
-    text = SPEC_PATH.read_text(encoding="utf-8")
-    start = text.index("### A5.1 两档密度")
-    block = text[start:start + 4000]
+    """从规范文档 A5.1 节读表：[(控件, 紧凑格, 标准格), ...]。
+
+    从标题行读到表格结束（第一个不 startsWith('|') 的行），不靠字符窗口切片。
+    """
+    lines = SPEC_PATH.read_text(encoding="utf-8").splitlines()
+    start = next(
+        i for i, line in enumerate(lines)
+        if line.strip().startswith("### A5.1 两档密度")
+    )
     rows = []
-    for line in block.splitlines()[1:]:
-        if not line.startswith("|"):
-            if rows:
-                break
+    for line in lines[start + 1:]:
+        s = line.strip()
+        if rows and not s.startswith("|"):
+            break
+        if not s.startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 3 or cells[0] in ("控件",) or set(cells[0]) <= set("-: "):
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if len(cells) != 3 or cells[0] == "控件" or set(cells[0]) <= set("-: "):
             continue
         rows.append(tuple(cells))
-        if cells[0] == "滚动条交互宽度":
-            break
     return rows
 
 
@@ -164,6 +168,9 @@ def test_a51_density_table_matches_theme_tokens():
         toks = A51_TOKENS[label]
         cn, sn = _numbers(c_cell), _numbers(s_cell)
         if len(toks) == 1:
+            # 一维格（如 28×28）要把两个数都验：两数不一致就不存在单一 token 能表示
+            assert len(set(cn)) == 1, f"{label} 紧凑格 {c_cell} 两数不一致，无法映射到单一 token"
+            assert len(set(sn)) == 1, f"{label} 标准格 {s_cell} 两数不一致"
             assert compact[toks[0]] == cn[0], f"{label} → {toks[0]} 紧凑应为 {cn[0]}，实为 {compact[toks[0]]}"
             assert standard[toks[0]] == sn[0], f"{label} → {toks[0]} 标准应为 {sn[0]}，实为 {standard[toks[0]]}"
         else:
