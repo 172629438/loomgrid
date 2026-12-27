@@ -29,6 +29,8 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 
 冻结包 e2e 是真 exe 跑的（`lgui/e2e_hook.py` → `_internal/tools/e2e_*.py`），含 QTest 真鼠标点、PNG/HTML 产物检查。
 
+> 上表是首次实测；去运行时产物重打 zip 后又跑了一次（`build_release/exe_deep_test_v04_rerun.json.log`）：Pro 2.28 s / 274.1 MB / e2e 9/9（39.4 s）；Pro Max 2.28 s / 313.1 MB / e2e 8/8（41.2 s）；两边 WM_CLOSE 退出码 0。以复测为准，§2 表数字仅作首测留档。
+
 ## 3. 回归
 
 - pytest **1410 passed**（199 subtests；1409 + 版本一致性测试 1 条）
@@ -63,3 +65,4 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 - **验收快照更新**：在发版提交上重跑 acceptance（见下）。
 - acceptance 刷新：23:05:46 @ 9ccb6d6，全 rc=0，pytest **1410 passed**（含新增版本一致性测试 1 条），`notes/refactor/acceptance-latest-2026-12-27.json` 已同步。
 - **重打后复测**：清掉运行时产物重打 zip 之后，再跑一次 `python tools/exe_deep_test.py --with-e2e`（exe 字节未变，只为把证据链补回）：结果见 `build_release/exe_deep_test_v04_rerun.json.log`。
+- **线上正文数字**：两份 Release 正文的「pytest 1409 passed」已 PATCH 为 1410（与 CHANGELOG / 本记录一致）；旧的 gh 回读快照三份已删，只留 `_new` 两份。
