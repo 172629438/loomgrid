@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-27T21:35:47",
-  "commit": "602ac8265da3165720ab7af69fb0efac5e9c1013",
+  "generated_at": "2026-12-27T21:49:06",
+  "commit": "b9e782326c34ce513e2dc5156ed48d68705af700",
   "git_status_short": "",
-  "last_commit": "602ac82 test(ui): 第 9 轮测试（PanelBridge 几何/store 往返、AppBridge 注入、import_builtin 归一化判重、save 落盘断言）+ round9 记录\n notes/refactor/ui-redesign-round9-2026-12-27.md | 48 ++++++++++++++++++\n tests/test_round8_leftovers.py                  | 45 +++++++++++++++++\n tests/test_round9_leftovers.py                  | 65 +++++++++++++++++++++++++\n 3 files changed, 158 insertions(+)",
+  "last_commit": "b9e7823 fix(ui): 复核跟进——import_builtin 提示文案改「已有同名省份(内置/自定义,未覆盖)」+ 真实并集判重测试 + MappingDialog 内嵌弹层测试；round9 记录按实测更正截图审查结论\n notes/refactor/ui-redesign-round9-2026-12-27.md | 24 ++++++---\n pro_max/model/strategy.py                       |  4 +-\n tests/test_round9_leftovers.py                  | 66 +++++++++++++++++++++++++\n 3 files changed, 84 insertions(+), 10 deletions(-)",
   "env": {
     "python": "3.12.9",
     "platform": "Windows-10-10.0.19045-SP0",
@@ -14,7 +14,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m pytest tests -q",
       "returncode": 0,
-      "seconds": 23.9,
+      "seconds": 23.0,
       "tail": [
         "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\lib\\_function_base_impl.py:4596: RuntimeWarning: invalid value encountered in scalar subtract",
         "    diff_b_a = b - a",
@@ -23,14 +23,14 @@
         "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\_core\\_methods.py:188: RuntimeWarning: invalid value encountered in subtract",
         "    x = um.subtract(arr, arrmean, out=...)",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "1407 passed, 11 warnings, 199 subtests passed in 23.05s"
+        "1409 passed, 11 warnings, 199 subtests passed in 22.18s"
       ],
       "stderr_tail": []
     },
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\parity_pro.py",
       "returncode": 0,
-      "seconds": 9.9,
+      "seconds": 9.6,
       "tail": [
         "   A07: 4/4",
         "   A08: 4/4",
@@ -38,7 +38,7 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_l42nqm_c ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_ywup_r2k ）",
         "PARITY_PRO: ALL GREEN"
       ],
       "stderr_tail": []
@@ -46,7 +46,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\parity_pro_max.py",
       "returncode": 0,
-      "seconds": 12.0,
+      "seconds": 11.9,
       "tail": [
         "   A07: 4/4",
         "   A08: 4/4",
@@ -54,19 +54,19 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_4oq37863 ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_7h5_nxil ）",
         "PARITY_PRO_MAX: ALL GREEN"
       ],
       "stderr_tail": [
-        "\u001b[32m21:33:17\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m21:33:17\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m21:33:18\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
+        "\u001b[32m21:46:36\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m21:46:36\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m21:46:37\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
       ]
     },
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_pro.py",
       "returncode": 0,
-      "seconds": 33.8,
+      "seconds": 33.9,
       "tail": [
         "▶ retry ...",
         "PASS retry  (2.6s)",
@@ -82,7 +82,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_promax.py",
       "returncode": 0,
-      "seconds": 35.8,
+      "seconds": 35.9,
       "tail": [
         "▶ retry ...",
         "PASS retry  (3.3s)",
@@ -98,7 +98,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\user_walkthrough.py",
       "returncode": 0,
-      "seconds": 78.5,
+      "seconds": 79.5,
       "tail": [
         "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
         "▶ deny ...",

@@ -56,7 +56,7 @@
 - `python -m pytest tests -q` → **1409 passed**（1403 + 本轮新 6 条），199 subtests
 - `tools/parity_pro.py` / `tools/parity_pro_max.py` → ALL GREEN
 - `tools/e2e_pro.py` → 9/9 PASS（warnings **0**）；`tools/e2e_promax.py` → 8/8 PASS（warnings 0）；`tools/user_walkthrough.py` → PASS
-- 21:35:47 验收包（commit `602ac82`）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
+- 21:49:06 验收包（commit `b9e7823`，复核跟进后）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
 - 代码提交：`beb7ab0`（实现）→ `602ac82`（测试 + 记录）→ 复核跟进（策略导入提示文案/真实并集测试/内嵌弹层测试）→ docs
 
 ## 仍未做
