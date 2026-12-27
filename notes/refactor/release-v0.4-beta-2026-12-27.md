@@ -61,3 +61,5 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 - **release_hints force 路径**：`fix_existing(force=True)` 原来一律用 Fusion/Ultra 的 `version_guide()` → 新增 `_guide_for(tag)`（pro- / pro-max- 前缀走 `version_guide_pro()`）与 `_is_current()`；旧的六个 pro Release 指引刷新用的是一次性脚本（`build_release/_refresh_old_guides.py`，未入库），与此不冲突。
 - **版本号一致性测试**：新增 `tests/test_release_version_consistency.py` 1 条（`__version__` 推显示串 == app.py 字面；CHANGELOG 顶部、README 头部同版）。
 - **验收快照更新**：在发版提交上重跑 acceptance（见下）。
+- acceptance 刷新：23:05:46 @ 9ccb6d6，全 rc=0，pytest **1410 passed**（含新增版本一致性测试 1 条），
+otes/refactor/acceptance-latest-2026-12-27.json 已同步。
