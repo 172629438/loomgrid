@@ -18,12 +18,14 @@ def bind_engineer(
 
         first = next(iter(model.work_data().values()))
 
+        from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG
         report = engineer.diagnose(
             full,
             times,
             dates,
             province=model.province,
             billing=first.billing,
+            extensions_config=DEFAULT_EXT_CONFIG,
         )
 
         model.diagnostics = plain(report)
@@ -200,14 +202,31 @@ def bind_mpc(
     mpc_controller: Any,
 ) -> None:
     def mpc(model, payload, progress, cancel):
-        full, _, _ = model.full_load()
+        full, times, dates = model.full_load()
 
+        # system power (units × unit_power), not a single cabinet's power
+        scale = model.system_scale()
         config = mpc_config(
             battery_capacity_kwh=model.options.config_capacity,
-            battery_power_kw=model.options.unit_power,
+            battery_power_kw=scale["total_power"],
         )
 
-        result = mpc_controller(config).optimize(full)
+        # Use the selected month's tariff periods when available instead of
+        # the legacy hard-coded windows.
+        try:
+            from .model import month_number
+            keys = sorted(model.work_data())
+            if keys:
+                month = month_number(keys[0])
+                periods = model.strategy_periods.get(str(month))
+                if periods:
+                    config.tariff_periods = periods
+        except Exception:
+            pass
+
+        result = mpc_controller(config).optimize(
+            full, date_labels=dates, time_labels=times
+        )
 
         lines = [
             f"总充电：{result.total_charge_kwh:.0f} kWh",
@@ -368,9 +387,10 @@ def bind_monte_carlo(
             },
             "chart": {
                 "type": "monteCarlo",
-                "irr": plain(result.get("irr_samples", [])),
+                # risk.run_monte_carlo returns samples under result['samples']
+                "irr": plain(result.get("samples", {}).get("irr", [])),
                 "payback": plain(
-                    result.get("payback_samples", [])
+                    result.get("samples", {}).get("payback", [])
                 ),
             },
         }

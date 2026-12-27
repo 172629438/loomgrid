@@ -152,6 +152,13 @@ def _commit_overrides(runner, overrides):
     else:
         runner.data_overrides = dict(validated)
 
+    # 数据被覆盖后，基于旧数据算出的诊断缓存必须失效。
+    try:
+        from pro_max.analysis.compute_cache import _invalidate_compute_cache
+        _invalidate_compute_cache()
+    except Exception:
+        pass
+
     return True
 
 
@@ -317,4 +324,17 @@ def build_app_services(config_manager=None):
     if config_manager is not None:
         services["config_manager"] = config_manager
     services["health"] = _scan_health
+
+    # 电价快照时效：主窗启动时据此提示「电价数据已 N 个月未更新」。
+    try:
+        from pro_max.analysis.tariff_data import (
+            TARIFF_DB_LAST_UPDATED,
+            TARIFF_DB_STALE_DAYS,
+        )
+        services["price_data_version"] = str(TARIFF_DB_LAST_UPDATED)[:7]
+        services["price_check_months"] = max(
+            1, int(round(float(TARIFF_DB_STALE_DAYS) / 30.0))
+        )
+    except Exception:
+        pass
     return services

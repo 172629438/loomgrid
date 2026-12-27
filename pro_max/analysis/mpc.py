@@ -28,6 +28,9 @@ class MPCConfig:
     flat_price: float = 0.7
     demand_charge: float = 40
     capacity_line: float = 0
+    # Optional user time-of-use periods [{'start','end','type'}...] or
+    # [(start, end, type)...].  None keeps the legacy fixed window.
+    tariff_periods: list | None = None
 
 
 @dataclass
@@ -64,6 +67,31 @@ class MPCController:
 
     def _tariff(self, hour):
         cfg = self.config
+        periods = getattr(cfg, 'tariff_periods', None)
+        if periods:
+            for item in periods:
+                try:
+                    if isinstance(item, dict):
+                        s, e, t = item.get('start'), item.get('end'), item.get('type')
+                    else:
+                        s, e, t = item[0], item[1], item[2]
+                    s = float(s)
+                    e = float(e)
+                except (TypeError, ValueError, IndexError):
+                    continue
+                hit = (s <= hour < e) if s <= e else (hour >= s or hour < e)
+                if not hit:
+                    continue
+                kind = str(getattr(t, 'value', t)).lower()
+                if ('discharge' in kind or 'peak' in kind
+                        or '尖' in kind or '峰' in kind):
+                    return True, False, cfg.peak_price
+                if ('charge' in kind or 'valley' in kind
+                        or '谷' in kind):
+                    return False, True, cfg.valley_price
+                return False, False, cfg.flat_price
+            # 给了用户时段表后，未被任何时段覆盖的时刻是平段（不再回落到旧硬编码窗口）
+            return False, False, cfg.flat_price
         is_peak = (
             9 <= hour < 12
             or 14 <= hour < 17
@@ -225,6 +253,7 @@ class MPCController:
         for t in range(cfg.horizon_steps):
             load = net_load[t]
             hour = (t * freq / 60) % 24
+            step_start_saving = total_saving
 
             is_peak, is_valley, price = self._tariff(hour)
 
@@ -252,6 +281,8 @@ class MPCController:
                 pv_available = (
                     pv_pred[t] if t < len(pv_pred) else 0
                 )
+                # 贪心回退只吃光伏余电（与 greedy_dispatch_annual 的新能源消纳
+                # 口径一致）；无光伏时它本来就不主动从电网充电（tests 锁定）。
                 charge_power = min(
                     max_charge,
                     milp_ch if planned else pv_available,
@@ -292,6 +323,7 @@ class MPCController:
                     total_discharge += energy
                     total_saving += energy * price
 
+            step_saving = total_saving - step_start_saving
             soc = max(cfg.soc_min, min(cfg.soc_max, soc))
             trajectory[t + 1] = soc
 
@@ -301,7 +333,7 @@ class MPCController:
                 energy_kwh=power * dt,
                 soc_before=trajectory[t],
                 soc_after=soc,
-                cost_saving=total_saving,
+                cost_saving=step_saving,
                 predicted_load=load,
             ))
 
@@ -345,6 +377,10 @@ class MPCController:
         return len(self._history) - 1
 
     def feedback(self, actual_load: float, step_idx: int = -1):
+        # step_idx < 0 means "the latest recorded step" (the old default -1
+        # never matched the guard and silently dropped every feedback call).
+        if step_idx < 0:
+            step_idx = len(self._history) + step_idx
         if 0 <= step_idx < len(self._history):
             self._history[step_idx].actual_load = actual_load
 

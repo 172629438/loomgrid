@@ -257,9 +257,11 @@ class ForecastEngine:
         )[:horizon]
 
         if len(train) > horizon:
-            error = np.mean(
-                np.abs(train[-horizon:] - pred[:len(train[-horizon:])])
-            )
+            # True naive (last-period) error: compare each actual point with
+            # the value one horizon earlier.  Comparing the tiled template with
+            # itself always returned 0.0 and let naive dominate the ensemble.
+            lag_diff = np.abs(train[horizon:] - train[:-horizon])
+            error = float(np.mean(lag_diff[-horizon:]))
         else:
             error = np.mean(np.abs(train))
 
@@ -760,6 +762,30 @@ class ForecastEngine:
             else features
         )
 
+        # Out-of-sample validation: fit on inner train (drop last horizon),
+        # predict the holdout window and measure its error.  Those errors feed
+        # both the ensemble weights and the reported MAPE/RMSE/intervals; the
+        # old code compared the future forecast with the training tail.
+        holdout_models = None
+        holdout_errors = None
+        if horizon > 0 and len(train) > horizon * 2:
+            inner = train[:-horizon]
+            inner_feat = train_feat[:-horizon]
+            h_models, _h_err, _ = self._fit_candidates(
+                inner, inner_feat, n_pts, horizon
+            )
+            actual_hold = train[-horizon:]
+            h_errors = {}
+            h_valid = {}
+            for name, pred in h_models.items():
+                arr = np.asarray(pred, dtype=float)[:horizon]
+                if arr.shape[0] == horizon and np.all(np.isfinite(arr)):
+                    h_errors[name] = float(np.mean(np.abs(arr - actual_hold)))
+                    h_valid[name] = arr
+            if h_errors:
+                holdout_models = h_valid
+                holdout_errors = h_errors
+
         models, errors, stl_parts = self._fit_candidates(
             train,
             train_feat,
@@ -767,18 +793,36 @@ class ForecastEngine:
             horizon,
         )
 
-        point = self._select_models(models, errors, horizon)
+        selection_errors = errors
+        if holdout_errors:
+            common = {k: v for k, v in holdout_errors.items() if k in models}
+            if common:
+                selection_errors = common
+
+        point = self._select_models(models, selection_errors, horizon)
         self._last_data = train
 
         point, today = self._holiday_adjustment(point)
         point = self._cold_start(load_array, point, today)
 
-        count = min(horizon, len(train))
-
-        resid = (
-            train[-count:] - point[:count]
-            if count > 0 else np.empty(0)
-        )
+        resid = np.empty(0)
+        mape = rmse = 0.0
+        if holdout_errors and holdout_models is not None:
+            hp = np.zeros(horizon)
+            if len(holdout_errors) > 1 and cfg.auto_model:
+                weights = {n: 1.0 / max(e, 0.001) for n, e in holdout_errors.items()}
+                total_weight = sum(weights.values())
+                for name in holdout_errors:
+                    hp += weights[name] / total_weight * holdout_models[name]
+            else:
+                best = min(holdout_errors, key=holdout_errors.get)
+                hp = holdout_models[best]
+            actual_hold = train[-horizon:]
+            resid = actual_hold - hp
+            mape = float(np.mean(
+                np.abs(resid) / np.maximum(np.abs(actual_hold), 1)
+            ) * 100)
+            rmse = float(np.sqrt(np.mean(resid ** 2)))
 
         if len(resid):
             resid_std = np.std(resid)
@@ -789,19 +833,6 @@ class ForecastEngine:
             upper_95 = point + 1.96 * resid_std
         else:
             lower_80 = upper_80 = lower_95 = upper_95 = point
-
-        if len(train) > horizon and horizon > 0:
-            test = train[-horizon:]
-
-            mape = np.mean(np.abs(
-                (test - point[:len(test)]) / np.maximum(test, 1)
-            )) * 100
-
-            rmse = np.sqrt(
-                np.mean((test - point[:len(test)]) ** 2)
-            )
-        else:
-            mape = rmse = 0.0
 
         decomposition = self._decompose(
             point,

@@ -27,15 +27,14 @@ COMPUTE_CACHE_MAX = 64
 
 
 def _compute_cache_key(load_array: np.ndarray) -> str:
-    """计算负荷数据的轻量哈希键，用于缓存查询。"""
-    arr = np.asarray(load_array)
+    """计算负荷数据的完整内容哈希键（shape + 全部元素字节）。
+
+    v3.2 旧实现只取一位小数的 mean/std/min/max，形状相同、统计相近的两份
+    不同负荷会碰撞并共享同一份 diagnose 报告。现在按数组内容精确哈希。"""
+    arr = np.asarray(load_array, dtype=np.float64)
     h = hashlib.sha256()
     h.update(str(arr.shape).encode())
-    flat = arr.flatten()
-    h.update(
-        f"{float(np.mean(flat)):.1f},{float(np.std(flat)):.1f},"
-        f"{float(np.min(flat)):.1f},{float(np.max(flat)):.1f}".encode()
-    )
+    h.update(np.ascontiguousarray(arr).tobytes())
     return h.hexdigest()[:12]
 
 
@@ -64,8 +63,10 @@ def _data_fingerprint(df, config=None) -> str:
     h.update(",".join(sorted(df.columns)).encode())
     for col in ["consume", "produce"]:
         if col in df.columns:
-            s = df[col]
-            h.update(f"{s.mean():.1f},{s.std():.1f},{s.min():.1f},{s.max():.1f}".encode())
+            vals = np.ascontiguousarray(
+                df[col].to_numpy(dtype=np.float64, copy=False)
+            )
+            h.update(vals.tobytes())
     if config is not None:
         h.update(f"dr{config.discount_rate}".encode())
         h.update(f"dl{config.demand_limit}".encode())

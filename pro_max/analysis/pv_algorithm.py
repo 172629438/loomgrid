@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import math
+import logging
 from enum import Enum
 
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 
 # v2.19: 光伏模拟算法体系 - KLEIN代表日 + Haurwitz晴空 + 月均简化 + 自定义导入
@@ -713,7 +716,17 @@ def calc_pv_hourly_output(city: str, month: int, capacity_kw: float = 0,
             ac = mc.results.ac.fillna(0).values[:24]
             irrad = list(np.clip(ac / max(1.0, capacity_kw), 0, 1.2))
         except (ImportError, Exception) as e:
-            log.debug(f'pvlib 不可用: {e}, 回退 KLEIN'); irrad = [0.0] * 24
+            log.debug(f'pvlib 不可用: {e}, 回退 KLEIN')
+            curve = _PV_KLEIN_CURVES.get((city, month))
+            if curve:
+                irrad = list(curve)
+            else:
+                lat = CITY_LAT_LON.get(city, (35.0, 116.0))[0]
+                doy = _KLEIN_DAY_OF_YEAR[min(month - 1, 11)]
+                lf = _CITY_LINKE_FACTOR.get(city, 1.0)
+                linke = _LINKE_MONTHLY_BASE[min(month - 1, 11)] * lf
+                for h in range(24):
+                    irrad[h] = _haurwitz_clear_sky_ghi(lat, doy, h + 0.5, linke) / 1000.0
 
     elif algorithm == PVAlgorithm.CUSTOM:
         raise ValueError("PVAlgorithm.CUSTOM 需要提供 custom_irradiance 参数")
@@ -784,4 +797,3 @@ HAURWITZ = PVAlgorithm.HAURWITZ
 ERBS = PVAlgorithm.ERBS
 MONTHLY_AVG = PVAlgorithm.MONTHLY_AVG
 PVLIB = PVAlgorithm.PVLIB
-

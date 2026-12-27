@@ -62,12 +62,14 @@ def _diagnostic_summary(model):
     stage = "diagnose|%s|%r" % (model.province, billing)
 
     def _calc():
+        from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG
         report = EnergyStorageEngineer.diagnose(
             full,
             times,
             dates,
             province=model.province,
             billing=billing,
+            extensions_config=DEFAULT_EXT_CONFIG,
         )
 
         return report if isinstance(report, dict) else {}

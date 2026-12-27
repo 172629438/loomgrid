@@ -1445,6 +1445,9 @@ class AppBridge(QObject):
                 apply_files = bool(m.pop("__apply_to_all_files", False))
                 m.pop("__base_mapping", None)
                 sheets = list((pending.get("payload") or {}).get("sheets") or [])
+                fp = (pending.get("payload") or {}).get("file_path")
+                if fp:
+                    self._mappings[fp] = dict(m)
                 self._channel.reply(raw_token, {
                     "mapping": self._with_conventions(m),
                     "sheet": sheets[0] if sheets else "",
@@ -2011,7 +2014,7 @@ class AppBridge(QObject):
 
         self._ask("确认导入", "导入将覆盖当前配置，继续？", apply)
 
-    @Slot(str)
+    @Slot(str, result=bool)
     def saveProject(self, path):
         try:
             doc = project_document(
@@ -2028,13 +2031,15 @@ class AppBridge(QObject):
                 write_json(path, doc)
 
             self.toast.emit("项目已保存", "success")
+            return True
         except Exception as exc:
             self.message.emit("保存项目失败", str(exc))
+            return False
 
-    @Slot(str)
+    @Slot(str, result=bool)
     def loadProject(self, path):
         if self.locked:
-            return
+            return False
 
         try:
             loader = self._services.get("load_project")
@@ -2047,7 +2052,7 @@ class AppBridge(QObject):
 
         except Exception as exc:
             self.message.emit("加载项目失败", str(exc))
-            return
+            return False
 
         def apply(yes):
             if not yes or self.locked:
@@ -2081,6 +2086,7 @@ class AppBridge(QObject):
             self._ask("加载项目", "加载项目将替换当前文件列表，继续？", apply)
         else:
             apply(True)
+        return True
 
     # ---------- 健康、分析、模拟、批处理 ----------
 

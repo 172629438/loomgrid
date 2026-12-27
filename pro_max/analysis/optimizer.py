@@ -655,5 +655,6 @@ class StorageOptimizer:
 
         divisor = max(n_days, 1)
 
-        # Ultra 原贪心分支实际返回 0.0，而非累计的 dpv。
-        return dc / divisor, dd / divisor, 0.0
+        # v3.2.14: 返回真正的日均光伏充电量（旧实现恒返 0.0 使
+        # pv_utilization 与 pv 优先口径失真）。
+        return dc / divisor, dd / divisor, dpv / divisor
