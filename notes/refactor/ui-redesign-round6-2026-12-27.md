@@ -6,7 +6,7 @@
 
 - **Pro**：`pro/qml/Main.qml` 有 `densityOverride`（-1 跟随主题 / 0 标准 / 1 紧凑）→ `compactMode`；
   `MainMenuBar.qml` 视图 → 界面密度（标准 / 紧凑）→ `densityRequested(bool)` → `win.setCompactMode(compact)`；
-  `compactMode` 被主窗 / 菜单 / 文件队列（`defaultRowHeight` 等 4 处）消费；偏好写入 `workspaceSettings.density`。
+  `compactMode` 被主窗 / 菜单 / 文件队列（`FileListPanel.qml:34,37,559` 的行高与 `Main.qml:402` 工具条高度）消费；偏好写入 `workspaceSettings.density`。
 - **Pro Max**：`pro_max/qml/Main.qml` 有 `densityMode` → `dense` → `FilePanel.dense`（7 处）/ `MonitorPanel.dense`（6 处）；
   菜单 视图 → 界面密度（跟随设计系统 / 标准 / 紧凑）三档。
 - 结论：**之前几轮报告里写的「密度未接线」是错的**——第 1 轮（批 8/9）GPT 代码里已接。本轮已实测确认（代码消费点 + 菜单）。
