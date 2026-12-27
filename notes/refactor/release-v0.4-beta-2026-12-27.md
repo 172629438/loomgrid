@@ -31,7 +31,7 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 
 ## 3. 回归
 
-- pytest **1409 passed**（199 subtests）
+- pytest **1410 passed**（199 subtests；1409 + 版本一致性测试 1 条）
 - e2e_pro 9/9、e2e_promax 8/8（warnings 0）、user_walkthrough PASS、parity 双绿
 - acceptance 证据包：`notes/refactor/acceptance-bundle-2026-12-27.md`
 
@@ -39,8 +39,8 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 
 | tag | 标题 | 资产 | digit |
 |---|---|---|---|
-| `pro-v0.4-beta` | LoomGrid Pro v0.4 Beta — UI 彻底重构（Fluent Workspace） | LoomGrid-Pro-v0.4-beta-win64.zip 270774906 | sha256 与本地一致 ✓ |
-| `pro-max-v0.4-beta` | LoomGrid Pro Max v0.4 Beta — UI 彻底重构（Fluent Workspace） | LoomGrid-ProMax-v0.4-beta-win64.zip 270874127 | sha256 与本地一致 ✓ |
+| `pro-v0.4-beta` | LoomGrid Pro v0.4 Beta — UI 彻底重构（Fluent Workspace） | LoomGrid-Pro-v0.4-beta-win64.zip 270772418 | sha256 与本地一致 ✓ |
+| `pro-max-v0.4-beta` | LoomGrid Pro Max v0.4 Beta — UI 彻底重构（Fluent Workspace） | LoomGrid-ProMax-v0.4-beta-win64.zip 270872167 | sha256 与本地一致 ✓ |
 
 - 正文用 `tools/release_hints.py` 的 `compose_pro()` 拼装：顶部 `<!-- dl-hint -->` 下载指引 + 末尾 `<!-- ver-guide -->` 版本指引（新增 `PROD_PRO` / `PROD_PROMAX` / `version_guide_pro()` / `compose_pro()`）。
 - 旧版版本指引一并刷新：`pro-v0.1..v0.3-beta` 与 `pro-max-v0.1..v0.3-beta` 六个 Release 的「该用哪个版本」改为指向 v0.4（如实标注「这是历史版本」）。
@@ -54,12 +54,12 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 ## 6. 复核跟进（独立只读复核后的修正）
 
 - **zip 清理重打**：首次 zip 把运行时产物带进了包（Pro 的 `column_mapping_config.json`、两程序 `_internal/build_release/e2e_*_report.json`）。删掉后重打：
-  Pro 4034 文件、ProMax 4056 文件；SHA-256 更新为 `18ec8248…` / `7606df1a…`（本文件表格已改）；GitHub Release 资产已删旧传新、正文 SHA 同步 PATCH。
+  Pro 4034 文件、ProMax 4056 文件；SHA-256 更新为 `18ec8248…` / `7606df1a…`（本文件表格已改）；GitHub Release 资产已删旧传新、正文 SHA 同步 PATCH；gh 回读快照重取（`build_release/_relv04_*_new.json`：digest/size/正文 SHA 均为新值）。
 - **README 链接错**：`README.md:223`「上一个 Beta」被全局替换误改成指向 v0.4 自身 → 改回 v0.3-beta 链接。
 - **docs 遗留**：`docs/旧版界面与动效设计.md:4` 的「v0.3 Beta 的界面实拍…」→ v0.4 Beta。
 - **本地 tag**：`git fetch --tags` 后本地已有 `pro-v0.4-beta` / `pro-max-v0.4-beta`。
 - **release_hints force 路径**：`fix_existing(force=True)` 原来一律用 Fusion/Ultra 的 `version_guide()` → 新增 `_guide_for(tag)`（pro- / pro-max- 前缀走 `version_guide_pro()`）与 `_is_current()`；旧的六个 pro Release 指引刷新用的是一次性脚本（`build_release/_refresh_old_guides.py`，未入库），与此不冲突。
 - **版本号一致性测试**：新增 `tests/test_release_version_consistency.py` 1 条（`__version__` 推显示串 == app.py 字面；CHANGELOG 顶部、README 头部同版）。
 - **验收快照更新**：在发版提交上重跑 acceptance（见下）。
-- acceptance 刷新：23:05:46 @ 9ccb6d6，全 rc=0，pytest **1410 passed**（含新增版本一致性测试 1 条），
-otes/refactor/acceptance-latest-2026-12-27.json 已同步。
+- acceptance 刷新：23:05:46 @ 9ccb6d6，全 rc=0，pytest **1410 passed**（含新增版本一致性测试 1 条），`notes/refactor/acceptance-latest-2026-12-27.json` 已同步。
+- **重打后复测**：清掉运行时产物重打 zip 之后，再跑一次 `python tools/exe_deep_test.py --with-e2e`（exe 字节未变，只为把证据链补回）：结果见 `build_release/exe_deep_test_v04_rerun.json.log`。

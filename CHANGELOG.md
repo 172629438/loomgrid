@@ -9,7 +9,7 @@
 ## pro v0.4 Beta / pro max v0.4 Beta — UI 彻底重构（Fluent Workspace）+ 密度 / 主题 / 来源小尾巴清零 — 2026-12-27
 
 > 第 1–9 轮 UI 重构：Fluent Workspace 设计系统（浅色基准、双主题）、Pro 主窗、两程序全部对话框与辅助窗、界面密度两档、主题跟随系统、C15 策略来源。
-> 记录：`notes/refactor/gpt-ui-redesign-2026-12-27.md`、`ui-redesign-round1..9-2026-12-27.md`；验收：pytest **1409 passed**，e2e_pro 9/9、e2e_promax 8/8（warnings 0），walkthrough PASS，exe 冻结包 9/9 & 8/8。
+> 记录：`notes/refactor/gpt-ui-redesign-2026-12-27.md`、`ui-redesign-round1..9-2026-12-27.md`；验收：pytest **1410 passed**，e2e_pro 9/9、e2e_promax 8/8（warnings 0），walkthrough PASS，exe 冻结包 9/9 & 8/8。
 
 - **设计系统**：`lgui/theme.py` 重写为 Fluent 中性灰 + 系统蓝、浅色为基准的双主题 token（类型/间距/圆角/动效/字号），公共控件 `LgBtn` 分档 26/28/32，`DesignGallery.qml` 展示页。
 - **窗口**：Pro 主窗（去品牌横幅、恢复纵向作业结构）；Pro / Pro Max 的 MappingDialog、ExportConfirmDialog、PreviewDialog（含 Pro Max 预览家族 6 件）、ProfessionalWindow 及辅助窗、策略管理（C7 / C15）、Pro Max 欢迎层——全量换新并过截图验收。
