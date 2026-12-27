@@ -20,7 +20,8 @@
 - **Pro**：`PreviewAppBridge.followSystemTheme()` slot（`system_theme('light')` → `setTheme`）；
   菜单 `视图 → 主题 → 跟随系统` 由原来的禁用「（暂不可用）」改成可点，经 `followSystemThemeRequested` 信号接到 `app.followSystemTheme()`。
 - **Pro Max**：`AppBridge.followSystemTheme()` slot；`Main.qml` 主题子菜单新增「跟随系统」项。
-- 默认主题仍为浅色（第 1 轮验收口径不变）——「跟随系统」是菜单里的显式选择，不改变初始默认。
+- **Pro 启动即跟随系统**：`pro/app.py` 用 `theme_map(system_theme())`，`PreviewAppBridge._theme_name` 也用 `system_theme('light')` → 开机就是系统深浅（本机 deep）；`theme_map()` 函数自身的默认仍是 `'light'`（第 1 轮验收口径）。
+- **Pro Max**：默认主题仍来自配置 `dark_theme`（旧有偏好），主题菜单里可点「跟随系统」立即切换并写回配置。
 - 新测试 `tests/test_theme_system.py`（6 条）：注册表 1/0 映射、异常回退、Pro/Pro Max 菜单接线、密度菜单存在。
 
 ## 三、验收证据

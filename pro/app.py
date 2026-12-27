@@ -88,8 +88,10 @@ def main(argv=None):
     app.lastWindowClosed.connect(lambda: app.exit(0))
 
     engine.rootContext().setContextProperty('app', bridge)
-    # 2026-12-27 Fluent 重构：默认浅色（theme_name 也改成 light，二者保持一致）
-    engine.rootContext().setContextProperty('theme', theme_map('light'))
+    # 2026-12-27：启动默认跟随系统深浅色（读 Windows AppsUseLightTheme；取不到回退浅色）
+    from lgui.theme import system_theme
+
+    engine.rootContext().setContextProperty('theme', theme_map(system_theme()))
     from pro.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
 
