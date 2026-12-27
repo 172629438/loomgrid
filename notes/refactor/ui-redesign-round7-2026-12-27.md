@@ -85,8 +85,8 @@
 - `python -m pytest tests -q` → **1397 passed**（1385 + 本轮新 12 条），199 subtests
 - `tools/parity_pro.py` / `tools/parity_pro_max.py` → ALL GREEN
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS；`tools/user_walkthrough.py` → PASS
-- 20:42:04 验收包（commit `974fc04`）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
-- 代码提交：`eb9139b`（实现）→ `974fc04`（测试 + 截图工具）
+- 20:49:51 验收包（commit `0f6bf0f`，即复核 P0 修复后的 HEAD）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
+- 代码提交：`eb9139b`（实现）→ `974fc04`（测试 + 截图工具）→ `27f8e1a`（记录 + 首次 acceptance）→ `0f6bf0f`（复核 P0：groupGap 两 token + A5.1 表解析测试）
 
 ## 仍未做
 
