@@ -292,6 +292,14 @@ def _pmax_preview_pass(sh, app, b, w):
         sh.pump(20)
     except Exception:  # noqa: BLE001
         pass
+    # 2026-12-27 C12 重构：宽屏才默认展开右侧设置栏（layoutBand===3）；
+    # 之前没展开时 4 个页签截图会一模一样。直接把它打开。
+    try:
+        w.setProperty('navigationRequested', True)
+        w.setProperty('settingsRequested', True)
+    except Exception:  # noqa: BLE001
+        pass
+    sh.pump(20)
     sh.save_window(w, 'pro_max_03_preview_data.png', '预览对话框 · 数据页')
     for idx, tag in ((1, 'curve'), (2, 'strategy'), (3, 'output')):
         try:

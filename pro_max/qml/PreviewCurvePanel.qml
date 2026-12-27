@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -27,25 +29,358 @@ ScrollView {
         Boolean(f.fit_enabled)
         && f.fit_algorithm !== "none"
 
+    readonly property bool busy: b.busy
+
+    property int resamplingTo: 0
+
+    onBusyChanged: {
+        if (!busy)
+            resamplingTo = 0
+    }
+
+    function face(token, strong) {
+        if (typeof token !== "number")
+            return token
+
+        return Qt.font({
+            pixelSize: token,
+            weight: strong ? Font.DemiBold : Font.Normal
+        })
+    }
+
     clip: true
 
+    leftPadding: theme.sp3
+    rightPadding: Math.max(
+        theme.sp3,
+        effectiveScrollBarWidth + theme.sp1
+    )
+    topPadding: theme.sp2
+    bottomPadding: theme.sp3
+
     contentWidth: availableWidth
+    contentHeight: sections.implicitHeight
 
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-    component Section: GroupBox {
+    font: root.face(theme.fControl, false)
+
+    palette.window: theme.surface
+    palette.windowText: theme.textPrimary
+    palette.base: theme.surfaceInput
+    palette.text: theme.textPrimary
+    palette.button: theme.surfaceRaised
+    palette.buttonText: theme.textPrimary
+    palette.mid: theme.border
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.onAccent
+    palette.placeholderText: theme.textTertiary
+
+    palette.disabled.text: theme.textDisabled
+    palette.disabled.buttonText: theme.textDisabled
+    palette.disabled.windowText: theme.textDisabled
+    palette.disabled.button: theme.disabledBg
+
+    background: Rectangle {
+        color: theme.surface
+    }
+
+    // 分组采用独立展开状态，避免切换参数时关闭其他已展开的分组。
+    component FoldSection: ColumnLayout {
+        id: section
+
+        required property string title
+
+        property alias expanded: header.checked
+        property string summary: ""
+
+        default property alias sectionContent: fields.data
+
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
 
-        font.bold: true
+        spacing: 0
+
+        ToolButton {
+            id: header
+
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredHeight: theme.tabHeight
+
+            checkable: true
+            hoverEnabled: true
+
+            text: section.title
+
+            leftPadding: theme.sp1
+            rightPadding: theme.sp1
+
+            Accessible.name: section.title
+
+            background: Rectangle {
+                radius: theme.radiusCtl
+
+                color: header.down
+                       ? theme.surfacePressed
+                       : header.hovered
+                         ? theme.surfaceHover
+                         : theme.transparent
+
+                border.width: header.visualFocus ? 1 : 0
+                border.color: theme.focus
+            }
+
+            contentItem: RowLayout {
+                spacing: theme.sp2
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    text: section.title
+
+                    font: root.face(theme.fBodyStrong, true)
+                    color: theme.textPrimary
+
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                Label {
+                    visible: !header.checked
+                             && section.summary.length > 0
+
+                    Layout.maximumWidth: header.width * 0.42
+                    Layout.minimumWidth: 0
+
+                    text: section.summary
+
+                    font: root.face(theme.fCaption, false)
+                    color: theme.textTertiary
+
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                Item {
+                    Layout.preferredWidth: 16
+                    Layout.preferredHeight: 16
+
+                    // 使用几何图形绘制展开标记，不依赖字体图标。
+                    Rectangle {
+                        anchors.centerIn: parent
+
+                        width: 10
+                        height: 1.5
+                        radius: 0.75
+
+                        color: theme.textSecondary
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+
+                        visible: !header.checked
+
+                        width: 1.5
+                        height: 10
+                        radius: 0.75
+
+                        color: theme.textSecondary
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: fields
+
+            visible: header.checked
+
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+
+            Layout.topMargin: theme.sp1
+            Layout.bottomMargin: theme.sp3
+            Layout.leftMargin: theme.sp1
+            Layout.rightMargin: theme.sp1
+
+            spacing: theme.sp2
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+
+            color: theme.borderSubtle
+        }
+    }
+
+    component FieldLabel: Label {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        font: root.face(theme.fBody, false)
+
+        color: enabled
+               ? theme.textPrimary
+               : theme.textDisabled
+
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+
+    component HintLabel: Label {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        font: root.face(theme.fCaption, false)
+        color: theme.textSecondary
+
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+
+    component PanelButton: Button {
+        id: button
+
+        property bool primary: false
+
+        Layout.minimumWidth: 0
+
+        implicitHeight: primary
+                        ? theme.primaryHeight
+                        : theme.controlHeight
+
+        leftPadding: theme.sp3
+        rightPadding: theme.sp3
+
+        hoverEnabled: true
+        highlighted: primary
+
+        font: root.face(theme.fControl, false)
+
+        contentItem: Text {
+            text: button.text
+            font: button.font
+
+            color: !button.enabled
+                   ? theme.textDisabled
+                   : button.primary
+                     ? theme.onAccent
+                     : theme.textPrimary
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            implicitHeight: theme.controlHeight
+            implicitWidth: 64
+
+            radius: theme.radiusCtl
+
+            color: !button.enabled
+                   ? theme.disabledBg
+                   : button.primary
+                     ? button.down
+                       ? theme.accentPressed
+                       : button.hovered
+                         ? theme.accentHover
+                         : theme.accent
+                     : button.down
+                       ? theme.surfacePressed
+                       : button.hovered
+                         ? theme.surfaceHover
+                         : theme.surfaceRaised
+
+            border.width: button.visualFocus ? 2 : 1
+
+            border.color: button.visualFocus
+                          ? theme.focus
+                          : button.primary && button.enabled
+                            ? theme.transparent
+                            : theme.border
+        }
+    }
+
+    component Choice: ComboBox {
+        id: choice
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.controlHeight
+
+        hoverEnabled: true
+
+        font: root.face(theme.fControl, false)
+
+        background: Rectangle {
+            implicitHeight: theme.controlHeight
+            implicitWidth: 100
+
+            radius: theme.radiusCtl
+
+            color: !choice.enabled
+                   ? theme.disabledBg
+                   : choice.down
+                     ? theme.surfacePressed
+                     : choice.hovered
+                       ? theme.surfaceHover
+                       : theme.surfaceInput
+
+            border.width: choice.visualFocus ? 2 : 1
+
+            border.color: choice.visualFocus
+                          ? theme.focus
+                          : choice.hovered && choice.enabled
+                            ? theme.borderStrong
+                            : theme.border
+        }
     }
 
     component OptionCheck: CheckBox {
-        implicitHeight: theme.ctlSm
+        id: option
+
         required property string field
 
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.controlHeight
+
+        topPadding: 0
+        bottomPadding: 0
+        leftPadding: 0
+        rightPadding: 0
+
+        spacing: theme.sp2
+
+        hoverEnabled: true
+
+        font: root.face(theme.fControl, false)
 
         checked: Boolean(root.f[field])
+
+        contentItem: Text {
+            leftPadding: option.indicator
+                         ? option.indicator.width + option.spacing
+                         : 0
+
+            text: option.text
+            font: option.font
+
+            color: option.enabled
+                   ? theme.textPrimary
+                   : theme.textDisabled
+
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
 
         onToggled: {
             if (root.b.active
@@ -56,7 +391,7 @@ ScrollView {
     }
 
     component DecimalSpin: SpinBox {
-        id: number
+        id: numberBox
 
         property int decimals: 1
         property real realFrom: 0
@@ -69,171 +404,199 @@ ScrollView {
 
         signal edited(real result)
 
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.controlHeight
+
         editable: true
+        hoverEnabled: true
+
+        font: root.face(theme.fControl, false)
 
         from: Math.round(realFrom * factor)
         to: Math.round(realTo * factor)
-        stepSize: Math.round(realStep * factor)
+
+        stepSize: Math.max(
+            1,
+            Math.round(realStep * factor)
+        )
 
         value: Math.round(realValue * factor)
 
         validator: DoubleValidator {
-            bottom: number.realFrom
-            top: number.realTo
-            decimals: number.decimals
+            bottom: numberBox.realFrom
+            top: numberBox.realTo
+
+            decimals: numberBox.decimals
+            locale: numberBox.locale.name
 
             notation: DoubleValidator.StandardNotation
         }
 
         textFromValue: function(value, locale) {
             return Number(
-                value / factor
-            ).toLocaleString(locale, "f", decimals)
+                value / numberBox.factor
+            ).toLocaleString(
+                locale,
+                "f",
+                numberBox.decimals
+            )
         }
 
         valueFromText: function(text, locale) {
-            const result =
-                Number.fromLocaleString(locale, text)
+            const result = Number.fromLocaleString(
+                locale,
+                text
+            )
 
-            return Math.round(result * factor)
+            return Math.round(result * numberBox.factor)
+        }
+
+        background: Rectangle {
+            implicitHeight: theme.controlHeight
+            implicitWidth: 120
+
+            radius: theme.radiusCtl
+
+            color: numberBox.enabled
+                   ? theme.surfaceInput
+                   : theme.disabledBg
+
+            border.width: numberBox.activeFocus ? 2 : 1
+
+            border.color: numberBox.activeFocus
+                          ? theme.focus
+                          : numberBox.hovered
+                            ? theme.borderStrong
+                            : theme.border
         }
 
         onValueModified: edited(value / factor)
     }
 
     ColumnLayout {
+        id: sections
+
         width: root.availableWidth
-        spacing: 10
 
-        Section {
-            title: "⏱ 数据精度"
+        spacing: theme.sp1
 
-            ColumnLayout {
-                anchors.fill: parent
+        // ---------------------------------------------------------
+        // 数据精度
+        // ---------------------------------------------------------
+
+        FoldSection {
+            title: "数据精度"
+
+            expanded: true
+
+            summary: root.v.precision || "自动检测"
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                spacing: theme.sp1
 
                 Label {
                     text: "当前精度："
-                          + (root.v.precision || "自动检测")
 
-                    color: root.ui.accent
-                    font.bold: true
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-
-                    ComboBox {
-                        id: resolution
-
-                        Layout.fillWidth: true
-
-                        model: [
-                            "保持原精度",
-                            "5 分钟",
-                            "15 分钟",
-                            "30 分钟",
-                            "60 分钟"
-                        ]
-                    }
-
-                    Button {
-                        implicitHeight: theme.ctlMd
-                        text: "应用"
-                        highlighted: true
-
-                        enabled: resolution.currentIndex > 0
-                                 && root.caps.resample
-                                 && !root.b.busy
-
-                        onClicked: {
-                            const minutes = [
-                                0, 5, 15, 30, 60
-                            ][resolution.currentIndex]
-
-                            root.b.applyPrecision(minutes)
-                            resolution.currentIndex = 0
-                        }
-                    }
+                    font: root.face(theme.fBody, false)
+                    color: theme.textSecondary
                 }
 
                 Label {
                     Layout.fillWidth: true
-                    visible: !root.caps.resample
+                    Layout.minimumWidth: 0
 
-                    text: "需接入原重采样算法"
-                    color: root.ui.muted
-                    wrapMode: Text.Wrap
+                    text: root.v.precision || "自动检测"
+
+                    font: root.face(theme.fBodyStrong, true)
+                    color: theme.textPrimary
+
+                    elide: Text.ElideRight
                 }
             }
-        }
 
-        Section {
-            title: "曲线融合"
+            RowLayout {
+                Layout.fillWidth: true
 
-            ColumnLayout {
-                anchors.fill: parent
+                spacing: theme.sp2
 
-                ComboBox {
-                    id: fuseMode
+                Choice {
+                    id: resolution
 
-                    Layout.fillWidth: true
+                    enabled: Boolean(root.caps.resample)
+                             && !root.busy
 
                     model: [
-                        "叠加（A+B）",
-                        "相减（A-B）",
-                        "加权混合"
+                        "保持原精度",
+                        "5 分钟",
+                        "15 分钟",
+                        "30 分钟",
+                        "60 分钟"
                     ]
                 }
 
-                RowLayout {
-                    visible: fuseMode.currentIndex === 2
+                PanelButton {
+                    text: "应用"
 
-                    Slider {
-                        id: fuseWeight
+                    Layout.preferredWidth: 64
+                    Layout.preferredHeight: theme.controlHeight
 
-                        Layout.fillWidth: true
+                    primary: true
 
-                        from: 0
-                        to: 100
-                        value: 50
-                        stepSize: 1
+                    enabled: resolution.currentIndex > 0
+                             && root.caps.resample
+                             && !root.busy
+
+                    onClicked: {
+                        const minutes = [
+                            0, 5, 15, 30, 60
+                        ][resolution.currentIndex]
+
+                        root.resamplingTo = minutes
+
+                        root.b.applyPrecision(minutes)
+
+                        resolution.currentIndex = 0
+
+                        if (!root.busy)
+                            root.resamplingTo = 0
                     }
-
-                    Label {
-                        text: Math.round(fuseWeight.value) + "%"
-                    }
                 }
+            }
 
-                Button {
-                    implicitHeight: theme.ctlMd
-                    Layout.fillWidth: true
+            HintLabel {
+                visible: root.resamplingTo > 0
+                         && root.busy
 
-                    text: "选择文件并融合"
+                text: "正在重采样，目标精度："
+                      + root.resamplingTo
+                      + " 分钟"
 
-                    enabled: root.caps.fusion && !root.b.busy
+                color: theme.accent
+            }
 
-                    onClicked: root.b.invoke("fusion")
-                }
+            HintLabel {
+                visible: !root.caps.resample
 
-                Label {
-                    Layout.fillWidth: true
-                    visible: !root.caps.fusion
-
-                    text: "融合文件映射与 A/B 视图将在后续接入。"
-
-                    color: root.ui.muted
-                    wrapMode: Text.Wrap
-                }
+                text: "需接入原重采样算法"
             }
         }
 
-        Section {
+        // ---------------------------------------------------------
+        // 常用曲线显示
+        // ---------------------------------------------------------
+
+        FoldSection {
             title: "曲线显示"
 
-            ColumnLayout {
-                anchors.fill: parent
+            expanded: true
 
-                spacing: 3
+            ColumnLayout {
+                Layout.fillWidth: true
+
+                spacing: 0
 
                 OptionCheck {
                     field: "show_daily"
@@ -254,25 +617,44 @@ ScrollView {
                     field: "mark_anomalies"
                     text: "标记异常值（零 / 负）"
                 }
+            }
+        }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: root.ui.borderColor
+        // ---------------------------------------------------------
+        // 算法拟合
+        // ---------------------------------------------------------
+
+        FoldSection {
+            title: "算法拟合"
+
+            expanded: false
+
+            summary: root.fitting ? "已启用" : ""
+
+            OptionCheck {
+                field: "fit_enabled"
+                text: "启用算法拟合曲线"
+
+                enabled: !root.busy
+
+                font: root.face(theme.fBodyStrong, true)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
+                spacing: theme.sp2
+
+                enabled: Boolean(root.f.fit_enabled)
+                         && !root.busy
+
+                FieldLabel {
+                    text: "拟合方法"
                 }
 
-                OptionCheck {
-                    field: "fit_enabled"
-                    text: "启用算法拟合曲线"
-                    font.bold: true
-                }
-
-                ComboBox {
+                Choice {
                     id: fitAlgo
-
-                    Layout.fillWidth: true
-
-                    enabled: Boolean(root.f.fit_enabled)
 
                     model: root.v.fitAlgorithms || []
 
@@ -283,17 +665,15 @@ ScrollView {
                         const list = root.v.fitAlgorithms || []
 
                         for (let i = 0; i < list.length; ++i) {
-                            if (
-                                list[i].key
-                                === root.f.fit_algorithm
-                            )
+                            if (list[i].key === root.f.fit_algorithm)
                                 return i
                         }
 
-                        return 0
+                        return list.length > 0 ? 0 : -1
                     }
 
                     ToolTip.visible: hovered
+                    ToolTip.delay: 450
 
                     ToolTip.text:
                         "分位数包络：快速取代表性包络线\n"
@@ -304,162 +684,297 @@ ScrollView {
                         + "AHC-DTW：凝聚层次与 DTW"
 
                     onActivated: {
-                        root.b.setField(
-                            "fit_algorithm",
-                            currentValue
-                        )
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-
-                    visible: root.fitting
-                             && root.fitSpec.label !== ""
-
-                    Label {
-                        text: root.fitSpec.label + "："
-                        color: root.ui.fg
-                    }
-
-                    DecimalSpin {
-                        Layout.fillWidth: true
-
-                        realFrom: root.fitSpec.min
-                        realTo: root.fitSpec.max
-                        realStep: root.fitSpec.step
-
-                        realValue: Number(
-                            root.f.fit_param || 0
-                        )
-
-                        decimals: root.fitSpec.integer ? 0 : 1
-
-                        onEdited: function(result) {
+                        if (currentIndex >= 0) {
                             root.b.setField(
-                                "fit_param",
-                                result
+                                "fit_algorithm",
+                                currentValue
                             )
                         }
                     }
+                }
 
-                    Label {
-                        text: root.fitSpec.suffix || ""
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    visible: root.fitting
+                             && Boolean(root.fitSpec.label)
+
+                    spacing: theme.sp1
+
+                    FieldLabel {
+                        text: root.fitSpec.label + "："
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        spacing: theme.sp2
+
+                        DecimalSpin {
+                            Layout.fillWidth: true
+
+                            realFrom: root.fitSpec.min
+                            realTo: root.fitSpec.max
+                            realStep: root.fitSpec.step
+
+                            realValue: Number(
+                                root.f.fit_param || 0
+                            )
+
+                            decimals: root.fitSpec.integer ? 0 : 1
+
+                            onEdited: function(result) {
+                                root.b.setField(
+                                    "fit_param",
+                                    result
+                                )
+                            }
+                        }
+
+                        Label {
+                            visible: text.length > 0
+
+                            text: root.fitSpec.suffix || ""
+
+                            font: root.face(theme.fCaption, false)
+                            color: theme.textSecondary
+                        }
                     }
                 }
 
-                Rectangle {
+                Label {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
 
                     visible: root.fitting
                              && Boolean(root.v.fitGuide)
 
-                    implicitHeight: guide.implicitHeight + 16
+                    padding: theme.sp2
 
-                    color: Qt.alpha(root.ui.accent, 0.10)
-                    radius: root.ui.radius
+                    text: root.v.fitGuide || ""
 
-                    border.color: Qt.alpha(root.ui.accent, 0.30)
+                    font: root.face(theme.fCaption, false)
+                    color: theme.textSecondary
+
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+
+                    background: Rectangle {
+                        color: theme.surfaceSubtle
+
+                        radius: theme.radiusCtl
+                        border.color: theme.borderSubtle
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+
+                    spacing: 0
+
+                    OptionCheck {
+                        field: "replace_with_fit"
+                        text: "拟合曲线替代原始日线"
+
+                        enabled: root.fitting
+                    }
+
+                    OptionCheck {
+                        field: "show_fit_clusters"
+                        text: "显示各簇独立曲线"
+
+                        enabled: root.fitting
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: theme.controlHeight
+
+                        OptionCheck {
+                            anchors.fill: parent
+
+                            field: "auto_k"
+                            text: "自动选择聚类数"
+
+                            enabled: root.fitting
+                                     && root.caps.autoK
+                        }
+
+                        HoverHandler {
+                            id: autoKHover
+                        }
+
+                        ToolTip.visible: autoKHover.hovered
+                        ToolTip.delay: 450
+
+                        ToolTip.text: root.caps.autoK
+                                      ? "根据原分析模块自动选择聚类数"
+                                      : "当前分析模块尚未接入自动聚类数"
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 曲线融合
+        // ---------------------------------------------------------
+
+        FoldSection {
+            title: "曲线融合"
+
+            expanded: false
+
+            summary: root.caps.fusion ? "" : "不可用"
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
+                enabled: Boolean(root.caps.fusion)
+
+                spacing: theme.sp2
+
+                FieldLabel {
+                    text: "融合方式"
+                }
+
+                Choice {
+                    id: fuseMode
+
+                    model: [
+                        "叠加（A+B）",
+                        "相减（A-B）",
+                        "加权混合"
+                    ]
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    visible: fuseMode.currentIndex === 2
+
+                    spacing: theme.sp2
+
+                    Slider {
+                        id: fuseWeight
+
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+
+                        from: 0
+                        to: 100
+
+                        value: 50
+                        stepSize: 1
+
+                        snapMode: Slider.SnapAlways
+                    }
 
                     Label {
-                        id: guide
+                        Layout.preferredWidth: 44
 
-                        anchors.fill: parent
-                        anchors.margins: 8
+                        text: Math.round(fuseWeight.value) + "%"
 
-                        text: root.v.fitGuide || ""
-                        color: root.ui.accent
+                        font: root.face(theme.fBodyStrong, true)
 
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
+                        color: enabled
+                               ? theme.textPrimary
+                               : theme.textDisabled
+
+                        horizontalAlignment: Text.AlignRight
                     }
                 }
 
-                OptionCheck {
-                    field: "replace_with_fit"
-                    text: "拟合曲线替代原始日线"
-
-                    enabled: root.fitting
-                }
-
-                OptionCheck {
-                    field: "show_fit_clusters"
-                    text: "显示各簇独立曲线"
-
-                    enabled: root.fitting
-                }
-
-                OptionCheck {
-                    field: "auto_k"
-                    text: "自动选择聚类数"
-
-                    enabled: root.fitting && root.caps.autoK
-
-                    ToolTip.visible: hovered
-                    ToolTip.text: root.caps.autoK
-                                  ? "根据原分析模块自动选择聚类数"
-                                  : "当前分析模块尚未接入自动聚类数"
-                }
-
-                Rectangle {
+                PanelButton {
                     Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: root.ui.borderColor
+
+                    text: "选择文件并融合"
+
+                    enabled: root.caps.fusion
+                             && !root.busy
+
+                    onClicked: root.b.invoke("fusion")
+                }
+            }
+
+            HintLabel {
+                visible: !root.caps.fusion
+
+                text: "当前环境不支持曲线融合。"
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 数据清洗
+        // ---------------------------------------------------------
+
+        FoldSection {
+            title: "数据清洗"
+
+            expanded: false
+
+            summary: !root.caps.clean
+                     ? "不可用"
+                     : root.f.clean_enabled
+                       ? "已启用"
+                       : ""
+
+            OptionCheck {
+                field: "clean_enabled"
+
+                text: "启用数据清洗（剔除异常日）"
+
+                enabled: Boolean(root.caps.clean)
+
+                font: root.face(theme.fBodyStrong, true)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
+                enabled: Boolean(root.f.clean_enabled)
+                         && root.caps.clean
+
+                spacing: theme.sp2
+
+                FieldLabel {
+                    text: "异常日处理方式"
                 }
 
-                OptionCheck {
-                    field: "clean_enabled"
+                Choice {
+                    enabled: !root.busy
 
-                    text: "启用数据清洗（剔除异常日）"
+                    model: [
+                        "中位日替换",
+                        "直接剔除"
+                    ]
 
-                    font.bold: true
+                    currentIndex:
+                        root.f.clean_mode === "exclude" ? 1 : 0
 
-                    enabled: root.caps.clean
+                    onActivated: root.b.setField(
+                        "clean_mode",
+                        currentIndex === 0
+                            ? "replace"
+                            : "exclude"
+                    )
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
 
-                    enabled: Boolean(root.f.clean_enabled)
-                             && root.caps.clean
-                             && !root.b.busy
-
-                    ComboBox {
-                        Layout.fillWidth: true
-
-                        model: [
-                            "中位日替换",
-                            "直接剔除"
-                        ]
-
-                        currentIndex:
-                            root.f.clean_mode === "exclude" ? 1 : 0
-
-                        onActivated: root.b.setField(
-                            "clean_mode",
-                            currentIndex === 0
-                                ? "replace" : "exclude"
-                        )
-                    }
-
-                    Button {
-                        implicitHeight: theme.ctlMd
-                        text: "执行清洗"
-
-                        highlighted: true
-
-                        onClicked: root.b.executeCleaning()
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-
-                    enabled: Boolean(root.f.clean_enabled)
-                             && root.caps.clean
+                    spacing: theme.sp2
 
                     Label {
                         text: "MAD 阈值："
+
+                        font: root.face(theme.fBody, false)
+
+                        color: enabled
+                               ? theme.textPrimary
+                               : theme.textDisabled
                     }
 
                     DecimalSpin {
@@ -469,8 +984,9 @@ ScrollView {
                         realTo: 10.0
                         realStep: 0.5
 
-                        realValue:
-                            Number(root.f.clean_threshold || 3)
+                        realValue: Number(
+                            root.f.clean_threshold || 3
+                        )
 
                         onEdited: function(result) {
                             root.b.setField(
@@ -481,240 +997,355 @@ ScrollView {
                     }
                 }
 
-                Label {
+                PanelButton {
                     Layout.fillWidth: true
 
-                    visible: Boolean(root.v.cleanStatus)
+                    text: "执行清洗"
 
-                    text: root.v.cleanStatus || ""
+                    enabled: !root.busy
 
-                    color: root.ui.accent
-                    wrapMode: Text.Wrap
+                    primary: true
+
+                    onClicked: root.b.executeCleaning()
                 }
+            }
 
-                Label {
-                    Layout.fillWidth: true
+            HintLabel {
+                visible: Boolean(root.v.cleanStatus)
 
-                    visible: !root.caps.clean
+                text: root.v.cleanStatus || ""
 
-                    text: "需接入原 MAD 清洗算法"
+                color: theme.accent
+            }
 
-                    color: root.ui.muted
-                    wrapMode: Text.Wrap
-                }
+            HintLabel {
+                visible: !root.caps.clean
+
+                text: "需接入原 MAD 清洗算法"
             }
         }
 
-        Section {
+        // ---------------------------------------------------------
+        // 日期突出与样式
+        // ---------------------------------------------------------
+
+        FoldSection {
             title: "日期突出与样式"
 
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 7
+            expanded: false
 
-                ComboBox {
-                    id: highlight
+            Choice {
+                id: highlight
 
-                    Layout.fillWidth: true
+                model: [
+                    "不突出",
+                    "突出周末",
+                    "突出周末 + 节假日",
+                    "统一分组（三色）"
+                ]
 
-                    model: [
-                        "不突出",
-                        "突出周末",
-                        "突出周末 + 节假日",
-                        "统一分组（三色）"
-                    ]
+                currentIndex: Math.max(
+                    0,
+                    [
+                        "none",
+                        "weekend",
+                        "holiday",
+                        "grouped"
+                    ].indexOf(root.f.highlight_mode)
+                )
 
-                    currentIndex: Math.max(
-                        0,
-                        [
-                            "none",
-                            "weekend",
-                            "holiday",
-                            "grouped"
-                        ].indexOf(root.f.highlight_mode)
-                    )
+                delegate: ItemDelegate {
+                    id: highlightItem
 
-                    delegate: ItemDelegate {
-                        required property int index
-                        required property string modelData
+                    required property int index
+                    required property string modelData
 
-                        width: highlight.width
+                    width: highlight.width
+                    implicitHeight: theme.rowHeight
 
-                        text: modelData
+                    text: modelData
 
-                        enabled: index < 2 || root.caps.holiday
+                    enabled: index < 2 || root.caps.holiday
 
-                        highlighted:
-                            highlight.highlightedIndex === index
+                    highlighted:
+                        highlight.highlightedIndex === index
+
+                    font: root.face(theme.fControl, false)
+
+                    contentItem: Text {
+                        text: highlightItem.text
+                        font: highlightItem.font
+
+                        color: highlightItem.enabled
+                               ? theme.textPrimary
+                               : theme.textDisabled
+
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
                     }
 
-                    onActivated: root.ui.setHighlight(
-                        currentIndex
-                    )
-                }
+                    background: Rectangle {
+                        radius: theme.radiusCtl
 
-                Label {
-                    Layout.fillWidth: true
-
-                    visible: !root.caps.holiday
-
-                    text: "节假日识别需要 chinesecalendar。"
-
-                    color: root.ui.danger
-                    wrapMode: Text.Wrap
-                }
-
-                Button {
-                    implicitHeight: theme.ctlMd
-                    visible: !root.caps.holiday
-
-                    text: "安装节假日依赖"
-
-                    onClicked: root.b.installHoliday()
-                }
-
-                Repeater {
-                    model: [
-                        {
-                            key: "weekday_color",
-                            label: "工作日颜色"
-                        },
-                        {
-                            key: "weekend_color",
-                            label: "周末颜色"
-                        },
-                        {
-                            key: "holiday_color",
-                            label: "节假日颜色"
-                        }
-                    ]
-
-                    delegate: RowLayout {
-                        id: colorRow
-
-                        required property var modelData
-
-                        Layout.fillWidth: true
-
-                        Label {
-                            Layout.fillWidth: true
-
-                            text: colorRow.modelData.label
-                            color: root.ui.fg
-                        }
-
-                        Label {
-                            text:
-                                root.f[colorRow.modelData.key] || ""
-
-                            color: root.ui.muted
-                        }
-
-                        Button {
-                            Layout.preferredWidth: 48
-                            Layout.preferredHeight: 30
-
-                            background: Rectangle {
-                                color:
-                                    root.f[colorRow.modelData.key]
-                                    || root.ui.surface
-
-                                radius: 6
-                                border.color: root.ui.borderColor
-                            }
-
-                            onClicked: root.dialogs.pickColor(
-                                colorRow.modelData.key,
-                                root.f[colorRow.modelData.key]
-                            )
-                        }
+                        color: highlightItem.highlighted
+                               ? theme.selection
+                               : highlightItem.hovered
+                                 ? theme.surfaceHover
+                                 : theme.transparent
                     }
                 }
 
-                Repeater {
-                    model: [
-                        {
-                            key: "weekend_line_width",
-                            label: "周末线宽"
-                        },
-                        {
-                            key: "holiday_line_width",
-                            label: "节假日线宽"
-                        }
-                    ]
+                onActivated: {
+                    if (currentIndex < 2 || root.caps.holiday)
+                        root.ui.setHighlight(currentIndex)
+                }
+            }
 
-                    delegate: RowLayout {
-                        id: lineRow
+            HintLabel {
+                visible: !root.caps.holiday
 
-                        required property var modelData
+                text: "节假日识别需要 chinesecalendar。"
 
-                        Layout.fillWidth: true
+                color: theme.warn
+            }
 
-                        Label {
-                            text: lineRow.modelData.label
+            PanelButton {
+                Layout.fillWidth: true
 
-                            Layout.fillWidth: true
-                        }
+                visible: !root.caps.holiday
 
-                        DecimalSpin {
-                            Layout.preferredWidth: 150
+                text: "安装节假日依赖"
 
-                            realFrom: 0.5
-                            realTo: 5.0
-                            realStep: 0.1
+                onClicked: root.b.installHoliday()
+            }
 
-                            realValue: Number(
-                                root.f[lineRow.modelData.key] || 1
-                            )
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                Layout.topMargin: theme.sp1
 
-                            onEdited: function(result) {
-                                root.b.setField(
-                                    lineRow.modelData.key,
-                                    result
-                                )
-                            }
-                        }
+                color: theme.borderSubtle
+            }
+
+            Repeater {
+                model: [
+                    {
+                        key: "weekday_color",
+                        label: "工作日颜色"
+                    },
+                    {
+                        key: "weekend_color",
+                        label: "周末颜色"
+                    },
+                    {
+                        key: "holiday_color",
+                        label: "节假日颜色"
                     }
-                }
+                ]
 
-                OptionCheck {
-                    field: "show_weekend_bg"
-                    text: "周末浅灰背景"
-                }
+                delegate: RowLayout {
+                    id: colorRow
 
-                RowLayout {
+                    required property var modelData
+
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    spacing: theme.sp2
 
                     Label {
-                        text: "图例位置："
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+
+                        text: colorRow.modelData.label
+
+                        font: root.face(theme.fBody, false)
+                        color: theme.textPrimary
+
+                        elide: Text.ElideRight
                     }
 
-                    ComboBox {
-                        Layout.fillWidth: true
+                    Label {
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: 92
 
-                        model: ["右", "底"]
+                        text: root.f[colorRow.modelData.key] || ""
 
-                        currentIndex:
-                            root.f.legend_position === "bottom"
-                            ? 1 : 0
+                        font: root.face(theme.fCaption, false)
+                        color: theme.textSecondary
 
-                        onActivated: root.b.setField(
-                            "legend_position",
-                            currentIndex === 0
-                                ? "right" : "bottom"
+                        elide: Text.ElideRight
+                    }
+
+                    Button {
+                        id: colorButton
+
+                        Layout.preferredWidth: 46
+                        Layout.preferredHeight: theme.controlHeight
+
+                        hoverEnabled: true
+
+                        Accessible.name: colorRow.modelData.label
+
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 400
+
+                        ToolTip.text: colorRow.modelData.label
+                                      + "："
+                                      + (root.f[colorRow.modelData.key] || "")
+
+                        background: Rectangle {
+                            color: colorButton.down
+                                   ? theme.surfacePressed
+                                   : colorButton.hovered
+                                     ? theme.surfaceHover
+                                     : theme.surfaceRaised
+
+                            radius: theme.radiusCtl
+
+                            border.width: colorButton.visualFocus ? 2 : 1
+
+                            border.color: colorButton.visualFocus
+                                          ? theme.focus
+                                          : colorButton.hovered
+                                            ? theme.borderStrong
+                                            : theme.border
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: theme.sp1
+
+                                color: root.f[colorRow.modelData.key]
+                                       || theme.surface
+
+                                radius: Math.max(
+                                    2,
+                                    theme.radiusCtl - 2
+                                )
+
+                                border.color: theme.borderSubtle
+                            }
+                        }
+
+                        onClicked: root.dialogs.pickColor(
+                            colorRow.modelData.key,
+                            root.f[colorRow.modelData.key]
                         )
                     }
                 }
+            }
 
-                OptionCheck {
-                    field: "dark_theme"
-                    text: "暗色图表背景"
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+
+                color: theme.borderSubtle
+            }
+
+            Repeater {
+                model: [
+                    {
+                        key: "weekend_line_width",
+                        label: "周末线宽"
+                    },
+                    {
+                        key: "holiday_line_width",
+                        label: "节假日线宽"
+                    }
+                ]
+
+                delegate: RowLayout {
+                    id: lineRow
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    spacing: theme.sp2
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+
+                        text: lineRow.modelData.label
+
+                        font: root.face(theme.fBody, false)
+                        color: theme.textPrimary
+
+                        elide: Text.ElideRight
+                    }
+
+                    DecimalSpin {
+                        Layout.preferredWidth: 140
+                        Layout.minimumWidth: 104
+
+                        realFrom: 0.5
+                        realTo: 5.0
+                        realStep: 0.1
+
+                        realValue: Number(
+                            root.f[lineRow.modelData.key] || 1
+                        )
+
+                        onEdited: function(result) {
+                            root.b.setField(
+                                lineRow.modelData.key,
+                                result
+                            )
+                        }
+                    }
                 }
+            }
+
+            OptionCheck {
+                field: "show_weekend_bg"
+                text: "周末浅灰背景"
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+
+                color: theme.borderSubtle
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                spacing: theme.sp2
+
+                Label {
+                    text: "图例位置："
+
+                    font: root.face(theme.fBody, false)
+                    color: theme.textPrimary
+                }
+
+                Choice {
+                    model: ["右", "底"]
+
+                    currentIndex:
+                        root.f.legend_position === "bottom"
+                        ? 1 : 0
+
+                    onActivated: root.b.setField(
+                        "legend_position",
+                        currentIndex === 0
+                            ? "right"
+                            : "bottom"
+                    )
+                }
+            }
+
+            OptionCheck {
+                field: "dark_theme"
+                text: "暗色图表背景"
             }
         }
 
         Item {
-            Layout.preferredHeight: 8
+            Layout.preferredHeight: theme.sp2
         }
     }
 }
