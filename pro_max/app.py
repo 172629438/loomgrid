@@ -82,7 +82,9 @@ def main(argv=None):
     bridge = AppBridge(services=build_app_services(), version='0.3 Beta')
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
-    engine.rootContext().setContextProperty('theme', theme_map('deep'))
+    # 2026-12-27 Fluent 重构：初始 theme 跟 bridge.themeName（来自配置 dark_theme）
+    # 一致，不再写死 deep（否则首屏主题与 app.themeName 打架）
+    engine.rootContext().setContextProperty('theme', theme_map(getattr(bridge, 'themeName', 'light')))
     from pro_max.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
     # B8-06：策略编辑（strategyApi）
