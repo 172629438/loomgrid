@@ -164,6 +164,302 @@ Item {
         toast.close()
     }
 
+    component DialogActionButton: Button {
+        id: control
+
+        implicitWidth: Math.max(
+            88,
+            implicitContentWidth
+            + leftPadding
+            + rightPadding
+        )
+
+        implicitHeight: theme.controlHeight
+
+        leftPadding: theme.sp4
+        rightPadding: theme.sp4
+        topPadding: 0
+        bottomPadding: 0
+
+        hoverEnabled: true
+
+        font.pixelSize: theme.fControl
+
+        highlighted:
+            DialogButtonBox.buttonRole === DialogButtonBox.AcceptRole
+            || DialogButtonBox.buttonRole === DialogButtonBox.YesRole
+
+        contentItem: Text {
+            text: control.text
+
+            font: control.font
+
+            color: {
+                if (!control.enabled)
+                    return theme.textDisabled
+
+                return control.highlighted
+                    ? theme.onAccent
+                    : theme.textPrimary
+            }
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (!control.enabled)
+                    return theme.disabledBg
+
+                if (control.highlighted) {
+                    if (control.down)
+                        return theme.accentPressed
+
+                    if (control.hovered)
+                        return theme.accentHover
+
+                    return theme.accent
+                }
+
+                if (control.down)
+                    return theme.surfacePressed
+
+                if (control.hovered)
+                    return theme.surfaceHover
+
+                return theme.surfaceRaised
+            }
+
+            border.width: control.visualFocus ? 2 : 1
+
+            border.color: {
+                if (control.visualFocus)
+                    return theme.focus
+
+                if (control.highlighted)
+                    return theme.transparent
+
+                if (!control.enabled)
+                    return theme.borderSubtle
+
+                return control.hovered
+                    ? theme.borderStrong
+                    : theme.border
+            }
+        }
+    }
+
+    component FluentDialog: Dialog {
+        id: control
+
+        property int targetWidth: 460
+        property int targetHeightLimit: 520
+
+        readonly property real horizontalMargin:
+            root.ui.width < 600
+            ? theme.sp3
+            : theme.sp5
+
+        readonly property real verticalMargin:
+            root.ui.height < 500
+            ? theme.sp3
+            : theme.sp5
+
+        readonly property real heightLimit: Math.max(
+            0,
+            Math.min(
+                targetHeightLimit,
+                root.ui.height - verticalMargin * 2
+            )
+        )
+
+        parent: Overlay.overlay
+
+        anchors.centerIn: parent
+
+        modal: true
+        focus: true
+
+        width: Math.max(
+            0,
+            Math.min(
+                targetWidth,
+                root.ui.width - horizontalMargin * 2
+            )
+        )
+
+        height: Math.min(
+            heightLimit,
+            implicitHeight
+        )
+
+        leftPadding: theme.sp5
+        rightPadding: theme.sp5
+        topPadding: theme.sp2
+        bottomPadding: theme.sp5
+
+        spacing: 0
+
+        font.pixelSize: theme.fBody
+
+        palette.window: theme.surfaceRaised
+        palette.windowText: theme.textPrimary
+        palette.base: theme.surfaceInput
+        palette.text: theme.textPrimary
+        palette.button: theme.surfaceRaised
+        palette.buttonText: theme.textPrimary
+        palette.highlight: theme.accent
+        palette.highlightedText: theme.onAccent
+        palette.mid: theme.border
+        palette.placeholderText: theme.textTertiary
+
+        background: Rectangle {
+            radius: theme.radiusPanel
+
+            color: theme.surfaceRaised
+
+            border.width: 1
+            border.color: theme.border
+        }
+
+        header: Label {
+            leftPadding: theme.sp5
+            rightPadding: theme.sp5
+            topPadding: theme.sp5
+            bottomPadding: theme.sp2
+
+            text: control.title
+
+            visible: text.length > 0
+
+            font.pixelSize: theme.fDialogTitle
+            font.weight: Font.DemiBold
+
+            color: theme.textPrimary
+
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+
+            maximumLineCount: 3
+            elide: Text.ElideRight
+
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        footer: DialogButtonBox {
+            id: buttonBox
+
+            alignment: Qt.AlignRight | Qt.AlignVCenter
+
+            leftPadding: theme.sp5
+            rightPadding: theme.sp5
+            topPadding: theme.sp3
+            bottomPadding: theme.sp3
+
+            spacing: theme.sp2
+
+            delegate: DialogActionButton {}
+
+            background: Rectangle {
+                radius: theme.radiusPanel
+
+                topLeftRadius: 0
+                topRightRadius: 0
+
+                color: theme.surfaceSubtle
+
+                border.width: 1
+                border.color: theme.borderSubtle
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+
+                    height: 1
+
+                    color: theme.borderSubtle
+                }
+            }
+        }
+    }
+
+    component DialogTextField: TextField {
+        id: control
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.inputHeight
+
+        leftPadding: theme.sp3
+        rightPadding: theme.sp3
+        topPadding: 0
+        bottomPadding: 0
+
+        hoverEnabled: true
+
+        selectByMouse: true
+
+        font.pixelSize: theme.fControl
+
+        color: enabled
+               ? theme.textPrimary
+               : theme.textDisabled
+
+        placeholderTextColor: theme.textTertiary
+
+        selectionColor: theme.accent
+        selectedTextColor: theme.onAccent
+
+        verticalAlignment: TextInput.AlignVCenter
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: control.enabled
+                   ? theme.surfaceInput
+                   : theme.disabledBg
+
+            border.width: 1
+
+            border.color: {
+                if (!control.enabled)
+                    return theme.borderSubtle
+
+                if (control.activeFocus)
+                    return theme.accent
+
+                return control.hovered
+                    ? theme.borderStrong
+                    : theme.border
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+
+                anchors.leftMargin: theme.radiusCtl
+                anchors.rightMargin: theme.radiusCtl
+
+                height: 2
+
+                radius: 1
+
+                visible: control.activeFocus && control.enabled
+
+                color: theme.accent
+            }
+        }
+    }
+
     Connections {
         target: root.b
 
@@ -173,10 +469,7 @@ Item {
 
         function onNotify(text, level) {
             toastLabel.text = text
-
-            toastLabel.color = (
-                level === "warning" || level === "error"
-            ) ? root.ui.danger : root.ui.fg
+            toast.level = level
 
             toast.open()
             toastTimer.restart()
@@ -191,25 +484,40 @@ Item {
         }
     }
 
-    Dialog {
+    FluentDialog {
         id: info
 
-        parent: Overlay.overlay
-
-        anchors.centerIn: parent
-
-        modal: true
-
-        width: Math.min(720, root.ui.width - 80)
-        height: Math.min(520, root.ui.height - 100)
+        targetWidth: 720
+        targetHeightLimit: 520
 
         standardButtons: Dialog.Ok
 
         contentItem: ScrollView {
+            id: infoScroll
+
             clip: true
+
+            contentWidth: availableWidth
+
+            implicitHeight: Math.max(
+                theme.controlHeight,
+                infoText.contentHeight
+                + infoText.topPadding
+                + infoText.bottomPadding
+            )
+
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
             TextArea {
                 id: infoText
+
+                width: infoScroll.availableWidth
+
+                leftPadding: 0
+                rightPadding: theme.sp3
+                topPadding: theme.sp1
+                bottomPadding: theme.sp1
 
                 readOnly: true
                 selectByMouse: true
@@ -217,29 +525,62 @@ Item {
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
 
-                color: root.ui.fg
+                font.pixelSize: theme.fBody
+
+                color: theme.textPrimary
+
+                selectionColor: theme.accent
+                selectedTextColor: theme.onAccent
+
+                background: null
             }
         }
     }
 
-    Dialog {
+    FluentDialog {
         id: question
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-
-        modal: true
-
-        width: Math.min(460, root.ui.width - 80)
+        targetWidth: 460
+        targetHeightLimit: 520
 
         standardButtons: Dialog.Yes | Dialog.No
 
-        contentItem: Label {
-            id: questionText
+        contentItem: ScrollView {
+            id: questionScroll
 
-            wrapMode: Text.Wrap
-            textFormat: Text.PlainText
-            color: root.ui.fg
+            clip: true
+
+            contentWidth: availableWidth
+
+            contentHeight: questionText.implicitHeight
+
+            implicitHeight: Math.max(
+                theme.controlHeight,
+                questionText.implicitHeight
+            )
+
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+            Label {
+                id: questionText
+
+                width: questionScroll.availableWidth
+
+                rightPadding: theme.sp3
+
+                topPadding: theme.sp1
+                bottomPadding: theme.sp1
+
+                font.pixelSize: theme.fBody
+
+                color: theme.textPrimary
+
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+
+                lineHeight: 1.2
+            }
         }
 
         onAccepted: {
@@ -253,34 +594,55 @@ Item {
         onRejected: root.questionCallback = null
     }
 
-    Dialog {
+    FluentDialog {
         id: textInput
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-
-        modal: true
-
-        width: Math.min(440, root.ui.width - 80)
+        targetWidth: 440
+        targetHeightLimit: 520
 
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         contentItem: ColumnLayout {
-            Label {
-                id: promptLabel
+            spacing: theme.sp3
+
+            ScrollView {
+                id: promptScroll
 
                 Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                Layout.minimumHeight: 0
 
-                color: root.ui.fg
-                wrapMode: Text.Wrap
+                Layout.preferredHeight: promptLabel.implicitHeight
+
+                clip: true
+
+                contentWidth: availableWidth
+                contentHeight: promptLabel.implicitHeight
+
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+                Label {
+                    id: promptLabel
+
+                    width: promptScroll.availableWidth
+
+                    rightPadding: theme.sp3
+
+                    font.pixelSize: theme.fBody
+
+                    color: theme.textPrimary
+
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+
+                    lineHeight: 1.2
+                }
             }
 
-            TextField {
+            DialogTextField {
                 id: editor
-
-                Layout.fillWidth: true
-
-                selectByMouse: true
 
                 onAccepted: {
                     if (text.trim())
@@ -302,69 +664,175 @@ Item {
         onRejected: root.inputCallback = null
     }
 
-    Dialog {
+    FluentDialog {
         id: assets
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
 
         title: "按表号多选"
 
-        modal: true
+        targetWidth: 430
+        targetHeightLimit: 550
 
-        width: Math.min(430, root.ui.width - 80)
-        height: Math.min(550, root.ui.height - 100)
+        height: heightLimit
 
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         contentItem: ColumnLayout {
+            spacing: theme.sp3
+
             Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
                 text: "勾选表号，将其追加到当前已勾选分组。"
 
-                Layout.fillWidth: true
+                font.pixelSize: theme.fBody
 
-                color: root.ui.muted
+                color: theme.textSecondary
+
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+
+                lineHeight: 1.15
             }
 
-            ListView {
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                Layout.minimumHeight: 0
 
-                clip: true
+                radius: theme.radiusCtl
 
-                model: root.ui.v.assets || []
+                color: theme.surfaceInput
 
-                ScrollBar.vertical: ScrollBar {}
+                border.width: 1
+                border.color: theme.border
 
-                delegate: CheckBox {
-                    implicitHeight: theme.ctlSm
-                    required property string modelData
+                ListView {
+                    id: assetList
 
-                    width: ListView.view.width
+                    anchors.fill: parent
+                    anchors.margins: theme.sp1
 
-                    text: modelData
+                    clip: true
 
-                    checked: Boolean(
-                        root.assetSelection[
-                            "asset:" + modelData
-                        ]
-                    )
+                    spacing: theme.sp1
 
-                    onClicked: {
-                        const next = Object.assign(
-                            {},
-                            root.assetSelection
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    model: root.ui.v.assets || []
+
+                    ScrollBar.vertical: ScrollBar {
+                        id: assetScrollBar
+
+                        policy: ScrollBar.AsNeeded
+                    }
+
+                    delegate: CheckBox {
+                        id: assetCheck
+
+                        required property string modelData
+
+                        width: Math.max(
+                            0,
+                            ListView.view.width
+                            - (assetScrollBar.visible
+                               ? assetScrollBar.width
+                               : 0)
                         )
 
-                        const key = "asset:" + modelData
+                        implicitHeight: Math.max(
+                            theme.rowHeight,
+                            implicitContentHeight
+                            + topPadding
+                            + bottomPadding
+                        )
 
-                        if (checked)
-                            next[key] = modelData
-                        else
-                            delete next[key]
+                        leftPadding: theme.sp2
+                        rightPadding: theme.sp2
+                        topPadding: theme.sp1
+                        bottomPadding: theme.sp1
 
-                        root.assetSelection = next
+                        spacing: theme.sp2
+
+                        hoverEnabled: true
+
+                        font.pixelSize: theme.fControl
+
+                        text: modelData
+
+                        checked: Boolean(
+                            root.assetSelection[
+                                "asset:" + modelData
+                            ]
+                        )
+
+                        palette.highlight: theme.accent
+                        palette.highlightedText: theme.onAccent
+                        palette.button: theme.surfaceInput
+                        palette.buttonText: theme.textPrimary
+                        palette.mid: theme.borderStrong
+
+                        contentItem: Text {
+                            text: assetCheck.text
+
+                            font: assetCheck.font
+
+                            color: assetCheck.enabled
+                                   ? theme.textPrimary
+                                   : theme.textDisabled
+
+                            leftPadding: assetCheck.indicator.width
+                                         + assetCheck.spacing
+
+                            verticalAlignment: Text.AlignVCenter
+
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                        }
+
+                        background: Rectangle {
+                            radius: theme.radiusCtl
+
+                            color: {
+                                if (assetCheck.down)
+                                    return theme.surfacePressed
+
+                                if (assetCheck.checked) {
+                                    return assetCheck.hovered
+                                        ? theme.selectionHover
+                                        : theme.selection
+                                }
+
+                                return assetCheck.hovered
+                                    ? theme.surfaceHover
+                                    : theme.transparent
+                            }
+
+                            border.width: assetCheck.visualFocus
+                                          ? 2
+                                          : 0
+
+                            border.color: assetCheck.visualFocus
+                                          ? theme.focus
+                                          : theme.transparent
+                        }
+
+                        onClicked: {
+                            const next = Object.assign(
+                                {},
+                                root.assetSelection
+                            )
+
+                            const key = "asset:" + modelData
+
+                            if (checked)
+                                next[key] = modelData
+                            else
+                                delete next[key]
+
+                            root.assetSelection = next
+                        }
                     }
                 }
             }
@@ -462,32 +930,99 @@ Item {
     Popup {
         id: toast
 
+        property var level: ""
+
+        readonly property bool isError:
+            level === "error"
+
+        readonly property bool isWarning:
+            level === "warning"
+
+        readonly property color statusColor:
+            isError
+            ? theme.danger
+            : isWarning
+              ? theme.warn
+              : theme.accent
+
         parent: Overlay.overlay
 
-        x: (parent.width - width) / 2
-        y: parent.height - height - 72
+        modal: false
+        focus: false
 
-        padding: 14
+        width: Math.max(
+            0,
+            Math.min(
+                toastLabel.implicitWidth
+                + leftPadding
+                + rightPadding,
+                640,
+                root.ui.width - theme.sp5 * 2
+            )
+        )
+
+        x: parent
+           ? Math.round((parent.width - width) / 2)
+           : 0
+
+        y: parent
+           ? Math.max(
+                 theme.sp3,
+                 parent.height - height - 72
+             )
+           : 0
+
+        leftPadding: theme.sp5
+        rightPadding: theme.sp4
+        topPadding: theme.sp3
+        bottomPadding: theme.sp3
 
         closePolicy: Popup.NoAutoClose
 
         background: Rectangle {
-            radius: root.ui.radius
+            radius: theme.radiusPanel
 
-            color: root.ui.raised
-            border.color: root.ui.borderColor
+            color: theme.surfaceRaised
+
+            border.width: 1
+            border.color: theme.border
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                anchors.leftMargin: theme.sp2
+
+                width: 3
+
+                height: Math.max(
+                    0,
+                    parent.height - theme.sp3 * 2
+                )
+
+                radius: 1.5
+
+                color: toast.statusColor
+            }
         }
 
         contentItem: Label {
             id: toastLabel
 
-            width: Math.min(
-                implicitWidth,
-                root.ui.width - 150
-            )
+            font.pixelSize: theme.fBody
+
+            color: toast.isError
+                   ? theme.danger
+                   : toast.isWarning
+                     ? theme.warn
+                     : theme.textPrimary
 
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
+
+            verticalAlignment: Text.AlignVCenter
+
+            lineHeight: 1.15
         }
 
         Timer {

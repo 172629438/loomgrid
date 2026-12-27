@@ -16,7 +16,28 @@ ScrollView {
 
     contentWidth: availableWidth
 
+    leftPadding: theme.sp3
+    rightPadding: theme.sp3
+    topPadding: theme.sp3
+    bottomPadding: theme.sp3
+
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+    palette.window: theme.surface
+    palette.windowText: theme.textPrimary
+    palette.base: theme.surfaceInput
+    palette.text: theme.textPrimary
+    palette.button: theme.surfaceRaised
+    palette.buttonText: theme.textPrimary
+    palette.highlight: theme.accent
+    palette.highlightedText: theme.onAccent
+    palette.mid: theme.border
+    palette.placeholderText: theme.textTertiary
+
+    background: Rectangle {
+        color: theme.surfaceSubtle
+    }
 
     function scopeName(scope) {
         return ({
@@ -127,16 +148,333 @@ ScrollView {
         }
     }
 
+    component SectionBox: GroupBox {
+        id: section
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        padding: theme.sp3
+        topPadding: theme.sp3
+                    + sectionTitle.implicitHeight
+                    + theme.sp3
+
+        label: Label {
+            id: sectionTitle
+
+            x: section.leftPadding
+            y: theme.sp3
+
+            width: section.availableWidth
+
+            text: section.title
+
+            font.pixelSize: theme.fSectionTitle
+            font.weight: Font.DemiBold
+
+            color: theme.textPrimary
+
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            radius: theme.radiusPanel
+
+            color: theme.surface
+
+            border.width: 1
+            border.color: theme.borderSubtle
+        }
+    }
+
+    component PanelButton: Button {
+        id: control
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: 1
+
+        implicitHeight: theme.controlHeight
+
+        leftPadding: theme.sp2
+        rightPadding: theme.sp2
+        topPadding: 0
+        bottomPadding: 0
+
+        hoverEnabled: true
+
+        font.pixelSize: theme.fControl
+
+        contentItem: Text {
+            text: control.text
+
+            font: control.font
+
+            color: {
+                if (!control.enabled)
+                    return theme.textDisabled
+
+                if (control.highlighted)
+                    return theme.onAccent
+
+                if (control.flat)
+                    return theme.textSecondary
+
+                return theme.textPrimary
+            }
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (!control.enabled) {
+                    return control.flat
+                        ? theme.transparent
+                        : theme.disabledBg
+                }
+
+                if (control.highlighted) {
+                    if (control.down)
+                        return theme.accentPressed
+
+                    if (control.hovered)
+                        return theme.accentHover
+
+                    return theme.accent
+                }
+
+                if (control.down)
+                    return theme.surfacePressed
+
+                if (control.hovered)
+                    return theme.surfaceHover
+
+                return control.flat
+                    ? theme.transparent
+                    : theme.surfaceRaised
+            }
+
+            border.width: control.visualFocus ? 2 : 1
+
+            border.color: {
+                if (control.visualFocus)
+                    return theme.focus
+
+                if (control.flat || control.highlighted)
+                    return theme.transparent
+
+                if (!control.enabled)
+                    return theme.borderSubtle
+
+                return control.hovered
+                    ? theme.borderStrong
+                    : theme.border
+            }
+        }
+    }
+
+    component PanelComboBox: ComboBox {
+        id: control
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.controlHeight
+
+        hoverEnabled: true
+
+        font.pixelSize: theme.fControl
+
+        palette.buttonText: theme.textPrimary
+        palette.text: theme.textPrimary
+        palette.button: theme.surfaceRaised
+        palette.base: theme.surface
+        palette.highlight: theme.selection
+        palette.highlightedText: theme.textPrimary
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (!control.enabled)
+                    return theme.disabledBg
+
+                if (control.down)
+                    return theme.surfacePressed
+
+                if (control.hovered)
+                    return theme.surfaceHover
+
+                return theme.surfaceInput
+            }
+
+            border.width: control.visualFocus ? 2 : 1
+
+            border.color: {
+                if (control.visualFocus)
+                    return theme.focus
+
+                if (control.popup.visible)
+                    return theme.accent
+
+                return control.hovered
+                    ? theme.borderStrong
+                    : theme.border
+            }
+        }
+    }
+
+    component ValueField: TextField {
+        id: control
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        implicitHeight: theme.inputHeight
+
+        leftPadding: theme.sp3
+        rightPadding: theme.sp3
+        topPadding: 0
+        bottomPadding: 0
+
+        selectByMouse: true
+        hoverEnabled: true
+
+        inputMethodHints: Qt.ImhFormattedNumbersOnly
+
+        font.pixelSize: theme.fControl
+
+        color: readOnly
+               ? theme.textSecondary
+               : theme.textPrimary
+
+        placeholderTextColor: theme.textTertiary
+
+        selectionColor: theme.accent
+        selectedTextColor: theme.onAccent
+
+        verticalAlignment: TextInput.AlignVCenter
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (!control.enabled || control.readOnly)
+                    return theme.disabledBg
+
+                return theme.surfaceInput
+            }
+
+            border.width: 1
+
+            border.color: {
+                if (!control.enabled || control.readOnly)
+                    return theme.borderSubtle
+
+                if (control.activeFocus)
+                    return theme.accent
+
+                return control.hovered
+                    ? theme.borderStrong
+                    : theme.border
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+
+                anchors.leftMargin: theme.radiusCtl
+                anchors.rightMargin: theme.radiusCtl
+
+                height: 2
+
+                radius: 1
+
+                visible: control.activeFocus
+                         && control.enabled
+                         && !control.readOnly
+
+                color: theme.accent
+            }
+        }
+    }
+
+    component HintLabel: Label {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        font.pixelSize: theme.fCaption
+
+        color: theme.textSecondary
+
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+
+        lineHeight: 1.15
+    }
+
+    component NoticeLabel: Label {
+        id: notice
+
+        property bool warning: false
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+
+        leftPadding: theme.sp3
+        rightPadding: theme.sp3
+        topPadding: theme.sp2
+        bottomPadding: theme.sp2
+
+        font.pixelSize: theme.fCaption
+
+        color: warning
+               ? theme.danger
+               : theme.textSecondary
+
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+
+        lineHeight: 1.15
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: notice.warning
+                   ? theme.dangerBg
+                   : theme.surfaceSubtle
+
+            border.width: 1
+
+            border.color: notice.warning
+                          ? theme.transparent
+                          : theme.borderSubtle
+        }
+    }
+
     component ScopeButtons: GridLayout {
         id: scopeButtons
 
         required property string kind
 
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
 
         columns: 2
-        columnSpacing: 6
-        rowSpacing: 6
+
+        uniformCellWidths: true
+
+        columnSpacing: theme.sp2
+        rowSpacing: theme.sp2
 
         Repeater {
             model: [
@@ -158,13 +496,12 @@ ScrollView {
                 }
             ]
 
-            delegate: Button {
-                implicitHeight: theme.ctlMd
+            delegate: PanelButton {
                 required property var modelData
 
-                Layout.fillWidth: true
-
                 text: modelData.label
+
+                highlighted: modelData.key === "current"
 
                 enabled: !root.b.busy
 
@@ -175,11 +512,10 @@ ScrollView {
             }
         }
 
-        Button {
-            implicitHeight: theme.ctlMd
-            Layout.fillWidth: true
-
+        PanelButton {
             text: "↶ 撤销"
+
+            flat: true
 
             enabled: !root.b.busy && (
                 scopeButtons.kind === "mult"
@@ -192,11 +528,10 @@ ScrollView {
             )
         }
 
-        Button {
-            implicitHeight: theme.ctlMd
-            Layout.fillWidth: true
-
+        PanelButton {
             text: "↷ 重做"
+
+            flat: true
 
             enabled: !root.b.busy && (
                 scopeButtons.kind === "mult"
@@ -213,20 +548,18 @@ ScrollView {
     ColumnLayout {
         width: root.availableWidth
 
-        spacing: 10
+        spacing: theme.sp3
 
-        GroupBox {
+        SectionBox {
             title: "省份与策略"
-
-            Layout.fillWidth: true
 
             ColumnLayout {
                 anchors.fill: parent
 
-                ComboBox {
-                    id: province
+                spacing: theme.sp2
 
-                    Layout.fillWidth: true
+                PanelComboBox {
+                    id: province
 
                     model: root.b.provinces
 
@@ -245,11 +578,11 @@ ScrollView {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
 
-                    Button {
-                        implicitHeight: theme.ctlMd
-                        Layout.fillWidth: true
+                    spacing: theme.sp2
 
+                    PanelButton {
                         text: "管理策略"
 
                         enabled: root.b.capabilities.strategyManager
@@ -257,10 +590,7 @@ ScrollView {
                         onClicked: root.b.invoke("strategy")
                     }
 
-                    Button {
-                        implicitHeight: theme.ctlMd
-                        Layout.fillWidth: true
-
+                    PanelButton {
                         text: "专业模式"
 
                         enabled: root.b.capabilities.professional
@@ -269,59 +599,43 @@ ScrollView {
                     }
                 }
 
-                Label {
+                NoticeLabel {
                     visible: !root.b.capabilities.fullRender
 
-                    Layout.fillWidth: true
-
                     text: "完整策略与容量线绘制需要接入 Ultra 渲染适配器。"
-
-                    color: root.ui.muted
-                    wrapMode: Text.Wrap
                 }
             }
         }
 
-        GroupBox {
+        SectionBox {
             title: "倍率设置"
-
-            Layout.fillWidth: true
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 8
 
-                Label {
+                spacing: theme.sp2
+
+                HintLabel {
                     text: "全局倍率："
                           + (root.v.globalMultiplier || 1)
-
-                    color: root.ui.muted
                 }
 
-                TextField {
+                ValueField {
                     id: mult
-
-                    Layout.fillWidth: true
-
-                    property var locale: Qt.locale("C")
-
-                    selectByMouse: true
-
-                    inputMethodHints: Qt.ImhFormattedNumbersOnly
 
                     validator: DoubleValidator {
                         bottom: 0.01
                         top: 10000000.0
                         decimals: 4
+
                         locale: "C"
 
-                        notation:
-                            DoubleValidator.StandardNotation
+                        notation: DoubleValidator.StandardNotation
                     }
 
                     color: root.v.customMult
-                           ? root.ui.accent
-                           : root.ui.fg
+                           ? theme.accent
+                           : theme.textPrimary
 
                     onAccepted: root.applyValue(
                         "mult", "current"
@@ -330,15 +644,15 @@ ScrollView {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    spacing: theme.sp2
 
                     Repeater {
                         model: [1, 10, 100]
 
-                        delegate: Button {
-                            implicitHeight: theme.ctlMd
+                        delegate: PanelButton {
                             required property int modelData
-
-                            Layout.fillWidth: true
 
                             text: modelData + "倍"
 
@@ -353,41 +667,87 @@ ScrollView {
                     }
                 }
 
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+
+                    Layout.topMargin: theme.sp1
+                    Layout.bottomMargin: theme.sp1
+
+                    color: theme.borderSubtle
+                }
+
                 ScopeButtons {
                     kind: "mult"
                 }
 
-                Label {
-                    Layout.fillWidth: true
-
+                NoticeLabel {
                     visible: Boolean(root.v.customMult)
 
-                    text: "当前分组使用专属倍率"
+                    warning: true
 
-                    color: root.ui.danger
-                    wrapMode: Text.Wrap
+                    text: "当前分组使用专属倍率"
                 }
             }
         }
 
-        GroupBox {
+        SectionBox {
             title: "计费容量线"
-
-            Layout.fillWidth: true
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 8
+
+                spacing: theme.sp2
 
                 CheckBox {
-                    implicitHeight: theme.ctlSm
                     id: billEnabled
 
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    implicitHeight: Math.max(
+                        theme.controlHeight,
+                        implicitContentHeight
+                    )
+
+                    leftPadding: 0
+                    rightPadding: 0
+                    topPadding: 0
+                    bottomPadding: 0
+
+                    spacing: theme.sp2
+
+                    hoverEnabled: true
+
+                    font.pixelSize: theme.fControl
 
                     text: "启用容量线（仅控制编辑权限）"
 
                     checked: Boolean(root.f.billing_enabled)
+
+                    palette.highlight: theme.accent
+                    palette.highlightedText: theme.onAccent
+                    palette.button: theme.surfaceInput
+                    palette.buttonText: theme.textPrimary
+                    palette.mid: theme.borderStrong
+
+                    contentItem: Text {
+                        text: billEnabled.text
+
+                        font: billEnabled.font
+
+                        color: billEnabled.enabled
+                               ? theme.textPrimary
+                               : theme.textDisabled
+
+                        leftPadding: billEnabled.indicator.width
+                                     + billEnabled.spacing
+
+                        verticalAlignment: Text.AlignVCenter
+
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                    }
 
                     onToggled: {
                         if (
@@ -401,20 +761,25 @@ ScrollView {
                     }
                 }
 
-                ComboBox {
+                PanelComboBox {
                     id: capacityBasis
 
-                    Layout.fillWidth: true
-
                     model: [
-                        { text: "容量线单位：有功功率 kW", value: "active_kw" },
-                        { text: "容量线单位：变压器容量 kVA", value: "transformer_kva" }
+                        {
+                            text: "容量线单位：有功功率 kW",
+                            value: "active_kw"
+                        },
+                        {
+                            text: "容量线单位：变压器容量 kVA",
+                            value: "transformer_kva"
+                        }
                     ]
 
                     textRole: "text"
 
                     currentIndex:
-                        root.f.capacity_basis === "transformer_kva" ? 1 : 0
+                        root.f.capacity_basis === "transformer_kva"
+                        ? 1 : 0
 
                     onActivated: function(index) {
                         root.b.setField(
@@ -424,38 +789,31 @@ ScrollView {
                     }
                 }
 
-                TextField {
+                ValueField {
                     id: capacity
 
-                    Layout.fillWidth: true
-
-                    visible: root.f.capacity_basis !== "transformer_kva"
-
-                    property var locale: Qt.locale("C")
+                    visible:
+                        root.f.capacity_basis !== "transformer_kva"
 
                     readOnly: !billEnabled.checked
 
-                    selectByMouse: true
-
                     placeholderText: "容量值"
-
-                    inputMethodHints: Qt.ImhFormattedNumbersOnly
 
                     validator: DoubleValidator {
                         bottom: 0.0
                         top: 10000000.0
                         decimals: 2
+
                         locale: "C"
 
-                        notation:
-                            DoubleValidator.StandardNotation
+                        notation: DoubleValidator.StandardNotation
                     }
 
                     color: root.v.customBill
-                           ? root.ui.accent
+                           ? theme.accent
                            : readOnly
-                             ? root.ui.muted
-                             : root.ui.fg
+                             ? theme.textSecondary
+                             : theme.textPrimary
 
                     onEditingFinished: {
                         if (acceptableInput && !readOnly) {
@@ -474,31 +832,24 @@ ScrollView {
                     )
                 }
 
-                TextField {
+                ValueField {
                     id: transformerKva
 
-                    Layout.fillWidth: true
-
-                    visible: root.f.capacity_basis === "transformer_kva"
-
-                    property var locale: Qt.locale("C")
+                    visible:
+                        root.f.capacity_basis === "transformer_kva"
 
                     readOnly: !billEnabled.checked
 
-                    selectByMouse: true
-
                     placeholderText: "变压器容量 (kVA)"
-
-                    inputMethodHints: Qt.ImhFormattedNumbersOnly
 
                     validator: DoubleValidator {
                         bottom: 0.0
                         top: 10000000.0
                         decimals: 2
+
                         locale: "C"
 
-                        notation:
-                            DoubleValidator.StandardNotation
+                        notation: DoubleValidator.StandardNotation
                     }
 
                     onEditingFinished: {
@@ -514,31 +865,24 @@ ScrollView {
                     }
                 }
 
-                TextField {
+                ValueField {
                     id: powerFactor
 
-                    Layout.fillWidth: true
-
-                    visible: root.f.capacity_basis === "transformer_kva"
-
-                    property var locale: Qt.locale("C")
+                    visible:
+                        root.f.capacity_basis === "transformer_kva"
 
                     readOnly: !billEnabled.checked
 
-                    selectByMouse: true
-
                     placeholderText: "功率因数 (0.01–1)"
-
-                    inputMethodHints: Qt.ImhFormattedNumbersOnly
 
                     validator: DoubleValidator {
                         bottom: 0.01
                         top: 1.0
                         decimals: 3
+
                         locale: "C"
 
-                        notation:
-                            DoubleValidator.StandardNotation
+                        notation: DoubleValidator.StandardNotation
                     }
 
                     onEditingFinished: {
@@ -554,15 +898,32 @@ ScrollView {
                     }
                 }
 
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+
+                    Layout.topMargin: theme.sp1
+                    Layout.bottomMargin: theme.sp1
+
+                    color: theme.borderSubtle
+                }
+
                 ScopeButtons {
                     kind: "bill"
                 }
 
-                Button {
-                    implicitHeight: theme.ctlMd
-                    id: demand
-
+                Rectangle {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+
+                    Layout.topMargin: theme.sp1
+                    Layout.bottomMargin: theme.sp1
+
+                    color: theme.borderSubtle
+                }
+
+                PanelButton {
+                    id: demand
 
                     text: "一键最大需量"
 
@@ -580,8 +941,46 @@ ScrollView {
 
                         y: demand.height
 
+                        width: demand.width
+
+                        padding: theme.sp1
+
+                        font.pixelSize: theme.fControl
+
+                        palette.window: theme.surfaceRaised
+                        palette.windowText: theme.textPrimary
+                        palette.buttonText: theme.textPrimary
+                        palette.text: theme.textPrimary
+                        palette.highlight: theme.selection
+                        palette.highlightedText: theme.textPrimary
+
+                        background: Rectangle {
+                            radius: theme.radiusMenu
+
+                            color: theme.surfaceRaised
+
+                            border.width: 1
+                            border.color: theme.border
+                        }
+
                         MenuItem {
+                            id: demandCurrent
+
+                            implicitHeight: theme.rowHeight
+
                             text: "应用至当前分组"
+
+                            font.pixelSize: theme.fControl
+
+                            background: Rectangle {
+                                radius: theme.radiusCtl
+
+                                color: demandCurrent.down
+                                       ? theme.surfacePressed
+                                       : demandCurrent.highlighted
+                                         ? theme.surfaceHover
+                                         : theme.transparent
+                            }
 
                             onTriggered: root.b.maxDemand(
                                 "current"
@@ -589,7 +988,23 @@ ScrollView {
                         }
 
                         MenuItem {
+                            id: demandSelected
+
+                            implicitHeight: theme.rowHeight
+
                             text: "应用至勾选分组"
+
+                            font.pixelSize: theme.fControl
+
+                            background: Rectangle {
+                                radius: theme.radiusCtl
+
+                                color: demandSelected.down
+                                       ? theme.surfacePressed
+                                       : demandSelected.highlighted
+                                         ? theme.surfaceHover
+                                         : theme.transparent
+                            }
 
                             onTriggered: root.b.maxDemand(
                                 "selected"
@@ -597,7 +1012,23 @@ ScrollView {
                         }
 
                         MenuItem {
+                            id: demandAll
+
+                            implicitHeight: theme.rowHeight
+
                             text: "应用至全部分组"
+
+                            font.pixelSize: theme.fControl
+
+                            background: Rectangle {
+                                radius: theme.radiusCtl
+
+                                color: demandAll.down
+                                       ? theme.surfacePressed
+                                       : demandAll.highlighted
+                                         ? theme.surfaceHover
+                                         : theme.transparent
+                            }
 
                             onTriggered: root.b.maxDemand(
                                 "all"
@@ -606,32 +1037,25 @@ ScrollView {
                     }
                 }
 
-                Label {
+                NoticeLabel {
                     visible: !root.b.capabilities.demand
 
-                    Layout.fillWidth: true
-
                     text: "需接入原滑动窗口需量算法"
-
-                    color: root.ui.muted
-                    wrapMode: Text.Wrap
                 }
 
-                Label {
+                NoticeLabel {
                     visible: Boolean(root.v.customBill)
 
-                    Layout.fillWidth: true
+                    warning: true
 
                     text: "当前分组使用专属容量"
-
-                    color: root.ui.danger
-                    wrapMode: Text.Wrap
                 }
             }
         }
 
         Item {
-            Layout.preferredHeight: 8
+            Layout.fillWidth: true
+            Layout.preferredHeight: theme.sp2
         }
     }
 
