@@ -960,13 +960,13 @@ class StrategyService:
         if imported:
             message = (
                 f"已导入 {imported} 个内置省份策略.\n"
-                f"跳过 {skipped} 个已配置省份(未覆盖).\n\n"
+                f"跳过 {skipped} 个已有同名省份(内置/自定义,未覆盖).\n\n"
                 "内置策略基于各省发改委公开电价政策,"
                 "建议根据实际项目调整."
             )
         else:
             message = (
-                f"所有 {skipped} 个内置省份已存在于配置中,"
+                f"所有 {skipped} 个内置省份已有同名策略(内置/自定义),"
                 "无需重复导入."
             )
 
