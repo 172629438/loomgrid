@@ -83,6 +83,8 @@ AbstractButton {
 
     Dialog {
         id: helpDlg
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         parent: Overlay.overlay
 

@@ -836,6 +836,11 @@ Rectangle {
                                     ? theme.surfaceHover : theme.transparent
                         }
 
+                        // 行 hover / 选中底色渐变（dur1），拖拽目标也平滑切换。
+                        Behavior on color {
+                            ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
+                        }
+
                         Accessible.role: Accessible.ListItem
                         Accessible.name: String(modelData.name)
 

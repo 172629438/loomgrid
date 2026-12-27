@@ -6,6 +6,9 @@ QML 通过 context property `theme` 读取 theme_map() 返回的 QVariantMap。
 
 from __future__ import annotations
 
+import os
+import sys
+
 
 # ---------------------------------------------------------------------------
 # Fluent 色板
@@ -226,6 +229,42 @@ _DUR = {
     'dur4': 480,
 }
 
+# ---------------------------------------------------------------------------
+# 交互 / 编排 token（v0.5 Beta 之后的 UI 打磨轮）
+# 值取自 ADR-0002 §4/§6 与 ADR-0004 §2：按压位移、焦点环宽、列表 stagger。
+# ---------------------------------------------------------------------------
+
+_MOTION = {
+    'pressShift': 1,       # 按下时内容下沉 1px（ADR-0002 §6「按压整体下移 1px」）
+    'focusRingWidth': 2,   # focus-visible 环宽 2px
+    'stagger1': 24,        # 列表项依次入场 24ms（ADR-0004 §2）
+    'stagger2': 60,        # 首屏区块逐块落位 60ms
+}
+
+
+def system_animations_enabled() -> bool:
+    """reduced-motion 探测（ADR-0004 §6）。
+
+    Windows 读 SPI_GETCLIENTAREAANIMATION（系统设置 → 辅助功能 → 显示动画）；
+    关掉动画时 QML 的时长统一归 0，但状态反馈（颜色/文字）保留。
+    环境变量 LGM_MOTION=0/1 可覆盖（截图/测试用）。
+    """
+    override = os.environ.get('LGM_MOTION', '').strip()
+    if override in ('0', '1'):
+        return override == '1'
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+
+            enabled = ctypes.c_int(1)
+            ok = ctypes.windll.user32.SystemParametersInfoW(
+                0x1042, 0, ctypes.byref(enabled), 0)
+            if ok:
+                return bool(enabled.value)
+    except Exception:
+        pass
+    return True
+
 _CTL = {
     'ctlXs': 26,
     'ctlSm2': 28,
@@ -348,9 +387,11 @@ def theme_map(name='light', compact=False) -> dict:
         **_CTL,
         **_FONT,
         **_RADIUS,
+        **_MOTION,
         **metrics,
 
         'compact': compact,
+        'motionOn': system_animations_enabled(),
         'chart': dict(palette['chart']),
         'series': list(palette['series']),
     }

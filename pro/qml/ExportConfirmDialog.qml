@@ -44,6 +44,24 @@ ApplicationWindow {
 
     visible: false
 
+    // 窗口进退场（contentItem 淡入 + 0.985→1 / 淡出）；hideAnimated() 退场后 hide。
+    LgWindowFade {
+        id: windowFade
+
+        target: dlg.contentItem
+        inDuration: 240
+        outDuration: 150
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (dlg.visible)
+                dlg.hide()
+        }
+    }
+
     width: 1160
     height: 760
 
@@ -247,6 +265,7 @@ ApplicationWindow {
         show()
         raise()
         requestActivate()
+        windowFade.enter()
 
         if (!api.start(payload)) {
             // start() 失败的具体错误由 warning 信号显示。
@@ -260,7 +279,7 @@ ApplicationWindow {
             completed(false)
 
             if (!messageDialog.visible)
-                hide()
+                hideAnimated()
 
             return
         }
@@ -311,6 +330,14 @@ ApplicationWindow {
             messageDialog.close()
     }
 
+    // 退场动画结束后再 hide；reduced-motion / 不可见时直接 hide。
+    function hideAnimated() {
+        if (theme.motionOn && visible)
+            windowFade.leave()
+        else
+            hide()
+    }
+
     function finishWith(answer, back) {
         if (token < 0)
             return
@@ -332,7 +359,7 @@ ApplicationWindow {
         api.stop()
         api.saveWindow(dlg)
 
-        hide()
+        hideAnimated()
 
         completed(back)
         controller.answer(currentToken, answer)
@@ -411,7 +438,7 @@ ApplicationWindow {
         api.stop()
         api.saveWindow(dlg)
 
-        hide()
+        hideAnimated()
 
         if (currentToken >= 0) {
             completed(false)
@@ -1031,6 +1058,8 @@ ApplicationWindow {
 
     component ConfirmPopup: Dialog {
         id: popup
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         parent: Overlay.overlay
         anchors.centerIn: parent

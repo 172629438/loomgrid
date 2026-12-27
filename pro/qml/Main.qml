@@ -90,6 +90,9 @@ ApplicationWindow {
     property bool cancellationRequested: false
     property int taskSerial: 0
 
+    // 关窗动画放行标志：退场动画结束后才允许真正关闭。
+    property bool allowClose: false
+
     readonly property string queueSignature: {
         const paths = []
 
@@ -337,6 +340,8 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        windowFade.enter()
+
         densityOverride = workspaceSettings.density
         logExpanded = width >= 1000 && workspaceSettings.logOpen
 
@@ -915,6 +920,14 @@ ApplicationWindow {
 
                         radius: 2
                         color: theme.accent
+
+                        // 进度推进平滑跟随（dur2），不逐格跳动。
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: theme.motionOn ? theme.dur2 : 0
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
 
                     Rectangle {
@@ -929,7 +942,7 @@ ApplicationWindow {
                         color: theme.accent
 
                         NumberAnimation on x {
-                            running: win.running && !win.progressKnown
+                            running: win.running && !win.progressKnown && theme.motionOn
 
                             from: -indeterminateIndicator.width
                             to: progressTrack.width
@@ -1241,6 +1254,8 @@ ApplicationWindow {
 
     Dialog {
         id: noticeDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         property var item: notices.current
 
@@ -1526,6 +1541,42 @@ ApplicationWindow {
 
     MappingDialog {
         id: mappingDlg
+    }
+
+    // 窗口进场：内容淡入 + 0.985→1；退场：160ms 淡出后再真正关窗。
+    LgWindowFade {
+        id: windowFade
+
+        target: win.contentItem
+        inDuration: 300
+        outDuration: 160
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (win.allowClose)
+                return
+
+            win.allowClose = true
+            win.close()
+
+            // 直接退出事件循环，避免其它顶层窗口否决退出广播。
+            Qt.exit(0)
+        }
+    }
+
+    onClosing: function(close) {
+        // Quit 广播（app.quitRequested）或隐藏态被程序化 close 时必须放行，
+        // 否则 Qt 6.11 的退出请求会被否决、app.exec() 永不返回。
+        if (win.allowClose || !win.visible || app.quitRequested) {
+            close.accepted = true
+            return
+        }
+
+        close.accepted = false
+        windowFade.leave()
     }
 
     // 整个客户内容区只保留一个 DropArea。

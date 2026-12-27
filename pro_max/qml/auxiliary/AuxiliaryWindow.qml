@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
+import ".."
 
 Window {
     id: root
@@ -13,6 +14,24 @@ Window {
     property int contentPadding: theme.sp5
 
     signal starting(var snapshot)
+
+    // 窗口进退场（内容淡入 + 0.985→1 / 淡出 150ms 后 hide）。
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 220
+        outDuration: 150
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (root.visible)
+                root.hide()
+        }
+    }
 
     visible: false
 
@@ -89,6 +108,17 @@ Window {
 
         hoverEnabled: true
 
+        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+
+        // 按下：0.985 轻缩，松手回弹。
+        scale: enabled && down ? 0.985 : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: actionControl.motionDur
+                easing.type: Easing.OutCubic
+            }
+        }
+
         font.pixelSize: theme.fControl
         font.weight: highlighted ? Font.DemiBold : Font.Normal
 
@@ -113,6 +143,18 @@ Window {
             verticalAlignment: Text.AlignVCenter
 
             elide: Text.ElideRight
+
+            // 按下时文字随按钮下沉 1px。
+            transform: Translate {
+                y: actionControl.enabled && actionControl.down ? theme.pressShift : 0
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: actionControl.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
         }
 
         background: Rectangle {
@@ -162,6 +204,14 @@ Window {
                 return actionControl.hovered
                        ? theme.borderStrong
                        : theme.border
+            }
+
+            Behavior on color {
+                ColorAnimation { duration: actionControl.motionDur }
+            }
+
+            Behavior on border.color {
+                ColorAnimation { duration: actionControl.motionDur }
             }
 
             Rectangle {
@@ -308,6 +358,7 @@ Window {
             root.show()
             root.raise()
             root.requestActivate()
+            windowFade.enter()
 
             if (snapshot.grid && snapshot.grid.warning) {
                 root.notify("警告", snapshot.grid.warning)
@@ -319,7 +370,11 @@ Window {
                 return
 
             noticePopup.close()
-            root.hide()
+
+            if (theme.motionOn && root.visible)
+                windowFade.leave()
+            else
+                root.hide()
         }
     }
 

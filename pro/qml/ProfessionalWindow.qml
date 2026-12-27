@@ -89,6 +89,19 @@ Window {
         bridge.windowClosing()
     }
 
+    // 进场：内容淡入 + 0.985→1（Python 侧 show() 后触发）。
+    onVisibleChanged: {
+        if (visible)
+            windowFade.enter()
+    }
+
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 260
+    }
+
     onSimulatedChanged: {
         if (visible)
             parametersChanged()

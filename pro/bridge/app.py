@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import (
+    QCoreApplication,
+    QEvent,
     QObject,
     Property,
     Signal,
@@ -80,6 +82,14 @@ class AppBridge(QObject):
         sample_dir=None,
     ):
         super().__init__(parent)
+
+        # 退出广播（QEvent::Quit）放行标志：Qt 6.11 的 Quit 逐个 close() 顶层窗口，
+        # 任一 onClosing 否决都会让 app.exec() 永不返回（tests/test_quit_not_vetoed.py）。
+        # 主窗退场动画只在「用户关窗」时拦；Quit 广播进来先置位 → onClosing 直接放行。
+        self._quit_requested = False
+        _app = QCoreApplication.instance()
+        if _app is not None:
+            _app.installEventFilter(self)
 
         self._cfg = strategy_cfg
         self._state = "idle"
@@ -164,6 +174,21 @@ class AppBridge(QObject):
         self._preview_sched.ready.connect(
             self.previewReady.emit
         )
+
+    # ---------- 退出广播 ----------
+
+    def eventFilter(self, watched, event):
+        try:
+            if event.type() == QEvent.Type.Quit:
+                self._quit_requested = True
+        except Exception:
+            pass
+        return False
+
+    @Property(bool, notify=stateChanged)
+    def quitRequested(self):
+        """True = 应用正在走 Quit 广播（窗口 onClosing 必须放行，不能再演退场动画）。"""
+        return self._quit_requested
 
     # ---------- 子桥 ----------
 

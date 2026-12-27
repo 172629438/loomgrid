@@ -4,6 +4,8 @@ import QtQuick.Layouts
 
 Dialog {
     id: root
+    enter: LgPopupIn {}
+    exit: LgPopupOut {}
 
     required property var bridge
 

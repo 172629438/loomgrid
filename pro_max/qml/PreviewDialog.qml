@@ -313,6 +313,10 @@ ApplicationWindow {
                      ? theme.surfaceHover
                      : theme.transparent
 
+            Behavior on color {
+                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
+            }
+
             border.width: tabControl.visualFocus ? 2 : 0
             border.color: theme.focus
 
@@ -325,8 +329,20 @@ ApplicationWindow {
 
                 radius: 1.5
 
-                visible: tabControl.selected
+                // 选中下划线：从中间展开 + 淡入（dur2），不硬切。
+                visible: opacity > 0.01
+                opacity: tabControl.selected ? 1 : 0
+                scale: tabControl.selected ? 1 : 0.4
+
                 color: theme.accent
+
+                Behavior on opacity {
+                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                }
+
+                Behavior on scale {
+                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                }
             }
         }
 
@@ -337,6 +353,10 @@ ApplicationWindow {
             color: tabControl.selected
                    ? theme.accent
                    : theme.textSecondary
+
+            Behavior on color {
+                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
+            }
 
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -420,6 +440,7 @@ ApplicationWindow {
         showMaximized()
         raise()
         requestActivate()
+        windowFade.enter()
 
         Qt.callLater(function() {
             if (!root.visible || !root.b.active)
@@ -440,6 +461,16 @@ ApplicationWindow {
         chart.dismissMenus()
         popups.dismissAll()
 
+        // 退场：淡出 150ms 后再 hide 并清理会话；reduced-motion 直接收尾。
+        if (theme.motionOn && visible) {
+            windowFade.leave()
+            return
+        }
+
+        finishCloseFromBridge()
+    }
+
+    function finishCloseFromBridge() {
         hide()
 
         chart.clearSession()
@@ -692,6 +723,28 @@ ApplicationWindow {
 
         close.accepted = false
         requestCancel()
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            windowFade.enter()
+    }
+
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 240
+        outDuration: 150
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (root.visible && root.programmaticClose)
+                root.finishCloseFromBridge()
+        }
     }
 
     Connections {

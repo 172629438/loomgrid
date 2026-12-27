@@ -2953,6 +2953,8 @@ RunPanelWindow {
     // ---------------------------------------------------------------------
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: readError
 
         parent: Overlay.overlay

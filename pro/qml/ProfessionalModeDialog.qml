@@ -59,6 +59,18 @@ Window {
         bridge.cancel()
     }
 
+    onVisibleChanged: {
+        if (visible)
+            windowFade.enter()
+    }
+
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 240
+    }
+
     Shortcut {
         sequence: "Escape"
 

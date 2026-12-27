@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Dialog {
+    enter: LgPopupIn {}
+    exit: LgPopupOut {}
     id: root
 
     required property var panel
@@ -206,7 +208,7 @@ Dialog {
 
             Item { Layout.fillWidth: true }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "清除负荷"
                 onClicked: {
@@ -233,19 +235,19 @@ Dialog {
                       + "    负荷: " + root.loadColumns.length + " 列"
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "清空日期"
                 onClicked: root.dateColumn = ""
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "清空时间"
                 onClicked: root.timeColumn = ""
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "清空资产"
                 onClicked: root.assetColumn = ""
@@ -430,7 +432,7 @@ Dialog {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 visible: root.visual
                 text: "应用选列结果"
@@ -438,7 +440,7 @@ Dialog {
                 onClicked: root.applyMapping()
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: root.visual ? "取消" : "关闭"
                 onClicked: root.close()

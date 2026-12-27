@@ -1712,6 +1712,8 @@ RunPanelWindow {
     // ------------------------------------------------------------------
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: batchDialog
 
         parent: Overlay.overlay
@@ -1811,6 +1813,8 @@ RunPanelWindow {
     // ------------------------------------------------------------------
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: resetDialog
 
         parent: Overlay.overlay
@@ -1844,6 +1848,8 @@ RunPanelWindow {
     // ------------------------------------------------------------------
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: folderDialog
 
         parent: Overlay.overlay

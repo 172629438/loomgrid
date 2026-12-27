@@ -431,6 +431,19 @@ ApplicationWindow {
         bridge.closeWorkspace()
     }
 
+    // 进场：内容淡入 + 0.985→1（桥 openRequested → show() 后触发）。
+    onVisibleChanged: {
+        if (visible)
+            windowFade.enter()
+    }
+
+    LgWindowFade {
+        id: windowFade
+
+        target: win.contentItem
+        inDuration: 260
+    }
+
     onCurrentPageChanged: {
         if (parameterScroll)
             parameterScroll.contentY = 0
@@ -5637,6 +5650,8 @@ ApplicationWindow {
     // ───────────────────────── 提示详情 ─────────────────────────
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: noticeDialog
 
         title: "分析提示"
@@ -5711,6 +5726,8 @@ ApplicationWindow {
     // 此处只提供真实的状态说明、重新加载和原有负荷模拟配置入口。
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: strategyDialog
 
         title: "充放时段配置"
@@ -5861,6 +5878,8 @@ ApplicationWindow {
     // ───────────────────────── 建议书章节 ─────────────────────────
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: chapterDialog
 
         property var draftChapters: []
@@ -5962,6 +5981,8 @@ ApplicationWindow {
     // ───────────────────────── 通用结果对话框 ─────────────────────────
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: resultDialog
 
         title: win.lastResult.title || "分析结果"

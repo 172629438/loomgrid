@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Dialog {
+    enter: LgPopupIn {}
+    exit: LgPopupOut {}
     id: root
 
     parent: Overlay.overlay
@@ -367,7 +369,7 @@ Dialog {
 
                 Item { Layout.fillWidth: true }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "智能识别"
                     onClicked: root.loadSheet(root.sheetIndex, false)
@@ -617,7 +619,7 @@ Dialog {
 
                     Item { Layout.fillWidth: true }
 
-                    Button {
+                    LgButton {
                         implicitHeight: theme.ctlMd
                         text: "刷新预览"
                         onClicked: root.refreshPreview()
@@ -704,14 +706,14 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "跳过此文件"
                 visible: root.kind === "mapping"
                 onClicked: root.send({"skip": true})
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "全选"
                 visible: root.kind !== "mapping"
@@ -722,7 +724,7 @@ Dialog {
                 }
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "取消全选"
                 visible: root.kind !== "mapping"
@@ -735,13 +737,13 @@ Dialog {
 
             Item { Layout.fillWidth: true }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "取消"
                 onClicked: root.cancelCurrent()
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: root.kind === "mapping" ? "确定"
                     : root.kind === "preview" ? "确定并继续"

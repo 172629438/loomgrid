@@ -177,6 +177,8 @@ Item {
     }
 
     component Modal: Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
@@ -227,7 +229,7 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "否"
                     visible: root.currentNotice.token !== undefined
@@ -235,7 +237,7 @@ Item {
                     onClicked: root.respond(false)
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: root.currentNotice.token !== undefined
                           ? "是" : "确定"
@@ -357,7 +359,7 @@ Item {
                         selectByMouse: true
                     }
 
-                    Button {
+                    LgButton {
                         implicitHeight: theme.ctlMd
                         text: "浏览"
 
@@ -788,7 +790,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "上一步"
                     enabled: root.tourStep > 0
@@ -797,7 +799,7 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: root.tourStep === 3 ? "完成" : "下一步"
                     highlighted: true
@@ -878,33 +880,33 @@ Item {
                 Layout.preferredHeight: childrenRect.height
                 spacing: 7
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "打开文件夹"
                     onClicked: app.openOutput()
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "复制路径"
                     onClicked: app.copyText(root.result.output_dir)
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "打开报告"
                     enabled: !!root.result.report
                     onClicked: app.openPath(root.result.report)
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "Excel 明细"
                     enabled: !!root.result.excel
                     onClicked: app.openPath(root.result.excel)
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "重试失败项"
                     visible: root.result.canRetry === true
@@ -918,7 +920,7 @@ Item {
                     }
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "返回预览"
                     visible: root.result.canPreview === true
@@ -979,7 +981,7 @@ Item {
                 color: theme.textSecondary
             }
 
-            Button {
+            LgButton {
                 implicitHeight: theme.ctlMd
                 text: "添加项目目录…"
                 onClicked: {
@@ -1011,7 +1013,7 @@ Item {
                         elide: Text.ElideMiddle
                     }
 
-                    Button {
+                    LgButton {
                         implicitHeight: theme.ctlMd
                         text: "移除"
 
@@ -1029,13 +1031,13 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "取消"
                     onClicked: batchDlg.close()
                 }
 
-                Button {
+                LgButton {
                     implicitHeight: theme.ctlMd
                     text: "开始批量处理"
                     enabled: root.batchDirs.length > 0

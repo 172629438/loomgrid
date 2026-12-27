@@ -102,6 +102,9 @@ ApplicationWindow {
         id: motion
 
         tokens: theme
+
+        // 跟随系统「减少动态效果」（theme.motionOn，见 lgui.theme.system_animations_enabled）。
+        reduceMotion: !theme.motionOn
     }
 
     Fx.Effects {
@@ -127,6 +130,8 @@ ApplicationWindow {
         property bool destructive: false
         property bool primary: false
 
+        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+
         hoverEnabled: true
         padding: 0
 
@@ -139,6 +144,16 @@ ApplicationWindow {
 
         font.pixelSize: theme.fControl
         font.weight: primary ? Font.DemiBold : Font.Normal
+
+        // 按下：0.985 轻缩，松手 dur1 回弹（transform，不触发布局）。
+        scale: enabled && down ? 0.985 : 1
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: control.motionDur
+                easing.type: Easing.OutCubic
+            }
+        }
 
         background: Rectangle {
             radius: theme.radiusCtl
@@ -171,7 +186,16 @@ ApplicationWindow {
             border.color: control.visualFocus
                           ? theme.focus
                           : control.destructive && control.enabled
-                            ? theme.danger : theme.border
+                            ? theme.danger : control.hovered && control.enabled
+                              ? theme.borderStrong : theme.border
+
+            Behavior on color {
+                ColorAnimation { duration: control.motionDur }
+            }
+
+            Behavior on border.color {
+                ColorAnimation { duration: control.motionDur }
+            }
         }
 
         contentItem: Text {
@@ -189,8 +213,21 @@ ApplicationWindow {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.NoWrap
+
+            // 按下时文字随按钮下沉 1px，松手回弹。
+            transform: Translate {
+                y: control.enabled && control.down ? theme.pressShift : 0
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: control.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
         }
     }
+
 
     component CommandDivider: Item {
         implicitWidth: 13

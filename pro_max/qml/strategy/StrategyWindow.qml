@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import ".."
 
 ApplicationWindow {
     id: host
@@ -585,8 +586,8 @@ ApplicationWindow {
 
         closePolicy: Popup.CloseOnEscape
 
-        enter: Transition {}
-        exit: Transition {}
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         palette.window: host.panelColor
         palette.windowText: host.textColor

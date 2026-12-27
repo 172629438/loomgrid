@@ -1042,6 +1042,11 @@ Item {
                                    : theme.transparent
                         }
 
+                        // 行 hover / 选中底色渐变（dur1），避免整行颜色硬切。
+                        Behavior on color {
+                            ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
+                        }
+
                         border.width: focused ? 1 : 0
                         border.color: theme.focus
 
@@ -1381,6 +1386,8 @@ Item {
 
     Dialog {
         id: detailsDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         parent: Overlay.overlay
 
@@ -1562,6 +1569,8 @@ Item {
 
     Dialog {
         id: confirmClear
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         parent: Overlay.overlay
 

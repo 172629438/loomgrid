@@ -43,6 +43,24 @@ ApplicationWindow {
     signal stopping()
     signal noticeAcknowledged()
 
+    // 窗口进退场：内容淡入 + 0.985→1 / 淡出 150ms 后再 hide。
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 220
+        outDuration: 150
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (root.visible)
+                root.hide()
+        }
+    }
+
     visible: false
     modality: Qt.ApplicationModal
     color: bg
@@ -80,6 +98,7 @@ ApplicationWindow {
         show()
         raise()
         requestActivate()
+        windowFade.enter()
     }
 
     function dismiss() {
@@ -91,7 +110,12 @@ ApplicationWindow {
 
         messageBox.close()
         stopping()
-        hide()
+
+        // 退场：淡出后再 hide；reduced-motion 时直接 hide。
+        if (theme.motionOn && visible)
+            windowFade.leave()
+        else
+            hide()
     }
 
     function inform(caption, message) {
@@ -125,6 +149,8 @@ ApplicationWindow {
     }
 
     Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: messageBox
 
         parent: Overlay.overlay

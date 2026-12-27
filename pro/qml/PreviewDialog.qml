@@ -27,6 +27,8 @@ ApplicationWindow {
         "{year_month}_负荷曲线"
 
     property bool closingInternally: false
+    // 关窗动画结束后的放行标志（避免 onClosing 递归拦截）。
+    property bool closeAnimatedDone: false
     property real zoomLevel: 1.0
     property string colorKey: ""
 
@@ -623,6 +625,43 @@ ApplicationWindow {
         if (!closingInternally && bridge.active) {
             close.accepted = false
             finish(false)
+            return
+        }
+
+        // 普通关闭：先播 150ms 退场，再真正 close。
+        if (!closeAnimatedDone && theme.motionOn) {
+            close.accepted = false
+            windowFade.leave()
+            return
+        }
+
+        close.accepted = true
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            closeAnimatedDone = false
+            windowFade.enter()
+        }
+    }
+
+    LgWindowFade {
+        id: windowFade
+
+        target: root.contentItem
+        inDuration: 240
+        outDuration: 150
+    }
+
+    Connections {
+        target: windowFade
+
+        function onFinished() {
+            if (root.visible)
+                root.hide()
+
+            if (!root.visible)
+                root.closeAnimatedDone = true
         }
     }
 
@@ -663,7 +702,11 @@ ApplicationWindow {
             importDialog.close()
             exportDialog.close()
 
-            root.hide()
+            // 退场动画结束后再 hide；reduced-motion 时直接 hide。
+            if (theme.motionOn && root.visible)
+                windowFade.leave()
+            else
+                root.hide()
         }
 
         function onImageChanged() {
@@ -713,6 +756,17 @@ ApplicationWindow {
             : root.px(theme.fControl, 13)
 
         font.weight: primary ? Font.DemiBold : Font.Medium
+
+        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+
+        // 按下：0.985 轻缩，松手回弹（预览窗里 30+ 个动作按钮共用这一处）。
+        scale: enabled && down ? 0.985 : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: button.motionDur
+                easing.type: Easing.OutCubic
+            }
+        }
 
         ToolTip.visible: hovered && hint.length > 0
         ToolTip.text: hint
@@ -768,6 +822,14 @@ ApplicationWindow {
                     ? theme.borderStrong
                     : theme.border
             }
+
+            Behavior on color {
+                ColorAnimation { duration: button.motionDur }
+            }
+
+            Behavior on border.color {
+                ColorAnimation { duration: button.motionDur }
+            }
         }
 
         contentItem: Text {
@@ -787,6 +849,22 @@ ApplicationWindow {
 
             elide: Text.ElideRight
             textFormat: Text.PlainText
+
+            Behavior on color {
+                ColorAnimation { duration: button.motionDur }
+            }
+
+            // 按下时文字随按钮下沉 1px。
+            transform: Translate {
+                y: button.enabled && button.down ? theme.pressShift : 0
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: button.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
         }
     }
 
@@ -1111,6 +1189,10 @@ ApplicationWindow {
                 ? theme.surfaceHover
                 : theme.transparent
 
+            Behavior on color {
+                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
+            }
+
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -1122,8 +1204,21 @@ ApplicationWindow {
                 height: 2
                 radius: 1
 
-                visible: inspectionTab.checked
+                // 选中下划线：从中间向两侧展开 + 淡入（dur2），不再硬切。
+                visible: opacity > 0.01
+                opacity: inspectionTab.checked ? 1 : 0
+                scale: inspectionTab.checked ? 1 : 0.5
+                transformOrigin: Item.Bottom
+
                 color: theme.accent
+
+                Behavior on opacity {
+                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                }
+
+                Behavior on scale {
+                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                }
             }
 
             Rectangle {
@@ -1305,6 +1400,8 @@ ApplicationWindow {
 
     Dialog {
         id: detailDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         anchors.centerIn: parent
 
@@ -1345,6 +1442,8 @@ ApplicationWindow {
 
     Dialog {
         id: confirmDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         property string operation: ""
         property var argumentsMap: ({})
@@ -1373,6 +1472,8 @@ ApplicationWindow {
 
     Dialog {
         id: inputDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         property string operation: ""
 
@@ -1410,6 +1511,8 @@ ApplicationWindow {
 
     Dialog {
         id: assetDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         property var chosen: ({})
 
@@ -1487,6 +1590,8 @@ ApplicationWindow {
 
     Dialog {
         id: remapDialog
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         anchors.centerIn: parent
 

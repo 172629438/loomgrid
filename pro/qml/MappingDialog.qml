@@ -4,6 +4,8 @@ import QtQuick.Layouts
 
 Dialog {
     id: dlg
+    enter: LgPopupIn {}
+    exit: LgPopupOut {}
 
     // -----------------------------------------------------------------
     // 后端接口与只读数据源
@@ -3361,6 +3363,8 @@ Dialog {
 
     Dialog {
         id: rawDlg
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -3751,6 +3755,8 @@ Dialog {
 
     Dialog {
         id: noticeDlg
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
 
         property string noticeTitle: ""
         property string noticeText: ""

@@ -256,6 +256,8 @@ Item {
     }
 
     component FluentDialog: Dialog {
+        enter: LgPopupIn {}
+        exit: LgPopupOut {}
         id: control
 
         property int targetWidth: 460
