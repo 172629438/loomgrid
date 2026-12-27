@@ -28,11 +28,13 @@
 
 - `python -m pytest tests -q` → **1385 passed**（原 1379 + 新测试 6 条）
 - `e2e_pro` → 9/9；`e2e_promax` → 8/8
-- commit `53c9a33`
-- HEAD == origin/main（见 push 后）
+- commit `53c9a33`（接线）→ `1cf8af3`（Pro 启动主题跟随系统）→ `021c556`（验收包刷新，纯文档）
+- 20:06:54 验收包在 `1cf8af3` 上重跑：pytest 1385 passed rc=0、parity_pro / parity_pro_max ALL GREEN、e2e_pro 9/9、e2e_promax 8/8、user_walkthrough PASS（`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步）
+- HEAD == origin/main（本轮末笔文档提交后 push，以 `git log -1` 为准）
 
 ## 仍未做
 
 - Pro / Pro Max 的 MappingDialog 等仍是两份实现（未合并成共享组件）
 - C15「策略来源」字段（bridge tree 无来源数据 → 恒显示「来源未记录」）
+- Pro Max 的界面密度不持久化（bridge 无密度持久化接口，重启回默认；Pro 已写 workspaceSettings.density）
 - 「界面密度」的紧凑档视觉还有细节未打磨（目前改的是行高/工具条高度等指标，基于 theme compact 值）
