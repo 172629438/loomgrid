@@ -109,7 +109,7 @@ def main(argv=None):
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.4 Beta',
+        version='0.5 Beta',
         validate_schema=_validate_config_schema,
         parent=bridge,
     )
@@ -132,6 +132,8 @@ def main(argv=None):
 
     tools.bindWindow(engine.rootObjects()[0])
     tools.install_exception_hook()
+    # 启动清理/字体/配置恢复/UIPI 提示（此前定义却从未调用）
+    tools.startupNotices()
 
     rc = app.exec()
     tools.saveWindowGeometry()

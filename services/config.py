@@ -297,7 +297,13 @@ class Config:
                 self.cfg['config_version'] = self.CONFIG_VERSION
                 log.info("配置已从旧版升级到v14（策略架构重构）")
                 need_save = True
-            if self.cfg.get('config_version') != self.CONFIG_VERSION:
+            if (isinstance(self.cfg.get('config_version'), int)
+                    and self.cfg['config_version'] > self.CONFIG_VERSION):
+                # 新版配置不降级覆盖：原样读取并提示（旧实现把 >14 也压回 14
+                # 并 save 写盘，等于用旧程序打开新版就破坏版本号）。
+                log.warning("配置版本 %s 高于本程序支持的 %s，按原样读取",
+                            self.cfg.get('config_version'), self.CONFIG_VERSION)
+            elif self.cfg.get('config_version') != self.CONFIG_VERSION:
                 self.cfg['config_version'] = self.CONFIG_VERSION
                 need_save = True
             if 'app_settings' not in self.cfg:
@@ -573,6 +579,27 @@ class Config:
         if custom and custom.get('groups'):
             return custom['groups']
         return self._builtin_groups(name)
+
+    def materialize_province(self, name):
+        """把内置省份物化为可写的用户副本（首次编辑内置策略前调用）。
+
+        内置数据在 services/tou.py，不落配置；直接对内置省份 add/update/delete
+        会因为不在 cfg['price_strategies'] 而静默失败。物化后用户改动写进
+        配置且优先于内置（get_province_groups 的既有语义）。"""
+        with self._lock:
+            if name in self.cfg.get('price_strategies', {}):
+                return True
+            spec = _BUILTIN_TOU.get(name)
+            if not spec:
+                return False
+            self.cfg['price_strategies'][name] = {
+                'type': 'province',
+                'builtin': True,
+                'source': spec.get('source', ''),
+                'checked': spec.get('checked', ''),
+                'groups': copy.deepcopy(self._builtin_groups(name)),
+            }
+            return True
 
     def add_province(self, name):
         with self._lock:

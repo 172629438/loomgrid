@@ -147,6 +147,11 @@ class Runner(QThread):
                 sheet_map = {s: dict(m) for s in sheets}
             else:
                 sheet_map = {ans.get('sheet') or sheets[0]: dict(m)}
+            # 映射对话框选择的 CSV 编码必须随映射进入扫描/取数链路
+            encoding = ans.get('encoding')
+            if isinstance(encoding, str) and encoding and encoding != 'auto':
+                for _sheet_map in sheet_map.values():
+                    _sheet_map['encoding'] = encoding
             mappings[fp] = {'sheets': sheet_map, 'is_single': len(sheet_map) == 1,
                             'apply_all': bool(ans.get('apply_all_sheets'))}
             self._log(f'映射已确认: {fname}（{len(sheet_map)} 个工作表）')
@@ -289,8 +294,12 @@ class Runner(QThread):
         self.selected_indices = list(ctx.get('selected_indices') or [])
 
         self._set_state('generating')
+        # 重试要保留上一轮已成功的产物与报告条目（旧实现只看重试子集，
+        # 报告会被改写成只剩重试项）。
+        self._retry_prior = dict(ctx.get('prior_paths_by_index') or {})
         paths, failed = self._generate_charts()
-        self._after_generate(paths, failed)
+        full_paths = [p for p in (self.paths_by_index or {}).values() if p] or list(paths)
+        self._after_generate(full_paths, failed)
 
     # ---- 预览 ↔ 确认循环 ----
     def _dialog_summaries(self):
@@ -533,6 +542,8 @@ class Runner(QThread):
 
         # C2-5：权威的「组 → 实际落盘路径」表（报告不再靠 `_N` 后缀猜）
         self.paths_by_index = dict(path_by_index)
+        if getattr(self, '_retry_prior', None):
+            self.paths_by_index = {**self._retry_prior, **self.paths_by_index}
 
         # 重试失败项（GPT 设计）：带 index 的失败项 + 可重放快照（AppBridge 缓存）
         self.failed_indices = sorted({int(i) for i, _ in failed_indexed if i is not None})
@@ -553,5 +564,6 @@ class Runner(QThread):
                 'classify_by_asset': self.classify_by_asset,
                 'price_periods': self.price_periods,
                 'selected_indices': list(self.failed_indices),
+                'prior_paths_by_index': dict(self.paths_by_index),
             }
         return paths, failed

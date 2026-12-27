@@ -224,6 +224,8 @@ class StrategyBridge(QObject):
                 self._set_selected(value)
 
         elif op == "delete":
+            if hasattr(cfg, 'cfg') and old not in cfg.cfg.get('price_strategies', {}):
+                raise StrategyError("错误", "内置省份不可删除，可在编辑后保存为自定义覆盖")
             if cfg.delete_province(old) is False:
                 raise StrategyError("错误", "删除省份失败")
 
@@ -279,6 +281,11 @@ class StrategyBridge(QObject):
         province = self._editing_province
         cfg = self._storage()
 
+        # 内置省份没有用户副本时先物化，避免写操作恒 False 被误报「月份重叠」。
+        materialize = getattr(cfg, 'materialize_province', None)
+        if callable(materialize):
+            materialize(province)
+
         if editor.original_name is None:
             success = cfg.add_group(
                 province,
@@ -302,7 +309,7 @@ class StrategyBridge(QObject):
             # 旧组件先关闭组编辑器，再由省份窗口提示重叠。
             raise StrategyError(
                 title,
-                "月份重叠，请检查。",
+                "保存失败：月份可能与已有策略组重叠，或配置文件写入失败。",
                 close=True,
             )
 
@@ -321,7 +328,11 @@ class StrategyBridge(QObject):
     @Slot(str, str, result="QVariantMap")
     @_reply
     def deleteGroup(self, province, name):
-        if self._storage().delete_group(province, name) is False:
+        cfg = self._storage()
+        materialize = getattr(cfg, 'materialize_province', None)
+        if callable(materialize):
+            materialize(province)
+        if cfg.delete_group(province, name) is False:
             raise StrategyError("错误", "删除策略组失败")
 
         self._refresh()

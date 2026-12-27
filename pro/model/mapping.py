@@ -526,6 +526,9 @@ class MappingState:
             loads = [load]
             time = selected_name(form["time_col"]) or None
 
+            if load == date:
+                raise MappingError("负荷列不能与日期列相同，请重新选择。")
+
         asset = selected_name(form["asset_col"]) or None
 
         for name in (time, asset):

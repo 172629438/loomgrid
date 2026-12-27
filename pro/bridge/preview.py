@@ -1650,6 +1650,10 @@ class PreviewBridge(QObject):
 
             # highlight_flags 由 Runner 的 _highlight_flags 权威持有（确认清单改动会先回写它，
             # 再带着 resume_preview 重新 ask）；此处不重复存一份。
+            if highlight_flags:
+                self.session.highlight_flags = {
+                    int(k): bool(v) for k, v in highlight_flags.items()
+                }
             self._serial += 1
             self._token = int(token)
             self._channel = self.app._channel

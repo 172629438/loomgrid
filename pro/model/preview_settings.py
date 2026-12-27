@@ -461,6 +461,9 @@ class PreviewSession:
         self.classify = bool(
             config.app_set("classify_by_asset", False)
         )
+        # 确认清单里改过的高亮勾选（resume 时由 PreviewBridge 回填）。
+        # None 表示还没有经过确认页回传，result() 默认全选为 True。
+        self.highlight_flags = None
 
         self.title = config.app_set(
             "last_title_template", DEFAULT_TEMPLATE
@@ -762,6 +765,14 @@ class PreviewSession:
             if self.province else {}
         )
 
+        if self.highlight_flags is None:
+            highlight = {idx: True for idx in checked}
+        else:
+            highlight = {
+                idx: bool(self.highlight_flags.get(idx, True))
+                for idx in checked
+            }
+
         return {
             "selected_indices": list(checked),
             "global_multiplier": self.settings.global_multiplier,
@@ -779,6 +790,7 @@ class PreviewSession:
             "billing_dict": billing_dict,
             "classify_by_asset": self.classify,
             "price_periods": copy.deepcopy(periods),
+            "highlight_flags": highlight,
         }
 
     def persist(self):

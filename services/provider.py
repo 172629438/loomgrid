@@ -145,6 +145,10 @@ class DataProvider:
         convert_acc = bool(mapping.get('convert_accumulated', False)
                            or mapping.get('format_type') == 'accumulated')
         transpose = bool(mapping.get('transpose', False))
+        # mapping.encoding（映射对话框选的编码）也影响读出的数据，必须进键；
+        # 同时把 mtime 放回元组末尾——preload/_load 用 fkey[-1] 当 mtime 比较，
+        # 旧的字段顺序让 fkey[-1] 变成 transpose，mtime 失效检查形同虚设。
+        encoding = mapping.get('encoding') or ''
         if isinstance(load, list):
             # 列顺序参与取数语义：长表取首列，宽表按指定顺序选列、
             # 推算时间标签及执行累计示数差分，不能排序后作为缓存键。
@@ -154,8 +158,8 @@ class DataProvider:
             mtime = os.path.getmtime(fp)
         except Exception:
             pass
-        return (fp, sheet, fmt, date_col, load, time_col, mtime, hrow, delimiter,
-                asset_col, convert_acc, transpose)
+        return (fp, sheet, fmt, date_col, load, time_col, hrow, delimiter,
+                asset_col, convert_acc, transpose, encoding, mtime)
 
     def _group_key(self, summary: GroupSummary):
         """v2.3.8fix: 分组缓存键必须包含列映射。
@@ -221,7 +225,9 @@ class DataProvider:
             return
         try:
             df_read = _read_file_full(file_path, sheet_name if sheet_name != "CSV文件" else None,
-                                      mapping.get('header_row', 0), self.enc, mapping.get('delimiter', ','))
+                                      mapping.get('header_row', 0),
+                                      mapping.get('encoding') or self.enc,
+                                      mapping.get('delimiter', ','))
             with self._lock:  # v2.3fix: 写入缓存操作加锁
                 self._file_cache.put(fkey, df_read)
                 self._file_mtimes[fkey] = fkey[-1]
@@ -267,7 +273,7 @@ class DataProvider:
                         s.file_path,
                         s.sheet_name if s.sheet_name != "CSV文件" else None,
                         mapping.get('header_row', 0),
-                        self.enc,
+                        mapping.get('encoding') or self.enc,
                         mapping.get('delimiter', ',')
                     )
                     # v2.3fix: 缓存写入加锁
