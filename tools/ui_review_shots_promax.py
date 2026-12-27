@@ -405,7 +405,39 @@ def _pmax_preview_pass(sh, app, b, w):
     sh.pump(30)
 
     # ---- 充放电策略管理（PreviewDialog 里的按钮）----
-    if _click_text(w, '充放电策略管理'):
+    # 2026-12-27 Fluent 重构：该按钮只在「策略」页签（currentTab==2）显示 → 先切页签
+    try:
+        if not w.property('visible'):
+            w.show()
+            sh.pump(15)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        w.setProperty('currentTab', 2)
+    except Exception:  # noqa: BLE001
+        pass
+    sh.pump(15)
+    opened = _click_text(w, '充放电策略管理')
+    if not opened:
+        # fallback（2026-12-27 重构后按钮在页签内、可能要 b.active 才 enabled）：
+        # 直接调 PreviewDialog 里的 StrategyManager.openManager()
+        from PySide6.QtCore import QMetaObject
+
+        sm = None
+        for o in w.findChildren(QObject):
+            try:
+                if 'StrategyManager' in o.metaObject().className():
+                    sm = o
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+        if sm is not None:
+            try:
+                QMetaObject.invokeMethod(sm, 'openManager')
+                opened = True
+            except Exception:  # noqa: BLE001
+                pass
+    if opened:
         sw = None
         t0 = time.time()
         while time.time() - t0 < 8:

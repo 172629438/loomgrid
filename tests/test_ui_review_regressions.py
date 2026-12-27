@@ -59,15 +59,15 @@ def test_all_theme_token_references_exist():
 
 
 def test_promax_preview_dialog_uses_theme_map_names():
+    # 2026-12-27 Fluent 重构（批 16a）：PreviewDialog 改用新 token 名（surface / border / textPrimary…）。
     p = os.path.join(ROOT, 'pro_max', 'qml', 'PreviewDialog.qml')
     s = io.open(p, encoding='utf-8').read()
-    for key in ('theme.bgBase', 'theme.bgPanel', 'theme.bgRaised',
-                'theme.textPrimary', 'theme.textSecondary', 'theme.lineSubtle'):
+    for key in ('theme.bg', 'theme.surface', 'theme.surfaceRaised',
+                'theme.textPrimary', 'theme.textSecondary', 'theme.border'):
         assert key in s, 'PreviewDialog.qml 应引用真 token ' + key
     # 旧写法已清掉（去掉注释再查）
     code = '\n'.join(_strip_line_comment(l) for l in s.splitlines())
-    for old in ('theme.bg ', 'theme.bgCard', 'theme.bgSoft', 'theme.text ',
-                'theme.line ', 'theme.radM', 'theme.fsBody'):
+    for old in ('theme.bgCard', 'theme.bgSoft', 'theme.radM', 'theme.fsBody'):
         assert old not in code, 'PreviewDialog.qml 还残留失效 token: ' + old
 
 

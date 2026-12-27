@@ -339,9 +339,11 @@ class Scenario:
         if self.scenario == 'cancel' and b.state == 'preview' and pv.active:
             if not getattr(self, '_cancel_tried', False):
                 self._cancel_tried = True
-                # 窗口里有两个可见 Button「取消」（弹层里还一个），取最底边的 footer 那个
+                # 窗口里有两个可见「取消」（弹层里还一个），取最底边的 footer 那个
+                # 2026-12-27 Fluent 重构：预览窗的按钮是局部组件 WorkButton（类名不是 Button*）
+                # → 不再用 cls_prefix 过滤，靠 prefer_bottom 取最底边那个
                 if not self._click_win_button('负荷曲线预览与设置', '取消',
-                                              cls_prefix='Button', prefer_bottom=True):
+                                              prefer_bottom=True):
                     self.notes.append('preview 取消 fallback pv.reject')
                     pv.reject()
 
