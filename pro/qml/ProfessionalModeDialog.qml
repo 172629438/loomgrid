@@ -10,27 +10,50 @@ Window {
 
     property string selected: "A"
 
-    width: 590
-    height: 530
+    readonly property var currentStatus: bridge.status || ({})
+
+    readonly property bool hasStrategy: !!currentStatus.hasStrategy
+    readonly property bool hasBilling: !!currentStatus.hasBilling
+
+    readonly property string provinceText:
+        currentStatus.province
+        ? String(currentStatus.province)
+        : "未选择"
+
+    width: 600
+    height: 560
+
     minimumWidth: 500
     minimumHeight: 420
 
     title: "选择专业分析模式"
-    modality: Qt.ApplicationModal
-    color: theme.bgBase
-    visible: false
 
-    // 2026-12-27：palette 接主题（Basic RadioButton 以前在深色下发白）。
-    palette.window: theme.bgPanel
+    modality: Qt.ApplicationModal
+
+    visible: false
+    color: theme.bg
+
+    palette.window: theme.surface
     palette.windowText: theme.textPrimary
-    palette.base: theme.bgRaised
+    palette.base: theme.surfaceInput
+    palette.alternateBase: theme.surfaceSubtle
     palette.text: theme.textPrimary
-    palette.button: theme.bgRaised
+    palette.button: theme.surfaceRaised
     palette.buttonText: theme.textPrimary
     palette.highlight: theme.accent
-    palette.highlightedText: theme.accentInk
+    palette.highlightedText: theme.onAccent
     palette.placeholderText: theme.textTertiary
-    palette.mid: theme.lineSubtle
+    palette.mid: theme.border
+    palette.dark: theme.borderStrong
+    palette.light: theme.surfaceRaised
+    palette.toolTipBase: theme.surfaceRaised
+    palette.toolTipText: theme.textPrimary
+
+    palette.disabled.text: theme.textDisabled
+    palette.disabled.buttonText: theme.textDisabled
+    palette.disabled.windowText: theme.textDisabled
+    palette.disabled.base: theme.disabledBg
+    palette.disabled.button: theme.disabledBg
 
     onClosing: function(close) {
         bridge.cancel()
@@ -38,160 +61,502 @@ Window {
 
     Shortcut {
         sequence: "Escape"
+
         onActivated: root.bridge.cancel()
+    }
+
+    component Caption: Text {
+        color: theme.textSecondary
+        font.pixelSize: theme.fBody
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+    }
+
+    component Heading: Text {
+        color: theme.textPrimary
+        font.pixelSize: theme.fSectionTitle
+        font.weight: Font.DemiBold
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 22
-        spacing: 12
+        spacing: 0
 
-        Text {
-            text: "请选择分析场景："
-            color: theme.textPrimary
-            font.pixelSize: theme.fs5
-            font.bold: true
+        // 标题区。
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 76
+            Layout.minimumHeight: 76
+
+            color: theme.surface
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 24
+                anchors.rightMargin: 24
+                anchors.topMargin: 14
+                anchors.bottomMargin: 12
+
+                spacing: 4
+
+                Text {
+                    text: "请选择分析场景："
+
+                    color: theme.textPrimary
+
+                    font.pixelSize: theme.fDialogTitle
+                    font.weight: Font.DemiBold
+                }
+
+                Caption {
+                    Layout.fillWidth: true
+
+                    text: "根据负荷来源和储能用途选择分析模式。"
+                }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+
+                height: 1
+                color: theme.borderSubtle
+            }
         }
 
-        Repeater {
-            model: [
-                {
-                    code: "A",
-                    title: "需量管理 / 峰谷套利",
-                    desc: "A：充放电时段+容量线，适用于需量管理/峰谷套利"
-                },
-                {
-                    code: "B",
-                    title: "纯光伏消纳",
-                    desc: "B：仅光伏返送存电，无需充放策略和容量线，需输入储能额定功率"
-                },
-                {
-                    code: "C",
-                    title: "光伏消纳 + 峰谷套利（混合）",
-                    desc: "C：光伏充电+峰谷放电，需策略放电时段，可选容量限制"
-                }
-            ]
+        // 中间内容可滚动，缩小窗口时不压缩按钮和警告。
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 0
 
-            delegate: Rectangle {
-                id: option
+            color: theme.surface
 
-                required property var modelData
+            ScrollView {
+                id: contentScroll
 
-                Layout.fillWidth: true
-                implicitHeight: 68
+                anchors.fill: parent
+                clip: true
 
-                radius: theme.rad3
-                color: theme.bgPanel
+                contentWidth: availableWidth
+                contentHeight: form.implicitHeight + 32
 
-                border.width: root.selected === modelData.code ? 2 : 1
-                border.color: root.selected === modelData.code
-                              ? theme.accent : theme.lineSubtle
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 9
-                    spacing: 8
+                ColumnLayout {
+                    id: form
 
-                    RadioButton {
-                        checked: root.selected === option.modelData.code
+                    x: 24
+                    y: 16
 
-                        onClicked: {
-                            root.selected = option.modelData.code
+                    width: Math.max(0, contentScroll.availableWidth - 52)
+
+                    spacing: 10
+
+                    // 使用完整行 RadioButton。
+                    // 整行可点击，保留标准键盘与无障碍语义。
+                    Repeater {
+                        model: [
+                            {
+                                code: "A",
+                                title: "需量管理 / 峰谷套利",
+                                desc: "使用充放电时段和容量线，适用于需量管理及峰谷套利。"
+                            },
+                            {
+                                code: "B",
+                                title: "纯光伏消纳",
+                                desc: "仅利用光伏返送存电，无需充放策略和容量线，需输入储能额定功率。"
+                            },
+                            {
+                                code: "C",
+                                title: "光伏消纳 + 峰谷套利（混合）",
+                                desc: "光伏充电、峰谷放电，需配置放电时段，可选启用需量限制。"
+                            }
+                        ]
+
+                        delegate: RadioButton {
+                            id: option
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+
+                            implicitHeight: Math.max(
+                                72,
+                                optionContent.implicitHeight + 20
+                            )
+
+                            leftPadding: 44
+                            rightPadding: 14
+                            topPadding: 10
+                            bottomPadding: 10
+
+                            hoverEnabled: true
+
+                            checked: root.selected === modelData.code
+
+                            text: modelData.title
+
+                            Accessible.name: "模式 "
+                                             + modelData.code
+                                             + "，"
+                                             + modelData.title
+
+                            Accessible.description: modelData.desc
+
+                            onClicked: {
+                                root.selected = modelData.code
+                            }
+
+                            indicator: Rectangle {
+                                x: 15
+
+                                y: Math.round(
+                                    (option.height - height) / 2
+                                )
+
+                                width: 16
+                                height: 16
+
+                                radius: 8
+
+                                color: option.checked
+                                       ? theme.accent
+                                       : theme.surfaceInput
+
+                                border.width: 1
+
+                                border.color: option.checked
+                                              ? theme.accent
+                                              : option.hovered
+                                                ? theme.borderStrong
+                                                : theme.border
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+
+                                    width: 6
+                                    height: 6
+                                    radius: 3
+
+                                    visible: option.checked
+
+                                    color: theme.onAccent
+                                }
+                            }
+
+                            contentItem: ColumnLayout {
+                                id: optionContent
+
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+
+                                    Text {
+                                        text: "模式 " + option.modelData.code
+
+                                        color: option.checked
+                                               ? theme.accent
+                                               : theme.textSecondary
+
+                                        font.pixelSize: theme.fCaption
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+
+                                        text: option.modelData.title
+
+                                        color: theme.textPrimary
+
+                                        font.pixelSize: theme.fBodyStrong
+                                        font.weight: Font.DemiBold
+
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+
+                                    text: option.modelData.desc
+
+                                    color: theme.textSecondary
+
+                                    font.pixelSize: theme.fBody
+
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            background: Rectangle {
+                                radius: theme.radiusCtl
+
+                                color: option.down
+                                       ? theme.surfacePressed
+                                       : option.checked
+                                         ? theme.selection
+                                         : option.hovered
+                                           ? theme.surfaceHover
+                                           : theme.surface
+
+                                border.width: 1
+
+                                border.color: option.visualFocus
+                                              ? theme.focus
+                                              : option.checked
+                                                ? theme.accent
+                                                : theme.borderSubtle
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+
+                                    width: 3
+                                    height: Math.max(0, parent.height - 24)
+
+                                    visible: option.checked
+
+                                    radius: 1.5
+                                    color: theme.accent
+                                }
+                            }
                         }
                     }
 
-                    ColumnLayout {
+                    // 参数状态是只读上下文，不使用高饱和状态卡。
+                    Rectangle {
                         Layout.fillWidth: true
-                        spacing: 4
+                        Layout.topMargin: 4
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: option.modelData.title
-                            font.pixelSize: theme.fs3
-                            font.bold: true
-                            color: theme.textPrimary
+                        implicitHeight: statusContent.implicitHeight + 24
+
+                        color: theme.surfaceSubtle
+                        radius: theme.radiusCtl
+
+                        ColumnLayout {
+                            id: statusContent
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+
+                            spacing: 9
+
+                            Heading {
+                                text: "当前参数状态"
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    Layout.minimumWidth: 0
+
+                                    spacing: 4
+
+                                    Text {
+                                        text: "当前省份"
+
+                                        color: theme.textSecondary
+                                        font.pixelSize: theme.fCaption
+                                    }
+
+                                    Caption {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+
+                                        text: root.provinceText
+
+                                        color: theme.textPrimary
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 1
+                                    Layout.preferredHeight: 30
+
+                                    color: theme.border
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    Layout.minimumWidth: 0
+
+                                    spacing: 4
+
+                                    Text {
+                                        text: "策略组数量"
+
+                                        color: theme.textSecondary
+                                        font.pixelSize: theme.fCaption
+                                    }
+
+                                    Caption {
+                                        Layout.fillWidth: true
+
+                                        text: root.hasStrategy
+                                              ? String(root.currentStatus.groupCount)
+                                              : "无"
+
+                                        color: !root.hasStrategy
+                                               && root.selected !== "B"
+                                               ? theme.warn
+                                               : theme.textPrimary
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 1
+                                    Layout.preferredHeight: 30
+
+                                    color: theme.border
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    Layout.minimumWidth: 0
+
+                                    spacing: 4
+
+                                    Text {
+                                        text: "容量线"
+
+                                        color: theme.textSecondary
+                                        font.pixelSize: theme.fCaption
+                                    }
+
+                                    Caption {
+                                        Layout.fillWidth: true
+
+                                        text: root.hasBilling
+                                              ? "已设置"
+                                              : "未设置"
+
+                                        color: !root.hasBilling
+                                               && root.selected === "A"
+                                               ? theme.warn
+                                               : theme.textPrimary
+                                    }
+                                }
+                            }
                         }
+                    }
+
+                    // 模式依赖提示仅提供说明，不替代 bridge.enter 的校验。
+                    Caption {
+                        Layout.fillWidth: true
+
+                        visible: !root.bridge.warning
+                                 && text !== ""
+
+                        text: root.selected === "B"
+                              ? "此模式无需配置充放时段策略和容量线。"
+                              : !root.hasStrategy
+                                ? "当前未配置时段策略，请先检查时段策略设置。"
+                                : root.selected === "A" && !root.hasBilling
+                                  ? "当前未设置容量线，请检查需量管理参数。"
+                                  : ""
+
+                        color: root.selected === "B"
+                               ? theme.textSecondary
+                               : theme.warn
+
+                        wrapMode: Text.Wrap
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+
+                        visible: warningText.text !== ""
+
+                        implicitHeight: warningText.implicitHeight + 20
+
+                        color: theme.warnBg
+                        radius: theme.radiusCtl
 
                         Text {
-                            Layout.fillWidth: true
-                            text: option.modelData.desc
-                            font.pixelSize: theme.fs1
-                            color: theme.textSecondary
+                            id: warningText
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+
+                            text: root.bridge.warning || ""
+
+                            color: theme.warn
+
+                            font.pixelSize: theme.fBody
+                            textFormat: Text.PlainText
+
                             wrapMode: Text.Wrap
                         }
                     }
                 }
-
-                TapHandler {
-                    onTapped: root.selected = option.modelData.code
-                }
             }
         }
 
+        // 常驻操作栏，保持原有进入和取消流程。
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 90
-            color: theme.bgRaised
-            radius: theme.rad2
+            Layout.preferredHeight: 64
+            Layout.minimumHeight: 64
 
-            ColumnLayout {
+            color: theme.surfaceSubtle
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+
+                height: 1
+                color: theme.borderSubtle
+            }
+
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 5
+                anchors.leftMargin: 24
+                anchors.rightMargin: 24
 
-                Text {
-                    text: "当前参数状态"
-                    font.bold: true
-                    font.pixelSize: theme.fs2
-                    color: theme.textPrimary
+                spacing: 10
+
+                Item {
+                    Layout.fillWidth: true
                 }
 
-                Text {
-                    text: "当前省份：" + root.bridge.status.province
-                          + "　 策略组数量："
-                          + (root.bridge.status.hasStrategy
-                             ? root.bridge.status.groupCount : "无")
+                LgBtn {
+                    text: "取消"
 
-                    font.pixelSize: theme.fs2
-                    color: theme.textSecondary
+                    onClicked: root.bridge.cancel()
                 }
 
-                Text {
-                    text: "容量线："
-                          + (root.bridge.status.hasBilling
-                             ? "已设置" : "未设置")
+                LgBtn {
+                    text: "进入分析"
 
-                    font.pixelSize: theme.fs2
-                    color: root.bridge.status.hasBilling
-                           ? theme.accent : theme.textSecondary
+                    onClicked: root.bridge.enter(root.selected)
                 }
-            }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            text: root.bridge.warning
-            wrapMode: Text.Wrap
-            font.bold: true
-            font.pixelSize: theme.fs2
-            color: theme.danger
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            Item { Layout.fillWidth: true }
-
-            LgBtn {
-                text: "取消"
-                onClicked: root.bridge.cancel()
-            }
-
-            LgBtn {
-                text: "进入分析"
-                onClicked: root.bridge.enter(root.selected)
             }
         }
     }
