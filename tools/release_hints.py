@@ -188,6 +188,17 @@ def _gh(*args):
     return r.stdout
 
 
+def _guide_for(tag: str) -> str:
+    """按 tag 选版本指引：Pro / Pro Max 走 version_guide_pro，Fusion / Ultra 走老表。"""
+    if tag.startswith("pro-") or tag.startswith("pro-max-"):
+        return version_guide_pro(tag)
+    return version_guide(tag)
+
+
+def _is_current(tag: str) -> bool:
+    return tag in (PROD_FUSION, PROD_ULTRA, PROD_PRO, PROD_PROMAX)
+
+
 def _patch(rel_id, body):
     r = subprocess.run(
         [GH, "api", "-X", "PATCH", f"repos/{REPO}/releases/{rel_id}", "--input", "-"],
@@ -227,7 +238,7 @@ def fix_existing(only_tag: str | None = None, force: bool = False):
         if force:
             idx = body.find(MARK_VER)
             core = body[:idx].rstrip() if idx >= 0 else body.rstrip()
-            new_body = core + "\n\n" + version_guide(tag)
+            new_body = core + "\n\n" + _guide_for(tag)
             if not core:
                 # 没有正文只剩指引没意义，垫上 dl-hint
                 new_body = download_hint(a["name"], a["size"] / 1024 / 1024) + new_body
@@ -235,7 +246,7 @@ def fix_existing(only_tag: str | None = None, force: bool = False):
                 print(f"  {tag:<22} 指引已是最新")
                 continue
             _patch(r["id"], new_body)
-            kind = "现役" if tag in (PROD_FUSION, PROD_ULTRA) else "历史"
+            kind = "现役" if _is_current(tag) else "历史"
             print(f"  {tag:<22} 强制刷新  [{kind}]")
             continue
 
@@ -244,14 +255,14 @@ def fix_existing(only_tag: str | None = None, force: bool = False):
             body = download_hint(a["name"], a["size"] / 1024 / 1024) + body.lstrip()
             changed = True
         if MARK_VER not in body:
-            body = body.rstrip() + "\n\n" + version_guide(tag)
+            body = body.rstrip() + "\n\n" + _guide_for(tag)
             changed = True
 
         if not changed:
             print(f"  {tag:<22} 已有两段，跳过")
             continue
         _patch(r["id"], body)
-        kind = "现役" if tag in (PROD_FUSION, PROD_ULTRA) else "历史"
+        kind = "现役" if _is_current(tag) else "历史"
         print(f"  {tag:<22} OK  [{kind}]  {a['name']}")
 
 

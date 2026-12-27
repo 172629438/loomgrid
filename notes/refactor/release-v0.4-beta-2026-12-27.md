@@ -12,8 +12,8 @@
 | exe | LoomGrid-Pro.exe 31.3 MB | LoomGrid-ProMax.exe 31.3 MB |
 | dist 文件数 / 体积 | 4034 / 607.4 MB | 4056 / 607.8 MB |
 | qml / icon / e2e 脚本 / PySide6 | 均 ✓ | 均 ✓ |
-| zip | LoomGrid-Pro-v0.4-beta-win64.zip 258.2 MB · 4036 文件 | LoomGrid-ProMax-v0.4-beta-win64.zip 258.3 MB · 4057 文件 |
-| SHA-256 | `dda9aa2cff2a4584c6f6e99bab329e119262eac927c3bba0874242594f61403a` | `0f70b20ec3ea7f259177a4a97c53dee55adbaa0f6a53e886ab01f48c27d9f7ac` |
+| zip | LoomGrid-Pro-v0.4-beta-win64.zip 258.2 MB · 4034 文件 | LoomGrid-ProMax-v0.4-beta-win64.zip 258.3 MB · 4056 文件 |
+| SHA-256 | `18ec8248b0a62e2d4744ee8b98035299ef930558874bd78bcfa03c39c4e38c4e` | `7606df1ae3156ed39bea0f6493f2c19ebbe165d6983f4b440e3662c9429100e9` |
 
 zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，解压双击即用）。
 
@@ -50,3 +50,14 @@ zip 内顶层目录：`LoomGrid-Pro\` / `LoomGrid-ProMax\`（与 exe 同名，�
 
 - README / docs/index.html 的版本引用已从 v0.3 全量换到 v0.4（版本行、下载链接、badge、版本表、截图注脚、FAQ 标题等）；日期行改为 2026-12-27。
 - 未改的：`docs/adr/0001-pro-architecture.md`（历史 ADR，写的是 v0.3 当时实况）、`pro/README.md`（v0.3 骨架文档）。
+
+## 6. 复核跟进（独立只读复核后的修正）
+
+- **zip 清理重打**：首次 zip 把运行时产物带进了包（Pro 的 `column_mapping_config.json`、两程序 `_internal/build_release/e2e_*_report.json`）。删掉后重打：
+  Pro 4034 文件、ProMax 4056 文件；SHA-256 更新为 `18ec8248…` / `7606df1a…`（本文件表格已改）；GitHub Release 资产已删旧传新、正文 SHA 同步 PATCH。
+- **README 链接错**：`README.md:223`「上一个 Beta」被全局替换误改成指向 v0.4 自身 → 改回 v0.3-beta 链接。
+- **docs 遗留**：`docs/旧版界面与动效设计.md:4` 的「v0.3 Beta 的界面实拍…」→ v0.4 Beta。
+- **本地 tag**：`git fetch --tags` 后本地已有 `pro-v0.4-beta` / `pro-max-v0.4-beta`。
+- **release_hints force 路径**：`fix_existing(force=True)` 原来一律用 Fusion/Ultra 的 `version_guide()` → 新增 `_guide_for(tag)`（pro- / pro-max- 前缀走 `version_guide_pro()`）与 `_is_current()`；旧的六个 pro Release 指引刷新用的是一次性脚本（`build_release/_refresh_old_guides.py`，未入库），与此不冲突。
+- **版本号一致性测试**：新增 `tests/test_release_version_consistency.py` 1 条（`__version__` 推显示串 == app.py 字面；CHANGELOG 顶部、README 头部同版）。
+- **验收快照更新**：在发版提交上重跑 acceptance（见下）。
