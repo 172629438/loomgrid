@@ -291,6 +291,9 @@ _METRICS_STANDARD = {
     'scrollbarWidth': 14,
     'checkBoxSize': 18,
     'iconButtonSize': 32,
+    # A5.1「组内间距 8–12」是区间值 → 拆上下限两个 token（第 7 轮复核 P0）
+    'groupGapMin': 8,
+    'groupGapMax': 12,
 }
 
 _METRICS_COMPACT = {
@@ -309,6 +312,8 @@ _METRICS_COMPACT = {
     'scrollbarWidth': 12,
     'checkBoxSize': 16,
     'iconButtonSize': 28,
+    'groupGapMin': 6,
+    'groupGapMax': 8,
 }
 
 

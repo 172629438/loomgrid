@@ -14,7 +14,7 @@
 
 ## 二、A5.1 两档密度度量对齐
 
-规范 A5.1 表 20 行 → 19 行映射到 `theme_map` token，剩 1 行「组内间距」（区间 6–8 / 8–12）是区间值，未 token 化（测试里备查）。
+规范 A5.1 表 20 行 → 20 行全部映射到 `theme_map` token（含区间值的「组内间距」：拆成上下限 `groupGapMin` 6/8 与 `groupGapMax` 8/12，复核 P0 后补）。
 
 | 控件 | 紧凑 | 标准 | token |
 |---|---:|---:|---|
@@ -36,6 +36,8 @@
 | 底部操作栏 | 48 | 56 | bottomBarHeight（新） |
 | 状态栏 | 22 | 26 | statusBarHeight |
 | 工作区边距 | 12 | 16 | workspacePadding（新） |
+| 组内间距（下限） | 6 | 8 | groupGapMin（新） |
+| 组内间距（上限） | 8 | 12 | groupGapMax（新） |
 | 滚动条交互宽度 | 12 | 14 | scrollbarWidth（新） |
 
 ## 三、桥级 compact 联动（theme.compact 真的变）
@@ -60,7 +62,7 @@
 
 `tests/test_density_round7.py`（新增 12 条）：
 
-- `A51_TABLE` 19 行 × (紧凑/标准) 逐项对照 `theme_map`；断言 `compact` 标志
+- `test_a51_density_table_matches_theme_tokens`：测试直接从 `notes/refactor/gpt-ui-redesign-2026-12-27.md` 的 A5.1 表读行（不手抄期望值），20 行逐项对照 `theme_map`（含组内间距区间上下限）；`test_a51_spec_table_fully_mapped` 保证 20 行一行不少且都有 token
 - `density_mode` 默认值 / validated_settings 三值通过 + 越界抛 ValueError
 - **行为级**：`test_bridge_persists_density_mode_across_restart`（真建 AppBridge → setDensityMode(1) → 读 JSON → 新 bridge 读回 1 → 0 → -1 全程）
 - **行为级**：`test_bridge_ignores_invalid_density_mode`
@@ -90,6 +92,6 @@
 
 - `Pro / Pro Max` 的 MappingDialog 等仍是两份实现（未合并成共享组件）
 - C15「策略来源」字段（bridge tree 无来源数据 → 恒显示「来源未记录」）
-- 「组内间距」A5.1 区间值未 token 化（6–8 / 8–12）
+- 日志行高 / 滚动条宽度 / 复选框大小 / 图标按钮 四个新 token 目前 0 处 QML 引用（只存未用；本轮真消费的是 headerRowHeight / bottomBarHeight / workspacePadding）
 - Pro 的密度菜单只有 标准 / 紧凑 两项（没有「跟随设计系统」项；resetLayout 会回到 -1）
 - 紧凑档视觉细节还需一轮细看（这次只改了度量与几处消费点）

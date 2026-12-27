@@ -94,28 +94,64 @@ def test_promax_bridge_exposes_density_api():
     assert 'self._cfg["density_mode"] = int(mode)' in src
 
 
-# 设计规范 A5.1「两档密度」表逐行对照：(控件, 紧凑, 标准, token)
-A51_TABLE = [
-    ("菜单栏高度", 26, 30, "menuBarHeight"),
-    ("主工具条高度", 36, 44, "toolbarHeight"),
-    ("普通按钮高度", 28, 32, "controlHeight"),
-    ("主操作按钮高度", 32, 36, "primaryHeight"),
-    ("图标按钮", 28, 32, "iconButtonSize"),
-    ("输入框高度", 28, 32, "inputHeight"),
-    ("下拉框高度", 28, 32, "inputHeight"),
-    ("复选框可见方框", 16, 18, "checkBoxSize"),
-    ("复选框交互高度", 28, 32, "controlHeight"),
-    ("单选框直径", 16, 18, "checkBoxSize"),
-    ("表头高度", 28, 32, "headerRowHeight"),
-    ("表格行高", 26, 32, "rowHeight"),
-    ("树节点行高", 26, 32, "rowHeight"),
-    ("日志行高", 21, 24, "logRowHeight"),
-    ("页签高度", 32, 38, "tabHeight"),
-    ("底部操作栏", 48, 56, "bottomBarHeight"),
-    ("状态栏", 22, 26, "statusBarHeight"),
-    ("工作区边距", 12, 16, "workspacePadding"),
-    ("滚动条交互宽度", 12, 14, "scrollbarWidth"),
-]
+# 设计规范 A5.1「两档密度」表 → token 映射（直接从规范文档读表逐行核对，不手拄期望值）
+import re
+
+SPEC_PATH = ROOT / "notes" / "refactor" / "gpt-ui-redesign-2026-12-27.md"
+
+A51_TOKENS = {
+    "菜单栏高度": ("menuBarHeight",),
+    "主工具条高度": ("toolbarHeight",),
+    "普通按钮高度": ("controlHeight",),
+    "主操作按钮高度": ("primaryHeight",),
+    "图标按钮": ("iconButtonSize",),          # 28×28 / 32×32 → 边宽
+    "输入框高度": ("inputHeight",),
+    "下拉框高度": ("inputHeight",),
+    "复选框可见方框": ("checkBoxSize",),
+    "复选框交互高度": ("controlHeight",),
+    "单选框直径": ("checkBoxSize",),
+    "表头高度": ("headerRowHeight",),
+    "表格行高": ("rowHeight",),
+    "树节点行高": ("rowHeight",),
+    "日志行高": ("logRowHeight",),
+    "页签高度": ("tabHeight",),
+    "底部操作栏": ("bottomBarHeight",),
+    "状态栏": ("statusBarHeight",),
+    "工作区边距": ("workspacePadding",),
+    "组内间距": ("groupGapMin", "groupGapMax"),   # 6–8 / 8–12 区间值 → 上下限两个 token
+    "滚动条交互宽度": ("scrollbarWidth",),
+}
+
+
+def _a51_rows():
+    """从规范文档 A5.1 节读表：[(控件, 紧凑格, 标准格), ...]。"""
+    text = SPEC_PATH.read_text(encoding="utf-8")
+    start = text.index("### A5.1 两档密度")
+    block = text[start:start + 4000]
+    rows = []
+    for line in block.splitlines()[1:]:
+        if not line.startswith("|"):
+            if rows:
+                break
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 3 or cells[0] in ("控件",) or set(cells[0]) <= set("-: "):
+            continue
+        rows.append(tuple(cells))
+        if cells[0] == "滚动条交互宽度":
+            break
+    return rows
+
+
+def _numbers(cell):
+    return [int(x) for x in re.findall(r"\d+", cell)]
+
+
+def test_a51_spec_table_fully_mapped():
+    """规范表 20 行一行不少，且每行都有 token（包括区间值的组内间距）。"""
+    rows = _a51_rows()
+    assert len(rows) == 20, f"规范 A5.1 表应为 20 行，实读 {len(rows)} 行：{[r[0] for r in rows]}"
+    assert [r[0] for r in rows] == list(A51_TOKENS), "规范行名与映射表不一致（新增/改名了行？）"
 
 
 def test_a51_density_table_matches_theme_tokens():
@@ -124,19 +160,17 @@ def test_a51_density_table_matches_theme_tokens():
     compact = theme_map("light", True)
     standard = theme_map("light", False)
 
-    for label, c, s, token in A51_TABLE:
-        assert compact[token] == c, f"{label} → {token} 紧凑应为 {c}，实为 {compact[token]}"
-        assert standard[token] == s, f"{label} → {token} 标准应为 {s}，实为 {standard[token]}"
+    for label, c_cell, s_cell in _a51_rows():
+        toks = A51_TOKENS[label]
+        cn, sn = _numbers(c_cell), _numbers(s_cell)
+        if len(toks) == 1:
+            assert compact[toks[0]] == cn[0], f"{label} → {toks[0]} 紧凑应为 {cn[0]}，实为 {compact[toks[0]]}"
+            assert standard[toks[0]] == sn[0], f"{label} → {toks[0]} 标准应为 {sn[0]}，实为 {standard[toks[0]]}"
+        else:
+            assert compact[toks[0]] == min(cn) and compact[toks[1]] == max(cn), f"{label} 紧凑区间 {cn} ≠ {compact[toks[0]]}–{compact[toks[1]]}"
+            assert standard[toks[0]] == min(sn) and standard[toks[1]] == max(sn), f"{label} 标准区间 {sn} ≠ {standard[toks[0]]}–{standard[toks[1]]}"
 
     assert compact["compact"] is True and standard["compact"] is False
-
-
-def test_a51_table_has_no_unmapped_row():
-    """规范表 20 行：19 行映射到 token；剩下「组内间距」（区间值 6–8 / 8–12）未 token 化，写在这里备查。"""
-    assert len(A51_TABLE) == 19
-    from lgui.theme import theme_map
-
-    assert "groupGap" not in theme_map("light", True)
 
 
 def test_promax_bridge_theme_follows_density(tmp_path):
