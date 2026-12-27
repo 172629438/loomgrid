@@ -33,15 +33,13 @@ Rectangle {
     readonly property bool dependenciesMissing:
         app.missingDependencies.length > 0
 
-    readonly property int panelInset: dense ? 12 : 16
+    readonly property int panelInset: theme.workspacePadding   // A5.1 工作区边距 12/16
     readonly property int tableInset: dense ? 8 : 12
     readonly property int columnGap: dense ? 8 : 12
 
-    readonly property int effectiveRowHeight:
-        dense ? Math.max(26, theme.rowHeight - 4) : theme.rowHeight
+    readonly property int effectiveRowHeight: theme.rowHeight   // A5.1 表格行高 26/32
 
-    readonly property int headerHeight:
-        dense ? 28 : 32
+    readonly property int headerHeight: theme.headerRowHeight   // A5.1 表头高度 28/32
 
     readonly property int titleHeight:
         stacked ? 38 : dense ? 42 : 48

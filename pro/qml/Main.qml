@@ -197,6 +197,8 @@ ApplicationWindow {
     function setCompactMode(compact) {
         densityOverride = compact ? 1 : 0
         workspaceSettings.density = densityOverride
+        // 第 7 轮：重推 theme_map(name, compact) → theme.compact 与 A5.1 度量一起变
+        app.setCompact(compact === true)
     }
 
     function resetLayout() {
@@ -210,6 +212,7 @@ ApplicationWindow {
 
         densityOverride = -1
         workspaceSettings.density = -1
+        app.setCompact(false)
 
         setLogExpanded(false)
 
@@ -332,6 +335,7 @@ ApplicationWindow {
         densityOverride = workspaceSettings.density
         logExpanded = width >= 1000 && workspaceSettings.logOpen
 
+        app.setCompact(compactMode)
         app.enableUiDialogs()
     }
 
@@ -399,7 +403,7 @@ ApplicationWindow {
     header: Rectangle {
         id: commandBar
 
-        implicitHeight: win.compactMode ? 40 : theme.toolbarHeight
+        implicitHeight: theme.toolbarHeight   // A5.1：主工具条 44 标准 / 36 紧凑
         height: implicitHeight
 
         color: theme.surface

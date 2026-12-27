@@ -151,7 +151,7 @@ Rectangle {
     }
 
     readonly property int panelInset:
-        width < 320 || dense ? 12 : 16
+        width < 320 ? 12 : theme.workspacePadding   // A5.1 工作区边距 12/16
 
     readonly property int summaryHeight:
         stacked

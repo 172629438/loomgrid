@@ -74,7 +74,7 @@ ApplicationWindow {
     readonly property int headerHeight: 36
     readonly property int tableRowHeight: 32
     readonly property int selectionBarHeight: 32
-    readonly property int actionBarHeight: 56
+    readonly property int actionBarHeight: t.bottomBarHeight   // A5.1：底部操作栏 56 标准 / 48 紧凑
 
     // 表头与数据行共享同一套列宽。
     // 最小列宽合计：

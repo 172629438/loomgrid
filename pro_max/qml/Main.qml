@@ -49,8 +49,8 @@ ApplicationWindow {
     property real verticalMonitorHeight: 0
 
     // -1：跟随设计系统；0：标准；1：紧凑。
-    // 当前 bridge 没有密度持久化接口，因此这里只管理本窗口的显示密度。
-    property int densityMode: -1
+    // 真源是 bridge 的 density_mode（写盘，重启恢复；第 7 轮补）。
+    readonly property int densityMode: app.densityMode
 
     readonly property bool dense:
         densityMode < 0 ? Boolean(theme.compact) : densityMode === 1
@@ -979,10 +979,7 @@ ApplicationWindow {
                     checkable: true
                     checked: win.densityMode === -1
 
-                    onTriggered: {
-                        win.densityMode = -1
-                        checked = true
-                    }
+                    onTriggered: app.setDensityMode(-1)
                 }
 
                 MenuItem {
@@ -990,10 +987,7 @@ ApplicationWindow {
                     checkable: true
                     checked: win.densityMode === 0
 
-                    onTriggered: {
-                        win.densityMode = 0
-                        checked = true
-                    }
+                    onTriggered: app.setDensityMode(0)
                 }
 
                 MenuItem {
@@ -1001,10 +995,7 @@ ApplicationWindow {
                     checkable: true
                     checked: win.densityMode === 1
 
-                    onTriggered: {
-                        win.densityMode = 1
-                        checked = true
-                    }
+                    onTriggered: app.setDensityMode(1)
                 }
             }
 

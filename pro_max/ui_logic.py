@@ -71,6 +71,7 @@ def defaults() -> dict[str, Any]:
     return {
         "quick_mode": False,
         "dark_theme": True,
+        "density_mode": -1,   # 界面密度：-1 跟随设计系统 / 0 标准 / 1 紧凑（第 7 轮：原来只在 QML 局部变量，重启丢）
         "chart_dark_theme": False,
         "engine_mode": "basic",
         "scan_workers": 4,
@@ -437,6 +438,9 @@ def validated_settings(raw: dict) -> dict[str, Any]:
 
     if result["engine_mode"] not in ("basic", "professional"):
         raise ValueError("无效的引擎模式")
+
+    if result["density_mode"] not in (-1, 0, 1):
+        raise ValueError("无效的界面密度模式（只允许 -1 / 0 / 1）")
 
     if result["last_csv_encoding"] not in ENCODINGS:
         raise ValueError("无效的 CSV 编码")

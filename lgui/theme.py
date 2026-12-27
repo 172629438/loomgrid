@@ -283,6 +283,14 @@ _METRICS_STANDARD = {
     'statusBarHeight': 26,
     'tabHeight': 38,
     'inputHeight': 32,
+    # 以下 7 个是第 7 轮按设计规范 A5.1 补齐的（规范表逐项对照见 tests/test_density_round7.py）
+    'headerRowHeight': 32,
+    'logRowHeight': 24,
+    'bottomBarHeight': 56,
+    'workspacePadding': 16,
+    'scrollbarWidth': 14,
+    'checkBoxSize': 18,
+    'iconButtonSize': 32,
 }
 
 _METRICS_COMPACT = {
@@ -293,7 +301,14 @@ _METRICS_COMPACT = {
     'menuBarHeight': 26,
     'statusBarHeight': 22,
     'tabHeight': 32,
-    'inputHeight': 32,
+    'inputHeight': 28,   # 规范 A5.1：输入框高度 紧凑 28 / 标准 32（第 7 轮修正，原来误写 32）
+    'headerRowHeight': 28,
+    'logRowHeight': 21,
+    'bottomBarHeight': 48,
+    'workspacePadding': 12,
+    'scrollbarWidth': 12,
+    'checkBoxSize': 16,
+    'iconButtonSize': 28,
 }
 
 

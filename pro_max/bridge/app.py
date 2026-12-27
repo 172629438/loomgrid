@@ -270,7 +270,7 @@ class AppBridge(QObject):
     @Property("QVariantMap", notify=themeChanged)
     def skin(self):
         # RunPanelWindow / MappingDialog / ExportConfirmDialog 用的 skin 别名
-        t = theme_map(self._theme_name)
+        t = self._theme_tokens()
         # 2026-12-27 Fluent 重构：skin 之前只导出旧别名；新策略窗（StrategyButton 等）会裸读
         # skin.<新 token>（radiusCtl / fControl / controlHeight / onAccent / surfaceHover …）
         # → 直接把全量 theme token 也当底色带上，再叠旧别名。
@@ -367,6 +367,19 @@ class AppBridge(QObject):
     def engineMode(self):
         return self._cfg["engine_mode"]
 
+    @Property(int, notify=settingsChanged)
+    def densityMode(self):
+        """界面密度：-1 跟随设计系统 / 0 标准 / 1 紧凑（配置键 density_mode）。"""
+        return int(self._cfg.get("density_mode", -1))
+
+    def _density_compact(self):
+        """紧凑密度开关：density_mode == 1；“跟随设计系统”( -1 ) 按标准算。"""
+        return int(self._cfg.get("density_mode", -1)) == 1
+
+    def _theme_tokens(self):
+        """theme_map 带密度：紧凑时 A5.1 度量（行高/工具条/输入框…）全部变紧。"""
+        return theme_map(self._theme_name, self._density_compact())
+
     @Property("QVariantMap", notify=settingsChanged)
     def settings(self):
         return dict(self._cfg)
@@ -416,7 +429,7 @@ class AppBridge(QObject):
     def attach_engine(self, engine):
         self._engine = engine
         engine.rootContext().setContextProperty(
-            "theme", theme_map(self._theme_name),
+            "theme", self._theme_tokens(),
         )
 
         if not getattr(self, "_preview_bank_registered", False):
@@ -666,7 +679,7 @@ class AppBridge(QObject):
 
         if self._engine is not None:
             self._engine.rootContext().setContextProperty(
-                "theme", theme_map(name),
+                "theme", theme_map(name, self._density_compact()),
             )
 
         self._save()
@@ -683,6 +696,25 @@ class AppBridge(QObject):
         name = system_theme('light')
         self.setTheme(name)
         return name
+
+    @Slot(int)
+    def setDensityMode(self, mode):
+        """切换界面密度并写盘（-1 跟随设计系统 / 0 标准 / 1 紧凑），重启从配置恢复。"""
+        if mode not in (-1, 0, 1):
+            return
+        if int(self._cfg.get("density_mode", -1)) == mode:
+            return
+
+        self._cfg["density_mode"] = int(mode)
+        self._save()
+
+        if self._engine is not None:
+            self._engine.rootContext().setContextProperty(
+                "theme", self._theme_tokens(),
+            )
+
+        self.themeChanged.emit()
+        self.settingsChanged.emit()
 
     @Slot(str)
     def setEngineMode(self, mode):

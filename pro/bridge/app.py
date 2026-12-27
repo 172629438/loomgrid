@@ -84,6 +84,9 @@ class AppBridge(QObject):
         self._state = "idle"
         # 2026-12-27：启动主题跟随系统（AppsUseLightTheme；取不到回退 light，设计规范 A2.1）
         self._theme_name = system_theme('light')
+        # 2026-12-27 第 7 轮：紧凑密度由 QML 的 workspaceSettings.density 恢复后
+        # 调 setCompact(True) 回推 theme_map(name, compact)（theme.compact 与 A5.1 度量才真的变）
+        self._compact = False
         self._busy = False
 
         self._progress = 0
@@ -216,7 +219,24 @@ class AppBridge(QObject):
         if self._engine is not None:
             self._engine.rootContext().setContextProperty(
                 "theme",
-                theme_map(name),
+                theme_map(name, self._compact),
+            )
+
+        self.themeChanged.emit()
+
+    @Slot(bool)
+    def setCompact(self, compact):
+        """紧凑密度开关：重推 theme（theme.compact 与 A5.1 度量随之变化）。"""
+        compact = bool(compact)
+        if compact == self._compact:
+            return
+
+        self._compact = compact
+
+        if self._engine is not None:
+            self._engine.rootContext().setContextProperty(
+                "theme",
+                theme_map(self._theme_name, self._compact),
             )
 
         self.themeChanged.emit()

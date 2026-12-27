@@ -83,8 +83,14 @@ def main(argv=None):
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     # 2026-12-27 Fluent 重构：初始 theme 跟 bridge.themeName（来自配置 dark_theme）
-    # 一致，不再写死 deep（否则首屏主题与 app.themeName 打架）
-    engine.rootContext().setContextProperty('theme', theme_map(getattr(bridge, 'themeName', 'light')))
+    # 一致，不再写死 deep（否则首屏主题与 app.themeName 打架）；第 7 轮：密度也跟配置的 density_mode（1=紧凑）。
+    engine.rootContext().setContextProperty(
+        'theme',
+        theme_map(
+            getattr(bridge, 'themeName', 'light'),
+            getattr(bridge, 'densityMode', -1) == 1,
+        ),
+    )
     from pro_max.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
     # B8-06：策略编辑（strategyApi）

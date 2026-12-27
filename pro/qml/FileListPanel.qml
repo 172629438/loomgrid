@@ -30,11 +30,9 @@ Item {
 
     property var detailRow: null
 
-    readonly property int dataRowHeight:
-        compactMode ? 28 : theme.rowHeight
+    readonly property int dataRowHeight: theme.rowHeight
 
-    readonly property int headerRowHeight:
-        compactMode ? 28 : 32
+    readonly property int headerRowHeight: theme.headerRowHeight
 
     // 表头与所有数据行共用同一套列宽。
     readonly property int iconWidth: 32
