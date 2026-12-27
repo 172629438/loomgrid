@@ -74,8 +74,8 @@ badfile / cancel / retry / retryfail / badonly 由 e2e_pro 9/9 与 e2e_promax 8/
 
 ## 未解 / backlog
 
-1. **Pro Max 关窗不退出** —— 已按翻案处理：只在带临时 console.log 的调试版上复现过，撤掉日志的干净构建未复现（2:10 复查 4/4、08:00 复查 11/11 全部 exit 0，见文末「关窗退出复查」）。
-2. **Pro exe：走完完整流程后关主窗，进程驻留**（空状态退出正常）。**待查** —— 08:05 在本轮 0.3 Beta 冻结包上真窗走完流程复现：WM_CLOSE 后窗口销毁、15s+ 进程仍在，py-spy 主线程停在 `app.py:125` 的 `app.exec()`（见文末「附：Pro exe 驻留」）。
+1. **Pro Max 关窗不退出** —— 已按翻案处理：只在带临时 console.log 的调试版上复现过，撤掉日志的干净构建未复现（2:10 复查 4/4、08:00 复查 11/11 全部 exit 0，见文末「关窗退出复查」）。→ **根因已补：与 Pro 同源（Qt 6.11 Quit 广播被次级窗口 onClosing 否决），已修（630a994），见文末「关窗驻留根因」。**
+2. **Pro exe：走完完整流程后关主窗，进程驻留**（空状态退出正常）。→ **已定位并修复（630a994）**：`ExportConfirmDialog.onClosing` 无条件 `close.accepted = false` 把 Qt 6.11 的 Quit 广播整个否决掉；入口改 `lastWindowClosed → app.exit(0)` + onClosing 隐藏放行，见文末「关窗驻留根因」。
 3. GPT 终审的结构性 backlog（未做，需下一轮）：图表主题/数字排版、信息层级与主操作唯一化、预览三栏重构、欢迎页焦点、
    空状态区分等（见 batch1~4 的 TOP 5 清单）。
 
@@ -121,3 +121,33 @@ badfile / cancel / retry / retryfail / badonly 由 e2e_pro 9/9 与 e2e_promax 8/
 - 08:07 向主窗（hwnd 11930364）`PostMessage(WM_CLOSE)` → 15.0s 内未退出（WaitForSingleObject=258），可见窗口 0；`IsWindow(11930364)=False`（窗口已销毁）；再等 5s 仍 alive；`Get-Process`：CPU 3.86s、Threads 203、HandleCount 2178、Responding True、MainWindowHandle 0。
 - `py-spy dump --pid 11784`：MainThread 停在 `app.py:125` 的 `rc = app.exec()` —— 事件循环没有返回，不是 Python 线程 join 阻塞；进程里还残留隐藏窗「生成确认清单」（`Qt6110QWindow`，visible=0）。
 - 与 Round 4 的观察相同（那次是 Alt+F4，进程 6028 未退）→ **已复现，待查 root cause**。清理：Stop-Process 11784（窗口已关、explorer 输出目录窗也已关）。
+
+## 关窗驻留根因（11:15–11:35，commit `630a994`）
+
+详情：`notes/refactor/quit-veto-root-cause-2026-12-27.md`。一句话：
+
+> Qt 6.11 的 `quit()` 给 application 发 `QEvent::Quit`，`QGuiApplication::event()` 把「还持平台句柄的顶层窗口」逐个 `close()`；
+> 任一窗口 `onClosing` 写 `close.accepted = false` → `e->ignore()` → 整个退出被否决。
+> Pro 的 `ExportConfirmDialog.onClosing` 无条件拒（走完流程后已有句柄）→ 主窗关了 `app.exec()` 不返回；空启动它没 show 过→无句柄→正常。
+
+**修（630a994）**：① 两个入口 `lastWindowClosed → app.exit(0)`；② Pro Max `onExitReady` 的 `Qt.quit()` → `Qt.exit(0)`；
+③ ExportConfirmDialog / PreviewDialog / RunPanelWindow 的 `onClosing` 只在可见时拦（隐藏窗口被程序化 close 必须放行）。
+
+**验证（修后重打 + 真窗走查）**
+
+| 项 | 结果 |
+|---|---|
+| 源码探针（真窗口，走完 normal 流程 → `root.close()`） | `exec returned rc=0 after 0.51 s`（修前：`lastWindowClosed` 发了但 exec 永不返回） |
+| `tests/_quit_broadcast_probe.py pro` / `pro_max` | 修前 `QUIT_ACCEPTED=0` → 修后 **1 / 1** |
+| pytest | **1379 passed**（新增 `tests/test_quit_not_vetoed.py` 8 条） |
+| e2e_pro / e2e_promax（源码） | **9/9** · **8/8** |
+| 重打 | Pro 86s / Pro Max 85s，rc=0；`LoomGrid-Pro.exe` 32,786,526 B 11:19:36；`LoomGrid-ProMax.exe` 32,786,532 B 11:21:00 |
+| `exe_deep_test pro --with-e2e` | startup 1.77s、mem 257.4 MB、WM_CLOSE exit 0、冻结包 e2e **9/9** |
+| `exe_deep_test pro_max --with-e2e` | startup 2.43s、mem 266.4 MB、WM_CLOSE exit 0、冻结包 e2e **8/8** |
+| **Pro exe 真窗走完整条流程 → WM_CLOSE 主窗** | **2s 内进程退出**（pid 23528 消失）—— 修前驻留 |
+| **Pro Max exe 真窗走完整条流程 → WM_CLOSE 主窗** | 弹「确认退出：文件列表中有 1 个文件…」→ 点「是」→ **进程退出**（pid 32140 消失） |
+
+> 注：Pro Max 在有文件时关主窗会问一句「确认退出」（`requestClose` 的 `_rows` 分支，设计行为）——自动化的 WM_CLOSE 测试若当时`_rows` 非空，会看起来像「卡住」，需在报告里区分于真 bug。
+
+
+

@@ -63,3 +63,13 @@ case QEvent::Quit:
 - `tests/test_quit_not_vetoed.py`：8 条静态钉 + 2 条探针回归，**8 passed**。
 - 全量：`pytest tests -q` → **1379 passed**；`e2e_pro` 9/9；`e2e_promax` 8/8。
 - exe 复测（重打后）见下文续。
+
+## exe 复测（重打 11:19/11:21，rc=0）
+
+- `exe_deep_test pro --with-e2e`：startup 1.77s / mem 257.4 MB / WM_CLOSE exit 0 / 冻结包 e2e 9/9。
+- `exe_deep_test pro_max --with-e2e`：startup 2.43s / mem 266.4 MB / WM_CLOSE exit 0 / 冻结包 e2e 8/8。
+- **Pro exe 真窗走完整条流程 → WM_CLOSE 主窗 → 2s 内进程退出**（修前驻留；pid 23528）。
+- **Pro Max exe 真窗走完整条流程 → WM_CLOSE 主窗 → 「确认退出（文件列表中有 1 个文件…）」→ 是 → 进程退出**（pid 32140）。
+
+> 注（Pro Max）：有文件时关主窗的「确认退出」提问是 `requestClose` 的 `_rows` 分支（设计行为），
+> 自动化的 WM_CLOSE 测试若当时列表非空，会看起来像「卡住」——要与真 bug 区分。
