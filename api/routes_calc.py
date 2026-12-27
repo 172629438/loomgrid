@@ -157,9 +157,13 @@ def spaces(req: SpacesRequest):
     for i, lab in enumerate(cl):
         c = np.asarray(ch[i], dtype=float)
         d = np.asarray(dis[i], dtype=float)
+        seg_type = segs[i].get('type') if i < len(segs) else None
+        is_charge = (seg_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL)
+                     or str(seg_type) in ('charge', '充电(低谷)'))
         by_segment.append({
             "label": lab,
-            "type": "charge" if float(np.sum(c)) != 0 else "discharge",
+            # 段类型来自请求本身，不能从空间数值反推（缺参/全零时会把充电段标成放电）
+            "type": "charge" if is_charge else "discharge",
             "charge": [round(float(x), 6) for x in c],
             "discharge": [round(float(x), 6) for x in d],
         })
@@ -252,12 +256,13 @@ def satisfied_days(req: SatisfiedDaysRequest):
 
     # 口径①：与 Fusion 界面一致（DOD 折算 + 逐对；任一对充放都够就算这天满足）
     satisfied = 0
-    n_pairs = max(len(ch_nz), len(dis_nz))
+    # 按序号成对；缺一侧的对不存在（旧实现补 inf 把「没有放电段」当成满足）
+    n_pairs = min(len(ch_nz), len(dis_nz))
     for d in range(n_days):
         day_ok = False
         for i in range(n_pairs):
-            cv = float(ch_nz[i][d]) if i < len(ch_nz) and d < len(ch_nz[i]) else float("inf")
-            dv = float(dis_nz[i][d]) if i < len(dis_nz) and d < len(dis_nz[i]) else float("inf")
+            cv = float(ch_nz[i][d]) if d < len(ch_nz[i]) else 0.0
+            dv = float(dis_nz[i][d]) if d < len(dis_nz[i]) else 0.0
             if cv >= usable_cap and dv >= usable_cap:
                 day_ok = True
                 break
@@ -494,7 +499,8 @@ def capacity(req: CapacityCalcRequest):
         return _err("CALC_NO_DATA", "没有可用的逐日需求数据")
 
     summary = summarize_daily_demand(ch, dis, basis,
-                                     target_days=req.target_days)
+                                     target_days=req.target_days,
+                                     drop_zero_placeholders=True)
     # summarize 内部未传 drop 标志，这里用已过滤的 series 重算一次，保持口径一致
     if req.target_days and 0 < req.target_days <= series.size:
         value = float(np.sort(series)[series.size - req.target_days])

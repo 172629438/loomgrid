@@ -116,6 +116,8 @@ def _safe_get_col(df, col_name):
         with _warned_dup_lock:
             if warn_key not in _warned_dup_cols:
                 _warned_dup_cols.add(warn_key)
+                log.warning("列名 '%s' 在数据中重复 %d 次，取第一列",
+                            col_name, series.shape[1])
         series = series.iloc[:, 0]
     return series
 
@@ -1474,8 +1476,13 @@ def _scan_file_worker(args):
         delimiter = mapping.get('delimiter', ',')
         df = shared_cache.get((fp, sheet)) if shared_cache else None
         if df is None:
+            enc_name = mapping.get('encoding')
+            enc_arg = (
+                enc_name if isinstance(enc_name, str) and enc_name and enc_name != 'auto'
+                else (_detect_enc(fp) if ext == '.csv' else None)
+            )
             df = _read_file_full(fp, sheet if sheet != "CSV文件" else None, hrow,
-                                 _detect_enc(fp) if ext == '.csv' else None, delimiter)
+                                 enc_arg, delimiter)
             if shared_cache is not None:
                 shared_cache[(fp, sheet)] = df
         if cancel_event.is_set():

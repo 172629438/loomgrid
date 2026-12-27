@@ -148,20 +148,28 @@ def daily_demand_series(charge_segs, discharge_segs,
 
 def summarize_daily_demand(charge_segs, discharge_segs,
                            basis: DemandBasis | str = DemandBasis.min_feasible,
-                           target_days: int | None = None) -> dict:
+                           target_days: int | None = None,
+                           drop_zero_placeholders: bool = False) -> dict:
     """把逐日需求汇总成一个数（供容量测算用）。
 
     target_days 给定时按「挑最好的 N 天」取值（与 calc_capacity_for_days 一致），
     否则给全期最大值。
     """
-    series = daily_demand_series(charge_segs, discharge_segs, basis)
+    series = daily_demand_series(charge_segs, discharge_segs, basis,
+                                drop_zero_placeholders=drop_zero_placeholders)
     if series.size == 0:
         return {"basis": DemandBasis(basis).value, "daily": [], "value_kwh": 0.0,
                 "days": 0, "note": "无有效数据"}
-    if target_days is not None and 0 < target_days <= series.size:
-        sorted_vals = np.sort(series)
-        value = float(sorted_vals[max(0, series.size - target_days)])
-        note = f"取最好的 {target_days} 天"
+    if target_days is not None:
+        if 0 < target_days <= series.size:
+            sorted_vals = np.sort(series)
+            value = float(sorted_vals[max(0, series.size - target_days)])
+            note = f"取最好的 {target_days} 天"
+        else:
+            # 目标天数超过现有天数：不可能满足 → 0（与 calc_capacity_for_days 一致），
+            # 旧实现落进 else 返回全期最大值，等于把不可能变成最乐观值。
+            value = 0.0
+            note = f"目标 {target_days} 天超过可用 {series.size} 天，无法满足"
     else:
         value = float(np.max(series))
         note = "取全期最大值"

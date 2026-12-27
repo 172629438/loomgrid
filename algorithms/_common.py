@@ -184,7 +184,10 @@ def _parse_min(t) -> int:
         if 0 <= val <= 24:
             h = int(val)
             m = int(round((val - h) * 60))
-            if h == 24:
+            if m == 60:
+                h += 1
+                m = 0
+            if h >= 24:
                 minutes, lbl = MINUTES_PER_DAY, '24:00'
             else:
                 minutes, lbl = h * MINUTES_PER_HOUR + m, f"{h:02d}:{m:02d}"
@@ -499,4 +502,3 @@ def _normalize_time_column_name(col_name: str) -> str:
             minutes = (slot - 1) * 15
             return f"{minutes // 60}:{minutes % 60:02d}"
     return col_name
-

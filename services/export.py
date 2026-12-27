@@ -55,11 +55,21 @@ def export_midwide(summary: GroupSummary, data: dict, output_dir: str) -> str:
     # 只有这条中间宽表漏了，两处不一致。
     asset = _sanitize_name(summary.asset_value or "未命名")
     filepath = os.path.join(output_dir, f"中间宽表_{asset}_{mstr}.xlsx")
+    filepath, _reserve_err = _reserve_output_path(filepath)
+    if _reserve_err:
+        raise OSError(_reserve_err)
     df = pd.DataFrame(data["load_array"],
                       index=data["date_labels"],
                       columns=data["time_labels"])
     df.index.name = "日期"
-    df.to_excel(filepath)
+    try:
+        df.to_excel(filepath)
+    except Exception:
+        try:
+            os.remove(filepath)
+        except OSError:
+            pass
+        raise
     return filepath
 
 
@@ -106,8 +116,16 @@ def plot_group(summary: GroupSummary, data: dict, output_dir: str,
     if _reserve_err:
         raise OSError(_reserve_err)
 
-    _plot_curves(list(data["date_labels"]), load, list(data["time_labels"]),
-                 title, outpath, opts=plot_options, bill=billing, periods=price_periods)
+    try:
+        _plot_curves(list(data["date_labels"]), load, list(data["time_labels"]),
+                     title, outpath, opts=plot_options, bill=billing, periods=price_periods)
+    except Exception:
+        # 失败不留下 0 字节占位 PNG
+        try:
+            os.remove(outpath)
+        except OSError:
+            pass
+        raise
     return outpath
 
 

@@ -214,8 +214,7 @@ def compute_segmented_spaces(load_array: np.ndarray, time_labels: list, segments
         load_array = load_array[:, keep_idx]
         if hours.size == 0:
             log.error("所有时刻均无法识别，无法进行测算")
-            empty = np.zeros(n_days)
-            return [empty], [empty], [], []
+            raise ValueError("所有时刻均无法识别，无法进行测算")
     if not np.all(np.diff(hours) >= 0):
         sort_idx = np.argsort(hours)
         hours = hours[sort_idx]
