@@ -168,23 +168,16 @@ class FinanceEngine:
             cf = annual_cashflow * max(
                 0, (1 - degradation) ** (year - 1)
             )
-            cumulative += cf
-
-            if cumulative >= investment:
-                if year == 1:
-                    return round(investment / annual_cashflow, 1)
-
-                # 保留 Ultra 原有插值表达式。
-                previous_cf = annual_cashflow * max(
-                    0, (1 - degradation) ** (year - 2)
-                )
-
+            if cf <= 0:
+                break
+            if cumulative + cf >= investment:
+                # 与 algorithms.finance.FinanceEngine.payback 同口径：
+                # 用「本年现金流开始前的累计」做线性插值。
                 return round(
-                    year - 1
-                    + (investment - (cumulative - previous_cf))
-                    / max(cf, 1),
+                    year - 1 + (investment - cumulative) / cf,
                     1,
                 )
+            cumulative += cf
 
         return 99.0
 

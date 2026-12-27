@@ -376,9 +376,11 @@ def main():
                     'min_val': float(s.min_val), 'max_val': float(s.max_val)}
 
         from services.provider import DataProvider
+        from pro_max.pipeline.ultra_provider import get_parser
 
         f_data = f_res['data_anchors'] or {}
-        p_provider = DataProvider('auto')
+        # Pro Max 的长表解析口径按实例注入（与 Runner / headless 一致）。
+        p_provider = DataProvider('auto', long_parser=get_parser())
         p_data = compute_anchors(p_res['summaries'], p_provider.get_group_data)
 
         f_anchors = {

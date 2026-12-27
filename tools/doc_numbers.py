@@ -43,6 +43,8 @@ def count_lines(p: str) -> tuple[int, int]:
 
 
 def actual() -> dict:
+    import os as _os
+
     d = {}
 
     for label, rel in MAINS.items():
@@ -63,12 +65,23 @@ def actual() -> dict:
 
     # CI 断言数：跑那三个脚本，取脚本自己报的 PASS 数
     ci_pass = 0
+    ci_failed = []
+    env = _os.environ.copy()
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     for s in CI_SCRIPTS:
-        r = subprocess.run([sys.executable, os.path.join("tests", s)], cwd=ROOT,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(
+            [sys.executable, os.path.join("tests", s)], cwd=ROOT,
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", env=env, timeout=420,
+        )
         m = re.search(r"结果：PASS\s+(\d+)", r.stdout or "")
         ci_pass += int(m.group(1)) if m else len(re.findall(r"\[PASS\]", r.stdout or ""))
+        if r.returncode != 0:
+            ci_failed.append(s)
     d["ci_asserts"] = ci_pass
+    d["ci_failed"] = ci_failed
 
     d["source_total"] = sum(d[f"{k}_lines"] for k in MAINS)
 
@@ -119,6 +132,10 @@ def check(d: dict) -> int:
             bad += 1
             continue
         claimed = int(m.group(1).replace(",", ""))
+        if key == "ci_asserts" and d.get("ci_failed"):
+            print(f"  FAIL  {rel:16} ci scripts failed: {', '.join(d['ci_failed'])}")
+            bad += 1
+            continue
         real = d.get(key)
         if real is None:
             continue

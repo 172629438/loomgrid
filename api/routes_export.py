@@ -30,19 +30,17 @@ from pydantic import BaseModel, Field
 
 from api.routes_ingest import _forbidden_roots, _norm, get_session
 from api.schemas import Envelope
+from api.session_data import ResolveError, load_group
 from core.models import GroupSummary
 from services.export import (
     DEFAULT_FILENAME_TEMPLATE, DEFAULT_TITLE_TEMPLATE,
     export_midwide, generate_report, plot_group,
 )
-from services.provider import DataProvider
 from services.tasks import TASK_STORE
 from plotting.naming import generate_filename, parse_title_template
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/export", tags=["export"])
-
-_PROVIDER = DataProvider()
 
 
 def _err(code: str, message: str, detail: dict | None = None) -> dict:
@@ -116,27 +114,30 @@ def _execute(tid: str, req: ExportRunRequest, summaries_raw: list[dict], idxs: l
                 # session 里的分组 dict 会随 core 新增字段而变多（如 dates），
                 # 直接用 ** 展开会撞上 GroupSummary 的固定参数列表。
                 # 按 GroupSummary 的字段白名单过滤，新增字段不影响这里。
-                gs = GroupSummary.from_dict(summaries_raw[i])
+                gs_info = GroupSummary.from_dict(summaries_raw[i])
             except Exception as e:
                 failed.append({"group": i, "error": f"分组信息不完整：{e}"})
                 continue
-            data = _PROVIDER.get_group_data(gs)
-            if not data:
+            # 取数走 session 统一入口：文件 session 与 simulated session 都能导出。
+            # 不能用全局 provider 直接读 file_path —— 模拟 session 的 file_path 为空。
+            try:
+                gs, data = load_group(req.session_id, i)
+            except ResolveError as e:
                 # 诊断字段全带上：这类「未找到月份」的报错，光看一句 message
                 # 无法判断是月份错了、资产错了，还是日期列根本没解析出来。
                 failed.append({
                     "group": i,
-                    "error": _PROVIDER.get_load_error(gs) or "无数据",
+                    "error": e.message,
                     "diag": {
-                        "month_str": gs.month_str,
-                        "asset_value": gs.asset_value,
-                        "file_path": gs.file_path,
-                        "sheet_name": gs.sheet_name,
-                        "date_count": gs.date_count,
-                        "time_points": gs.time_points,
-                        "date_col": (gs.mapping or {}).get("date_col"),
-                        "asset_col": (gs.mapping or {}).get("asset_col"),
-                        "format_type": (gs.mapping or {}).get("format_type"),
+                        "month_str": gs_info.month_str,
+                        "asset_value": gs_info.asset_value,
+                        "file_path": gs_info.file_path,
+                        "sheet_name": gs_info.sheet_name,
+                        "date_count": gs_info.date_count,
+                        "time_points": gs_info.time_points,
+                        "date_col": (gs_info.mapping or {}).get("date_col"),
+                        "asset_col": (gs_info.mapping or {}).get("asset_col"),
+                        "format_type": (gs_info.mapping or {}).get("format_type"),
                     },
                 })
                 continue

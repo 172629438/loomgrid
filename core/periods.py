@@ -20,11 +20,41 @@ from core.timegrid import _expand_overnight
 
 __all__ = ["_segment_periods"]
 
+_TYPE_ALIASES = {
+    "charge": PeriodType.CHARGE,
+    "valley": PeriodType.CHARGE,
+    "deep_valley": PeriodType.CHARGE,
+    "低谷": PeriodType.CHARGE,
+    "深谷": PeriodType.CHARGE,
+    "充电": PeriodType.CHARGE,
+    "充电(低谷)": PeriodType.CHARGE,
+    "discharge": PeriodType.DISCHARGE,
+    "peak": PeriodType.DISCHARGE,
+    "sharp_peak": PeriodType.DISCHARGE,
+    "高峰": PeriodType.DISCHARGE,
+    "尖峰": PeriodType.DISCHARGE,
+    "放电": PeriodType.DISCHARGE,
+    "放电(高峰)": PeriodType.DISCHARGE,
+}
+
+
+def _canon_segment_type(value):
+    """把电价词表别名归一化到 PeriodType；未知值保持原样。"""
+    if isinstance(value, PeriodType):
+        return value
+    text = str(getattr(value, "value", value)).strip()
+    return _TYPE_ALIASES.get(text.lower(), value)
+
 
 def _segment_periods(periods):
     if not periods:
         return []
 
+    periods = [
+        {**p, "type": _canon_segment_type(p.get("type"))}
+        if isinstance(p, dict) else p
+        for p in periods
+    ]
     expanded = _expand_overnight(periods)
     expanded.sort(key=lambda p: p['start'])
 
@@ -65,9 +95,11 @@ def _segment_periods(periods):
             if current_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
                 charge_idx += 1
                 label = f'充电{charge_idx}'
-            else:
+            elif current_type in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
                 discharge_idx += 1
                 label = f'放电{discharge_idx}'
+            else:
+                label = '平段'
             segments.append({
                 'type': current_type,
                 'start': current_start,
@@ -85,9 +117,11 @@ def _segment_periods(periods):
         if current_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
             charge_idx += 1
             label = f'充电{charge_idx}'
-        else:
+        elif current_type in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
             discharge_idx += 1
             label = f'放电{discharge_idx}'
+        else:
+            label = '平段'
         segments.append({
             'type': current_type,
             'start': current_start,

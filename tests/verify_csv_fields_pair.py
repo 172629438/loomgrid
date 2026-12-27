@@ -122,9 +122,10 @@ cap_src = io.open(os.path.join(REPO, "services", "capacity.py"),
 check("主程序用 min(len) 而非 max(len)",
       "_n = min(len(_c_pair), len(_d_pair))" in main_src,
       "主程序 _fill_daily_table 仍是 max")
-check("services 用 min(len) 而非 max(len)",
-      "n_pairs = min(len(charge_segs), len(discharge_segs))" in cap_src,
-      "services 仍是 max")
+check("services 用 zip 逐对配对（缺一侧不伪造配对）",
+      "for charge, discharge in zip(charge_segs, discharge_segs):" in cap_src
+      and "max(len(charge_segs), len(discharge_segs))" not in cap_src,
+      "services 仍使用 max(len) 或未逐对配对")
 
 print()
 print("=" * 76)

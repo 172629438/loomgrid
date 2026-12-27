@@ -1,6 +1,6 @@
 # LoomGrid · 精度锚点（Accuracy）
 
-> 公开精度页 · v3.2.12（2026-12-15）
+> 公开精度页 · v3.2.14（2026-12-15；2026-12-27 实施现状核对）
 > 底稿：`tests/verify_accuracy.py`（一条命令复算全部 18 项：`python tests/verify_accuracy.py`）
 > 方法学：`docs/METHODOLOGY.md`
 
@@ -36,11 +36,16 @@
   13.86 差额 = 往返效率损耗（ηc×ηd）与互斥/闭环约束的自然后果。
 - **F1** 的 0.012 / 0.000025 是 `_estimate_degradation` 的 LFP 标定系数（见 METHODOLOGY §7.1）。
 
+**已知弱点（后续加强，不夸大）**
+
+- **D2 只是上界**：只断言 `收益 ≤ 384.75`，实得 370.89、界−实得 13.86；上界能防高估，但不能单独钉住最优值（收益异常偏低也不会被 D2 抓到），后续补精确手算或独立对拍。
+- **F2 容差过宽**：`tests/verify_accuracy.py` 的 F2 只断言 `NMC(83.7) < LFP(89.4)`，容差参数为 `1e9`（实质仅验证排序/化学体系差），没有把 NMC 的 83.7 钉死；后续应按 NMC 系数手算期望值并把容差收紧到与 F1 同级。
+
 **外部对拍（第二层）**
 
-- 第一轮 2026-12-23 · NREL SAM（PySAM 8.0.0 Battwatts）→ 见下节。
-- HOMER Grid：未做（无本地授权）。
-- 上述 18 项是**内部手算锚点**（第一层：算式对不对），不是外部软件的交叉验证（第二层）。
+- 已完成：第一轮 2026-12-23 · NREL SAM（PySAM 8.0.0 Battwatts）→ 见下节（首日指令、年放电量一致；年充电量、净购、SOC 有模型差）。
+- 未做：HOMER Grid（无本地授权）、SAM 详细电池模型（BatteryStateful）、Pvsamv1/grid。
+- 上述 18 项是**内部手算锚点**（第一层：算式对不对），不能替代外部软件交叉验证（第二层）；外部对拍目前只完成第一轮。
 
 ---
 
@@ -73,4 +78,12 @@ HOMER Grid（无本地授权）。
 (no cap on discharge, no efficiency applied to space), time-of-use price series,
 NPV/IRR/payback/LCOE identities, MILP dispatch bounds, monthly demand peaks,
 Arrhenius+cycle SOH, and the `daily_kwh` normalization constraint.
-Internal anchors only — external cross-checks against SAM / HOMER are on the roadmap.
+These 18 cases are internal hand-calculated anchors only; they do not replace external
+cross-validation. One external cross-check round was completed on 2026-12-23 against
+NREL SAM (PySAM 8.0.0 Battwatts; see the section above): day-1 charge/discharge
+instructions and annual discharge match, while annual charge (−4.77%), grid net import
+(−0.83%) and first-day SOC (max|Δ| = 3.50 pp) differ because of SAM's simplified
+battery model. HOMER Grid (no local license), SAM's detailed BatteryStateful model and
+Pvsamv1/grid are still outstanding. Known weaknesses: D2 is an upper-bound check only,
+and F2's tolerance is too wide (it only checks NMC < LFP; 83.7 < 89.4); both are
+candidates for tightening.

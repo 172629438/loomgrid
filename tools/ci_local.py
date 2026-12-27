@@ -9,6 +9,7 @@
   2. doc_numbers --check（README/站点的数字与实算一致）
   3. ruff check algorithms
   4. mypy（5 个新模块）
+  5. pytest（tests 下 test_*.py 全量；Windows 本地，offscreen）
 
 CI 只跑 3 个 verify（无头 runner 的限制）+ wheel 构建；这一条是本地全量门。
 """
@@ -30,16 +31,31 @@ STEPS = [
     ("doc_numbers --check", [sys.executable, os.path.join("tools", "doc_numbers.py"), "--check"]),
     ("ruff", [sys.executable, "-m", "ruff", "check", "algorithms"]),
     ("mypy", [sys.executable, "-m", "mypy"]),
+    ("pytest", [sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"]),
 ]
 
 
 def main():
+    # 子进程和本进程都强制 UTF-8：中文 Windows 控制台默认 GBK，
+    # verify_invariants / doc_numbers 会打印 −、Դ 等字符，否则直接编码崩溃。
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    child_env = os.environ.copy()
+    child_env.setdefault("PYTHONIOENCODING", "utf-8")
+    child_env.setdefault("PYTHONUTF8", "1")
+    child_env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    child_env.setdefault("QT_QPA_PLATFORM", "offscreen")
+
     bad = []
     t_all = time.time()
     for name, cmd in STEPS:
         t0 = time.time()
         p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
+                           encoding="utf-8", errors="replace",
+                           env=child_env, timeout=420)
         sec = time.time() - t0
         status = "PASS" if p.returncode == 0 else "FAIL"
         if p.returncode != 0:

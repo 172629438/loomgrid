@@ -1,3 +1,7 @@
+> **现状横幅（2026-12-27）**：现行主线是 **Pro / Pro Max v0.4 Beta**（QML + Qt Quick）。真源在 `pro/`、`pro_max/` 与共享的 `core/`、`services/`、`plotting/`、`algorithms/`、`lgui/`；旧 `apps/` 单文件（Fusion/Ultra）与 `legacy/` 只作历史/回滚/对拍参考。下面关于 `apps/` 旧主线的操作段落按历史参考阅读，不代表当前入口。打包/发布以 `tools/pack_ui_exe.py` 与 `notes/refactor/` 为准；具体操作前先读 `README.md` 与 `CHANGELOG.md`。两份 2026-12-24 ADR 是历史设计，文件现状以 ADR 顶部「2026-12-27 实施现状」为准。
+
+---
+
 # 协作约定 · 两台 Agent 交替迭代
 
 > 这个项目由两台机器上的 Agent 轮流迭代：家里那台和主力那台。

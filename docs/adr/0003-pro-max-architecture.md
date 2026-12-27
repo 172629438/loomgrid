@@ -7,6 +7,16 @@
 | 替代 | `apps/负荷曲线批量生成Ultra.py`（Ultra v3.2.10，36,476 行，SHA-256 `99371f55…ccf4`） |
 | 输入 | `notes/refactor/ultra-understanding.md`（100% 覆盖）· ADR-0001 · ADR-0002 |
 
+> **2026-12-27 实施现状（接手先读；以下正文是 2026-12-24 设计稿，按原样保留）**
+>
+> - 现行主线为 Pro Max v0.4 Beta（`pro_max/__init__.py` 为 `0.4.0-beta`，`pro_max/app.py` 版本 `0.4 Beta`）。入口 `python -m pro_max` 已接 `AppBridge`、`PreviewBridge`（`bridge/preview.py` + `PreviewDialog.qml` 家族）与 `ProfessionalBridge`（`bridge/professional.py` → `qml/ProfessionalWindow.qml`）。**Pro Max 没有名为 `ProfessionalFlow` 的类**——`ProfessionalFlow` 在 Pro 线（`pro/bridge/professional_flow.py`）；Pro Max 的专业分析由 `ProfessionalBridge` + `pro_max/professional/` 承接，`professional/` 共 14 个 `.py`（含 `__init__.py`，含 `extra_actions*.py`、`adapters.py` 等），`professional/wiring.py::build_professional_services()` 是生产装配入口。
+> - **§D2 的 18 文件表是设计稿，不是实现现状。** `_units.py`、`scan.py`、`report_engine.py`、`cost.py`、`montecarlo.py`、`health.py`、`explain.py`、`milp.py` 在 `pro_max/analysis/` 均不存在。能力由现有文件或共享算法承接（已核对）：`capacity.py` 含 `scan_capacity` / `scan_capacity_multi_scenario` / `sensitivity_analysis` / `CostScenario` / `NRELCostData`；`risk.py` 含 `run_monte_carlo`；`report.py` 含 `ReportEngine`；`dispatch.py` 再导出 `solve_milp_capacity`（实现来自 `algorithms/milp.py`）；`ultra_legacy.py` 含 `_compute_data_health_score`。实际目录为 **43 个 `.py`**（含 `__init__.py`、`_shared.py`、`_source.py`）：`__init__.py`、`_shared.py`、`_source.py`、`battery_catalog.py`、`capacity.py`、`capacity_revenue.py`、`comparison.py`、`compute_cache.py`、`curve_fit.py`、`curve_fusion.py`、`curve_naming.py`、`curve_plot.py`、`data_ingest.py`、`data_quality.py`、`demand.py`、`dispatch.py`、`engineer.py`、`events.py`、`extension_html.py`、`extensions.py`、`finance.py`、`forecast.py`、`html_report.py`、`loadsim.py`、`loadsim_model.py`、`mpc.py`、`optimizer.py`、`park_sim.py`、`project.py`、`pv.py`、`pv_algorithm.py`、`pv_month_match.py`、`report.py`、`risk.py`、`settlement.py`、`settlement_extra.py`、`simulation.py`、`tariff.py`、`tariff_data.py`、`tariff_periods.py`、`time_fit.py`、`ultra_ingest_extra.py`、`ultra_legacy.py`。
+> - **§D3 的按屏拆桥也是设计稿**：实际桥目录为 `bridge/app.py`、`preview.py`、`professional.py`、`strategy_bridge.py`、`run_dialogs.py`、`auxiliary.py`、`analysis_bridge.py`、`professional_link.py`、`preview_scheduler.py`；设计稿中的 `bridge/pro.py`、`sim.py`、`compare.py`、`forecast.py`、`mpc.py`、`extensions.py` 未按原名出现。
+> - **绘图桥**：`pro_max/plot/ultra_plot.py` 是从 Ultra 抽出的**临时保真桥**（`tools/extract_ultra_plot.py` 生成，用于 A08/A10 字节一致），不是长期目标；`ultra_ingest.py` + `pipeline/ultra_provider.py` 承接 A01/A02 长表口径。预览图 `pro_max/imaging/render.py` 仍 import `plotting.curves._draw_curves_core`，与导出侧 `ultra_plot` 仍为两处渲染源。
+> - **长表解析注入（2026-12-27）**：`ultra_provider.py` 不再修改 `services.provider._parse_long_to_standard` 模块全局；`get_parser()` 返回 Ultra 口径解析器，`install()` 保留为空操作仅为兼容旧调用。`pro_max/pipeline/runner.py`、`headless.py`、`pro_max/app_services._scan_health` 构造 `DataProvider` 时传 `long_parser=get_parser()`，`tools/parity_pro_max.py` 的 Pro Max 侧同样注入；`services/provider.py::DataProvider.__init__(enc='auto', long_parser=None)` 默认仍走 `core.ingest` 口径。效果：同进程 Pro/Fusion 与 Pro Max 不再互相污染解析口径。`tools/parity_pro_max.py` 与 `tools/parity_pro.py` 均 48/48 ALL GREEN。
+> - **§D7 对拍现状**：`tools/parity_pro_max.py` 仍是 A01–A12 × 4 场景（48/48 ALL GREEN）；设计稿中的 B01–B10 未进入该脚本（截至本次核对）。§D7 中“在 `ultra_provider.py` 里把 `services.provider._parse_long_to_standard` 换成 Ultra 版”是当时描述，现状见上一条“长表解析注入”。
+> - **共享与维护现状**：两线共享 `core/`、`services/`、`plotting/`、`algorithms/`、`lgui/`；Pro Max 不 import `pro`，但 `bridge/`、`pipeline/`、`model/` 与 Pro 存在复制分叉。2026-12-27 核对：共享 `services.config.Config` 实例已传入 `build_app_services`、策略桥和预览/专业上下文（策略/电价时段经 Config 读取；专业服务内 `professional/wiring.py::_tariff_prices`、`extra_actions3.py` 仍有直接读 `PROVINCE_TARIFF_DB` 的路径）；支持 `.xlsm` / `.xlsb`（`ui_logic.SUPPORTED_SUFFIXES`、`Main.qml` 过滤器与 `core/ingest.py` 的 `pyxlsb` 引擎）；健康评分已接（`_scan_health` → `AppBridge.scanHealth`，`capabilities.health` 为真）；批处理未注册服务，QML 入口按 `capabilities.batch` 禁用/隐藏。
+
 ---
 
 ## 1. 背景：Ultra 是什么形状
@@ -69,6 +79,8 @@ DOD 三套口径打架 · `StorageOptimizer.optimize` 只算最后一档成本�
 **约定**：`analysis` 里的模块不许 `import PySide6`；只吃 numpy/pandas/scipy/ortools 等；
 参数与返回值是 dataclass / ndarray——账本里的 `已核实` 类型签名照抄，不得「顺手改签名」。
 上表共 **17 个模块**（`engineer` … `explain`）+ `_units.py` = 18 个文件（会诊 C10：旧口径写 16，已统一）。
+
+> 2026-12-27 现状：上表是 2026-12-24 设计稿，不是实现清单；实际 `pro_max/analysis/` 为 43 个 `.py`，8 个原设计文件不存在，完整清单与承接关系见文首「实施现状」。
 
 ### D3 · 桥：按「屏」切，不按旧类切
 
@@ -134,6 +146,8 @@ Pro Max 侧 `pro_max.pipeline.headless.run_headless`。当前 **48/48 全绿**�
   （`pro_max/plot/ultra_ingest.py`）并在 `pro_max/pipeline/ultra_provider.py` 里把
   `services.provider._parse_long_to_standard` 换成 Ultra 版（适配签名，只影响 Pro Max 进程）——
   会诊 §9.4-1 的 (a) 方案。
+
+> 2026-12-27 现状：上面的“替换全局函数”已被按实例注入取代——`ultra_provider.get_parser()` + `DataProvider(long_parser=...)`，`install()` 为空操作；详见文首「实施现状」。
 
 **待实现（analysis 层落地后）**：Ultra 独有的 10 条 B01–B10：
 

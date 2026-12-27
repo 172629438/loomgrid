@@ -115,7 +115,7 @@ loadgen.py  →  spaces.py  →  dispatch.py  →  finance.py  →  milp.py
 
 ### 2. `simulate_daily_dispatch(load_array, time_labels, periods, ...)` — 逐日仿真
 
-按天独立仿真，输出完整 SOC 轨迹，能看到每时刻电量。
+逐日仿真（SOC 跨天延续，不按天重置；除非传入的负荷/电价让它在日末自然回到同一水平），输出完整 SOC 轨迹，能看到每时刻电量。
 
 - **优点**：SOC 轨迹可视化，便于人工判断策略是否合理
 - **缺点**：天与天之间不耦合，跨日策略无法表达
@@ -258,7 +258,7 @@ _generate_load_profile(
 
 - 这些模块是**从生产代码剥离**的，保留了原始的函数名和参数名，包括一些历史遗留的命名不一致（`calc_npv` vs `FinanceEngine.npv`）。
 - 剥离过程是自动的（AST 提取 + 依赖闭包），所以你可能看到一些只在特定分支用到的 import，或者注释里提到「v3.2fix」这类版本标记——那些是真实的修复记录，保留下来便于追溯。
-- **没有独立单元测试**。目前的检查：一是 `examples/algorithms_demo.py` 把十二个模块各调用一遍（能跑通、输出合理）；二是 `tests/` 下 120 个验证脚本（其中 `verify_algos_package.py` 56 项直接覆盖算法包，3 个进 CI、共 54 项断言）。
+- **独立单元测试有限**：`tests/test_algorithm_fixes.py`（11 项回归）覆盖 trace 账单拆解、MILP 更换周期、periods 归一化/重叠合并；`examples/algorithms_demo.py` 把十二个模块各调用一遍（能跑通、输出合理）；`tests/` 下 121 个验证脚本（其中 `verify_algos_package.py` 99 项直接覆盖算法包，3 个进 CI、共 61 项断言）。
 - 如果你发现某个算法实现和你理解的不一样，**很可能是我错了**。提个 Issue，我们一起对。
 
 

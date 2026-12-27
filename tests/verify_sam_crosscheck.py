@@ -9,9 +9,9 @@ Battwatts（batt_simple_dispatch=2 = custom，日循环 ×365 → 8760 点），
 
 怎么读（2026-12-23 实测，PySAM 8.0.0）
 ------
-- 逐点一致：`batt_power` == `dis − ch`（max |Δ| ≈ 1e-7 kW）
+- 逐点一致：`batt_power` == `dis − ch`（max |Δ| ≈ 1.5e-5 kW）
 - 一致：年放电量（差 0.0000%）
-- 有差异：年充电量 −4.77%、年电网净购 −0.83%、SOC 轨迹 ≤2.6 个百分点
+- 有差异：年充电量 −4.77%、年电网净购 −0.83%、SOC 轨迹 max|Δ| = 3.50 个百分点
   差异来自 SAM Battwatts 简化电池模型的固定假设（Li-ion 化学）——该模型不暴露
   单程效率参数，`inverter_efficiency` 对它的 SOC 无影响。这是模型差，不是
   LoomGrid 的缺陷，也不能拿来当 LoomGrid 正确的证明。

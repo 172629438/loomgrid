@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -30,34 +32,191 @@ def npv_breakdown(annual_cashflow: float, investment: float, project_life: int =
             "pv_sum": round(pv_sum, 6), "rows": rows}
 
 
-def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float = 0.25,
-                       demand_rate: float = 0.0) -> dict:
-    """optimal_dispatch_lp 返回字典的拆解。recomputed 应与 result['revenue'] 一致。
+def _finite_float(value):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
 
-    目标函数（最大化的收益）= Σ max(buy,sell)·dis·dt − Σ buy·ch·dt − demand_rate·Σ peak
-    """
-    ch = np.asarray(result.get("ch", []), dtype=float)
-    dis = np.asarray(result.get("dis", []), dtype=float)
-    buy = np.asarray(buy_price, dtype=float)
-    sell = np.asarray(sell_price, dtype=float)
-    benefit = np.maximum(buy, sell)
-    ch_kwh = float(ch.sum() * dt)
-    dis_kwh = float(dis.sum() * dt)
-    buy_cost = float(np.sum(buy * ch) * dt)
-    dis_rev = float(np.sum(benefit * dis) * dt)
-    peaks = result.get("peak_demands")
-    if peaks:
-        demand_cost = float(demand_rate * sum(peaks.values()))
-    elif "peak_demand" in result and demand_rate:
-        demand_cost = float(demand_rate * float(result["peak_demand"]))
-    else:
-        demand_cost = 0.0
-    net = dis_rev - buy_cost - demand_cost
-    reported = result.get("revenue")
+
+def _empty_breakdown(reported=None, *, status: str, message: str,
+                     revenue_basis: str | None = None,
+                     feasible: bool = False) -> dict:
     return {
-        "charge_kwh": round(ch_kwh, 3), "discharge_kwh": round(dis_kwh, 3),
-        "buy_cost": round(buy_cost, 2), "discharge_revenue": round(dis_rev, 2),
+        "feasible": feasible,
+        "status": status,
+        "verification_status": status,
+        "message": message,
+        "charge_kwh": 0.0, "discharge_kwh": 0.0,
+        "buy_cost": 0.0, "sell_revenue": 0.0, "discharge_revenue": 0.0,
+        "charge_cost": 0.0,
+        "baseline_energy_cost": 0.0, "baseline_demand_cost": 0.0,
+        "baseline_cost": 0.0, "energy_cost": 0.0,
+        "demand_cost": 0.0, "operating_cost": 0.0,
+        "demand_enabled": False,
+        "revenue_basis": revenue_basis or "incremental",
+        "recomputed_revenue": 0.0, "reported_revenue": reported,
+        "difference": None, "tolerance": 0.02, "match": False,
+    }
+
+
+def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float = 0.25,
+                       demand_rate: float = 0.0, month_index=None,
+                       demand_limit=None, revenue_basis: str | None = None) -> dict:
+    """独立复算 optimal_dispatch_lp 的账单，并与 result['revenue'] 对账。
+
+    购售电按净负荷方向分开：购电成本 = Σ grid_in·buy·dt，售电收入 =
+    Σ grid_out·sell·dt。incremental 收益 = baseline_cost - operating_cost；
+    net 收益 = -operating_cost。需量费只在求解器实际创建 peak 变量时计入。
+    """
+    if not isinstance(result, dict):
+        return _empty_breakdown(status="invalid_result",
+                                message="调度结果必须是字典")
+
+    reported = result.get("revenue")
+    reported_num = _finite_float(reported)
+    basis = revenue_basis if revenue_basis is not None else result.get("revenue_basis", "incremental")
+    if result.get("feasible") is False:
+        return _empty_breakdown(
+            reported, status="infeasible",
+            message=str(result.get("message", "调度不可行")),
+            revenue_basis=basis, feasible=False,
+        )
+
+    try:
+        ch = np.asarray(result.get("ch", []), dtype=float)
+        dis = np.asarray(result.get("dis", []), dtype=float)
+        load = np.asarray(load_kw, dtype=float)
+        buy = np.asarray(buy_price, dtype=float)
+        sell = np.asarray(sell_price, dtype=float)
+    except (TypeError, ValueError) as exc:
+        return _empty_breakdown(reported, status="invalid_input",
+                                message=f"数组无法转为数值: {exc}",
+                                revenue_basis=basis)
+
+    T = ch.size
+    if T == 0:
+        return _empty_breakdown(reported, status="empty",
+                                message="调度数组为空",
+                                revenue_basis=basis)
+    for name, arr in (("ch", ch), ("dis", dis), ("load_kw", load),
+                      ("buy_price", buy), ("sell_price", sell)):
+        if arr.ndim != 1 or arr.shape != (T,):
+            return _empty_breakdown(reported, status="invalid_shape",
+                                    message=f"{name} 必须是与 ch 等长的一维数组",
+                                    revenue_basis=basis)
+        if not np.isfinite(arr).all():
+            return _empty_breakdown(reported, status="non_finite",
+                                    message=f"{name} 含 NaN 或 Inf",
+                                    revenue_basis=basis)
+    dt_num = _finite_float(dt)
+    rate_num = _finite_float(demand_rate)
+    if dt_num is None or dt_num <= 0 or rate_num is None:
+        return _empty_breakdown(reported, status="invalid_input",
+                                message="dt 必须为正数，demand_rate 必须有限",
+                                revenue_basis=basis)
+    if basis not in ("incremental", "net"):
+        return _empty_breakdown(reported, status="invalid_input",
+                                message="revenue_basis 必须为 'incremental' 或 'net'",
+                                revenue_basis=basis)
+
+    base_in = np.maximum(load, 0.0)
+    base_out = np.maximum(-load, 0.0)
+    net_grid = load + ch - dis
+    grid_in = np.maximum(net_grid, 0.0)
+    grid_out = np.maximum(-net_grid, 0.0)
+
+    buy_cost = float(np.sum(grid_in * buy) * dt_num)
+    sell_revenue = float(np.sum(grid_out * sell) * dt_num)
+    energy_cost = buy_cost - sell_revenue
+    baseline_energy_cost = float(np.sum(base_in * buy - base_out * sell) * dt_num)
+
+    pre_net = load + ch
+    pre_in = np.maximum(pre_net, 0.0)
+    pre_out = np.maximum(-pre_net, 0.0)
+    cost_without_discharge = float(np.sum(pre_in * buy - pre_out * sell) * dt_num)
+    charge_cost = cost_without_discharge - baseline_energy_cost
+    discharge_revenue = cost_without_discharge - energy_cost
+
+    if "demand_enabled" in result:
+        demand_enabled = bool(result.get("demand_enabled"))
+    elif "demand_cost" in result:
+        demand_enabled = True
+    elif "peak_demands" in result:
+        demand_enabled = True
+    elif demand_limit is not None or month_index is not None:
+        demand_enabled = True
+    else:
+        demand_enabled = False
+
+    demand_cost = 0.0
+    baseline_demand_cost = 0.0
+    if demand_enabled:
+        result_demand_cost = _finite_float(result.get("demand_cost"))
+        result_base_demand = _finite_float(result.get("baseline_demand_cost"))
+        if result_demand_cost is not None:
+            demand_cost = result_demand_cost
+            if result_base_demand is not None:
+                baseline_demand_cost = result_base_demand
+        elif month_index is not None:
+            mi = list(month_index)
+            if len(mi) != T:
+                return _empty_breakdown(reported, status="invalid_shape",
+                                        message="month_index 必须与调度数组等长",
+                                        revenue_basis=basis)
+            months = list(dict.fromkeys(mi))
+            positions = {m: j for j, m in enumerate(months)}
+            groups = np.asarray([positions[m] for m in mi], dtype=int)
+            peaks = np.zeros(len(months))
+            base_peaks = np.zeros(len(months))
+            np.maximum.at(peaks, groups, grid_in)
+            np.maximum.at(base_peaks, groups, base_in)
+            demand_cost = float(peaks.sum() * rate_num)
+            baseline_demand_cost = float(base_peaks.sum() * rate_num)
+        else:
+            peak_demands = result.get("peak_demands")
+            if isinstance(peak_demands, dict) and peak_demands:
+                demand_cost = float(rate_num * sum(float(v) for v in peak_demands.values()))
+                baseline_demand_cost = result_base_demand or 0.0
+            else:
+                demand_cost = float(grid_in.max() * rate_num)
+                baseline_demand_cost = float(base_in.max() * rate_num)
+
+    baseline_cost = baseline_energy_cost + baseline_demand_cost
+    operating_cost = energy_cost + demand_cost
+    recomputed = baseline_cost - operating_cost if basis == "incremental" else -operating_cost
+    difference = recomputed - reported_num if reported_num is not None else None
+    tolerance = 0.02
+    if reported_num is None:
+        verification_status = "missing_reported"
+    elif difference is not None and abs(difference) <= tolerance:
+        verification_status = "ok"
+    else:
+        verification_status = "mismatch"
+    match = verification_status == "ok"
+
+    return {
+        "feasible": True,
+        "status": "ok",
+        "verification_status": verification_status,
+        "charge_kwh": round(float(ch.sum() * dt_num), 3),
+        "discharge_kwh": round(float(dis.sum() * dt_num), 3),
+        "buy_cost": round(buy_cost, 2),
+        "sell_revenue": round(sell_revenue, 2),
+        "discharge_revenue": round(discharge_revenue, 2),
+        "charge_cost": round(charge_cost, 2),
+        "baseline_energy_cost": round(baseline_energy_cost, 2),
+        "baseline_demand_cost": round(baseline_demand_cost, 2),
+        "baseline_cost": round(baseline_cost, 2),
+        "energy_cost": round(energy_cost, 2),
         "demand_cost": round(demand_cost, 2),
-        "recomputed_revenue": round(net, 2), "reported_revenue": reported,
-        "match": (reported is None) or abs(net - float(reported)) <= 0.02,
+        "operating_cost": round(operating_cost, 2),
+        "demand_enabled": demand_enabled,
+        "revenue_basis": basis,
+        "recomputed_revenue": round(recomputed, 2),
+        "reported_revenue": reported,
+        "difference": round(difference, 4) if difference is not None else None,
+        "tolerance": tolerance,
+        "match": match,
     }

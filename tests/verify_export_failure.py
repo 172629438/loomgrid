@@ -63,6 +63,9 @@ def wait_done(task_id: str, timeout: float = 90.0) -> dict:
 
 def main() -> int:
     src = ROOT / "baseline" / "_inputs" / "L2" / "L2_长表多资产.xlsx"
+    if not src.exists():
+        print("找不到 L2 输入")
+        return 1
     tmp = Path(tempfile.mkdtemp(prefix="lg-fail-"))
     work = tmp / "src"
     work.mkdir(parents=True)

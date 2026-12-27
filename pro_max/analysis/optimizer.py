@@ -298,39 +298,29 @@ class StorageOptimizer:
         om = investment * 0.015
         net = revenue + demand_saving - om
 
-        # Ultra 旧版折现回收期路径。
+        # 折现回收期（6%，20 年口径）：用本年折现现金流做线性插值。
+        # 旧实现的分母误写成 net / 0.06**year（应为 net / 1.06**year），
+        # 会把回收期截成整数年；这里按标准累计折现现金流重算。
         discount = 0.06
         cumulative = -investment
         discounted_pb = 99.0
 
         for year in range(1, 21):
-            cumulative += (
-                net / (1 + discount) ** year
-            )
-
-            if cumulative >= 0 and discounted_pb == 99.0:
-                discounted_pb = (
-                    year - 1
-                    + (
-                        cumulative
-                        - net / discount ** year
+            discounted = net / ((1 + discount) ** year)
+            previous = cumulative
+            cumulative += discounted
+            if cumulative >= 0:
+                if discounted > 0:
+                    discounted_pb = (
+                        year - 1 + (-previous) / discounted
                     )
-                    / (net / discount ** year)
-                    if net > 0
-                    else 99
-                )
+                break
 
         npv = FinanceEngine.npv(
             investment, net
         )
 
-        payback = (
-            FinanceEngine.discounted_payback(
-                investment, net
-            )
-            if discounted_pb >= 99
-            else discounted_pb
-        )
+        payback = discounted_pb
 
         profit = net * 10 - investment
 

@@ -93,7 +93,7 @@ def main() -> int:
     print(f"    → 混合粒度时，粗粒度那个月末格被填成最后一个有效值（共 {nan_cnt} 个 NaN）")
     # 关键：验证「整点有值、半点是插值」——取第一行前 3 个点看是否落在原值范围
     row0 = upsampled[0, :4]
-    check(row0[0] == coarse[0, 0], "第 0 点等于原第 0 点（起点对齐）",
+    check(abs(float(row0[0]) - float(coarse[0, 0])) < 1e-9, "第 0 点等于原第 0 点（起点对齐，浮点容差内）",
           f"{row0[0]} vs {coarse[0, 0]}")
     print(f"    示例前 4 点：{np.round(row0, 1)}（原 48 点前 2 点：{np.round(coarse[0, :2], 1)}）")
     print(f"    末点 23:45：{upsampled[0, -1]:.1f}（原末点 23:30：{coarse[0, -1]:.1f}）")

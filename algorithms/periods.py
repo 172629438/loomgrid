@@ -70,6 +70,7 @@ def _validate_tariff_periods(periods) -> bool:
 
 def _segment_periods(periods):
     """v2.27fix: 将时段列表合并为连续的充/放电段. 从备份恢复."""
+    periods = _normalize_periods(periods)
     if not periods:
         return []
     expanded = _expand_overnight(periods)
@@ -88,10 +89,14 @@ def _segment_periods(periods):
             current_start = p['start']
             current_end = p['end']
             current_sub = [p]
-        elif ptype == current_type and abs(p['start'] - current_end) < 0.01:
-            current_end = p['end']
+        elif ptype == current_type and p['start'] <= current_end + 0.01:
+            current_end = max(current_end, p['end'])
             current_sub.append(p)
         else:
+            if p['start'] < current_end - 0.01:
+                raise ValueError(
+                    f"时段重叠且方向不同：{current_start}-{current_end} 与 "
+                    f"{p['start']}-{p['end']}，请修改电价策略时段")
             label = ''
             if current_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL):
                 charge_idx += 1
@@ -121,6 +126,19 @@ def _segment_periods(periods):
             label = '平段'
         segments.append({'type': current_type, 'start': current_start,
                        'end': current_end, 'label': label, 'sub_periods': current_sub})
+
+    # 跨午夜合并：首尾同类型且存在原始跨天时段时，合并回一个段（对齐 core/periods）
+    if len(segments) >= 2:
+        first, last = segments[0], segments[-1]
+        has_overnight = any(p['end'] < p['start'] for p in periods)
+        if (has_overnight and
+                first['type'] == last['type'] and
+                abs(first['start'] - 0.0) < 0.01 and
+                abs(last['end'] - 24.0) < 0.01):
+            segments[0]['start'] = last['start']
+            segments[0]['sub_periods'] = last['sub_periods'] + first['sub_periods']
+            segments.pop()
+
     return segments
 
 

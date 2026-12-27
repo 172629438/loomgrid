@@ -81,9 +81,18 @@ class AppBridge(QObject):
     ):
         super().__init__(parent)
 
+        self._cfg = strategy_cfg
         self._state = "idle"
-        # 2026-12-27：启动主题跟随系统（AppsUseLightTheme；取不到回退 light，设计规范 A2.1）
-        self._theme_name = system_theme('light')
+        # 主题偏好存 services.config（system / light / deep）；首次运行默认跟随系统。
+        saved_theme = "system"
+        if strategy_cfg is not None and callable(
+            getattr(strategy_cfg, "app_set", None)
+        ):
+            saved_theme = strategy_cfg.app_set("ui_theme", "system")
+        if saved_theme in ("deep", "light"):
+            self._theme_name = saved_theme
+        else:
+            self._theme_name = system_theme('light')
         # 2026-12-27 第 7 轮：紧凑密度由 QML 的 workspaceSettings.density 恢复后
         # 调 setCompact(True) 回推 theme_map(name, compact)（theme.compact 与 A5.1 度量才真的变）
         self._compact = False
@@ -211,6 +220,9 @@ class AppBridge(QObject):
 
     @Slot(str)
     def setTheme(self, name):
+        self._apply_theme(name, persist=True)
+
+    def _apply_theme(self, name, *, persist):
         if name not in ("deep", "light"):
             return
 
@@ -221,6 +233,15 @@ class AppBridge(QObject):
                 "theme",
                 theme_map(name, self._compact),
             )
+
+        if persist:
+            cfg = getattr(self, "_cfg", None)
+            setter = getattr(cfg, "set_app", None)
+            if callable(setter):
+                try:
+                    setter("ui_theme", name)
+                except Exception:
+                    pass
 
         self.themeChanged.emit()
 
@@ -253,7 +274,14 @@ class AppBridge(QObject):
     def followSystemTheme(self):
         """跟随系统深浅色：读 Windows AppsUseLightTheme，取不到回退浅色。"""
         name = system_theme('light')
-        self.setTheme(name)
+        self._apply_theme(name, persist=False)
+        cfg = getattr(self, "_cfg", None)
+        setter = getattr(cfg, "set_app", None)
+        if callable(setter):
+            try:
+                setter("ui_theme", "system")
+            except Exception:
+                pass
         return name
 
     # ---------- 文件 ----------

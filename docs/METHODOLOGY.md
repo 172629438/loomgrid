@@ -1,6 +1,6 @@
 # LoomGrid · 测算方法学（Methodology）
 
-> 版本：v3.2.12（2026-12-15）｜适用范围：中国工商业用户侧（表后）储能单站点测算
+> 版本：v3.2.14（2026-12-15；2026-12-27 实施现状核对）｜算法包：`loomgrid-algos` 3.2.4｜适用范围：中国工商业用户侧（表后）储能单站点测算
 > 本文每一个公式都与 `algorithms/` 的代码一一对应；每条假设都标明它的适用边界。
 > 英文摘要见文末。
 
@@ -144,11 +144,12 @@ dt[n−1]= s_end − (h[n−1] + h[n−2])/2
 (4) ch[t] ≤ Pmax·y[t]  |  dis[t] ≤ Pmax·(1−y[t])        充放互斥
 (5) load[t] − dis[t] + ch[t] ≤ peak_m(t)                需量约束（m 由 month_index 决定）
 (6) peak_m ≤ demand_limit（若给）
+(7) load[t] + ch[t] − dis[t] ≤ transformer_capacity（若给；净购电不超 cap）
 ```
 
 - **`month_index`**（v3.2.11）：给定时按月各一个 `peak_m`（需量电费 = `demand_rate×Σpeaks`，返回 `peak_demands` dict）；**不传**则沿用「整段一个 peak」的旧行为（逐值一致）。
-- **规模**：稀疏矩阵（scipy.sparse），`time_limit=120s`；T=8760 不再 OOM，但求解耗时未测（见 ROADMAP）。
-- **不做**：LP 只受 `Pmax` 约束，**没有**变压器容量约束（要它用 `simulate_daily_dispatch(transformer_capacity=…)`）。
+- **规模与实测**：稀疏矩阵（scipy.sparse），`time_limit=120s`；T=8760 不再 OOM。月度需量求解耗时实测（v3.2.13 起）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.2–82.7 s，均 `optimal=True`**（两次实测都求得最优解，非时限可行解；见 ROADMAP）。v3.2.14 起返回 `optimal: bool`（`True`=求解器最优，`False`=时限内可行解）。
+- **变压器/并网容量**（v3.2.13）：可选参数 `transformer_capacity`（kW）；给定时加约束 `load[t] + ch[t] − dis[t] ≤ transformer_capacity`（净购电不超它，不乘 0.9）；`None` 保持旧行为。注意 `simulate_daily_dispatch` 使用的是 `0.9 × transformer_capacity`（§5.2），两引擎口径不同。
 
 ### 5.4 三引擎的口径对齐
 
@@ -240,8 +241,8 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 
 ## 11. 已知边界（必须诚实说出的）
 
-1. LP 不加变压器约束；`simulate_daily_dispatch` 有。
-2. `optimal_dispatch_lp` 的二值互斥使得 T=8760 的整年求解变慢（未量）。
+1. `optimal_dispatch_lp` 自 v3.2.13 起支持可选 `transformer_capacity`，不给则仍不加；`simulate_daily_dispatch` 的 `transformer_capacity` 采用 `0.9` 折减系数（§5.2），与 MILP 的 `cap` 原值口径不同。
+2. `optimal_dispatch_lp` 的二值互斥使 T=8760 的整年求解较慢：月度需量场景实测 82.2–82.7 s（`optimal=True`，受 `time_limit=120s` 保护；见 §5.3 与 ROADMAP）。
 3. 效率为常数（未做负载率曲线；`battery.efficiency_curve` 提供 helper）。
 4. 退化：`_estimate_degradation` 是经验 Arrhenius+线性循环模型，不是电化学模型。
 5. `algorithms` 的 `compute_segmented_spaces` 与 `core` v2.3.40 几何口径一致；**Ultra v3.2.10 起已同步**（v3.2.9 及以前为旧口径）。
@@ -252,17 +253,19 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 
 ## 12. 引用与修订
 
-- 方法学：本文档 v3.2.12（2026-12-15）。改口径必改此文件 + CHANGELOG。
+- 方法学：本文档 v3.2.14（2026-12-15；2026-12-27 实施现状核对）。改口径必改此文件 + CHANGELOG。
+- 算法包：`loomgrid-algos` 3.2.4；`algorithms/` 当前 14 个 `.py`（含 `_common.py`、`__init__.py`）。
 - 精度锚点：`docs/ACCURACY.md` + `tests/verify_accuracy.py`（手算对拍，逐条可复算）。
-- 回归：`tests/verify_*.py`（118+ 个脚本、50 项 CI 断言）。
+- 回归：`tests/verify_*.py`（121 个验证脚本，其中 3 个进 CI、共 61 项断言）。
+- 许可：source-available（MIT + Anthropic exclusion 条款，见 `LICENSE`）。
 
 ### English summary
 
-LoomGrid is an open-source (MIT, Anthropic excluded) sizing tool for behind-the-meter C&I battery storage in China.
+LoomGrid is a source-available sizing tool (MIT license with an Anthropic exclusion) for behind-the-meter C&I battery storage in China.
 It computes geometric charge/discharge space from the load curve and local time-of-use tariff
 (`charge = Σmax(cap−load,0)dt`, `discharge = Σmax(load,0)dt`), derives capacity via
 `c ≤ min(charge, discharge)` over `len−N` order statistics, dispatches with three engines
-(greedy / daily simulation / MILP with mutual-exclusion and SOC-cycle closure), and evaluates
+(greedy / daily simulation / MILP with mutual-exclusion, SOC-cycle closure, and an optional transformer-capacity constraint), and evaluates
 economics with NPV/IRR/payback/LCOE plus an Arrhenius+cycle SOH degradation model.
 All formulas are documented in `docs/METHODOLOGY.md` and anchored by hand-calculated
 acceptance cases in `tests/verify_accuracy.py`.

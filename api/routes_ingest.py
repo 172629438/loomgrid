@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import tempfile
 import threading
@@ -38,6 +39,31 @@ _SESSIONS: dict[str, dict] = {}
 _SESSION_LOCK = threading.Lock()
 
 MAX_ROWS_SAMPLE = 200
+
+_DEFAULT_MAX_UPLOAD_MB = 100.0
+_UPLOAD_CHUNK_SIZE = 1024 * 1024
+
+
+def _max_upload_limit() -> tuple[int, float]:
+    """单文件上传上限（bytes, MB）。
+
+    每次请求读取 LGM_MAX_UPLOAD_MB，部署方可热调、测试也可直接改环境变量。
+    未设置或非法值（非数字、非正数、nan/inf）回落到默认 100 MB。
+    """
+    raw = (os.environ.get("LGM_MAX_UPLOAD_MB") or "").strip()
+    mb = _DEFAULT_MAX_UPLOAD_MB
+    if raw:
+        try:
+            parsed = float(raw)
+            if math.isfinite(parsed) and parsed > 0:
+                mb = parsed
+            else:
+                log.warning("LGM_MAX_UPLOAD_MB=%r 非正数或非法，使用默认 %g MB",
+                            raw, _DEFAULT_MAX_UPLOAD_MB)
+        except ValueError:
+            log.warning("LGM_MAX_UPLOAD_MB=%r 无法解析，使用默认 %g MB",
+                        raw, _DEFAULT_MAX_UPLOAD_MB)
+    return max(1, int(mb * 1024 * 1024)), mb
 
 
 def _err(code: str, message: str, detail: dict | None = None) -> dict:
@@ -147,6 +173,9 @@ async def upload(file: UploadFile = File(...)):
 
     浏览器拿不到本地文件路径（<input type="file"> 只给 File 对象），
     所以「真实文件跑通全链路」必须先经过这里。
+
+    单文件上限由 LGM_MAX_UPLOAD_MB 控制（默认 100 MB）。分块读取、边读边写，
+    一旦超限立即停止，返回 HTTP 200 + error.code = INGEST_TOO_LARGE。
     """
     name = file.filename or "upload.xlsx"
     ext = os.path.splitext(name)[1].lower()
@@ -154,27 +183,67 @@ async def upload(file: UploadFile = File(...)):
         return _err("INGEST_UNSUPPORTED_TYPE",
                     f"不支持的文件类型：{ext or '无扩展名'}（只接受 Excel / CSV）")
 
-    try:
-        data = await file.read()
-    except Exception as e:
-        return _err("INGEST_READ_FAILED", f"读取上传内容失败：{e}")
-
-    if not data:
-        return _err("INGEST_READ_FAILED", "上传内容为空")
-
     # 保留原始文件名（去路径），便于 inspect 里 _detect_file_format_type 判断
     safe_name = os.path.basename(name).replace("/", "_").replace("\\", "_")
     dest = os.path.join(_UPLOAD_DIR, safe_name)
+
+    limit_bytes, limit_mb = _max_upload_limit()
+    size_hint = getattr(file, "size", None)
+    if isinstance(size_hint, int) and size_hint > limit_bytes:
+        try:
+            await file.close()
+        except Exception:
+            pass
+        return _err("INGEST_TOO_LARGE",
+                    f"上传文件过大：单个文件上限 {limit_mb:g} MB",
+                    {"limit_bytes": limit_bytes, "limit_mb": limit_mb,
+                     "filename": safe_name})
+
+    tmp_path = None
     try:
-        with open(dest, "wb") as f:
-            f.write(data)
+        # 先写同目录临时文件，成功后再原子替换，避免失败/超限留下半截文件。
+        with tempfile.NamedTemporaryFile(
+                mode="wb", dir=_UPLOAD_DIR, prefix=".upload-", delete=False) as f:
+            tmp_path = f.name
+            total = 0
+            while True:
+                remaining = limit_bytes - total
+                try:
+                    chunk = await file.read(
+                        min(_UPLOAD_CHUNK_SIZE, remaining + 1))
+                except Exception as e:
+                    return _err("INGEST_READ_FAILED", f"读取上传内容失败：{e}")
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > limit_bytes:
+                    try:
+                        await file.close()
+                    except Exception:
+                        pass
+                    return _err("INGEST_TOO_LARGE",
+                                f"上传文件过大：单个文件上限 {limit_mb:g} MB",
+                                {"limit_bytes": limit_bytes, "limit_mb": limit_mb,
+                                 "filename": safe_name})
+                f.write(chunk)
+
+        if total == 0:
+            return _err("INGEST_READ_FAILED", "上传内容为空")
+        os.replace(tmp_path, dest)
+        tmp_path = None
     except Exception as e:
         return _err("INGEST_READ_FAILED", f"写入临时文件失败：{e}")
+    finally:
+        if tmp_path:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
 
     return Envelope(ok=True, data={
         "path": dest,
         "filename": safe_name,
-        "size": len(data),
+        "size": total,
     })
 
 # ── 路径白名单 ─────────────────────────────────────────────
@@ -199,19 +268,42 @@ def _norm(path: str) -> str:
         return ""
 
 
+# POSIX 系统目录：Windows 上这些路径没有相同语义（realpath 会落到当前盘符），
+# 只在 POSIX 上加入，Windows 的拒绝范围保持原样。
+_POSIX_FORBIDDEN_ROOTS = ("/etc", "/usr", "/bin", "/sbin", "/boot",
+                          "/sys", "/proc", "/dev")
+
+
 def _forbidden_roots() -> list[str]:
     out = []
     for key in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"):
         v = os.environ.get(key)
         if v:
             out.append(v)
+    if os.name != "nt":
+        out.extend(_POSIX_FORBIDDEN_ROOTS)
     return out
+
+
+def _is_forbidden_path(real: str) -> bool:
+    """real 须为 _norm() 后的规范路径；命中任一系统/程序根即拒绝。"""
+    if not real:
+        return False
+    for f in _forbidden_roots():
+        ff = _norm(f)
+        if ff and (real == ff or real.startswith(ff + os.sep)):
+            return True
+    return False
 
 
 def _path_allowed(path: str) -> bool:
     """文件路径是否在允许的根内。"""
     real = _norm(path)
     if not real:
+        return False
+
+    # 系统目录/程序目录即使被 LGM_ALLOW_ROOTS 或单文件授权覆盖也一律拒绝。
+    if _is_forbidden_path(real):
         return False
 
     with _ALLOWED_LOCK:
@@ -246,7 +338,6 @@ def allow_paths(payload: dict):
     existing: list[str] = []
     rejected: list[str] = []
     reasons: dict[str, str] = {}
-    forbidden = [_norm(f) for f in _forbidden_roots() if _norm(f)]
 
     for raw in raw_list:
         if not isinstance(raw, str) or not raw.strip():
@@ -265,7 +356,7 @@ def allow_paths(payload: dict):
             rejected.append(raw)
             reasons[raw] = f"不支持的文件类型（{ext or '无扩展名'}），只接受 Excel / CSV"
             continue
-        if any(real == f or real.startswith(f + os.sep) for f in forbidden):
+        if _is_forbidden_path(real):
             rejected.append(raw)
             reasons[raw] = "系统目录或程序目录不允许读取"
             continue

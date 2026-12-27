@@ -8,6 +8,15 @@
 | 产出物 | `pro/` 包（新） + `docs/adr/0002-design-system.md` |
 | 输入 | `notes/refactor/fusion-understanding.md` · `docs/Pro重构方案-v1.md` · `docs/深度理解报告.md` |
 
+> **2026-12-27 实施现状（接手先读；以下正文为 2026-12-24 历史设计，按原样保留）**
+>
+> - 现行主线为 Pro / Pro Max v0.4 Beta（`pro/__init__.py`、`pro_max/__init__.py` 为 `0.4.0-beta`）。Pro 入口 `python -m pro` 已接 `PreviewAppBridge` 与 `ProfessionalFlow`（`pro/app.py`）；专业分析窗口 `pro/qml/ProfessionalWindow.qml`、`ProfessionalModeDialog.qml` 与策略管理 `pro/qml/strategy/` 已落地。
+> - **§D3 状态表不是当前文件清单。** 表里标“待建”的桥多数已建，实际为：`pro/bridge/app.py`、`preview_app.py`、`file_input.py`、`mapping.py`、`preview.py`、`strategy.py`、`professional.py`、`professional_flow.py`、`professional_jobs.py`、`professional_owner.py`、`export_confirm.py`、`main_window.py`、`async_task.py`、`preview_services.py`、`preview_services_native.py`（另有 `__init__.py`）。对应关系：`files.py` → `file_input.py`（`FileInputBridge`）；`pro.py` → `professional.py` + `professional_flow.py`（`ProfessionalBridge` + `ProfessionalFlow`）；`export.py` → `export_confirm.py`（`ExportConfirmBridge`）；`mapping.py` / `strategy.py` / `preview.py` 与原表同名。
+> - `pro/bridge/theme.py` 未单独拆出：主题切换仍在 `AppBridge`（`themeName` / `setTheme` / `toggleTheme` / `followSystemTheme`），`ui_theme`（`system` / `light` / `deep`，默认 `system`）持久化在 `services.config`，启动时 `pro/app.py` 按保存的偏好生成 `theme_map(bridge.themeName)`。`lgui/` 目前只有主题 token（`theme.py`）、`ReplyChannel`（`requests.py`）和 `e2e_hook.py`；没有独立的 22 组件库，QML 组件仍在 `pro/qml` 与 `pro_max/qml` 各自维护。
+> - `pro/qml/views/**` 没有按原路径出现；界面已拆成独立 QML 文件：`Main.qml`、`MappingDialog.qml`、`PreviewDialog.qml`、`ExportConfirmDialog.qml`、`ProfessionalWindow.qml`、`ProfessionalModeDialog.qml`、`SimulationConfigDialog.qml`、`PVFeedbackDialog.qml`、`strategy/StrategyManager.qml`、`strategy/StrategyWindow.qml` 等。`contracts.py` 仍是 `RunSpec` / `PreviewSettings` / `ExportDecision`（未建 `PreviewSpec` / `ProSpec`）。
+> - 两线共享 `core/`、`services/`、`plotting/`、`algorithms/`、`lgui/`；但 `pro/` 与 `pro_max/` 各自保留 `bridge/`、`pipeline/`、`model/` 等适配层，仍有复制分叉，尚未完全收敛。本文 §D4 请求令牌、§D5 状态机与 §D6 预览同源的约束仍以代码为准。
+> - 2026-12-27 已核对：Pro 主题偏好已持久化（见上），对拍 `tools/parity_pro.py` 48/48 ALL GREEN。
+
 ---
 
 ## 1. 背景（数字全部实测）

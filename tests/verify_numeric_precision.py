@@ -90,7 +90,8 @@ c_full, _, _, _ = compute_segmented_spaces(load_full, TIMES, SEGS,
                                            mode="A", billing={"value": 200})
 v_nan = float(np.nansum(c_nan[0]))
 v_full = float(np.nansum(c_full[0]))
-check(f"缺失时段按 0 计：{v_nan:.0f}（全有效时 {v_full:.0f}）", v_nan == 0.0 and v_full == 800.0,
+check(f"缺失时段按 0 计（末端边界点 8:00 仍有效，计 12.5）：{v_nan:.1f}（全有效时 {v_full:.0f}）",
+      abs(v_nan - 12.5) < 1e-9 and v_full == 800.0,
       f"{v_nan} vs {v_full}")
 print("       注：这是 np.nansum 的固有语义，不是 bug。但它会让当天的空间偏小，")
 print("           在容量反推里该天被优先「满足」→ 容量建议偏小。记录在案。")

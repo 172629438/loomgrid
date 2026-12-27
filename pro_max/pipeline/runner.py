@@ -24,14 +24,43 @@ from services.export import generate_report
 from pro_max.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro_max.pipeline import stages, workers
 from pro_max.pipeline.cache import ThreadSafeCache
+from pro_max.pipeline.ultra_provider import get_parser as _ultra_parser
 from services.config import _default_scan_workers
 
 
 
-def _scan_workers():
-    """扫描线程数上限（会诊 C5）：沿用 services.config 默认（≤4），不随文件数无限上涨。"""
+def _config_value(config_manager, key, default):
+    """从 AppBridge / dict / Config 读取一个工作台设置。"""
+    if config_manager is None:
+        return default
+    if isinstance(config_manager, dict):
+        return config_manager.get(key, default)
+    getter = getattr(config_manager, "app_set", None)
+    if callable(getter):
+        try:
+            return getter(key, default)
+        except Exception:
+            return default
+    return getattr(config_manager, key, default)
+
+
+def _scan_workers(config_manager=None):
+    """扫描线程数：优先用户设置（1..32），否则沿用 services.config 默认。"""
     try:
-        return max(1, min(4, int(_default_scan_workers())))
+        value = _config_value(
+            config_manager, "scan_workers", _default_scan_workers(),
+        )
+        return max(1, min(32, int(value)))
+    except Exception:
+        return 1
+
+
+def _plot_workers(config_manager=None):
+    """绘图进程数：优先用户设置（1..8），否则沿用 CPU 默认（≤4）。"""
+    try:
+        default = max(1, min(4, os.cpu_count() or 1))
+        value = _config_value(config_manager, "plot_processes", default)
+        return max(1, min(8, int(value)))
     except Exception:
         return 1
 
@@ -197,7 +226,7 @@ class Runner(QThread):
         shared_cache = ThreadSafeCache()
         self.summaries, _notes = stages.scan_all(
             self.mappings, shared_cache=shared_cache,
-            workers=_scan_workers(), cancel_event=self._cancel,
+            workers=_scan_workers(self.config_manager), cancel_event=self._cancel,
             log=self._log, progress=None)
         if self.cancelled():
             self._set_state('cancelled')
@@ -210,7 +239,9 @@ class Runner(QThread):
 
         # ---- 3 preload ----
         self._set_state('preloading')
-        self.data_provider = DataProvider(spec.csv_encoding)
+        self.data_provider = DataProvider(
+            spec.csv_encoding, long_parser=_ultra_parser()
+        )
         try:
             for (fp, sheet), df in shared_cache.items():
                 self.data_provider.inject_raw_file(fp, sheet, df)
@@ -404,7 +435,7 @@ class Runner(QThread):
         try:
             paths, failed, _failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
-                actual_workers=max(1, min(4, os.cpu_count() or 1)),
+                actual_workers=_plot_workers(self.config_manager),
                 log=self._log,
                 progress=lambda c, t: self.progress.emit(c),
                 eta=self.eta.emit,

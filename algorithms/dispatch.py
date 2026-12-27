@@ -543,8 +543,12 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         base_in = np.maximum(load_arr, 0.0)
         base_out = np.maximum(-load_arr, 0.0)
 
-        baseline = float(np.sum(base_in * buy - base_out * sell) * dt)
-        operating_cost = float(np.sum(grid_in * buy - grid_out * sell) * dt)
+        baseline_energy_cost = float(np.sum(base_in * buy - base_out * sell) * dt)
+        energy_cost = float(np.sum(grid_in * buy - grid_out * sell) * dt)
+        buy_cost = float(np.sum(grid_in * buy) * dt)
+        sell_revenue = float(np.sum(grid_out * sell) * dt)
+        baseline_demand_cost = 0.0
+        demand_cost = 0.0
 
         extra = {'grid_in': grid_in, 'grid_out': grid_out}
         peak = float(grid_in.max())
@@ -554,16 +558,30 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
             base_peaks = np.zeros(n_peak)
             np.maximum.at(peaks, groups, grid_in)
             np.maximum.at(base_peaks, groups, base_in)
-            baseline += float(base_peaks.sum() * demand_rate)
-            operating_cost += float(peaks.sum() * demand_rate)
+            baseline_demand_cost = float(base_peaks.sum() * demand_rate)
+            demand_cost = float(peaks.sum() * demand_rate)
             if months is not None:
                 extra['peak_demands'] = {
                     str(months[j]): round(float(peaks[j]), 1)
                     for j in range(n_peak)
                 }
 
+        baseline = baseline_energy_cost + baseline_demand_cost
+        operating_cost = energy_cost + demand_cost
         revenue = (baseline - operating_cost
                    if revenue_basis == 'incremental' else -operating_cost)
+        extra.update({
+            'revenue_basis': revenue_basis,
+            'demand_enabled': bool(n_peak),
+            'baseline_energy_cost': baseline_energy_cost,
+            'baseline_demand_cost': baseline_demand_cost,
+            'baseline_cost': baseline,
+            'energy_cost': energy_cost,
+            'buy_cost': buy_cost,
+            'sell_revenue': sell_revenue,
+            'demand_cost': demand_cost,
+            'operating_cost': operating_cost,
+        })
         _opt = (res.status == 0)
         out = {'ch': ch, 'dis': dis, 'soc': soc, 'revenue': round(revenue, 2),
                'peak_demand': round(peak, 1), 'feasible': True, 'optimal': _opt,

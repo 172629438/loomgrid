@@ -8,9 +8,18 @@
     python -m uvicorn api.app:app --reload --port 8000
 
 验收（硬闸门）：不用前端，纯 curl 跑通完整流程。
+
+本地 API 安全边界（环境变量，均在未设置时保持原有行为）
+------------------------------------------------------
+LGM_ALLOWED_ORIGINS  逗号分隔，覆盖默认 CORS 白名单
+                     （默认 http://127.0.0.1:8899、http://localhost:8899、null）
+LGM_API_TOKEN        非空时要求所有 /api/* 请求带 X-API-Token；
+                     GET /api/health 作为存活探针放行，CORS 预检 OPTIONS 放行；
+                     未设置（或空串）时不校验，兼容现有本地调用与测试。
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 
@@ -47,18 +56,86 @@ app = FastAPI(
 # 而 API 跑在 8000 —— 跨源。允许本机任意端口，不开放给外部来源。
 # 只允许开发期静态服务与桌面壳（pywebview 的 file:// origin 是 "null"）。
 # 打包后如果壳改用 http://127.0.0.1:<port>，把那个来源加进这个列表。
-ALLOWED_ORIGINS = [
+# 部署方可用 LGM_ALLOWED_ORIGINS（逗号分隔）覆盖；未设置或为空时用默认列表。
+_DEFAULT_ALLOWED_ORIGINS = [
     "http://127.0.0.1:8899",
     "http://localhost:8899",
     "null",
 ]
 
+
+def _allowed_origins_from_env() -> list[str]:
+    raw = os.environ.get("LGM_ALLOWED_ORIGINS")
+    if raw is None:
+        return list(_DEFAULT_ALLOWED_ORIGINS)
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    return origins or list(_DEFAULT_ALLOWED_ORIGINS)
+
+
+ALLOWED_ORIGINS = _allowed_origins_from_env()
+
+
+class _EnvCORSMiddleware(CORSMiddleware):
+    """每次请求按 LGM_ALLOWED_ORIGINS 判定来源。
+
+    CORSMiddleware 默认在构造时固化 allow_origins；这里改成运行期读取，
+    让部署覆盖与测试都能直接通过环境变量生效，未设置时行为等同默认列表。
+    """
+
+    def is_allowed_origin(self, origin: str) -> bool:
+        if self.allow_all_origins:
+            return True
+        if self.allow_origin_regex is not None and self.allow_origin_regex.fullmatch(origin):
+            return True
+        origins = _allowed_origins_from_env()
+        if "*" in origins:
+            return True
+        return origin in origins
+
+
+@app.middleware("http")
+async def _api_token_guard(request: Request, call_next):
+    """可选 API Token 门禁：仅当 LGM_API_TOKEN 非空时启用。
+
+    · 未设置（或空串）：保持原有本地调用行为，不校验任何请求。
+    · 设置后：除 GET /api/health（存活探针）与 OPTIONS 预检外，
+      所有 /api/* 请求都必须带 X-API-Token，否则返回 401 + 统一 Envelope。
+    """
+    token = (os.environ.get("LGM_API_TOKEN") or "").strip()
+    path = request.url.path
+    if token and path.startswith("/api/") and path.rstrip("/") != "/api/health":
+        if request.method == "OPTIONS":
+            return await call_next(request)
+        got = request.headers.get("x-api-token", "")
+        if not got:
+            return JSONResponse(
+                status_code=401,
+                content=Envelope(ok=False, error={
+                    "code": "API_TOKEN_REQUIRED",
+                    "message": "缺少 X-API-Token 请求头",
+                    "detail": {"path": path},
+                }).model_dump(),
+            )
+        if not hmac.compare_digest(got.encode("utf-8"), token.encode("utf-8")):
+            return JSONResponse(
+                status_code=401,
+                content=Envelope(ok=False, error={
+                    "code": "API_TOKEN_INVALID",
+                    "message": "X-API-Token 无效",
+                    "detail": {"path": path},
+                }).model_dump(),
+            )
+    return await call_next(request)
+
+
+# 先注册 Token 守卫、后注册 CORS：Starlette 后添加的中间件在最外层，
+# 这样预检 OPTIONS 由 CORS 直接放行，401 响应也能带上 CORS 头。
 app.add_middleware(
-    CORSMiddleware,
+    _EnvCORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-API-Token"],
 )
 
 app.include_router(ingest_router)

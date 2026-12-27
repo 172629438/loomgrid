@@ -48,7 +48,7 @@ def _generation_conventions_snapshot(settings):
         return {"error": str(exc)}
 
 
-SUPPORTED_SUFFIXES = frozenset({".xlsx", ".xls", ".csv"})
+SUPPORTED_SUFFIXES = frozenset({".xlsx", ".xls", ".xlsm", ".xlsb", ".csv"})
 MAX_BATCH_FILES = 200
 LOG_LEVELS = ("info", "warning", "error", "title", "success")
 ENCODINGS = (

@@ -67,8 +67,9 @@ check("不同 header_row → 不同缓存键", k_a != k_hrow)
 k_fmt = p._group_key(mk({**base, "format_type": "long"}))
 check("不同 format_type → 不同缓存键", k_a != k_fmt)
 
-# 键里必须带 mapping 的痕迹：旧键长度是 4，现在应显著更长
-check("缓存键不再是 4 元组（旧键形状）", len(k_a) != 4, f"len={len(k_a)}")
+# 当前形状 = (mapping 缓存键, 月份, 资产, midnight_24_belongs_to)。
+# 旧实现是 (file, sheet, month, asset)，没有 mapping；mapping 变更测试已在上方锁住。
+check("缓存键包含 mapping 键 + 月/资产/24点归属", len(k_a) == 4 and k_a[0] != k_b[0], f"len={len(k_a)}")
 
 # 同一 summary 对象重复取键应稳定（mtime 不变时）
 s = mk(base)

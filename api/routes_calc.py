@@ -103,12 +103,16 @@ def _to_internal_segments(req: SpacesRequest):
         "**segments[].start / end 是 float 小时**（0.0 / 8.0），不是 '00:00' 字符串。\n\n"
         "**mode 决定充电空间怎么算**：\n"
         "· A（需量模式）充电 = Σ max(billing.value − 负荷, 0) × dt —— 与负值无关，缺 billing.value 则为 0\n"
-        "· B / C（功率模式）充电 = Σ min(rated_power, max(−负荷,0)) × dt × η —— 只吃负负荷，缺 rated_power 则为 0\n\n"
+        "· B / C（功率模式）充电 = Σ min(rated_power, max(−负荷,0)) × dt —— 只吃负负荷，不乘效率"
+        "（空间是纯物理量）；若同时给了 billing.value，还受容量线 Σ max(billing.value − 负荷, 0) × dt 封顶；"
+        "缺 rated_power 则为 0\n\n"
         "**缺对应参数时该方向的空间为 0，不报错** —— 这是最容易误判的地方：\n"
         "看起来像「算对了结果就是 0」，实际是参数没给。\n\n"
         "ignore_negative=True 会把负负荷清零，于是 B/C 的充电空间归 0。\n\n"
-        "seg_dt 用梯形权重：N 个采样点的时段总时长 = (N-2)×0.25 + 2×0.125，\n"
-        "即「3 小时时段」实际 2.875 小时 —— 手算核对必须用这个值。"
+        "seg_dt 用梯形权重：15 分钟粒度下，时段首末点各占半格 0.125 小时、中间点各占 0.25 小时，\n"
+        "N 个采样点（含首末）的时段总时长 = (N-2)×0.25 + 2×0.125。\n"
+        "例如完整覆盖 3 小时的 13 个点（00:00–03:00）权重和正好是 3.0 小时 ——\n"
+        "手算核对必须用这个值。"
     ),
              )
 def spaces(req: SpacesRequest):

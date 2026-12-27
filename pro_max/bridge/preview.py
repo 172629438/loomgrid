@@ -169,6 +169,9 @@ class PreviewBridge(QObject):
 
         self.app = app
         self._services = app._services
+        self._strategy_bridge = None
+        self._strategy_binding = None
+        self._pending_strategy_province = None
 
         self._session = None
         self._provider = None
@@ -258,6 +261,56 @@ class PreviewBridge(QObject):
         timer.setSingleShot(single)
         timer.timeout.connect(callback)
         return timer
+
+    def _strategy_province_name(self):
+        if self._session is not None:
+            return str(self._session.form.get("province_name") or "")
+        return str(self.app._cfg.get("last_province_name") or "")
+
+    def _strategy_province_names(self):
+        cfg = self._services.get("config_manager")
+        if cfg is not None and callable(getattr(cfg, "provinces", None)):
+            return list(cfg.provinces())
+        getter = self._services.get("preview_provinces")
+        return list(getter()) if callable(getter) else []
+
+    def bind_strategy_bridge(self, bridge):
+        """连接策略管理器与预览会话。
+
+        策略保存/改名/删除后，重新从共享 Config 读取当前省份的分月时段；
+        用户选中另一个省份时，也通过同一链路刷新预览。以前这里没有接线，
+        StrategyManager 只刷新自己的树，预览仍用旧的静态时段。
+        """
+        if bridge is None:
+            return
+        from pro_max.model.strategy_binding import StrategyBinding
+
+        self._strategy_bridge = bridge
+        self._pending_strategy_province = None
+
+        def queue_province(name):
+            self._pending_strategy_province = str(name or "")
+
+        def reload_strategy_periods():
+            name = self._pending_strategy_province
+            self._pending_strategy_province = None
+            if name is None:
+                name = self._strategy_province_name()
+            self.setProvince(name)
+
+        def refresh_view():
+            self.viewChanged.emit()
+
+        self._strategy_binding = StrategyBinding(
+            get_province=self._strategy_province_name,
+            set_province=queue_province,
+            list_provinces=self._strategy_province_names,
+            refresh_provinces=refresh_view,
+            invalidate_strategy=reload_strategy_periods,
+            refresh_preview=refresh_view,
+            missing_province=lambda: "无",
+        )
+        self._strategy_binding.connect(bridge)
 
     def image_provider(self):
         return self._bank
@@ -570,11 +623,18 @@ class PreviewBridge(QObject):
         )
 
     def _pro_config_adapter(self):
+        cfg = self._services.get("config_manager")
+        if cfg is not None and callable(
+            getattr(cfg, "get_periods_for_all_months", None)
+        ):
+            return cfg
+
         cfg = getattr(self.app, "_cfg", None)
 
         class _Cfg:
-            def __init__(self, data):
+            def __init__(self, data, services):
                 self._data = data if isinstance(data, dict) else {}
+                self._services = services
 
             def app_set(self, key, default=None):
                 return self._data.get(key, default)
@@ -584,12 +644,12 @@ class PreviewBridge(QObject):
 
             def get_periods_for_all_months(self, province):
                 try:
-                    from services.tou import periods_for
-                    return {m: periods_for(province, m) for m in range(1, 13)}
+                    getter = self._services.get("price_periods")
+                    return getter(province) if callable(getter) else {}
                 except Exception:
                     return {}
 
-        return _Cfg(cfg)
+        return _Cfg(cfg, self._services)
 
     @Slot()
     def stop(self):

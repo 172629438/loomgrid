@@ -6,6 +6,25 @@
 
 ---
 
+## 未发布 · 维护修复（单源配置 / 算法口径 / API / 打包 / 测试契约）— 2026-12-27
+
+> 在 v0.4 Beta UI 重构之后做的一轮全仓维护：先审计定位，再按模块修复；改动留在工作树，未发版、未改版本号。
+> 验收：pytest **1447 passed**（199 subtests，较上轮 +37）；`tools/ci_local.py` **11/11**（已把 pytest 纳入本地门禁）；`tools/run_all_tests.py --core` **PASS 99 / FAIL 0 / ENV 7**；`tools/parity_pro.py` 与 `tools/parity_pro_max.py` 均 **48/48**；`tests/verify_accuracy.py` 18/18；`tests/verify_sam_crosscheck.py` PASS 3 / FAIL 0；`tests/verify_alg_parity.py` PASS 22 / FAIL 0（ADVANCED 6）。
+
+- **Pro Max 单源配置**：`pro_max/app.py` 只建一个 `services.config.Config`，同时给 `build_app_services` 与 `install_strategy_bridge`；`app_services` 的省份列表 / 分月时段优先走 Config；`bridge/preview.py` 真正绑定 `StrategyBinding` 的 `strategySaved` / `strategySelected` / `configurationChanged` / `provinceRenamed` / `provinceDeleted` 信号；专业分析的 `pw_*` 参数现在写入共享 Config，重启读回。
+- **Pro Max 能力位 / 设置**：`health` 能力接入（`_scan_health` 自动映射 → 扫描 → DataProvider → 健康评分，多分组取最低分）；`batch` 不再假开专业窗，无活动预览时 `invokeTool` 提示先开始处理，主窗批量入口按能力位禁用 / 隐藏；文件选择器与 `SUPPORTED_SUFFIXES` 支持 `.xlsm` / `.xlsb`；`Runner` 的扫描线程 / 绘图进程数读取工作台设置并钳制（scan 1..32，plot 1..8）。
+- **Pro Max 长表解析隔离**：`pro_max/pipeline/ultra_provider.py` 不再 monkeypatch `services.provider._parse_long_to_standard`；改为 `get_parser()` + `DataProvider(long_parser=...)` 按实例注入（`runner.py` / `headless.py` / `_scan_health` / `tools/parity_pro_max.py`），`install()` 保留为空操作；同进程 Pro/Fusion 与 Pro Max 的解析口径不再互相污染。`services/provider.py` 新增 `long_parser` 参数，默认仍是 core 口径。
+- **Pro 主题持久化**：`services/config.py` 的 `app_settings` 新增 `ui_theme: 'system'`；Pro 启动按持久化值恢复系统 / 浅色 / 深色，`setTheme` 落盘，`followSystemTheme` 写回 `system`。
+- **Pro Max 财务 / 优化口径**：`analysis/finance.py` 旧 `payback` 插值修正（150 / 100 / 0.2 → 1.6）；`analysis/optimizer.py` 自定义折现回收期改为标准累计折现现金流线性插值。
+- **算法层**：`optimal_dispatch_lp` 增加原始账单字段（`baseline_cost` / `operating_cost` / `energy_cost` / `demand_cost` / `buy_cost` / `sell_revenue` 等），`revenue` 口径不变；`trace.dispatch_breakdown` 按负荷与充放电独立复算净购售电，支持 `net` / `incremental`、月度需量、变压器约束，异常输入返 `match=False`；MILP 多期更换成本按 1-based 项目年精确计提（25 年 96 月电芯第 8/16/24 年、25 年 300 月 Pack 不换）；`algorithms/periods._segment_periods` 走 `_normalize_periods`，同向重叠合并、异向重叠报 `ValueError`、补跨午夜同类型合并；`core/periods.py` 增加电价别名（valley / peak / 中文等）归一和「平段」标签；`core/ingest._convert_accumulated_to_power` 对无法转数值的带单位示数写 `accumulated_error` 由上层抛 `ValueError`，不再静默空表。
+- **本地 API**：`routes_export._execute` 统一走 `api.session_data.load_group`（真实 / 模拟 session 同一条导出链路）；上传改为分块流式写入，`LGM_MAX_UPLOAD_MB`（默认 100 MB）超限返回 `INGEST_TOO_LARGE` + 临时文件原子替换；POSIX 系统目录补入禁止路径；CORS 白名单可被 `LGM_ALLOWED_ORIGINS` 覆盖；新增可选 `LGM_API_TOKEN`（设置后除 `/api/health` 与 OPTIONS 外 `/api/*` 须带 `X-API-Token`，未设置保持旧行为）；`/api/calc/spaces` 文档文本与现口径对齐。
+- **打包**：`tools/pack_ui_exe.py` 的 Pro / Pro Max 目标 data 增加 `LICENSE`；`collect_packages` 只收共享层 + 本目标包，不再互带另一条线；构建成功后生成 `<NAME>-<version>-win64.zip`（顶层产品目录名，排除 `column_mapping_config.json`、`config_backups`、`e2e_*_report.json`、`*.log`，流式 SHA-256）。本次未实际跑 PyInstaller 构建，只加单测。
+- **工具与测试契约**：`tools/ci_local.py` 强制子进程 UTF-8、加 420s 超时，并把 offscreen pytest 加入本地门禁（11 步）；`tools/doc_numbers.py` 子进程强制 UTF-8、记录 `ci_failed`、CI 脚本失败时直接报错；`tools/parity_pro_max.py` 的 Pro Max provider 注入 Ultra 解析器；`tools/run_all_tests.py` 收紧 ENV 匹配（不再把任意 `FileNotFoundError` 与泛词 `uvicorn|fastapi|websockets` 当环境失败）。
+- **测试**：新增 `tests/test_algorithm_fixes.py`（11）、`tests/test_api_fixes.py`（12）、`tests/test_maintenance_promax.py`（11）、`tests/test_packaging_maintenance.py`（3）。修正历史验证脚本与过时断言（payback 1.6、batch 无专业 action、timeline 浮点容差、末尾 8:00 边界仍有效、load_col 顺序参与缓存键、4 元组缓存键、min(len) 配对、纯数字字符串可差分且带单位必须报错、18:00 整段缺失复现 NaN 0）；`verify_alg_parity.py` 重构为「Ultra 冻结骨架一致性 + 显式 EVOLVED allowlist（6 项，逐项数值验证）+ 未知差异仍 FAIL」；`verify_algos_package.py` 的 MILP 空 devices 改为断言明确 `ValueError`，rainflow 判据对齐文档；`verify_accuracy.py` 18/18；`verify_sam_crosscheck.py` 文案同步 3.50 pp。
+- **文档**：README / `docs/index.html` 数字同步（算法 3,782 行、CI 61 项断言、pytest 1447 passed）；Pro / Pro Max README、ADR-0001/0003、METHODOLOGY、ACCURACY、AGENTS 顶部现状横幅更新（Pro Max 实际 43 个 analysis 模块、Pro 专业分析已建、LP 变压器约束已支持、8760 实测、source-available、SAM 3.50 pp 等；ADR 历史设计不删，只标现状）；`SECURITY.md` 补 `LGM_API_TOKEN` / `LGM_ALLOWED_ORIGINS` / `LGM_MAX_UPLOAD_MB`。
+
+---
+
 ## pro v0.4 Beta / pro max v0.4 Beta — UI 彻底重构（Fluent Workspace）+ 密度 / 主题 / 来源小尾巴清零 — 2026-12-27
 
 > 第 1–9 轮 UI 重构：Fluent Workspace 设计系统（浅色基准、双主题）、Pro 主窗、两程序全部对话框与辅助窗、界面密度两档、主题跟随系统、C15 策略来源。

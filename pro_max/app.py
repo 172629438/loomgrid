@@ -75,11 +75,17 @@ def main(argv=None):
     except Exception:
         pass
 
-    # 预览/分析服务（preview_services 工厂一直没人调 → capabilities 全 False）。
-    # app_services 只注册仓库里确有实现的那几项，其余能力位保持 False。
+    # 策略/电价配置与预览、专业分析共用同一个 Config 实例。
+    # 以前 strategyApi 用一份独立 Config，但预览的 price_periods 却直接读
+    # services.tou 静态库，导致用户新建/修改的策略对计算完全不可见。
+    from services.config import Config as _StrategyConfig
     from pro_max.app_services import build_app_services
 
-    bridge = AppBridge(services=build_app_services(), version='0.4 Beta')
+    strategy_cfg = _StrategyConfig()
+    bridge = AppBridge(
+        services=build_app_services(config_manager=strategy_cfg),
+        version='0.4 Beta',
+    )
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     # 2026-12-27 Fluent 重构：初始 theme 跟 bridge.themeName（来自配置 dark_theme）
@@ -95,21 +101,20 @@ def main(argv=None):
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
     # B8-06：策略编辑（strategyApi）
     from pro_max.bridge.strategy_bridge import install_strategy_bridge
-    from services.config import Config as _StrategyConfig
     from core.timegrid import parse_flexible_time, _fmt_hour, _valid_periods
     from core.models import PeriodType
     from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
 
-    _strategy_cfg = _StrategyConfig()
-    install_strategy_bridge(
+    strategy_bridge = install_strategy_bridge(
         engine,
-        _strategy_cfg,
+        strategy_cfg,
         parse_flexible_time=parse_flexible_time,
         fmt_hour=_fmt_hour,
         valid_periods=_valid_periods,
         period_type=PeriodType,
         tariff_db=PROVINCE_TARIFF_DB,
     )
+    bridge.bind_strategy_bridge(strategy_bridge)
 
     engine.load(QUrl.fromLocalFile(QML_MAIN))
     if not engine.rootObjects():

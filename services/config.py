@@ -199,6 +199,7 @@ class Config:
             'mark_anomalies': False,
             'highlight_enabled_default': True,
             'dark_theme': False,
+            'ui_theme': 'system',   # 主窗界面主题偏好：system / light / deep
             'auto_convert_accumulated': False,
             '24h_belongs_current_month': False,
         },

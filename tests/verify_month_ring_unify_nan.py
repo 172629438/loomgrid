@@ -202,7 +202,7 @@ segs = [
 ]
 
 load_before = np.full((2, 96), 200.0)
-load_before[:, 75:] = np.nan      # 18:45 后缺失（unify 的旧产物）
+load_before[:, 72:] = np.nan      # 18:00 后整段缺失（unify 的旧产物）
 load_after = np.full((2, 96), 200.0)
 
 res_b = compute_segmented_spaces(load_before, labels, segs, billing=None,

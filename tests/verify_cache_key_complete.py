@@ -47,6 +47,7 @@ def body_of(name):
 KEY_RE = re.compile(r"""mapping(?:\.get\(|\[)['"](\w+)['"]""")
 loaded = set(KEY_RE.findall(body_of("_load_group_data")))
 cached = set(KEY_RE.findall(body_of("_cache_key")))
+group_cached = set(KEY_RE.findall(body_of("_group_key")))
 
 print("=" * 76)
 print("① _load_group_data 读的字段是否全进缓存键")
@@ -55,7 +56,9 @@ print(f"  _load_group_data 读 {len(loaded)} 个: {sorted(loaded)}")
 print(f"  _cache_key 含 {len(cached)} 个: {sorted(cached)}")
 missing = sorted(loaded - cached)
 print(f"  漏掉的: {missing if missing else '无'}")
-check("读完的字段全部进键", not missing, str(missing))
+print(f"  _group_key 额外覆盖: {sorted(group_cached - cached)}")
+missing = [name for name in missing if name not in group_cached]
+check("读完的字段全部进键（含 _group_key 层）", not missing, str(missing))
 
 print()
 print("=" * 76)
@@ -80,8 +83,8 @@ for field, val in (("asset_col", "表号"),
     check(f"改 {field} 让键变", k != k0)
 
 # load_col 传列表也要能区分
-# 注意：_cache_key 内部做了 sorted()，顺序无关是**有意设计**（选哪几列
-# 做负荷不影响结果）。但选的列集合不同必须能区分。
+# 注意：宽表多列时，列顺序决定时间轴与列的对应关系，不能做 sorted()
+# 归一化（v3.2.14 修复；旧注释的「顺序无关」已被证明是错的）。
 m1 = dict(base); m1["load_col"] = ["A", "B"]
 m2 = dict(base); m2["load_col"] = ["B", "A"]
 m3 = dict(base); m3["load_col"] = ["A"]
@@ -89,7 +92,7 @@ k1 = DataProvider._cache_key(fp, "S", m1)
 k2 = DataProvider._cache_key(fp, "S", m2)
 k3 = DataProvider._cache_key(fp, "S", m3)
 print(f"  load_col [A,B] vs [B,A] → {'键相同（顺序无关，有意）' if k1 == k2 else '键不同'}")
-check("load_col 顺序无关（sorted 归一化）", k1 == k2)
+check("load_col 顺序参与缓存键（列顺序影响宽表时间映射）", k1 != k2)
 print(f"  load_col [A,B] vs [A]   → {'键变了' if k1 != k3 else '键相同 ← 问题'}")
 check("load_col 列集合不同时键不同", k1 != k3)
 

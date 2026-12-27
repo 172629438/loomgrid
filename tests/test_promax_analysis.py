@@ -802,14 +802,14 @@ def test_finance_engine_invalid_inputs():
     )
 
 
-def test_finance_engine_payback_legacy_interpolation():
+def test_finance_engine_payback_interpolation():
     assert (
         FinanceEngine.payback(
             150,
             100,
             degradation=0.2,
         )
-        == 1.9
+        == 1.6
     )
 
     assert (

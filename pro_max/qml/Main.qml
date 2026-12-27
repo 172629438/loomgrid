@@ -636,7 +636,7 @@ ApplicationWindow {
         id: batchAction
 
         text: "批量处理项目"
-        enabled: win.editable
+        enabled: win.editable && app.capabilities.batch === true
 
         onTriggered: dialogs.openBatch()
     }
@@ -705,7 +705,7 @@ ApplicationWindow {
         fileMode: Native.FileDialog.OpenFiles
 
         nameFilters: [
-            "Excel / CSV (*.xlsx *.xls *.csv)",
+            "Excel / CSV (*.xlsx *.xls *.xlsm *.xlsb *.csv)",
             "所有文件 (*)"
         ]
 
@@ -1025,6 +1025,7 @@ ApplicationWindow {
             MenuItem {
                 action: batchAction
                 text: "批量处理项目…"
+                visible: app.capabilities.batch === true
             }
 
             MenuSeparator {}
@@ -1367,6 +1368,7 @@ ApplicationWindow {
                     MenuItem {
                         action: batchAction
                         text: "批量处理项目…"
+                        visible: app.capabilities.batch === true
                     }
 
                     MenuSeparator {}

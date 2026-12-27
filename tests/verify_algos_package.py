@@ -259,7 +259,19 @@ try:
             "consume": np.linspace(100, 500, 24),
             "FiT": 0.4, "price": 0.7, "month": 1, "hour": range(24),
         })
-        r0 = _milp.solve_milp_capacity(df24, _milp.MilpConfig(demands_price={1: 30.0}))
+        try:
+            _milp.solve_milp_capacity(df24, _milp.MilpConfig(demands_price={1: 30.0}))
+            check("空 devices → 明确报错（不再静默造 0 价设备）", False, "没有抛错")
+        except ValueError as e:
+            check("空 devices → 明确 ValueError（不再静默造 0 价设备）",
+                  "至少需要一种真实设备" in str(e), str(e))
+        r0 = _milp.solve_milp_capacity(
+            df24,
+            _milp.MilpConfig(
+                devices=[_milp.MilpDevice(capacity=100.0, max_c_rate=0.5, price=100000.0)],
+                demands_price={1: 30.0},
+            ),
+        )
         check(f"solve_milp_capacity 24 点小算例返回 optimal/feasible（实 {r0.status}）",
               r0.status in ("optimal", "feasible"))
         check("MilpResult 字段可读（capacity_kwh / soc）",
@@ -436,10 +448,13 @@ print("=" * 74)
 try:
     from algorithms.battery import rainflow_count as _rfc, soh_curve_from_cycles as _scfc
     _rc = _rfc([0.0, 2.0, 0.0])
-    check("rainflow [0,2,0] → 1 个完整循环 range=2、efc=1",
-          _rc["n_full"] == 1 and _rc["cycles"][0] == 2.0 and _rc["efc"] == 1.0, str(_rc))
+    check("rainflow [0,2,0] → 吞吐 4/(2×1)=2、n_full=0、2 个半循环",
+          _rc["n_full"] == 0 and len(_rc["half_cycles"]) == 2
+          and all(abs(h - 2.0) < 1e-12 for h in _rc["half_cycles"])
+          and _rc["efc"] == 2.0, str(_rc))
     _rc2 = _rfc([0, 1, 0, 1, 0])
-    check("rainflow [0,1,0,1,0] → efc ≥ 1.5", _rc2["efc"] >= 1.5, str(_rc2["efc"]))
+    check("rainflow [0,1,0,1,0] → efc=2（保持 2.0）",
+          abs(_rc2["efc"] - 2.0) < 1e-12 and _rc2["n_full"] == 1, str(_rc2))
     _s25 = _scfc(330, years=5, temp_c=25)
     _s45 = _scfc(330, years=5, temp_c=45)
     check("SOH 随年下降", _s25[0] > _s25[-1], f"{_s25[0]}→{_s25[-1]}")
@@ -507,7 +522,9 @@ print("=" * 74)
 try:
     from algorithms.battery import rainflow_count_4point as _rf4
     _q = _rf4([0, 2, 0])
-    check("4 点法 [0,2,0]：efc=1（2 个半循环）", abs(_q["efc"] - 1.0) < 1e-12 and _q["n_full"] == 0, str(_q))
+    check("4 点法 [0,2,0]：efc=2（吞吐 4/(2×1)，2 个半循环）",
+          abs(_q["efc"] - 2.0) < 1e-12 and _q["n_full"] == 0
+          and len(_q["half_cycles"]) == 2, str(_q))
     _q2 = _rf4([0, 1, 0, 1, 0])
     check("4 点法 [0,1,0,1,0]：efc=2", abs(_q2["efc"] - 2.0) < 1e-12 and _q2["n_full"] == 1, str(_q2))
     # 3 点 vs 4 点：随机序列 EFC 一致

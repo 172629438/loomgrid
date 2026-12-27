@@ -14,6 +14,11 @@
 - `apps/` 两个桌面主程序、`core/` `services/` `plotting/` `api/` 服务端与算法模块 `algorithms/`
 - `api/`（FastAPI）默认只绑 `127.0.0.1`。用 `tools/serve_api.py --host 0.0.0.0` 暴露到局域网前请确认
   `/api/ingest/*` 与 `/api/export/*` 的路径白名单（`LGM_ALLOW_ROOTS`）已收紧——该 API 能读写本机文件。
+  相关环境变量（均未设置时保持原有本地行为）：
+  - `LGM_API_TOKEN`：非空时所有 `/api/*` 请求（`GET /api/health` 与 CORS 预检 OPTIONS 除外）必须带
+    `X-API-Token`，否则返回 401 统一 Envelope。
+  - `LGM_ALLOWED_ORIGINS`：逗号分隔，覆盖默认 CORS 白名单（默认只允许本机 8899 端口与 `null`）。
+  - `LGM_MAX_UPLOAD_MB`：单文件上传大小上限，默认 100 MB；超限返回 `INGEST_TOO_LARGE`。
 
 不在范围内：
 - 打包的 exe 被国内杀毒软件启发式误报（见 README 常见问题）

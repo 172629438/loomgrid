@@ -6,11 +6,11 @@
 `capabilities`（clean / demand / resample / provinces / price_periods / holidays …）
 全 False，对应按钮全是 disabled。
 
-这里**只注册仓库里确有实现**的服务，没有实现的不传（能力位保持 False，不虚标）：
-  - 有实现：parse_title / default_title / day_type / parse_date / holiday_available /
-            provinces / price_periods / clean_mad / demand / resample / commit_overrides /
-            fit_names / fit_guides
-  - 没实现（不注册）：vector / professional / strategy_manager / fusion / desensitize / fullRender
+这里**只注册仓库里确有实现**的服务，没有实现的不传（能力位保持 False，不虚标）。
+
+策略/电价口径：调用方传入 `config_manager`（services.config.Config）时，
+省份列表与分月时段全部走该 Config（内置价区 + 用户自定义策略），
+保证策略编辑器保存后，预览、专业分析、导出能看到同一份结果。
 """
 
 from __future__ import annotations
@@ -51,13 +51,19 @@ def _holiday_available():
     return _is_holiday_available()
 
 
-def _provinces():
+def _provinces(config_manager=None):
+    if config_manager is not None and callable(getattr(config_manager, "provinces", None)):
+        return list(config_manager.provinces())
     from services.tou import list_provinces
 
     return list_provinces()
 
 
-def _price_periods(province):
+def _price_periods(province, config_manager=None):
+    if config_manager is not None and callable(
+        getattr(config_manager, "get_periods_for_all_months", None)
+    ):
+        return config_manager.get_periods_for_all_months(province)
     from services.tou import periods_for
 
     return {m: periods_for(province, m) for m in range(1, 13)}
@@ -149,6 +155,69 @@ def _commit_overrides(runner, overrides):
     return True
 
 
+def _scan_health(path):
+    """单文件数据健康评分（供主窗「健康评分」入口调用）。
+
+    走与正常导入相同的自动映射 + 扫描 + DataProvider 取数链路，再调用
+    ``_compute_data_health_score``；多个分组取最低分作为该文件的风险提示。
+    返回 ``{grade, score, detail, warnings}``；无法读取/识别时抛异常。
+    """
+    from pathlib import Path
+
+    from pro_max.analysis.ultra_legacy import _compute_data_health_score
+    from pro_max.pipeline import stages
+    from pro_max.pipeline.cache import ThreadSafeCache
+    from pro_max.pipeline.ultra_provider import get_parser as _ultra_parser
+    from services.provider import DataProvider
+
+    fp = str(path or "")
+    if not fp or not Path(fp).is_file():
+        raise FileNotFoundError(f"文件不存在：{fp}")
+
+    mappings, notes = stages.build_mappings([fp])
+    if not mappings:
+        detail = "；".join(n for n in notes if n) or "无法自动识别列映射"
+        raise ValueError(detail)
+
+    cache = ThreadSafeCache()
+    summaries, _scan_notes = stages.scan_all(
+        mappings, shared_cache=cache, workers=1,
+    )
+    if not summaries:
+        raise ValueError("扫描未得到有效分组，请检查文件内容或列映射")
+
+    provider = DataProvider(long_parser=_ultra_parser())
+    for (file_path, sheet), df in cache.items():
+        provider.inject_raw_file(file_path, sheet, df)
+
+    scored = []
+    for summary in summaries:
+        data = provider.get_group_data(summary)
+        if not data:
+            continue
+        health = _compute_data_health_score(data)
+        scored.append((summary, health))
+
+    if not scored:
+        raise ValueError("没有可用于健康评分的数据分组")
+
+    worst_summary, worst = min(
+        scored, key=lambda item: float(item[1].get("score", 0) or 0),
+    )
+    warnings = list(worst.get("warnings") or [])
+    detail_parts = [
+        f"{len(scored)} 个分组",
+        f"最低分：{worst_summary.asset_value} / {worst_summary.month_str}",
+    ]
+    detail_parts.extend(str(w) for w in warnings[:3])
+    return {
+        "grade": str(worst.get("grade", "F")),
+        "score": worst.get("score", 0),
+        "warnings": warnings,
+        "detail": "；".join(detail_parts),
+    }
+
+
 def _ensure_render_worker():
     """把 Ultra 的渲染 worker 在本进程初始化一次（C1 fullRender）。
 
@@ -215,11 +284,17 @@ def _vector_renderer(plan, data, path, fmt):
     return path
 
 
-def build_app_services():
+def build_app_services(config_manager=None):
     """返回可直接 `AppBridge(services=build_app_services())` 的字典。"""
     meta = curve_fit_metadata() or {}
 
-    return preview_services(
+    def provinces():
+        return _provinces(config_manager)
+
+    def price_periods(province):
+        return _price_periods(province, config_manager)
+
+    services = preview_services(
         fit_names=meta.get("preview_fit_names"),
         fit_guides=meta.get("preview_fit_guides"),
         parse_title=_parse_title,
@@ -230,8 +305,8 @@ def build_app_services():
         clean_mad=_clean_mad,
         demand=_demand,
         resample=_resample,
-        provinces=_provinces,
-        price_periods=_price_periods,
+        provinces=provinces,
+        price_periods=price_periods,
         commit_overrides=_commit_overrides,
         # C1 fullRender：process_render + parse_title/default_title/day_type
         # → preview_services 合成 preview_render_full（ultra_render_adapter）
@@ -239,3 +314,7 @@ def build_app_services():
         # C1 vector：export_vector 的 renderer(plan, data, path, fmt)
         vector=_vector_renderer,
     )
+    if config_manager is not None:
+        services["config_manager"] = config_manager
+    services["health"] = _scan_health
+    return services

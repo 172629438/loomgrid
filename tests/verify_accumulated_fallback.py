@@ -71,15 +71,24 @@ try:
 except Exception as e:
     check("正常示数表仍能差分（首点 4.0 kW，95 行）", False, f"{type(e).__name__}: {e}")
 
-# 2) 字符串示数 → 必须抛 ValueError，不能静默返回读数
+# 2a) 纯数字字符串（Excel 文本数字）→ 可解析，正常差分
 try:
-    out, _ = run(day_df([f"{100 + i:,}" for i in range(96)]))
-    check("字符串示数必须报错（不再静默回退）", False,
+    out, _ = run(day_df([str(100 + i) for i in range(96)]))
+    ok = len(out) == 95 and abs(float(out["__load__"].iloc[0]) - 4.0) < 1e-9
+    check("纯数字字符串示数可差分（首点 4.0 kW）", ok,
+          f"rows={len(out)} first={list(out['__load__'].head(2)) if len(out) else None}")
+except Exception as e:
+    check("纯数字字符串示数可差分（首点 4.0 kW）", False, f"{type(e).__name__}: {e}")
+
+# 2b) 带单位/中文的字符串示数 → 必须抛 ValueError，不能静默返回空表或原始读数
+try:
+    out, _ = run(day_df([f"{100 + i} kWh" for i in range(96)]))
+    check("带单位字符串示数必须报错（不再静默回退）", False,
           f"未抛异常，返回 {len(out)} 行，负荷 {list(out['__load__'].head(2))}")
 except ValueError as e:
-    check("字符串示数必须报错（不再静默回退）", "累计示数转换失败" in str(e), str(e))
+    check("带单位字符串示数必须报错（不再静默回退）", "累计示数转换失败" in str(e), str(e))
 except Exception as e:
-    check("字符串示数必须报错（不再静默回退）", False, f"{type(e).__name__}: {e}")
+    check("带单位字符串示数必须报错（不再静默回退）", False, f"{type(e).__name__}: {e}")
 
 # 3) 月度累计（跨天不回落）→ 必须抛 ValueError，并点明原因
 vals = [1000.0 + i for i in range(96 * 3)]

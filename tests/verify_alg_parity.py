@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""算法一致性守卫：确保 algorithms/ 剥离层与主程序同名函数不漂移。
+"""算法一致性守卫：确保 algorithms/ 剥离层与主程序同名函数语义不漂移。
 
 为什么需要这个
 --------------
@@ -8,16 +8,19 @@
 分段返回结构），造成「同一算法两个都会跑、谁对没有权威判定」。这份脚本把「两边必须一致」
 变成断言：源码骨架一致 + 同输入数值一致。
 
-三层检查
+四层检查
 --------
-A. 源码骨架：去 docstring / 注释 / 空行后逐字比对
-B. 数值输出：固定输入跑两版，比对结果（含结构长度）
-C. 常量一致：效率、SOC 边界等模块级常量两边相同
+A. 源码骨架：未演进函数去 docstring / 注释 / 空行后逐字比对
+B. 常量一致：效率、SOC 边界等模块级常量两边相同
+C. 同输入数值一致：固定输入跑两版，比对结果（含结构长度）
+D. 已演进函数语义/新能力验证：每个 allowlist 条目都必须有对应验证
 
-已知漂移（记为 WARN，不算 FAIL）
---------------------------------
-v3.2.10 起：compute_segmented_spaces 已同步（Ultra v3.2.10 与 algorithms 同一份几何口径：
-放电不封顶、空间不乘η），不再登记漂移。当前无已知漂移。
+已知演进差异（白名单，打印 ADVANCED，不算 FAIL）
+------------------------------------------------
+Ultra 已冻结在 v3.2.10，algorithms/ 后续有意加入 transformer_capacity、
+month_index、K7 split 效率、非有限数防护、NaN 处理等能力。EVOLVED 逐项写明
+原因并在 D 段用数值/语义测试覆盖；不在 EVOLVED 里的源码差异仍然直接 FAIL，
+不允许未知漂移静默通过。
 
 已失去对比对象（不再检查）
 --------------------------
@@ -43,12 +46,16 @@ ROOT = os.path.dirname(HERE)
 ULTRA = os.path.join(ROOT, "apps", "负荷曲线批量生成Ultra.py")
 ALG_DIR = os.path.join(ROOT, "algorithms")
 sys.path.insert(0, ALG_DIR)
+if ROOT not in sys.path:
+    sys.path.append(ROOT)
 
 VERBOSE = "-v" in sys.argv
 
 PASS = FAIL = WARN = 0
+ADVANCED = 0
 FAILURES = []
 WARNINGS = []
+ADVANCED_ITEMS = []
 
 
 def ok(name, detail=""):
@@ -70,6 +77,14 @@ def warn(name, detail=""):
     WARN += 1
     WARNINGS.append((name, detail))
     print(f"[WARN] {name}  {detail}")
+
+
+def advanced(name, detail=""):
+    """已在 allowlist 登记、且有语义/数值覆盖的有意演进。"""
+    global ADVANCED
+    ADVANCED += 1
+    ADVANCED_ITEMS.append((name, detail))
+    print(f"[ADVANCED] {name}  {detail}")
 
 
 def norm(src: str) -> list[str]:
@@ -119,16 +134,23 @@ print(f"同名顶层函数 {len(shared)} 个\n")
 
 same, diff = [], []
 
-# 已查清原因的已知漂移：不粉饰成「过时测试」，也不让它长期红着磨掉注意力
-KNOWN_DRIFT = {}  # v3.2.10: compute_segmented_spaces 已同步（Ultra 与 algorithms 同源几何口径）
+# 显式 allowlist：每条必须对应 D 段的一项语义/数值验证，禁止无理由放过未知差异
+EVOLVED = {
+    "calc_irr": "非有限数/rate<=-1 防护；正常输入仍数值等价（D1）",
+    "compute_segmented_spaces": "局部 NaN 用 nansum 忽略而非整段归零；有限输入仍等价（D2）",
+    "_segment_periods": "对齐 core：归一化别名 + 同向重叠合并 + 异向重叠报错 + 平段标签（D3）",
+    "greedy_dispatch_annual": "K7 split 效率 eta_charge/eta_discharge；旧 roundtrip 调用等价（D4）",
+    "optimal_dispatch_lp": "购售电分开 + revenue_basis/allow_export/export_limit + 月度需量/变压器 + 账单字段（D5）",
+    "simulate_daily_dispatch": "η 口径修正 + NaN 延续 SOC + 效率校验；未触界输入仍等价（D6）",
+}
+EVOLVED_TESTED = set()
 
 for name in shared:
     a, b = norm(ultra_funcs[name]), norm(alg_funcs[name][1])
     if a == b:
         same.append(name)
-    elif name in KNOWN_DRIFT:
-        only_u = [x for x in a if x not in b]
-        warn(f"已知漂移: {name}", f"Ultra 独有 {len(only_u)} 行 | {KNOWN_DRIFT[name]}")
+    elif name in EVOLVED:
+        advanced(f"已知演进: {name}", EVOLVED[name])
     else:
         diff.append(name)
 
@@ -142,10 +164,14 @@ if diff:
             + (f" | 首个差异: {only_u[0][:80]}" if only_u else "")
             + (f" | {only_a[0][:80]}" if only_a else ""))
 else:
-    ok(f"全部 {len(shared)} 个同名函数源码骨架一致")
+    ok(f"未演进同名函数源码骨架一致（{len(same)} 个；另有 {len(set(shared) & set(EVOLVED))} 个明确演进）")
 
 if VERBOSE:
     print("  一致:", ", ".join(same))
+
+unused_allowlist = sorted(set(EVOLVED) - set(shared))
+if unused_allowlist:
+    warn("EVOLVED allowlist 存在未命中的函数", ", ".join(unused_allowlist))
 
 # ────────────────────────────────────────────────────────────────
 # B. 常量一致
@@ -261,10 +287,267 @@ for tag, p in forms.items():
         bad(f"_normalize_periods {tag}", f"{type(e).__name__}: {e}")
 
 # ────────────────────────────────────────────────────────────────
+# D. 已演进函数：语义/新能力验证（allowlist 每条必须有覆盖）
+# ────────────────────────────────────────────────────────────────
 print()
 print("=" * 78)
-print(f"结果：PASS {PASS}   FAIL {FAIL}   WARN {WARN}")
+print("D. 已演进函数的语义/新能力验证")
 print("=" * 78)
+
+# D1 calc_irr：非有限数/rate<=-1 防护 + 越界 guess 走二分兜底
+from finance import calc_irr as _calc_irr  # noqa: E402
+
+_irr_edges = [
+    _calc_irr(float("nan"), 100.0, 10, 0.0),
+    _calc_irr(100.0, float("inf"), 10, 0.0),
+    _calc_irr(100.0, -1.0, 10, 0.0),
+]
+_irr_fb = _calc_irr(500.0, 100.0, 10, 0.0, guess=-5)
+_d1_ok = (all(v is None for v in _irr_edges)
+          and _irr_fb is not None and abs(_irr_fb - 15.0984144771) < 1e-4)
+EVOLVED_TESTED.add("calc_irr")
+(ok if _d1_ok else bad)("calc_irr 非有限数防护 + 越界 guess 二分兜底", f"fallback={_irr_fb}")
+
+# D2 compute_segmented_spaces：局部 NaN 只跳过该点，不把整段归零
+_nan_load = np.full((1, N), 100.0)
+_nan_load[0, 10] = np.nan
+_nan_seg = [{"start": 0.0, "end": 8.0, "type": "charge", "label": "充电1"}]
+_alg_nan_c, _, _, _ = spaces.compute_segmented_spaces(
+    _nan_load, LABELS, _nan_seg, billing={"value": 200.0}, mode="A")
+_u_css = mk(spaces, "compute_segmented_spaces")
+_ultra_nan_c, _, _, _ = _u_css(
+    _nan_load, LABELS, _nan_seg, billing={"value": 200.0}, mode="A")
+_a_nan = float(_alg_nan_c[0][0])
+_u_nan = float(_ultra_nan_c[0][0])
+_d2_ok = np.isfinite(_a_nan) and 0.0 < _a_nan < 800.0 and abs(_u_nan) < 1e-12
+EVOLVED_TESTED.add("compute_segmented_spaces")
+(ok if _d2_ok else bad)("compute_segmented_spaces 局部 NaN 不归零整段",
+                        f"alg={_a_nan:.3f}（有限） vs Ultra={_u_nan:.3f}")
+
+# D3 _segment_periods：别名归一化 / 同向重叠合并 / 异向冲突 / 平段 / 跨午夜
+def _seg_sig(rows):
+    return [(s["type"], round(float(s["start"]), 4), round(float(s["end"]), 4),
+             s["label"]) for s in rows]
+
+_alias_seg = periods._segment_periods([
+    (0, 8, "valley"),
+    {"start": "06:00", "end": "12:00", "type": "deep_valley"},
+    (12, 14, "peak"),
+])
+_d3_alias = _seg_sig(_alias_seg) == [
+    ("charge", 0.0, 12.0, "充电1"), ("discharge", 12.0, 14.0, "放电1")]
+_d3_conflict = False
+try:
+    periods._segment_periods([(0, 8, "valley"), (6, 12, "peak")])
+except ValueError:
+    _d3_conflict = True
+_d3_flat = periods._segment_periods([(8, 12, "flat")])
+_d3_flat_ok = (len(_d3_flat) == 1 and _d3_flat[0]["label"] == "平段"
+               and _d3_flat[0]["start"] == 8.0 and _d3_flat[0]["end"] == 12.0)
+_plain = [(0, 4, "charge"), (4, 8, "charge"), (10, 12, "discharge")]
+_u_seg = mk(periods, "_segment_periods")
+_d3_plain = _seg_sig(_u_seg(_plain)) == _seg_sig(periods._segment_periods(_plain))
+try:
+    from core.periods import _segment_periods as _core_segment_periods
+    _canonical = [
+        {"start": 22.0, "end": 6.0, "type": "charge"},
+        {"start": 10.0, "end": 12.0, "type": "discharge"},
+    ]
+    _d3_core = _seg_sig(_core_segment_periods(_canonical)) == _seg_sig(
+        periods._segment_periods(_canonical))
+except Exception as exc:
+    _d3_core = False
+    _d3_core_exc = f"{type(exc).__name__}: {exc}"
+else:
+    _d3_core_exc = ""
+_d3_ok = _d3_alias and _d3_conflict and _d3_flat_ok and _d3_plain and _d3_core
+EVOLVED_TESTED.add("_segment_periods")
+(ok if _d3_ok else bad)(
+    "_segment_periods 归一化/重叠/平段/跨午夜语义",
+    f"alias={_d3_alias} conflict={_d3_conflict} flat={_d3_flat_ok} "
+    f"plain={_d3_plain} core={_d3_core} {_d3_core_exc}",
+)
+
+# D4 greedy_dispatch_annual：旧 roundtrip 数值等价 + K7 split 手算
+from dispatch import greedy_dispatch_annual as _greedy  # noqa: E402
+
+_u_greedy = mk(dispatch, "greedy_dispatch_annual")
+_gl = np.array([50.0, 50.0, 50.0, 50.0])
+_gp = np.array([100.0, 100.0, 0.0, 0.0])
+_gkw = dict(batt_kwh=100.0, c_rate=1.0, eta_roundtrip=0.81,
+            soc_init_frac=0.5, soc_min_frac=0.1, soc_max_frac=0.95, dt_hours=1.0)
+_ug = _u_greedy(_gl, _gp, **_gkw)
+_ag = _greedy(_gl, _gp, **_gkw)
+_g_scalars = ("total_gen", "total_load", "total_import", "total_curtail", "direct_use")
+_g_arrays = ("soc", "grid_import", "bess_charge", "bess_discharge", "curtailment")
+_d4_common = (all(abs(float(_ug[k]) - float(_ag[k])) < 1e-9 for k in _g_scalars)
+              and all(np.allclose(_ug[k], _ag[k], atol=1e-9, rtol=0) for k in _g_arrays))
+_sg = _greedy(np.array([0.0, 0.0]), np.array([100.0, 0.0]),
+              batt_kwh=100.0, c_rate=1.0, eta_charge=0.81, eta_discharge=0.9,
+              soc_init_frac=0.5, soc_min_frac=0.1, soc_max_frac=0.95, dt_hours=1.0)
+_d4_split = (abs(float(_sg["soc"][-1]) - 95.0) < 1e-6
+             and abs(float(_sg["bess_charge"][0]) - 45.0 / 0.81) < 1e-6
+             and abs(float(_sg["total_curtail"]) - (100.0 - 45.0 / 0.81)) < 1e-6)
+_d4_guard = False
+try:
+    _greedy(np.array([1.0]), eta_charge=0.9)
+except ValueError:
+    _d4_guard = True
+_d4_ok = _d4_common and _d4_split and _d4_guard
+EVOLVED_TESTED.add("greedy_dispatch_annual")
+(ok if _d4_ok else bad)("greedy_dispatch_annual 旧口径等价 + K7 split 手算",
+                        f"common={_d4_common} split={_d4_split} guard={_d4_guard}")
+
+# D5 optimal_dispatch_lp：购售电分开 / net / 月度需量 / 变压器 / 输入防护
+_T8 = 8
+_l8 = np.full(_T8, 20.0)
+_b8 = np.full(_T8, 0.30)
+_s8 = np.full(_T8, 0.60)
+_r_export = dispatch.optimal_dispatch_lp(
+    _l8, _b8, _s8, batt_kwh=100, Pmax=50, eta_c=1.0, eta_d=1.0,
+    soc_min=0.0, soc_max=1.0, soc_init=0.5, dt=1.0)
+_d5_export = False
+if _r_export.get("feasible"):
+    _gi = np.asarray(_r_export["grid_in"], dtype=float)
+    _go = np.asarray(_r_export["grid_out"], dtype=float)
+    _d5_export = (
+        float(np.max(_go)) > 1e-6
+        and float(np.minimum(_gi, _go).max()) < 1e-7
+        and abs(_r_export["energy_cost"]
+                - (_r_export["buy_cost"] - _r_export["sell_revenue"])) < 1e-9
+        and abs(_r_export["revenue"]
+                - round(_r_export["baseline_cost"] - _r_export["operating_cost"], 2)) <= 0.01
+    )
+
+_l_d = np.array([100.0, 100.0, 100.0, 100.0, 200.0, 200.0, 200.0, 200.0])
+_b_d = np.array([0.30, 0.30, 0.30, 0.30, 0.80, 0.80, 0.80, 0.80])
+_s_d = np.zeros(_T8)
+_mi = [1] * 4 + [2] * 4
+_dkw = dict(batt_kwh=100, Pmax=50, eta_c=0.95, eta_d=0.95,
+            soc_min=0.05, soc_max=0.95, soc_init=0.5, dt=1.0,
+            month_index=_mi, demand_rate=30, demand_limit=300)
+_r_net = dispatch.optimal_dispatch_lp(_l_d, _b_d, _s_d, revenue_basis="net", **_dkw)
+_r_inc = dispatch.optimal_dispatch_lp(_l_d, _b_d, _s_d, revenue_basis="incremental", **_dkw)
+_d5_demand = False
+if _r_net.get("feasible") and _r_inc.get("feasible"):
+    _net_flow = _l_d + np.asarray(_r_net["ch"]) - np.asarray(_r_net["dis"])
+    _obs1, _obs2 = float(_net_flow[:4].max()), float(_net_flow[4:].max())
+    _pd = _r_net.get("peak_demands", {})
+    _d5_demand = (
+        _r_net.get("demand_enabled") is True
+        and set(_pd) == {"1", "2"}
+        and abs(float(_pd["1"]) - _obs1) <= 0.05
+        and abs(float(_pd["2"]) - _obs2) <= 0.05
+        and abs(_r_net["demand_cost"] - 30.0 * (_obs1 + _obs2)) <= 0.2
+        and abs(_r_net["operating_cost"]
+                - (_r_net["energy_cost"] + _r_net["demand_cost"])) < 1e-6
+        and abs(_r_net["revenue"] + _r_net["operating_cost"]) <= 0.01
+        and abs(_r_inc["revenue"]
+                - round(_r_inc["baseline_cost"] - _r_inc["operating_cost"], 2)) <= 0.01
+    )
+
+_r_trans = dispatch.optimal_dispatch_lp(
+    np.full(_T8, 100.0), np.full(_T8, 0.30), np.zeros(_T8),
+    batt_kwh=100, Pmax=50, eta_c=0.95, eta_d=0.95,
+    soc_min=0.05, soc_max=0.95, soc_init=0.5, dt=1.0,
+    transformer_capacity=110.0)
+_d5_trans = bool(_r_trans.get("feasible")) and float(
+    (np.full(_T8, 100.0) + np.asarray(_r_trans["ch"])
+     - np.asarray(_r_trans["dis"])).max()) <= 110.0 + 1e-4
+
+_r_noexp = dispatch.optimal_dispatch_lp(
+    _l8, _b8, _s8, batt_kwh=100, Pmax=50, eta_c=1.0, eta_d=1.0,
+    soc_min=0.0, soc_max=1.0, soc_init=0.5, dt=1.0, allow_export=False)
+_r_lim = dispatch.optimal_dispatch_lp(
+    _l8, _b8, _s8, batt_kwh=100, Pmax=50, eta_c=1.0, eta_d=1.0,
+    soc_min=0.0, soc_max=1.0, soc_init=0.5, dt=1.0, export_limit_kw=5.0)
+_d5_export_cap = (
+    bool(_r_noexp.get("feasible")) and float(np.max(_r_noexp["grid_out"])) == 0.0
+    and bool(_r_lim.get("feasible")) and float(np.max(_r_lim["grid_out"])) <= 5.0 + 1e-6
+)
+
+def _raises_value_error(call):
+    try:
+        call()
+    except ValueError:
+        return True
+    return False
+
+_d5_guards = (
+    _raises_value_error(lambda: dispatch.optimal_dispatch_lp([], [], []))
+    and _raises_value_error(lambda: dispatch.optimal_dispatch_lp(
+        np.array([1.0, np.nan]), np.array([0.3, 0.3]), np.array([0.0, 0.0])))
+    and _raises_value_error(lambda: dispatch.optimal_dispatch_lp(
+        np.ones(2), np.ones(2), np.zeros(2), dt=0.0))
+    and _raises_value_error(lambda: dispatch.optimal_dispatch_lp(
+        np.ones(2), np.ones(2), np.zeros(2), eta_c=0.0))
+    and _raises_value_error(lambda: dispatch.optimal_dispatch_lp(
+        np.ones(2), np.ones(2), np.zeros(2), revenue_basis="bogus"))
+)
+_d5_ok = (_d5_export and _d5_demand and _d5_trans
+          and _d5_export_cap and _d5_guards)
+EVOLVED_TESTED.add("optimal_dispatch_lp")
+(ok if _d5_ok else bad)(
+    "optimal_dispatch_lp 新口径（sell>buy/net/月度需量/变压器/导出限制/防护）",
+    f"export={_d5_export} demand={_d5_demand} trans={_d5_trans} "
+    f"cap={_d5_export_cap} guards={_d5_guards}",
+)
+
+# D6 simulate_daily_dispatch：安全窗口等价 + η 边界修正 + NaN 保持 SOC + 效率校验
+_u_sim = mk(dispatch, "simulate_daily_dispatch")
+_sim_load = np.full((2, 96), 100.0)
+_sim_p = [{"start": 0.0, "end": 8.0, "type": "charge"},
+          {"start": 16.0, "end": 22.0, "type": "discharge"}]
+_sim_kw = dict(capacity_kwh=1000.0, power_kw=10.0, efficiency=0.9,
+               initial_soc=0.2, soc_min=0.05, soc_max=0.95)
+_us = _u_sim(_sim_load, LABELS, _sim_p, **_sim_kw)
+_as = dispatch.simulate_daily_dispatch(_sim_load, LABELS, _sim_p, **_sim_kw)
+_d6_common = all(
+    np.allclose(_us[k], _as[k], atol=1e-12, rtol=0)
+    for k in ("soc_trajectory", "charge_kwh", "discharge_kwh")
+) and abs(float(_us["final_soc"]) - float(_as["final_soc"])) < 1e-12
+
+_nan_sim_load = np.full((1, 96), 100.0)
+_nan_sim_load[0, 1] = np.nan
+_as_nan = dispatch.simulate_daily_dispatch(
+    _nan_sim_load, LABELS, [{"start": 0.0, "end": 8.0, "type": "charge"}],
+    capacity_kwh=1000.0, power_kw=10.0, efficiency=0.9,
+    initial_soc=0.2, soc_min=0.05, soc_max=0.95)
+_d6_nan = (abs(float(_as_nan["soc_trajectory"][0, 2])
+               - float(_as_nan["soc_trajectory"][0, 1])) < 1e-12
+           and float(_as_nan["soc_trajectory"][0, 1]) > 20.0)
+
+_as_bound = dispatch.simulate_daily_dispatch(
+    np.full((1, 96), 100.0), LABELS, [{"start": 0.0, "end": 1.0, "type": "charge"}],
+    capacity_kwh=100.0, power_kw=100.0, efficiency=0.8,
+    initial_soc=0.9, soc_min=0.05, soc_max=0.95)
+_d6_bound = (abs(float(_as_bound["charge_kwh"][0]) - 6.25) < 1e-6
+             and abs(float(_as_bound["final_soc"]) - 95.0) < 1e-6)
+_d6_guard = _raises_value_error(lambda: dispatch.simulate_daily_dispatch(
+    np.full((1, 96), 100.0), LABELS, _sim_p, capacity_kwh=100.0,
+    power_kw=10.0, efficiency=0.0))
+_d6_ok = _d6_common and _d6_nan and _d6_bound and _d6_guard
+EVOLVED_TESTED.add("simulate_daily_dispatch")
+(ok if _d6_ok else bad)(
+    "simulate_daily_dispatch 等价窗口 + η 边界/NaN 轨迹/效率防护",
+    f"common={_d6_common} nan={_d6_nan} bound={_d6_bound} guard={_d6_guard}",
+)
+
+_untested = sorted((set(shared) & set(EVOLVED)) - EVOLVED_TESTED)
+if _untested:
+    bad("EVOLVED allowlist 缺少语义/数值验证", ", ".join(_untested))
+else:
+    ok(f"EVOLVED allowlist {len(set(shared) & set(EVOLVED))} 项全部有语义/数值覆盖")
+
+# ────────────────────────────────────────────────────────────────
+print()
+print("=" * 78)
+print(f"结果：PASS {PASS}   FAIL {FAIL}   ADVANCED {ADVANCED}   WARN {WARN}")
+print("=" * 78)
+if ADVANCED_ITEMS:
+    print("\n已知演进差异（allowlist，已通过语义/数值验证，不计失败）：")
+    for n, d in ADVANCED_ITEMS:
+        print(f"  · {n}  {d}")
 if WARNINGS:
     print("\n告警项（已知漂移，不计入失败）：")
     for n, d in WARNINGS:

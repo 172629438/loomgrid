@@ -56,7 +56,7 @@ STATE_TEXT = {
 }
 
 
-_TOOL_FALLBACK_ROUTES = {"simulation", "diagnosis", "economics", "optimization", "batch"}
+_TOOL_FALLBACK_ROUTES = {"simulation", "diagnosis", "economics", "optimization"}
 
 # 主窗工具菜单 → 专业分析 action（打开专业窗口后接着跑它的那一项）
 _TOOL_ACTION_MAP = {
@@ -428,6 +428,10 @@ class AppBridge(QObject):
     def missingDependencies(self):
         return list(self._missing)
 
+    def app_set(self, key, default=None):
+        """Runner 读取工作台设置（与 services.config.Config.app_set 同形）。"""
+        return self._cfg.get(key, default)
+
     @Property("QVariantMap", notify=toolsChanged)
     def capabilities(self):
         names = (
@@ -459,6 +463,10 @@ class AppBridge(QObject):
                 "b8preview", self._preview_ui.image_provider(),
             )
             self._preview_bank_registered = True
+
+    def bind_strategy_bridge(self, strategy_bridge):
+        """把策略管理器桥接到预览桥（同一 Config、同一省份/时段刷新链路）。"""
+        self._preview_ui.bind_strategy_bridge(strategy_bridge)
 
     def image_provider(self):
         return self._preview_provider
@@ -1231,7 +1239,7 @@ class AppBridge(QObject):
                 from pro_max.pipeline.runner import Runner
                 factory = Runner
 
-            runner = factory(spec, self._channel, parent=self)
+            runner = factory(spec, self._channel, config_manager=self, parent=self)
             self._runner = runner
 
             runner.log.connect(lambda value: post("log", value))
@@ -2147,6 +2155,14 @@ class AppBridge(QObject):
         fn = self._services.get(name)
 
         if not fn:
+            if name in _TOOL_FALLBACK_ROUTES and not getattr(
+                self._preview_ui, "active", False
+            ):
+                self.message.emit(
+                    "分析",
+                    "请先开始处理并进入预览，再打开专业分析。",
+                )
+                return
             # G-12：先试改跳转（打开专业分析窗口）；不行再落回「未连接」提示。
             if _tool_fallback_route(name, getattr(self, "_preview_ui", None)):
                 return

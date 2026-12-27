@@ -1,6 +1,8 @@
-# LoomGrid Pro（v0.3 骨架）
+# LoomGrid Pro（v0.4 Beta）
 
-Fusion v2.3.40 的重构体。架构定稿见 `docs/adr/0001-pro-architecture.md`。
+> 2026-12-27 现行主线。`pro/__init__.py` 的 `__version__` 为 `0.4.0-beta`，`pro/app.py` 的窗口版本为 `0.4 Beta`。
+> Pro 是 Fusion v2.3.40 的 QML + Qt Quick 重构体，入口 `python -m pro`。`apps/负荷曲线批量生成工具 Pro 融合版 (v2.3).py` 与 `legacy/` 仅作历史、回滚与对拍参考，不是当前主线入口。
+> 架构背景见 `docs/adr/0001-pro-architecture.md`（2026-12-24 设计稿）。**接手先读该文顶部的「2026-12-27 实施现状」**：其中状态表的多行“待建”已过时，当前文件与接线以现状说明和代码为准。
 
 ## 跑
 
@@ -17,31 +19,33 @@ from pro.pipeline.headless import run_headless
 res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 ```
 
-## 目录
+## 目录（现状）
 
 | 路径 | 说明 |
 |---|---|
-| `pro/app.py` · `pro/__main__.py` | 入口：QGuiApplication + QQmlApplicationEngine |
-| `pro/contracts.py` | 数据契约（RunSpec / PreviewSettings / ExportDecision） |
-| `pro/pipeline/stages.py` | 四阶段纯函数（auto_mapping / scan_all） |
-| `pro/pipeline/runner.py` | QThread Runner（对应旧 ProcessingThread） |
-| `pro/pipeline/workers.py` | 进程池绘图执行（对应旧 _execute_plot_tasks） |
-| `pro/pipeline/headless.py` | 无 Qt 全流程（对拍用） |
-| `pro/pipeline/cache.py` | 线程安全 raw-df 缓存 |
-| `pro/bridge/app.py` | AppBridge（QML 唯一入口） |
-| `pro/qml/Main.qml` | 主窗：文件列表 / 状态 / 日志 / 开始 / 取消 |
-| `../lgui/` | 共用表现层 kit：主题 token（ADR-0002）+ ReplyChannel |
+| `pro/app.py` · `pro/__main__.py` | 入口：`freeze_support()` → `QGuiApplication` + `QQmlApplicationEngine`；装配 `PreviewAppBridge`、`ProfessionalFlow`（→ `ProfessionalModeDialog` / `ProfessionalWindow`）、导出确认桥与主窗工具 |
+| `pro/contracts.py` | 数据契约：`RunSpec` / `PreviewSettings` / `ExportDecision` |
+| `pro/pipeline/stages.py` | 四阶段纯函数（auto_mapping / build_mappings / scan_all / default_preview_settings） |
+| `pro/pipeline/runner.py` · `workers.py` · `cache.py` · `headless.py` | QThread Runner、进程池绘图、线程安全 raw-df 缓存、无 Qt 全流程 |
+| `pro/bridge/app.py` · `preview_app.py` | `AppBridge` / `PreviewAppBridge`：状态机、文件、主题、预览、对话框路由 |
+| `pro/bridge/file_input.py` · `mapping.py` · `preview.py` · `strategy.py` | 文件列表 / 列映射 / 预览树与设置 / 策略管理 |
+| `pro/bridge/professional.py` · `professional_flow.py` · `professional_jobs.py` · `professional_owner.py` | 专业分析桥与流程（A/B/C 模式、`ProfessionalWindow` 生命周期） |
+| `pro/bridge/export_confirm.py` · `main_window.py` · `async_task.py` | 导出确认清单 / 主窗菜单与工具 / 异步任务 |
+| `pro/qml/` | `Main.qml`，以及独立的 `MappingDialog.qml`、`PreviewDialog.qml`、`ExportConfirmDialog.qml`、`ProfessionalWindow.qml`、`ProfessionalModeDialog.qml`、`SimulationConfigDialog.qml`、`PVFeedbackDialog.qml`、`strategy/StrategyManager.qml`、`strategy/StrategyWindow.qml` 等 |
+| `pro/model/` · `pro/imaging/` · `pro/jobs/` | 专业模型 / QQuickImageProvider 与预览渲染 / 专业绘图任务池 |
+| `../core/` · `../services/` · `../plotting/` · `../algorithms/` · `../lgui/` | 两线共享：内核、配置/电价/容量/导出、绘图、算法包、主题 token + `ReplyChannel`。`pro/` 与 `pro_max/` 仍各自保留适配层副本，复制分叉尚未完全收敛 |
 
-## v0.3 的边界（老实说）
+## 现状与边界（已核对）
 
-- 已通：选文件 → **映射对话框**（格式/日期/时间/资产/负荷列/多选；智能识别预填） → 扫描 → 预加载 →
-  **预览对话框**（选分组/倍率/显示选项 + 预览图）→ **导出确认清单** → 生成 PNG → 生成报告
-  （可对拍 48/48 绿）。
-- 还没有：专业分析窗口、时段/策略编辑器、模板导入导出、进度 ETA 等细节。
+- 已通：选文件 → 映射对话框 → 扫描/预加载 → 预览（含预览图）→ 导出确认 → 生成 PNG 与报告；对拍 `tools/parity_pro.py` 为 48/48 绿（2026-12-27 验收记录）。
+- 专业分析入口已接：`pro/app.py` 创建 `ProfessionalFlow` 并绑定到 `NativePreviewServices`；主窗/预览经 `ProfessionalModeDialog.qml` 选择模式后打开 `ProfessionalWindow.qml`。策略管理由 `pro/bridge/strategy.py` + `pro/qml/strategy/` 承接。
+- 主题持久化：`services.config` 的 `ui_theme`（`system` / `light` / `deep`，默认 `system`）由 `AppBridge` 读写；启动时 `theme_map(bridge.themeName)` 使用保存的偏好（选 `system` 时跟随系统），`setTheme` / `followSystemTheme` 把选择写回同一配置键。
+- ADR-0001 的状态表是 2026-12-24 历史设计：其中多个“待建”桥现已落地；实际文件名与设计名的对应见 ADR 顶部「实施现状」。
+- 当前共享范围只到 `core/`、`services/`、`plotting/`、`algorithms/`、`lgui/`（主题 token、`ReplyChannel`、e2e hook）；QML 组件由两条线各自维护，未建统一的 22 组件库。
 
 ## 对拍与实测
 
 ```bash
-python tools/parity_pro.py    # 12 锚点 × 4 场景，全绿退出 0
+python tools/parity_pro.py    # 12 锚点 × 4 场景，当前 48/48 ALL GREEN
 python tools/perf_pro.py      # 启动 / RSS 对比，3 次中位
 ```

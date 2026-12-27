@@ -93,6 +93,14 @@ def _safe_soc_normalize(soc_raw: np.ndarray, capacity_kwh: float) -> np.ndarray:
     return np.zeros_like(soc_raw)
 
 
+def _replacement_years(replace_months: int, lifecycle: int) -> list[int]:
+    """按 1-based 项目年列出更换年份；项目寿命边界当年不换（strict < lifecycle）。"""
+    if replace_months is None or replace_months <= 0 or lifecycle <= 1:
+        return []
+    step = max(1, int(round(replace_months / 12.0)))
+    return list(range(step, lifecycle, step))
+
+
 def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> MilpResult:
     """
     MILP 8760h 全局最优容量规划.
@@ -191,18 +199,19 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
     if config.discount_rate >= 0:
         # 最大化NPV
         npv = -(shell_cost + cell_cost)
-        for yr in range(config.lifecycle):
+        cell_replace_years = set(_replacement_years(config.cell_replace_months, config.lifecycle))
+        pack_replace_years = set(_replacement_years(config.pack_replace_months, config.lifecycle))
+        for year in range(1, config.lifecycle + 1):
             cf = export_income - purchase_cost - demand_cost
-            # v3.2fix: 更换年份落在项目期内才计提。原式 pack 300月//12=25, 而 range(lifecycle=25) 只到 24,
-            # 判定恒假→最长寿命里最贵的一次更换被静默忽略, NPV 偏高。
-            _pack_yr = max(1, int(round(config.pack_replace_months / 12.0)))
-            _cell_yr = max(1, int(round(config.cell_replace_months / 12.0)))
-            if _pack_yr < config.lifecycle and yr == _pack_yr:
+            if year in pack_replace_years:
                 cf -= (shell_cost + cell_cost)
-            if _cell_yr < config.lifecycle and yr == _cell_yr:
+            if year in cell_replace_years:
                 cf -= cell_cost
-            npv += cf / ((1 + config.discount_rate) ** (yr + 1))  # v3.1fix: discount_rate
-        npv0 = sum(benefit0 / ((1 + config.discount_rate) ** (yr + 1)) for yr in range(config.lifecycle))
+            npv += cf / ((1 + config.discount_rate) ** year)
+        npv0 = sum(
+            benefit0 / ((1 + config.discount_rate) ** year)
+            for year in range(1, config.lifecycle + 1)
+        )
         solver.Maximize(npv - npv0)
     else:
         # 最大化净利润

@@ -15,6 +15,7 @@ from services.export import generate_report
 from pro_max.contracts import RunSpec
 from pro_max.pipeline import stages, workers
 from pro_max.pipeline.cache import ThreadSafeCache
+from pro_max.pipeline.ultra_provider import get_parser as _ultra_parser
 
 
 def run_headless(spec: RunSpec, settings=None, workers_n=1, out_workers=1,
@@ -38,7 +39,7 @@ def run_headless(spec: RunSpec, settings=None, workers_n=1, out_workers=1,
                                          workers=workers_n, log=log)
 
     # 3 preload
-    provider = DataProvider(spec.csv_encoding)
+    provider = DataProvider(spec.csv_encoding, long_parser=_ultra_parser())
     for (fp, sheet), df in shared_cache.items():
         try:
             provider.inject_raw_file(fp, sheet, df)

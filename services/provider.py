@@ -110,8 +110,12 @@ class MemoryLimitedCache:
             return list(self.cache.items())
 
 class DataProvider:
-    def __init__(self, enc='auto'):
+    def __init__(self, enc='auto', long_parser=None):
         self.enc = enc
+        # 长表解析器可按实例注入（Pro Max 用 Ultra 口径）。默认保持
+        # core.ingest 的实现，不在导入时改模块全局，避免污染同进程的
+        # Pro/Fusion 侧。
+        self._long_parser = long_parser
         self._group_cache = OrderedDict()
         self._max_group_cache = DATA_CACHE_MAXSIZE
         self._file_cache = MemoryLimitedCache(max_memory_bytes=FILE_CACHE_MAX_MEMORY)
@@ -372,7 +376,8 @@ class DataProvider:
                     return None, f"缺少列: {missing}"
                 sub_df = df[needed].copy()
                 convert_accumulated = mapping.get('convert_accumulated', False) or mapping.get('format_type') == 'accumulated'
-                df_clean, dropped_ratio = _parse_long_to_standard(
+                parser = self._long_parser or _parse_long_to_standard
+                df_clean, dropped_ratio = parser(
                     sub_df, date_col, time_col, load_col, 1.0, asset_col, cancel_event, convert_accumulated,
                     fallback_asset=_extract_asset_from_name(s.file_path, s.sheet_name),
                     midnight_24_belongs_to=mapping.get('midnight_24_belongs_to', 'auto'),
@@ -414,4 +419,3 @@ class DataProvider:
             self._file_mtimes.clear()
             self._load_errors.clear()
             self._raw_file_cache.clear()
-

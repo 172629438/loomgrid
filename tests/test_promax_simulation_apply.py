@@ -114,5 +114,7 @@ def test_tool_fallback_route_runs_mapped_action():
     assert pv.professional.calls == [("diagnose", {})]
 
     pv2 = _PV()
-    assert _tool_fallback_route("batch", pv2) is True
-    assert pv2.professional.calls == []  # batch 没有对应专业 action
+    # batch 没有对应的专业分析 action：不能假装打开专业窗。
+    assert _tool_fallback_route("batch", pv2) is False
+    assert pv2.mode is None
+    assert pv2.professional.calls == []

@@ -339,6 +339,15 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         # v2.3.3fix(I3): 移植 Ultra v2.9c 的日重置/月累计判别。
         # 原 Fusion 无此保护：月度累计表会被直接差分，跨天跳变污染整条曲线。
         load_num = pd.to_numeric(df[load_col], errors='coerce')
+        if int(load_num.notna().sum()) < 2:
+            # v3.2.14fix: 示数列全是带单位的文本/中文时，旧逻辑会静默返回
+            # 空表；调用方只看到「没有有效数据」。像月度累计一样打错误标记，
+            # 由 _parse_long_to_standard 统一抛 ValueError。
+            df = df.drop(columns=['__ts__', '__date__'], errors='ignore')
+            df.attrs['accumulated_error'] = (
+                '示数列无法解析为数值（含单位/中文或非数字字符），无法差分计算功率'
+            )
+            return df
         df['__date__'] = df['__ts__'].dt.date
         # ING-03: 必须按数值求最小值，文本型示数不能按字典序比较。
         daily_min = load_num.groupby(df['__date__']).transform('min')
@@ -1539,4 +1548,3 @@ def _normalize_mapping(fp, raw_result, sheets):
     if isinstance(raw_result, dict):
         return {'sheets': {s: m for s, m in raw_result.items() if not s.startswith('__')}, 'is_single': False, 'apply_all': False}
     return None
-
