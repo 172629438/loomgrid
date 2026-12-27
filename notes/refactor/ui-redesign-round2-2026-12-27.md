@@ -16,6 +16,7 @@
 - `python tools/e2e_pro.py` → **9/9 PASS**；`python tools/e2e_promax.py` → **8/8 PASS**
 - `python tools/user_walkthrough.py` → **PASS**（dialog_audit rc=0, report ok=True）
 - `python tools/ui_review_shots.py pro --theme light` → 12/12；`promax --theme light` → 15/15（0 error）
+  （复核捉到深色 `ui_review/pro`、`promax` 还是旧图 → 补拍深色：pro 12/12、promax 15/15）
   - 新图：`pro_light/pro_02_mapping.png`、`pro_light/pro_05_export_confirm.png`、
     `promax_light/pro_max_02_mapping.png`、`promax_light/pro_max_06_export_confirm.png`、`promax_light/pro_max_00_welcome.png`
 - 审校时修掉：GPT 在 promax ExportConfirm 里加的 `▾` 缺字形（改「更多」「选择」）；`ui_review_shots_promax.py` 欢迎页定位改按文本找 Popup。
