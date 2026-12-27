@@ -79,7 +79,7 @@ def main(argv=None):
     # app_services 只注册仓库里确有实现的那几项，其余能力位保持 False。
     from pro_max.app_services import build_app_services
 
-    bridge = AppBridge(services=build_app_services(), version='0.3 Beta')
+    bridge = AppBridge(services=build_app_services(), version='0.4 Beta')
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
     # 2026-12-27 Fluent 重构：初始 theme 跟 bridge.themeName（来自配置 dark_theme）

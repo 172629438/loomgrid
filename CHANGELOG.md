@@ -6,6 +6,21 @@
 
 ---
 
+## pro v0.4 Beta / pro max v0.4 Beta — UI 彻底重构（Fluent Workspace）+ 密度 / 主题 / 来源小尾巴清零 — 2026-12-27
+
+> 第 1–9 轮 UI 重构：Fluent Workspace 设计系统（浅色基准、双主题）、Pro 主窗、两程序全部对话框与辅助窗、界面密度两档、主题跟随系统、C15 策略来源。
+> 记录：`notes/refactor/gpt-ui-redesign-2026-12-27.md`、`ui-redesign-round1..9-2026-12-27.md`；验收：pytest **1409 passed**，e2e_pro 9/9、e2e_promax 8/8（warnings 0），walkthrough PASS，exe 冻结包 9/9 & 8/8。
+
+- **设计系统**：`lgui/theme.py` 重写为 Fluent 中性灰 + 系统蓝、浅色为基准的双主题 token（类型/间距/圆角/动效/字号），公共控件 `LgBtn` 分档 26/28/32，`DesignGallery.qml` 展示页。
+- **窗口**：Pro 主窗（去品牌横幅、恢复纵向作业结构）；Pro / Pro Max 的 MappingDialog、ExportConfirmDialog、PreviewDialog（含 Pro Max 预览家族 6 件）、ProfessionalWindow 及辅助窗、策略管理（C7 / C15）、Pro Max 欢迎层——全量换新并过截图验收。
+- **界面密度两档**：「视图 → 界面密度」两程序三档（跟随设计系统 / 标准 / 紧凑）；Pro Max 密度持久化（`density_mode` 配置键）；A5.1 度量全表 20 行落进 `theme_map(compact=)`；紧凑档与标准档各 27 张截图过目。
+- **跟随系统主题**：`lgui.theme.system_theme()` 读 Windows `AppsUseLightTheme`（1 浅 / 0 深），读不到回退浅色；Pro 启动即跟随，两程序菜单都有「跟随系统」。
+- **C15 策略来源**：`StrategyService.tree()` 按真实配置输出 内置 / 已导入 / 自定义 / 来源未记录；`import_builtin()` 归一化名判重（短名/后缀名不再双行，真实并集 skip 29 / import 3）。
+- **修**：Pro Max 策略窗/运行对话框的窗口几何从未落盘（`_cfg` 恒 None → 改走 `ui.window_state` + `_geom_cfg` 注入）；e2e_pro 18 条 QSettings warnings（`--one` 子进程设 organizationName）。
+- 行为级测试：密度持久化重启读回、主题切换 slot、几何往返、import_builtin 真实并集。
+
+---
+
 ## 未发布 · exe 深度测试（Pro / Pro Max 冻结包）+ 三个产物侧修复 — 2026-12-26
 
 > 重新打包最新代码（PyInstaller onedir）→ 真启动 + 冻结包真 e2e：`python tools/exe_deep_test.py --with-e2e`；报告 `notes/refactor/exe-deep-test-2026-12-26.md`。

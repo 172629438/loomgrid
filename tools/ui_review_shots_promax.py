@@ -73,7 +73,7 @@ class _Bundle:
         from core.models import PeriodType
         from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
 
-        self.bridge = AppBridge(services=build_app_services(), version='0.3 Beta',
+        self.bridge = AppBridge(services=build_app_services(), version='0.4 Beta',
                                 config_path=config_path)
         self.engine = QQmlApplicationEngine()
         ctx = self.engine.rootContext()
