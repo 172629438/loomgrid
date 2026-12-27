@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-27T19:57:50",
-  "commit": "d4a31e312c38a9595e989bba2ae1de84b18446f1",
+  "generated_at": "2026-12-27T20:06:54",
+  "commit": "1cf8af39cb7e84b854715beef7ca366b78b3164c",
   "git_status_short": "",
-  "last_commit": "d4a31e3 docs(ui): 第 6 轮记录（界面密度已核实两程序接线 + 跟随系统主题）\n notes/refactor/ui-redesign-round6-2026-12-27.md | 37 +++++++++++++++++++++++++\n 1 file changed, 37 insertions(+)",
+  "last_commit": "1cf8af3 feat(ui): Pro 启动主题跟随系统（theme_map(system_theme()) + _theme_name 同源）\n notes/refactor/ui-redesign-round6-2026-12-27.md | 3 ++-\n pro/app.py                                      | 6 ++++--\n pro/bridge/app.py                               | 4 ++--\n 3 files changed, 8 insertions(+), 5 deletions(-)",
   "env": {
     "python": "3.12.9",
     "platform": "Windows-10-10.0.19045-SP0",
@@ -23,7 +23,7 @@
         "  C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy\\_core\\_methods.py:188: RuntimeWarning: invalid value encountered in subtract",
         "    x = um.subtract(arr, arrmean, out=...)",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "1385 passed, 11 warnings, 199 subtests passed in 22.73s"
+        "1385 passed, 11 warnings, 199 subtests passed in 22.70s"
       ],
       "stderr_tail": []
     },
@@ -38,7 +38,7 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_ykmsluov ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_9pi2c_ty ）",
         "PARITY_PRO: ALL GREEN"
       ],
       "stderr_tail": []
@@ -46,7 +46,7 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\parity_pro_max.py",
       "returncode": 0,
-      "seconds": 12.2,
+      "seconds": 12.6,
       "tail": [
         "   A07: 4/4",
         "   A08: 4/4",
@@ -54,13 +54,13 @@
         "   A10: 4/4",
         "   A11: 4/4",
         "   A12: 4/4",
-        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_6aqr8533 ）",
+        "  （临时目录保留: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\lg_parity_pro_max_7xqpgfsi ）",
         "PARITY_PRO_MAX: ALL GREEN"
       ],
       "stderr_tail": [
-        "\u001b[32m19:55:18\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m19:55:18\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
-        "\u001b[32m19:55:19\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
+        "\u001b[32m20:04:21\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m20:04:21\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m",
+        "\u001b[32m20:04:22\u001b[0m | \u001b[1mINFO    \u001b[0m | \u001b[36mpro_max.plot.ultra_ingest\u001b[0m:\u001b[36m_convert_accumulated_to_power\u001b[0m - \u001b[1m累计示数已转换为示数差\u001b[0m"
       ]
     },
     {
@@ -82,10 +82,10 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\e2e_promax.py",
       "returncode": 0,
-      "seconds": 36.1,
+      "seconds": 36.5,
       "tail": [
         "▶ retry ...",
-        "PASS retry  (3.2s)",
+        "PASS retry  (3.3s)",
         "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
         "▶ deny ...",
         "PASS deny  (3.0s)",
@@ -98,11 +98,11 @@
     {
       "cmd": "C:\\Users\\LENOVO\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tools\\user_walkthrough.py",
       "returncode": 0,
-      "seconds": 80.0,
+      "seconds": 80.4,
       "tail": [
         "   states: idle → starting → mapping → failed → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
         "▶ deny ...",
-        "PASS deny  (3.1s)",
+        "PASS deny  (3.0s)",
         "   states: idle → starting → mapping → scanning → preloading → preview → confirm → generating → done → reporting → done",
         "E2E PRO MAX: 8/8 PASS",
         "report: C:\\Users\\LENOVO\\.hanako\\repos\\loomgrid-audit\\build_release\\e2e_promax_report.json",
