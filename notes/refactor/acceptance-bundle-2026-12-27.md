@@ -1,27 +1,18 @@
 # 验收证据包 · 2026-12-27
 
-> 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`（被 .gitignore）。
-> 入库机读副本：`notes/refactor/acceptance-latest-2026-12-27.json`（同源）。本包在 commit `35d3eff` 生成（exe 深度测试那笔），其后的提交只有本文件与这份副本。
-> 前一份（1368 口径）见 `acceptance-bundle-2026-12-26.md` / `acceptance-latest-2026-12-26.json`。
+> 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `35d3effb9fb34f0ee01b4adf7491818e12c81424`
-- 工作区未提交改动: （干净）
+- commit: `fe7fc4b89c16748039c1b63c7e78531d742a61e7`
+- 工作区未提交改动: ?? notes/refactor/ui-redesign-round4-2026-12-27.md
 
 ```
-35d3eff fix(exe): 冻结包 e2e 入口 + 三个产物侧修复（freeze_support / gbk stdout / QtTest）
- CHANGELOG.md                                       |  13 +
- lgui/e2e_hook.py                                   | 110 ++++
- notes/refactor/exe-deep-test-2026-12-26.md         |  58 ++
- notes/refactor/exe-e2e-pro-report-2026-12-26.json  | 580 +++++++++++++++++++
- .../refactor/exe-e2e-promax-report-2026-12-26.json | 641 +++++++++++++++++++++
- notes/refactor/ui-review-v0.3-2026-12-26.md        |   2 +-
- pro/app.py                                         |  10 +
- pro_max/app.py                                     |  14 +-
- tests/test_frozen_e2e_hook.py                      |  28 +
- tools/exe_deep_test.py                             | 212 +++++++
- tools/pack_ui_exe.py                               |  10 +-
- 11 files changed, 1673 insertions(+), 5 deletions(-)
+fe7fc4b feat(ui): Pro Max 预览策略面板 + 弹层 Fluent 重构 16c（PreviewStrategyPanel / PreviewPopups）
+ .../gpt-code-16c-promax-strategy-popups-prompt.md  | 1387 +++++++++++++
+ .../gpt-code-16c-promax-strategy-popups.md         | 2128 ++++++++++++++++++++
+ pro_max/qml/PreviewPopups.qml                      |  703 ++++++-
+ pro_max/qml/PreviewStrategyPanel.qml               |  684 +++++--
+ 4 files changed, 4688 insertions(+), 214 deletions(-)
 ```
 
 ## 环境
@@ -35,12 +26,12 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 12.7 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1370 passed, 11 warnings, 199 subtests passed in 11.78s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 10.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_iw_k6uzu ） / PARITY_PRO: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.8 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_3u6x5rfs ） / PARITY_PRO_MAX: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 31.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 30.6 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 71.2 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 25.4 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1379 passed, 11 warnings, 199 subtests passed in 24.51s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 9.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_hs5xnpq4 ） / PARITY_PRO: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_3ban7m3j ） / PARITY_PRO_MAX: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 33.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 35.1 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 78.1 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
