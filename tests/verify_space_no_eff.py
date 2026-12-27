@@ -117,7 +117,7 @@ check("CHARGING_EFFICIENCY 常量仍存在（兼容）",
 check("DISCHARGING_EFFICIENCY 常量仍存在（兼容）",
       hasattr(S, "DISCHARGING_EFFICIENCY"), str(getattr(S, "DISCHARGING_EFFICIENCY", None)))
 
-src = open(REPO + r"\core\spaces.py", encoding="utf-8").read()
+src = open(os.path.join(REPO, "core", "spaces.py"), encoding="utf-8").read()
 # 只检查 compute_segmented_spaces 函数体内的代码行（去掉注释）
 func_src = src.split("def compute_segmented_spaces", 1)[-1]
 if "def " in func_src[1:]:

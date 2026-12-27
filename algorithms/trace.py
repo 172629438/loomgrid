@@ -167,7 +167,7 @@ def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float =
                                         revenue_basis=basis)
             months = list(dict.fromkeys(mi))
             positions = {m: j for j, m in enumerate(months)}
-            groups = np.asarray([positions[m] for m in mi], dtype=int)
+            groups: np.ndarray = np.asarray([positions[m] for m in mi], dtype=int)
             peaks = np.zeros(len(months))
             base_peaks = np.zeros(len(months))
             np.maximum.at(peaks, groups, grid_in)

@@ -143,7 +143,7 @@ print()
 print("=" * 78)
 print("⑥ 源码契约：预览不另写一套算法")
 print("=" * 78)
-main = open(REPO + r"\apps\负荷曲线批量生成工具 Pro 融合版 (v2.3).py",
+main = open(os.path.join(REPO, "apps", "负荷曲线批量生成工具 Pro 融合版 (v2.3).py"),
             encoding="utf-8").read()
 check("主程序导入 space_curves_for_day", "space_curves_for_day," in main)
 check("主程序导入 integrate_by_segments", "integrate_by_segments," in main)

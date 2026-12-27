@@ -14,6 +14,10 @@ MAIN = os.path.join(REPO, "apps", "负荷曲线批量生成工具 Pro 融合版 
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 
+if sys.platform != "win32":
+    print("[SKIP] Windows-only：UIPI / PowerShell 签名检查")
+    sys.exit(0)
+
 passed, failed = [], []
 
 
