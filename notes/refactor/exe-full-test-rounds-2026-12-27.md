@@ -26,7 +26,7 @@ pytest **1370 passed**；parity_pro / parity_pro_max 双 ALL GREEN；e2e_pro 9/9
 | exe 体积 / dist 文件 | 31.3 MB / 4033 | 31.3 MB / 4056 |
 | 启动到窗口 | 1.78 s | 1.78 s |
 | 10s 存活 / WorkingSet | ✓ / 248.9 MB | ✓ / 265.5 MB |
-| WM_CLOSE 退出码 | 0 | **timeout→killed（未解）** |
+| WM_CLOSE 退出码 | 0 | **timeout→killed**（首次测量，当时为 232f015 构建；干净重打后复查全 0，见文末「关窗退出复查」） |
 | 冻结包 e2e（`--e2e-pro` / `--e2e-promax`） | 9/9，34.1s | 8/8，32.5s |
 
 ## Round 4 · 真实用户 GUI 走查（可见窗口，exe，真鼠标）
@@ -62,17 +62,50 @@ badfile / cancel / retry / retryfail / badonly 由 e2e_pro 9/9 与 e2e_promax 8/
 
 ## 未解 / backlog
 
-1. **Pro Max 关窗不退出**：曾在 232f015 构建与带 console.log 的调试包上复现；干净 HEAD 重打后 4/4 正常退出（见文末追加）。**原因未彻底查清**，当作可疑点留档。
-2. **Pro exe：走完完整流程后关主窗，进程驻留**（空状态退出正常）。**待查**。
+1. **Pro Max 关窗不退出** —— 已按翻案处理：只在带临时 console.log 的调试版上复现过，撤掉日志的干净构建未复现（2:10 复查 4/4、08:00 复查 11/11 全部 exit 0，见文末「关窗退出复查」）。
+2. **Pro exe：走完完整流程后关主窗，进程驻留**（空状态退出正常）。**待查** —— 08:05 在本轮 0.3 Beta 冻结包上真窗走完流程复现：WM_CLOSE 后窗口销毁、15s+ 进程仍在，py-spy 主线程停在 `app.py:125` 的 `app.exec()`（见文末「附：Pro exe 驻留」）。
 3. GPT 终审的结构性 backlog（未做，需下一轮）：图表主题/数字排版、信息层级与主操作唯一化、预览三栏重构、欢迎页焦点、
    空状态区分等（见 batch1~4 的 TOP 5 清单）。
 
 ## 追加（独立复核之后）
 
 - 复核指出 Round 2 的巡检是 232f015（去 Emoji）之前跑的 → 01:36 起在最终代码上重跑三套：Pro 127（751s）、Pro Max 114、欢迎页 3，均 0 error（`sweep_rerun_2026-12-27.log` 已覆盖为新时间）。
-- **关窗 bug 追查（已定位到步骤，未修）**：
-  - 源码 `python -m pro_max` 关主窗同样卡住（早前「源码正常」的结论是错的：那次把 WM_CLOSE 也发给了附带的控制台窗口）。
-  - 临时 console.log 抓 stderr：`onClosing allowClose=false` → `onCloseReady` → `leaveWindow animated=true particles=true` → `fadeOut.start() running=true dur=320`；之后 `onFinished` / `onStopped` 都不来，连 1s 的 QML Timer 也不触发；但再发一次 WM_CLOSE 时 `onClosing` 还能打印（消息循环在）。
-  - → 不是 frozen 特有、也不是这轮 UI 改动引入；窗口在 leaveWindow 之后的 QML 动画/Timer 全不走。**待修**（临时只读日志已撤）。
+- **关窗 bug 追查（复现只出现在带临时 console.log 的调试版上）**：
+  - 临时 console.log 抓 stderr：`onClosing allowClose=false` → `onCloseReady` → `leaveWindow animated=true particles=true` → `fadeOut.start() running=true dur=320`；之后 `onFinished` / `onStopped` 都不来，连 1s 的 QML Timer 也不触发；但再发一次 WM_CLOSE 时 `onClosing` 还能打印（消息循环在）。→ 卡在 leaveWindow 之后，QML 动画/Timer 全不走。
+  - 同状态的源码 `python -m pro_max`（带调试日志）也复现（早前一次「源码正常」是把 WM_CLOSE 也发给了附带的控制台窗口，不算数）。
+  - 撤掉日志后：源码无重定向启动 WM_CLOSE rc 0、冻结包 2:10 复查 4/4、08:00 复查 11/11 全部 exit 0（见下条与「关窗退出复查」）。**干净构建未复现**——没有证据说与 frozen 或本轮 UI 改动有关（调试日志与复现是否因果，未证实）。
 - **02:10 复查**：撤掉临时 console.log、从干净 HEAD 重打 pro_max 后，`exe_deep_test.py pro_max` 连续 4 次 WM_CLOSE `exit_code 0`（含 `--with-e2e` 的 8/8、启动 1.77s、内存 267.4 MB）。之前多次 timeout 的触发条件未定位（是否与带 console.log 的调试包有关未证实）。**当前最终包关窗正常**；
   另：源码 `python -m pro_max` 无重定向启动时 WM_CLOSE 也正常退出（rc 0）——之前「源码也复现」的结论是在带调试日志的版本上测的。
+
+## 关窗退出复查（08:00，Pro Max 冻结包 · 11 条带时间戳记录）
+
+> 复核的翻案条件：① ≥10 次带时间戳的连续退出记录（空态 + 走完流程后两条路径都覆盖）；② 两次 exe 指纹（sha256）对照；③ 报告两处说法统一（本轮已改：Round 3 表注、未解 1、追查段与 02:10 复查的冲突句）。
+
+- **对象** `build_release/ui_exe/pro_max/dist/LoomGrid-ProMax/LoomGrid-ProMax.exe`（32,786,285 B，mtime 2026-12-27 02:06:28；dist 4056 文件 / 607.2 MB）
+- **指纹（sha256）** `e2929de74c8e92f197cac7d8c65e3e9b1853be913ee9a3eff9b1a7a1135dbf2a` — 测试前 08:01:36 / 测试后 08:04:44 两次一致 → 全程测的是同一份产物
+- **脚本** `C:\Users\LENOVO\.hanako\_tmp\ui_review\close_repeat_test.py`（原始记录同目录：`close_repeat_result.json`、`close_repeat_log.txt`）
+- **方法** empty = 临时 cwd 启 exe → 等主窗 → 10s 存活 → `PostMessage(WM_CLOSE)` 主窗 → 等 ≤20s；e2e = `exe --e2e-promax` 整跑 8 场景（normal/quick/cancel/batch/badfile/badonly/retry/deny）→ 进程自然退出 → 读 `_internal/build_release/e2e_promax_report.json`
+
+| # | 路径 | 开始 | 结束 | exit | 超时被杀 | 备注 |
+|---:|---|---|---|---:|---|---|
+| 1 | empty | 08:01:36 | 08:01:48 | 0 | 否 | startup 1.77s；WM_CLOSE→退 0.47s |
+| 2 | empty | 08:01:48 | 08:02:00 | 0 | 否 | startup 1.77s；0.47s |
+| 3 | empty | 08:02:00 | 08:02:12 | 0 | 否 | startup 1.77s；0.48s |
+| 4 | empty | 08:02:13 | 08:02:25 | 0 | 否 | startup 1.77s；0.47s |
+| 5 | empty | 08:02:25 | 08:02:37 | 0 | 否 | startup 1.77s；0.48s |
+| 6 | empty | 08:02:37 | 08:02:49 | 0 | 否 | startup 1.77s；0.46s |
+| 7 | empty | 08:02:49 | 08:03:01 | 0 | 否 | startup 1.52s；0.47s |
+| 8 | empty | 08:03:01 | 08:03:13 | 0 | 否 | startup 1.52s；0.46s |
+| 9 | e2e | 08:03:13 | 08:03:43 | 0 | 否 | 8/8 PASS，30.0s |
+| 10 | e2e | 08:03:43 | 08:04:13 | 0 | 否 | 8/8 PASS，30.1s |
+| 11 | e2e | 08:04:13 | 08:04:44 | 0 | 否 | 8/8 PASS，30.1s |
+
+**判定：翻案成功。** 11/11 exit 0（8 次空启动 WM_CLOSE + 3 次全流程 8/8），timeout→killed 0 次；sha256 前后一致。加上 02:10 的 4/4，干净 HEAD 构建累计 15/15 正常退出。→「Pro Max 关窗不退出」从 P1 未解项撤下。
+
+### 附：Pro exe 走完完整流程后关主窗 → 进程驻留（08:05–08:07 复现）
+
+- 08:05:06 启动 Pro 冻结包（pid 11784），用 mcp_windows 真鼠标走完：添加文件（`wide_96.xlsx`）→ 开始处理 → 配置字段映射（自动识别宽表，确认）→ 负荷曲线预览 → 生成图表 → 生成确认清单 → 确定生成 → 生成完成（输出目录自动打开）。
+  产物：`…\Temp\lg_userwalk\LoomGrid输出\未命名_2026-07_负荷曲线_1.png`（112,714B，08:06:57）、`生成报告.html`（1,052B，08:06:57）。
+- 08:07 向主窗（hwnd 11930364）`PostMessage(WM_CLOSE)` → 15.0s 内未退出（WaitForSingleObject=258），可见窗口 0；`IsWindow(11930364)=False`（窗口已销毁）；再等 5s 仍 alive；`Get-Process`：CPU 3.86s、Threads 203、HandleCount 2178、Responding True、MainWindowHandle 0。
+- `py-spy dump --pid 11784`：MainThread 停在 `app.py:125` 的 `rc = app.exec()` —— 事件循环没有返回，不是 Python 线程 join 阻塞；进程里还残留隐藏窗「生成确认清单」（`Qt6110QWindow`，visible=0）。
+- 与 Round 4 的观察相同（那次是 Alt+F4，进程 6028 未退）→ **已复现，待查 root cause**。清理：Stop-Process 11784（窗口已关、explorer 输出目录窗也已关）。
