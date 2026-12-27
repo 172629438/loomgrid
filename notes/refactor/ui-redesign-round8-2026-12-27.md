@@ -44,12 +44,12 @@
 
 ## 七、验收证据
 
-- `python -m pytest tests -q` → **1402 passed**（1397 + 本轮新 5 条），199 subtests
+- `python -m pytest tests -q` → **1403 passed**（1397 + 本轮新 6 条），199 subtests
 - `tools/parity_pro.py` / `tools/parity_pro_max.py` → ALL GREEN
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS；`tools/user_walkthrough.py` → PASS
-- 21:02:50 验收包（commit `9278c13`）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
+- 21:12:01 验收包（commit `65a044c`，含复核跟进）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
 - e2e_pro 报告有 18 条 warnings，全是 `QML Settings: Failed to initialize QSettings`（离屏临时环境无 organization 所致，既有）；e2e_promax 0 条
-- 代码提交：`a488ae1`（实现）→ `9278c13`（测试 + 工具 + 裁定文档）
+- 代码提交：`a488ae1`（实现）→ `9278c13`（测试 + 工具 + 裁定文档）→ `65a044c`（复核跟进：C15 测试补强 + 裁定书行数改正）
 
 ## 仍未做
 
