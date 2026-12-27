@@ -11,13 +11,20 @@ QtObject {
     readonly property bool active: current !== null
 
     signal displayRequested()
+
     signal returnPreviewRequested()
     signal closeRequested()
+
     signal logRequested(string message)
     signal statusRequested(string message)
 
+    // QML 内部信号，用于主窗错误提示条和结构化日志计数。
+    // 不要求 Python bridge 新增信号。
+    signal errorReported(string title, string message)
+
     function enqueue(item) {
-        let next = pending.slice()
+        const next = pending.slice()
+
         next.push(item)
 
         pending = next
@@ -30,10 +37,11 @@ QtObject {
         if (current !== null || pending.length === 0)
             return
 
-        let next = pending.slice()
+        const next = pending.slice()
+        const item = next.shift()
 
-        current = next.shift()
         pending = next
+        current = item
 
         displayRequested()
     }
@@ -41,32 +49,40 @@ QtObject {
     function information(title, message) {
         enqueue({
             kind: "information",
-            title: title,
-            message: message
+            title: String(title || "提示"),
+            message: String(message || "")
         })
     }
 
     function warning(title, message) {
         enqueue({
             kind: "warning",
-            title: title,
-            message: message
+            title: String(title || "提示"),
+            message: String(message || "")
         })
     }
 
     function error(title, message) {
+        const errorTitle = String(title || "错误")
+        const errorMessage = String(message || "")
+
+        errorReported(
+            errorTitle,
+            errorMessage
+        )
+
         enqueue({
             kind: "error",
-            title: title,
-            message: message
+            title: errorTitle,
+            message: errorMessage
         })
     }
 
     function question(title, message, callback) {
         enqueue({
             kind: "question",
-            title: title,
-            message: message,
+            title: String(title || "确认"),
+            message: String(message || ""),
             callback: callback
         })
     }
@@ -75,7 +91,7 @@ QtObject {
         enqueue({
             kind: "generation",
             title: "生成完成",
-            message: message,
+            message: String(message || ""),
             directory: directory,
             report: report,
             canReturn: canReturn
@@ -88,6 +104,7 @@ QtObject {
 
         const item = current
 
+        // 先释放当前通知，允许回调过程中安全入队下一条消息。
         current = null
 
         if (item.kind === "question") {
@@ -95,9 +112,11 @@ QtObject {
                 item.callback(action === "yes")
         } else if (item.kind === "generation") {
             if (action === "openDirectory") {
-                tools.openDirectory(item.directory)
+                if (item.directory)
+                    tools.openDirectory(item.directory)
             } else if (action === "copyDirectory") {
-                tools.copyDirectory(item.directory)
+                if (item.directory)
+                    tools.copyDirectory(item.directory)
             } else if (action === "openReport") {
                 if (item.report)
                     tools.openReport(item.report)
@@ -114,15 +133,24 @@ QtObject {
         target: root.tools
 
         function onInformationRequested(title, message) {
-            root.information(title, message)
+            root.information(
+                title,
+                message
+            )
         }
 
         function onWarningRequested(title, message) {
-            root.warning(title, message)
+            root.warning(
+                title,
+                message
+            )
         }
 
         function onErrorRequested(title, message) {
-            root.error(title, message)
+            root.error(
+                title,
+                message
+            )
         }
 
         function onImportConfirmRequested(message) {

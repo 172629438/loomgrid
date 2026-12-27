@@ -276,20 +276,22 @@ def run_pro(app, out_dir, theme='deep'):
                 pass
         sh.pump(20)
 
-    # 时段策略管理器（主窗按钮 → 窗口）
-    btn = None
+    # 时段策略管理器（2026-12-27 Fluent 重构：主窗按钮已移除，入口在 工具 菜单）
+    # → 直接调 StrategyManager 的 openManager()（与菜单项同一条路径）
+    from PySide6.QtCore import QMetaObject
+    sm = None
     for o in root.findChildren(QObject):
         try:
-            t = o.property('text')
-            if t is not None and str(t).startswith('时段策略') and o.property('visible') is True:
-                btn = o
+            if 'StrategyManager' in o.metaObject().className():
+                sm = o
                 break
         except Exception:  # noqa: BLE001
             pass
-    if btn is not None:
-        p = btn.mapToScene(QPointF(btn.width() / 2.0, btn.height() / 2.0))
-        QTest.mouseClick(root, Qt.MouseButton.LeftButton,
-                         Qt.KeyboardModifier.NoModifier, p.toPoint())
+    if sm is not None:
+        try:
+            QMetaObject.invokeMethod(sm, 'openManager')
+        except Exception:  # noqa: BLE001
+            pass
         sh.pump(30)
         w = sh.find_top('充放时段策略管理')
         if w is not None:

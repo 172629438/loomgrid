@@ -168,9 +168,13 @@ def _probe_from_list(app, bridge, btns, idx, key):
 
 
 def _main_buttons(root):
-    """Pro 主窗自己的按钮（文本白名单 + 只 LgBtn/CheckBox + 取消只要 danger 那个）。"""
-    names = ('时段策略', '打开输出', '切换主题', '添加文件', '移除选中',
-             '清空', '开始处理', '取消', '快速模式')
+    """Pro 主窗自己的按钮（文本白名单 + 只 LgBtn/CheckBox + 取消只要 danger 那个）。
+
+    2026-12-27 Fluent 重构：主窗的「时段策略」「切换主题」已移到菜单（工具 / 视图），
+    新增的是「展开日志/收起日志」。
+    """
+    names = ('打开输出', '添加文件', '移除选中',
+             '清空', '开始处理', '取消', '快速模式', '日志')
     out = []
     for o in root.findChildren(QObject):
         try:
@@ -303,19 +307,22 @@ def _survey(app, bundle, case, outdir):
         return _probe_from_list(app, bridge, btns, _survey.idx, 'main')
 
     if key == 'strategy':
-        # 主窗（空）→ 点「时段策略」→ StrategyManager 窗口
-        btn = None
+        # 主窗空态 → 工具菜单 → 充放时段策略管理（直接调 StrategyManager.openManager）
+        from PySide6.QtCore import QMetaObject
+        sm = None
         for o in root.findChildren(QObject):
             try:
-                t = o.property('text')
-                if t is not None and str(t).startswith('时段策略') and o.property('visible') is True:
-                    btn = o
+                if 'StrategyManager' in o.metaObject().className():
+                    sm = o
                     break
             except Exception:  # noqa: BLE001
                 continue
-        if btn is None:
-            return {'key': key, 'idx': _survey.idx, 'error': 'no 时段策略 button'}
-        _click(btn)
+        if sm is None:
+            return {'key': key, 'idx': _survey.idx, 'error': 'no StrategyManager object'}
+        try:
+            QMetaObject.invokeMethod(sm, 'openManager')
+        except Exception as e:  # noqa: BLE001
+            return {'key': key, 'idx': _survey.idx, 'error': 'openManager: %r' % (e,)}
         for _ in range(120):
             app.processEvents()
             time.sleep(0.05)

@@ -9,28 +9,128 @@ MenuBar {
 
     required property bool editable
     required property bool hasFiles
+    required property bool hasSelection
     required property bool canStart
+
     required property bool darkMode
+    required property bool compactMode
+    required property bool logExpanded
 
     signal addRequested()
+    signal addFolderRequested()
+    signal removeRequested()
     signal clearRequested()
+    signal selectAllRequested()
+
     signal startRequested()
+
     signal toggleThemeRequested()
+    signal toggleLogRequested()
+    signal densityRequested(bool compact)
+    signal resetLayoutRequested()
+
+    signal strategyRequested()
+
+    signal manualRequested()
+    signal shortcutsRequested()
+
     signal exitRequested()
 
+    implicitHeight: theme.menuBarHeight
+    height: implicitHeight
+
+    leftPadding: theme.sp2
+    rightPadding: theme.sp2
+    topPadding: 0
+    bottomPadding: 0
+
+    spacing: theme.sp1
+
+    font.pixelSize: theme.fControl
+
+    background: Rectangle {
+        color: theme.surface
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+
+            height: 1
+            color: theme.borderSubtle
+        }
+    }
+
+    delegate: MenuBarItem {
+        id: menuEntry
+
+        implicitHeight: root.height
+
+        leftPadding: theme.sp3
+        rightPadding: theme.sp3
+        topPadding: 0
+        bottomPadding: 0
+
+        font.pixelSize: theme.fControl
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: menuEntry.highlighted
+                   ? theme.surfacePressed
+                   : menuEntry.hovered
+                     ? theme.surfaceHover
+                     : theme.transparent
+        }
+    }
+
+    // ============================================================
+    // 文件
+    // ============================================================
+
     Menu {
-        title: "文件"
+        title: "文件(&F)"
 
         Action {
-            text: "添加表格文件..."
+            text: "添加文件..."
             shortcut: "Ctrl+O"
+
             enabled: root.editable
 
             onTriggered: root.addRequested()
         }
 
         Action {
-            text: "清空文件列表"
+            text: "添加文件夹..."
+
+            enabled: root.editable
+
+            onTriggered: root.addFolderRequested()
+        }
+
+        MenuSeparator {}
+
+        Action {
+            text: "全选"
+            shortcut: "Ctrl+A"
+
+            enabled: root.hasFiles
+
+            onTriggered: root.selectAllRequested()
+        }
+
+        Action {
+            text: "移除选中"
+            shortcut: "Del"
+
+            enabled: root.editable && root.hasSelection
+
+            onTriggered: root.removeRequested()
+        }
+
+        Action {
+            text: "清空列表"
+
             enabled: root.editable && root.hasFiles
 
             onTriggered: root.clearRequested()
@@ -40,15 +140,15 @@ MenuBar {
 
         Action {
             text: "开始处理"
+            shortcut: "Ctrl+Enter"
+
             enabled: root.canStart
 
             onTriggered: root.startRequested()
         }
 
-        MenuSeparator {}
-
         Action {
-            text: "打开输出文件夹"
+            text: "打开输出目录"
 
             onTriggered: root.tools.openOutput()
         }
@@ -56,7 +156,128 @@ MenuBar {
         MenuSeparator {}
 
         Action {
+            text: "退出"
+            shortcut: "Alt+F4"
+
+            onTriggered: root.exitRequested()
+        }
+    }
+
+    // ============================================================
+    // 视图
+    // ============================================================
+
+    Menu {
+        title: "视图(&V)"
+
+        Action {
+            text: "处理日志"
+            shortcut: "Ctrl+L"
+
+            checkable: true
+            checked: root.logExpanded
+
+            onTriggered: root.toggleLogRequested()
+        }
+
+        MenuSeparator {}
+
+        Menu {
+            title: "主题"
+
+            // 当前桥接层仅提供双主题切换，不伪造系统跟随能力。
+            Action {
+                text: "跟随系统（暂不可用）"
+
+                enabled: false
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                text: "浅色"
+
+                checkable: true
+                autoExclusive: true
+
+                checked: !root.darkMode
+
+                onTriggered: {
+                    if (root.darkMode)
+                        root.toggleThemeRequested()
+                }
+            }
+
+            MenuItem {
+                text: "深色"
+
+                checkable: true
+                autoExclusive: true
+
+                checked: root.darkMode
+
+                onTriggered: {
+                    if (!root.darkMode)
+                        root.toggleThemeRequested()
+                }
+            }
+        }
+
+        Menu {
+            title: "界面密度"
+
+            MenuItem {
+                text: "标准"
+
+                checkable: true
+                autoExclusive: true
+
+                checked: !root.compactMode
+
+                onTriggered: root.densityRequested(false)
+            }
+
+            MenuItem {
+                text: "紧凑"
+
+                checkable: true
+                autoExclusive: true
+
+                checked: root.compactMode
+
+                onTriggered: root.densityRequested(true)
+            }
+        }
+
+        MenuSeparator {}
+
+        Action {
+            text: "重置窗口布局"
+
+            onTriggered: root.resetLayoutRequested()
+        }
+    }
+
+    // ============================================================
+    // 工具
+    // ============================================================
+
+    Menu {
+        title: "工具(&T)"
+
+        Action {
+            text: "充放时段策略管理..."
+
+            enabled: root.editable
+
+            onTriggered: root.strategyRequested()
+        }
+
+        MenuSeparator {}
+
+        Action {
             text: "导入配置..."
+
             enabled: root.editable
 
             onTriggered: importDialog.open()
@@ -67,62 +288,88 @@ MenuBar {
 
             onTriggered: exportDialog.open()
         }
+    }
+
+    // ============================================================
+    // 帮助
+    // ============================================================
+
+    Menu {
+        title: "帮助(&H)"
+
+        Action {
+            text: "使用手册"
+            shortcut: "F1"
+
+            onTriggered: root.manualRequested()
+        }
+
+        Action {
+            text: "快捷键说明"
+
+            onTriggered: root.shortcutsRequested()
+        }
 
         MenuSeparator {}
 
         Action {
-            text: "退出"
-            shortcut: "Ctrl+Q"
-
-            onTriggered: root.exitRequested()
-        }
-    }
-
-    Menu {
-        title: "视图"
-
-        Action {
-            text: "深色模式"
-            shortcut: "Ctrl+T"
-
-            checkable: true
-            checked: root.darkMode
-
-            onTriggered: root.toggleThemeRequested()
-        }
-    }
-
-    Menu {
-        title: "帮助"
-
-        Action {
-            text: "关于"
+            text: "关于 LoomGrid Pro"
 
             onTriggered: root.tools.showAbout()
         }
     }
 
+    // ============================================================
+    // 兼容快捷键
+    //
+    // Enter 与 Return 在 Qt 中可能对应不同的键值。
+    // 菜单承担 Ctrl+Enter，额外兼容主键盘 Ctrl+Return。
+    // ============================================================
+
     Shortcut {
-        sequence: "F5"
-        context: Qt.ApplicationShortcut
+        sequences: ["Ctrl+Return", "F5"]
+
+        context: Qt.WindowShortcut
 
         enabled: root.canStart
 
         onActivated: root.startRequested()
     }
 
+    Shortcut {
+        sequence: "Ctrl+T"
+
+        context: Qt.WindowShortcut
+
+        onActivated: root.toggleThemeRequested()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Q"
+
+        context: Qt.WindowShortcut
+
+        onActivated: root.exitRequested()
+    }
+
+    // ============================================================
+    // 原有配置导入 / 导出
+    // ============================================================
+
     NativeDialogs.FileDialog {
         id: importDialog
 
         title: "导入配置"
+
         fileMode: NativeDialogs.FileDialog.OpenFile
 
         nameFilters: [
-            "JSON配置文件 (*.json)"
+            "JSON 配置文件 (*.json)"
         ]
 
         onAccepted: {
-            root.tools.requestImportConfig(selectedFile)
+            if (root.editable)
+                root.tools.requestImportConfig(selectedFile)
         }
     }
 
@@ -130,12 +377,13 @@ MenuBar {
         id: exportDialog
 
         title: "导出配置"
+
         fileMode: NativeDialogs.FileDialog.SaveFile
 
         defaultSuffix: "json"
 
         nameFilters: [
-            "JSON配置文件 (*.json)"
+            "JSON 配置文件 (*.json)"
         ]
 
         onAccepted: {

@@ -1,188 +1,1428 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs
+import QtQuick.Dialogs as NativeDialogs
+import QtCore as Core
 import "strategy"
 
 ApplicationWindow {
     id: win
+
     width: 1120
     height: 760
     minimumWidth: 960
-    minimumHeight: 560
+    minimumHeight: 600
     visible: true
-    title: "LoomGrid Pro"
-    color: theme.bgBase
 
-    palette.window: theme.bgPanel
+    title: "LoomGrid Pro — 负荷曲线批量生成"
+    color: theme.bg
+
+    palette.window: theme.surface
     palette.windowText: theme.textPrimary
-    palette.base: theme.bgRaised
+    palette.base: theme.surfaceInput
+    palette.alternateBase: theme.surfaceSubtle
     palette.text: theme.textPrimary
-    palette.button: theme.bgRaised
+    palette.button: theme.surfaceRaised
     palette.buttonText: theme.textPrimary
     palette.highlight: theme.accent
-    palette.highlightedText: theme.accentInk
+    palette.highlightedText: theme.onAccent
     palette.placeholderText: theme.textTertiary
-    palette.mid: theme.lineSubtle
+    palette.mid: theme.border
+    palette.light: theme.borderSubtle
+    palette.dark: theme.borderStrong
+    palette.toolTipBase: theme.surfaceRaised
+    palette.toolTipText: theme.textPrimary
+    palette.accent: theme.accent
 
-    property string logBuffer: ""
-    // compact 断点：窄窗自动收起日志面板（可手动展开）
-    property bool logExpanded: true
-    onWidthChanged: if (width < 1000) logExpanded = false
+    font.pixelSize: theme.fControl
 
-    // 子组件属性与 context property 同名（tools）时，`tools: tools` 会自引用成 undefined
-    // （Qt 6 绑定作用域先看对象自身属性）。由根窗口接住 context property，再显式传下去。
+    // 显式桥接 context property，避免子组件同名属性遮蔽。
     readonly property var toolsBridge: tools
 
+    readonly property bool running: app.busy
+    readonly property bool scanning: app.input.scanning
+    readonly property bool editable: !running && !scanning
+    readonly property bool hasFiles: app.files.length > 0
+    readonly property bool canStart: editable && hasFiles
+
+    readonly property int fileCount: filePanel.rows.length
+    readonly property int selectedCount: filePanel.selectedPaths.length
+
+    readonly property bool progressKnown: app.progressMax > 0
+
+    readonly property real progressRatio: {
+        if (!progressKnown)
+            return 0
+
+        return Math.max(
+            0,
+            Math.min(1, app.progress / app.progressMax)
+        )
+    }
+
+    readonly property string progressText:
+        progressKnown
+        ? Math.round(progressRatio * 100) + "%"
+        : ""
+
+    // -1 表示沿用设计系统提供的默认密度。
+    property int densityOverride: -1
+
+    readonly property bool compactMode:
+        densityOverride < 0
+        ? theme.compact
+        : densityOverride === 1
+
+    property bool logExpanded: false
+
+    readonly property int logBodyHeight:
+        Math.max(
+            120,
+            Math.min(180, Math.round(height * 0.23))
+        )
+
+    property string transientStatus: ""
+    property string lastError: ""
+
+    // 仅保存真实生成通知返回的数据，不从日志推断处理结果。
+    property var generationResult: null
+
+    property bool cancellationRequested: false
+    property int taskSerial: 0
+
+    readonly property string queueSignature: {
+        const paths = []
+
+        for (let i = 0; i < filePanel.rows.length; ++i)
+            paths.push(filePanel.rows[i].path)
+
+        return JSON.stringify(paths)
+    }
+
+    readonly property bool hasGenerationResult:
+        generationResult !== null
+        && generationResult.signature === queueSignature
+
+    readonly property string statusText: {
+        if (scanning)
+            return "正在读取文件信息…"
+
+        if (running && cancellationRequested)
+            return "正在取消处理…"
+
+        if (running)
+            return app.status || "正在处理"
+
+        if (transientStatus.length > 0)
+            return transientStatus
+
+        return app.status || "就绪"
+    }
+
+    readonly property string fileSummary: {
+        let text = fileCount > 0
+                   ? "共 " + fileCount + " 个文件"
+                   : "0 个文件"
+
+        if (fileCount > 0 && filePanel.stats.size_text)
+            text += "  ·  " + filePanel.stats.size_text
+
+        if (filePanel.stats.unknown)
+            text += "  ·  " + filePanel.stats.unknown + " 个大小未知"
+
+        return text + "  ·  已选 " + selectedCount + " 个"
+    }
+
+    Core.Settings {
+        id: workspaceSettings
+
+        category: "Pro/MainWorkspace"
+
+        property bool logOpen: false
+        property int density: -1
+    }
+
+    Timer {
+        id: statusTimer
+
+        interval: 5000
+        repeat: false
+
+        onTriggered: win.transientStatus = ""
+    }
+
+    onWidthChanged: {
+        // 窄窗自动收起日志，仍允许用户手动重新展开。
+        if (width < 1000)
+            logExpanded = false
+    }
+
+    onRunningChanged: {
+        cancellationRequested = false
+
+        if (running) {
+            ++taskSerial
+            generationResult = null
+            transientStatus = ""
+            statusTimer.stop()
+        }
+    }
+
+    function showStatus(message) {
+        transientStatus = String(message || "")
+
+        if (transientStatus.length > 0)
+            statusTimer.restart()
+        else
+            statusTimer.stop()
+    }
+
+    function setLogExpanded(expanded) {
+        logExpanded = expanded
+        workspaceSettings.logOpen = expanded
+
+        if (expanded)
+            Qt.callLater(scrollLogToEnd)
+    }
+
+    function toggleLog() {
+        setLogExpanded(!logExpanded)
+    }
+
+    function scrollLogToEnd() {
+        if (logExpanded && logArea.count > 0)
+            logArea.positionViewAtEnd()
+    }
+
+    function setCompactMode(compact) {
+        densityOverride = compact ? 1 : 0
+        workspaceSettings.density = densityOverride
+    }
+
+    function resetLayout() {
+        if (visibility === Window.Maximized
+                || visibility === Window.FullScreen) {
+            showNormal()
+        }
+
+        width = 1120
+        height = 760
+
+        densityOverride = -1
+        workspaceSettings.density = -1
+
+        setLogExpanded(false)
+
+        filePanel.resetColumns()
+
+        showStatus("已重置窗口布局")
+    }
+
+    function requestAddFiles() {
+        if (editable)
+            fileDialog.open()
+    }
+
+    function requestAddFolder() {
+        if (editable)
+            folderDialog.open()
+    }
+
+    function startProcessing() {
+        if (!canStart)
+            return
+
+        lastError = ""
+        generationResult = null
+
+        app.start()
+    }
+
+    function retryFailed() {
+        if (!editable || !app.canRetryFailed)
+            return
+
+        lastError = ""
+        generationResult = null
+
+        app.retryFailed()
+    }
+
+    function requestCancel() {
+        if (!running || cancellationRequested || notices.active)
+            return
+
+        const serial = taskSerial
+
+        notices.question(
+            "取消处理",
+            "确定取消当前处理任务？\n已经完成的输出文件将保留。",
+            function(accepted) {
+                if (!accepted
+                        || !win.running
+                        || win.taskSerial !== serial
+                        || win.cancellationRequested) {
+                    return
+                }
+
+                win.cancellationRequested = true
+                app.cancel()
+            }
+        )
+    }
+
+    function showManual() {
+        notices.information(
+            "使用手册",
+            "添加文件\n"
+            + "点击工具栏中的「添加文件」，或将 Excel、CSV 文件及文件夹拖入文件区。\n\n"
+            + "检查文件\n"
+            + "单击选择文件，按住 Ctrl 可多选，按住 Shift 可连续选择。"
+            + "双击文件可打开所在位置，右键可查看完整路径和文件详情。\n\n"
+            + "开始处理\n"
+            + "点击「开始处理」，根据提示完成字段映射、预览及导出确认。\n\n"
+            + "快速模式\n"
+            + "启用后跳过预览设置，但仍需确认生成。\n\n"
+            + "查看结果\n"
+            + "生成完成后可打开输出目录。处理过程及错误信息可在「处理日志」中查看。"
+        )
+    }
+
+    function showShortcuts() {
+        notices.information(
+            "快捷键说明",
+            "Ctrl+O          添加文件\n"
+            + "Ctrl+A          全选文件\n"
+            + "Del               移除选中\n"
+            + "Backspace    移除选中（文件列表内）\n"
+            + "Ctrl+Enter    开始处理\n"
+            + "F5                开始处理（兼容快捷键）\n"
+            + "Ctrl+L          展开或收起处理日志\n"
+            + "Ctrl+T          切换浅色与深色主题\n"
+            + "Esc              取消运行任务 / 取消文件选择\n"
+            + "F1                使用手册\n"
+            + "Alt+F4          退出\n"
+            + "Ctrl+Q          退出（兼容快捷键）"
+        )
+    }
+
+    function showGenerationResult() {
+        if (!hasGenerationResult)
+            return
+
+        notices.information(
+            "处理结果",
+            generationResult.message
+            + (
+                generationResult.directory
+                ? "\n\n输出目录：\n" + generationResult.directory
+                : ""
+            )
+        )
+    }
+
+    function openResultDirectory() {
+        if (hasGenerationResult && generationResult.directory)
+            toolsBridge.openDirectory(generationResult.directory)
+        else
+            toolsBridge.openOutput()
+    }
+
+    Component.onCompleted: {
+        densityOverride = workspaceSettings.density
+        logExpanded = width >= 1000 && workspaceSettings.logOpen
+
+        app.enableUiDialogs()
+    }
+
+    // ============================================================
+    // 菜单栏
+    // ============================================================
+
     menuBar: MainMenuBar {
+        id: mainMenu
+
         tools: win.toolsBridge
-        editable: !app.busy && !app.input.scanning
-        hasFiles: app.files.length > 0
-        canStart: !app.busy && !app.input.scanning && app.files.length > 0
+
+        editable: win.editable
+        hasFiles: win.hasFiles
+        hasSelection: win.selectedCount > 0
+        canStart: win.canStart
+
         darkMode: app.themeName === "deep"
-        onAddRequested: fileDialog.open()
+        compactMode: win.compactMode
+        logExpanded: win.logExpanded
+
+        onAddRequested: win.requestAddFiles()
+        onAddFolderRequested: win.requestAddFolder()
+
+        onRemoveRequested: filePanel.removeSelection()
         onClearRequested: filePanel.requestClear()
-        onStartRequested: app.start()
+        onSelectAllRequested: filePanel.selectAll()
+
+        onStartRequested: win.startProcessing()
+
         onToggleThemeRequested: app.toggleTheme()
+        onToggleLogRequested: win.toggleLog()
+
+        onDensityRequested: function(compact) {
+            win.setCompactMode(compact)
+        }
+
+        onResetLayoutRequested: win.resetLayout()
+
+        onStrategyRequested: strategyManager.openManager()
+
+        onManualRequested: win.showManual()
+        onShortcutsRequested: win.showShortcuts()
+
         onExitRequested: win.close()
     }
 
-    MainLogModel { id: logModel }
+    Shortcut {
+        sequence: "Esc"
+        context: Qt.WindowShortcut
+
+        enabled: win.running
+                 && !win.cancellationRequested
+                 && !notices.active
+                 && win.active
+
+        onActivated: win.requestCancel()
+    }
+
+    // ============================================================
+    // 文件命令工具条
+    // ============================================================
+
+    header: Rectangle {
+        id: commandBar
+
+        implicitHeight: win.compactMode ? 40 : theme.toolbarHeight
+        height: implicitHeight
+
+        color: theme.surface
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+
+            height: 1
+            color: theme.borderSubtle
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: theme.sp3
+            anchors.rightMargin: theme.sp4
+
+            spacing: theme.sp1
+
+            ToolButton {
+                id: addCommand
+
+                text: "添加文件..."
+                enabled: win.editable
+
+                implicitHeight: theme.controlHeight
+                implicitWidth: addContent.implicitWidth + 20
+
+                leftPadding: 10
+                rightPadding: 10
+                topPadding: 0
+                bottomPadding: 0
+
+                Accessible.name: "添加文件"
+
+                contentItem: RowLayout {
+                    id: addContent
+
+                    spacing: theme.sp2
+
+                    Item {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+
+                        Rectangle {
+                            anchors.centerIn: parent
+
+                            width: 14
+                            height: 2
+                            radius: 1
+
+                            color: addCommand.enabled
+                                   ? theme.accent
+                                   : theme.textDisabled
+                        }
+
+                        Rectangle {
+                            anchors.centerIn: parent
+
+                            width: 2
+                            height: 14
+                            radius: 1
+
+                            color: addCommand.enabled
+                                   ? theme.accent
+                                   : theme.textDisabled
+                        }
+                    }
+
+                    Text {
+                        text: addCommand.text
+
+                        color: addCommand.enabled
+                               ? theme.textPrimary
+                               : theme.textDisabled
+
+                        font.pixelSize: theme.fControl
+
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                background: Rectangle {
+                    radius: theme.radiusCtl
+
+                    color: !addCommand.enabled
+                           ? theme.transparent
+                           : addCommand.down
+                             ? theme.surfacePressed
+                             : addCommand.hovered
+                               ? theme.surfaceHover
+                               : theme.transparent
+
+                    border.width: addCommand.visualFocus ? 2 : 0
+                    border.color: theme.focus
+                }
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 700
+                ToolTip.text: "添加文件 (Ctrl+O)"
+
+                onClicked: win.requestAddFiles()
+            }
+
+            LgBtn {
+                text: "移除选中"
+                variant: "ghost"
+
+                enabled: win.editable && win.selectedCount > 0
+
+                onClicked: filePanel.removeSelection()
+            }
+
+            LgBtn {
+                text: "清空列表"
+                variant: "ghost"
+
+                enabled: win.editable && win.hasFiles
+
+                onClicked: filePanel.requestClear()
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 20
+                Layout.leftMargin: theme.sp2
+                Layout.rightMargin: theme.sp2
+
+                color: theme.border
+            }
+
+            LgBtn {
+                text: "打开输出目录"
+                variant: "ghost"
+
+                onClicked: win.toolsBridge.openOutput()
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+        }
+    }
+
+    // ============================================================
+    // 日志及通知模型
+    // ============================================================
+
+    MainLogModel {
+        id: logModel
+
+        maximumBlockCount: 2000
+
+        onAppended: {
+            if (win.logExpanded)
+                Qt.callLater(win.scrollLogToEnd)
+        }
+    }
 
     MainNoticeQueue {
         id: notices
+
         tools: win.toolsBridge
     }
 
     Connections {
         target: notices
-        function onLogRequested(message) { logModel.appendMessage(message) }
-        function onStatusRequested(message) { win.logBuffer += message + "\n" }
-        function onDisplayRequested() { noticeDialog.open() }
+
+        function onLogRequested(message) {
+            logModel.appendMessage(message)
+        }
+
+        function onStatusRequested(message) {
+            win.showStatus(message)
+        }
+
+        function onErrorReported(title, message) {
+            const text = title
+                         ? title + "：" + message
+                         : message
+
+            win.lastError = text
+
+            logModel.appendError(text)
+        }
+
+        function onDisplayRequested() {
+            const item = notices.current
+
+            if (item && item.kind === "generation") {
+                win.generationResult = {
+                    message: String(item.message || "生成完成"),
+                    directory: item.directory || "",
+                    report: item.report || "",
+                    signature: win.queueSignature
+                }
+
+                win.showStatus(
+                    app.canRetryFailed
+                    ? "处理完成，部分文件失败"
+                    : "生成完成"
+                )
+            }
+
+            noticeDialog.open()
+        }
+
         function onCurrentChanged() {
             if (notices.current === null)
                 noticeDialog.close()
         }
-        function onCloseRequested() { win.close() }
+
+        function onCloseRequested() {
+            win.close()
+        }
     }
+
+    // ============================================================
+    // 主工作区：文件队列 / 任务操作 / 可折叠日志
+    // ============================================================
+
+    ColumnLayout {
+        id: workspace
+
+        anchors.fill: parent
+        spacing: 0
+
+        FileListPanel {
+            id: filePanel
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Layout.minimumHeight: 180
+
+            Layout.leftMargin: theme.sp4
+            Layout.rightMargin: theme.sp4
+            Layout.topMargin: theme.sp3
+
+            compactMode: win.compactMode
+            errorMessage: win.lastError
+
+            queueStatus: win.running
+                         ? "批次处理中"
+                         : win.hasGenerationResult
+                           ? "见处理结果"
+                           : "待处理"
+
+            onAddRequested: win.requestAddFiles()
+            onAddFolderRequested: win.requestAddFolder()
+
+            onDismissErrorRequested: win.lastError = ""
+
+            onErrorDetailsRequested: {
+                notices.information(
+                    "错误详情",
+                    win.lastError
+                )
+            }
+        }
+
+        // --------------------------------------------------------
+        // 任务操作栏
+        // --------------------------------------------------------
+
+        Item {
+            id: taskBar
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 56
+
+            RowLayout {
+                id: idleActions
+
+                anchors.fill: parent
+                anchors.leftMargin: theme.sp4
+                anchors.rightMargin: theme.sp4
+
+                spacing: theme.sp3
+
+                visible: !win.running
+
+                CheckBox {
+                    id: quickModeCheck
+
+                    text: "快速模式"
+
+                    enabled: win.editable
+                    checked: win.toolsBridge.quickMode
+
+                    implicitHeight: theme.controlHeight
+
+                    font.pixelSize: theme.fControl
+
+                    leftPadding: 0
+                    rightPadding: 0
+
+                    onToggled: {
+                        win.toolsBridge.setQuickMode(checked)
+                    }
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 700
+                    ToolTip.text: "跳过预览设置，仍需确认生成"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    visible: !win.hasGenerationResult
+
+                    text: "跳过预览，仍需确认生成"
+
+                    color: theme.textSecondary
+                    font.pixelSize: theme.fControl
+
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: resultSummary
+
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    visible: win.hasGenerationResult
+
+                    text: win.hasGenerationResult
+                          ? win.generationResult.message
+                            .replace(/[\r\n]+/g, " ")
+                          : ""
+
+                    textFormat: Text.PlainText
+
+                    color: app.canRetryFailed
+                           ? theme.warn
+                           : theme.ok
+
+                    font.pixelSize: theme.fControl
+
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+
+                    HoverHandler {
+                        id: resultHover
+                    }
+
+                    ToolTip.visible: resultHover.hovered
+                                     && resultSummary.truncated
+
+                    ToolTip.delay: 500
+                    ToolTip.text: resultSummary.text
+                }
+
+                LgBtn {
+                    visible: win.hasGenerationResult
+
+                    text: "查看结果"
+                    variant: "ghost"
+
+                    onClicked: win.showGenerationResult()
+                }
+
+                LgBtn {
+                    visible: win.hasGenerationResult
+                             && app.canRetryFailed
+
+                    text: "重试失败项"
+                    variant: "secondary"
+
+                    enabled: win.editable
+
+                    onClicked: win.retryFailed()
+                }
+
+                LgBtn {
+                    visible: win.hasGenerationResult
+                             && !app.canRetryFailed
+
+                    text: "打开输出目录"
+                    variant: "secondary"
+
+                    onClicked: win.openResultDirectory()
+                }
+
+                LgBtn {
+                    id: startButton
+
+                    Layout.preferredWidth: 116
+                    Layout.preferredHeight: theme.primaryHeight
+
+                    text: "开始处理"
+                    variant: "primary"
+                    size: "lg"
+
+                    enabled: win.canStart
+
+                    onClicked: win.startProcessing()
+                }
+            }
+
+            ColumnLayout {
+                id: runningActions
+
+                anchors.fill: parent
+                anchors.leftMargin: theme.sp4
+                anchors.rightMargin: theme.sp4
+                anchors.topMargin: theme.sp1
+                anchors.bottomMargin: theme.sp2
+
+                spacing: theme.sp1
+
+                visible: win.running
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    spacing: theme.sp3
+
+                    Text {
+                        text: win.cancellationRequested
+                              ? "正在取消处理…"
+                              : "正在处理"
+
+                        color: theme.textPrimary
+
+                        font.pixelSize: theme.fBodyStrong
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        visible: win.progressKnown
+
+                        text: app.progress + " / " + app.progressMax
+
+                        color: theme.textSecondary
+                        font.pixelSize: theme.fControl
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+
+                        text: app.status || ""
+
+                        textFormat: Text.PlainText
+
+                        color: theme.textSecondary
+                        font.pixelSize: theme.fControl
+
+                        elide: Text.ElideMiddle
+                    }
+
+                    Text {
+                        visible: win.progressKnown
+
+                        text: win.progressText
+
+                        color: theme.textPrimary
+
+                        font.pixelSize: theme.fControl
+                        font.weight: Font.DemiBold
+                    }
+
+                    LgBtn {
+                        visible: !win.cancellationRequested
+
+                        text: "取消处理"
+                        variant: "secondary"
+
+                        onClicked: win.requestCancel()
+                    }
+                }
+
+                Rectangle {
+                    id: progressTrack
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 4
+
+                    color: theme.borderSubtle
+                    radius: 2
+
+                    clip: true
+
+                    Rectangle {
+                        visible: win.progressKnown
+
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+
+                        width: parent.width * win.progressRatio
+
+                        radius: 2
+                        color: theme.accent
+                    }
+
+                    Rectangle {
+                        id: indeterminateIndicator
+
+                        visible: !win.progressKnown
+
+                        width: Math.max(48, progressTrack.width * 0.22)
+                        height: progressTrack.height
+
+                        radius: 2
+                        color: theme.accent
+
+                        NumberAnimation on x {
+                            running: win.running && !win.progressKnown
+
+                            from: -indeterminateIndicator.width
+                            to: progressTrack.width
+
+                            duration: 1300
+                            loops: Animation.Infinite
+
+                            easing.type: Easing.InOutQuad
+                        }
+                    }
+                }
+            }
+        }
+
+        // --------------------------------------------------------
+        // 日志折叠栏
+        // --------------------------------------------------------
+
+        Button {
+            id: logToggle
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+
+            text: "处理日志"
+
+            leftPadding: theme.sp4
+            rightPadding: theme.sp4
+            topPadding: 0
+            bottomPadding: 0
+
+            Accessible.name: win.logExpanded ? "收起日志" : "展开日志"
+
+            background: Rectangle {
+                color: logToggle.down
+                       ? theme.surfacePressed
+                       : logToggle.hovered
+                         ? theme.surfaceHover
+                         : theme.surface
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+
+                    height: 1
+                    color: theme.border
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+
+                    visible: logToggle.visualFocus
+
+                    color: theme.transparent
+                    border.width: 1
+                    border.color: theme.focus
+                }
+            }
+
+            contentItem: RowLayout {
+                spacing: theme.sp2
+
+                Text {
+                    Layout.preferredWidth: 14
+
+                    text: "›"
+
+                    color: theme.textSecondary
+
+                    font.pixelSize: 20
+
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+
+                    rotation: win.logExpanded ? 90 : 0
+                }
+
+                Text {
+                    text: "处理日志"
+
+                    color: theme.textPrimary
+
+                    font.pixelSize: theme.fControl
+                    font.weight: Font.DemiBold
+                }
+
+                Text {
+                    visible: logModel.count > 0
+
+                    text: logModel.count + " 条"
+
+                    color: theme.textTertiary
+
+                    font.pixelSize: theme.fCaption
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: logModel.errorCount + " 条错误"
+
+                    color: logModel.errorCount > 0
+                           ? theme.danger
+                           : theme.textSecondary
+
+                    font.pixelSize: theme.fCaption
+                }
+            }
+
+            ToolTip.visible: hovered
+            ToolTip.delay: 700
+
+            ToolTip.text: (
+                win.logExpanded ? "收起日志" : "展开日志"
+            ) + " (Ctrl+L)"
+
+            onClicked: win.toggleLog()
+        }
+
+        Rectangle {
+            id: logPanel
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: win.logBodyHeight
+
+            visible: win.logExpanded
+
+            color: theme.surfaceSubtle
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+
+                height: 1
+                color: theme.borderSubtle
+            }
+
+            ListView {
+                id: logArea
+
+                anchors.fill: parent
+                anchors.leftMargin: theme.sp4
+                anchors.rightMargin: theme.sp2
+                anchors.topMargin: theme.sp2
+                anchors.bottomMargin: theme.sp2
+
+                clip: true
+
+                model: logModel
+
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 2
+
+                ScrollBar.vertical: ScrollBar {}
+
+                delegate: Text {
+                    required property string line
+                    required property bool errorLine
+
+                    width: Math.max(0, logArea.width - 16)
+
+                    text: line
+                    textFormat: Text.PlainText
+
+                    color: errorLine
+                           ? theme.danger
+                           : theme.textSecondary
+
+                    font.pixelSize: theme.fMono
+
+                    wrapMode: Text.WrapAnywhere
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+
+                visible: logModel.count === 0
+
+                text: "暂无处理日志"
+
+                color: theme.textTertiary
+                font.pixelSize: theme.fControl
+            }
+        }
+    }
+
+    // ============================================================
+    // 状态栏
+    // ============================================================
+
+    footer: Rectangle {
+        id: statusBar
+
+        implicitHeight: theme.statusBarHeight
+        height: implicitHeight
+
+        color: theme.surfaceSubtle
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+
+            height: 1
+            color: theme.border
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: theme.sp4
+            anchors.rightMargin: theme.sp4
+
+            spacing: theme.sp4
+
+            Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
+                text: win.statusText
+                textFormat: Text.PlainText
+
+                color: win.running || win.scanning
+                       ? theme.accent
+                       : theme.textSecondary
+
+                font.pixelSize: theme.fStatus
+
+                elide: Text.ElideRight
+            }
+
+            Text {
+                text: win.fileSummary
+                textFormat: Text.PlainText
+
+                color: theme.textSecondary
+                font.pixelSize: theme.fStatus
+            }
+        }
+    }
+
+    // ============================================================
+    // 文件与文件夹选择
+    // ============================================================
+
+    NativeDialogs.FileDialog {
+        id: fileDialog
+
+        title: "选择负荷数据文件"
+
+        fileMode: NativeDialogs.FileDialog.OpenFiles
+
+        nameFilters: [
+            "Excel / CSV (*.xlsx *.xls *.xlsm *.xlsb *.csv)",
+            "Excel 文件 (*.xlsx *.xls *.xlsm *.xlsb)",
+            "CSV 文件 (*.csv)",
+            "所有文件 (*)"
+        ]
+
+        onAccepted: {
+            if (!win.editable || selectedFiles.length === 0)
+                return
+
+            win.lastError = ""
+
+            app.addFiles(selectedFiles)
+        }
+    }
+
+    NativeDialogs.FolderDialog {
+        id: folderDialog
+
+        title: "选择负荷数据文件夹"
+
+        onAccepted: {
+            if (!win.editable)
+                return
+
+            const urls = [selectedFolder]
+
+            // 复用现有文件夹拖放链路，不新增后台方法。
+            if (!app.input.canDrop(urls)) {
+                notices.warning(
+                    "无法添加文件夹",
+                    "所选文件夹无法读取，或不包含支持的数据文件。"
+                )
+
+                return
+            }
+
+            win.lastError = ""
+
+            app.input.dropFiles(urls)
+        }
+    }
+
+    // ============================================================
+    // 通知与确认对话框
+    // ============================================================
 
     Dialog {
         id: noticeDialog
 
         property var item: notices.current
 
+        readonly property bool generation:
+            !!item && item.kind === "generation"
+
+        readonly property bool question:
+            !!item && item.kind === "question"
+
+        readonly property bool errorNotice:
+            !!item && item.kind === "error"
+
+        parent: Overlay.overlay
+
         modal: true
+
         anchors.centerIn: parent
+
         width: Math.min(560, win.width - 48)
+
         closePolicy: Popup.NoAutoClose
+
         title: item ? (item.title || "提示") : "提示"
-        padding: 20
+
+        padding: theme.sp4
 
         background: Rectangle {
-            color: theme.bgPanel
-            radius: 12
+            color: theme.surfaceRaised
+
+            radius: theme.radiusPanel
+
             border.width: 1
-            border.color: theme.lineSubtle
+            border.color: theme.border
         }
 
         contentItem: ColumnLayout {
-            spacing: 12
+            spacing: theme.sp4
 
             ScrollView {
+                id: noticeScroll
+
                 Layout.fillWidth: true
-                Layout.maximumHeight: 320
+
+                Layout.preferredHeight: Math.max(
+                    48,
+                    Math.min(
+                        320,
+                        noticeMessage.contentHeight + 12
+                    )
+                )
+
                 clip: true
 
+                contentWidth: availableWidth
+
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
                 TextArea {
-                    text: noticeDialog.item ? (noticeDialog.item.message || "") : ""
-                    color: theme.textPrimary
+                    id: noticeMessage
+
+                    text: noticeDialog.item
+                          ? (noticeDialog.item.message || "")
+                          : ""
+
+                    textFormat: TextEdit.PlainText
+
+                    color: noticeDialog.errorNotice
+                           ? theme.danger
+                           : theme.textPrimary
+
+                    font.pixelSize: theme.fBody
+
                     readOnly: true
                     selectByMouse: true
+
                     wrapMode: TextEdit.Wrap
+
+                    padding: 0
                     background: null
                 }
             }
 
             Flow {
                 Layout.fillWidth: true
-                spacing: 8
+                Layout.preferredHeight: childrenRect.height
+
+                spacing: theme.sp2
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "generation"
+                    visible: noticeDialog.generation
+                             && !!noticeDialog.item.directory
+
                     text: "打开输出目录"
+                    variant: "primary"
+
                     onClicked: notices.resolve("openDirectory")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "generation"
+                    visible: noticeDialog.generation
+                             && !!noticeDialog.item.directory
+
                     text: "复制路径"
                     variant: "secondary"
+
                     onClicked: notices.resolve("copyDirectory")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "generation"
+                    visible: noticeDialog.generation
                              && !!noticeDialog.item.report
+
                     text: "打开报告"
                     variant: "secondary"
+
                     onClicked: notices.resolve("openReport")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "generation"
+                    visible: noticeDialog.generation
                              && app.canRetryFailed
+
                     text: "重试失败项"
                     variant: "secondary"
+
+                    enabled: win.editable
+
                     onClicked: {
                         notices.resolve("close")
-                        app.retryFailed()
+                        win.retryFailed()
                     }
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "generation"
+                    visible: noticeDialog.generation
                              && !!noticeDialog.item.canReturn
+
                     text: "返回预览"
                     variant: "secondary"
+
                     onClicked: notices.resolve("returnPreview")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "question"
+                    visible: noticeDialog.errorNotice
+                             || (
+                                 noticeDialog.generation
+                                 && app.canRetryFailed
+                             )
+
+                    text: "复制错误信息"
+                    variant: "secondary"
+
+                    onClicked: {
+                        noticeMessage.selectAll()
+                        noticeMessage.copy()
+                        noticeMessage.deselect()
+
+                        win.showStatus("已复制错误信息")
+                    }
+                }
+
+                LgBtn {
+                    visible: noticeDialog.question
+
                     text: "确认"
+                    variant: "primary"
+
                     onClicked: notices.resolve("yes")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind === "question"
+                    visible: noticeDialog.question
+
                     text: "取消"
                     variant: "secondary"
+
                     onClicked: notices.resolve("no")
                 }
 
                 LgBtn {
-                    visible: noticeDialog.item !== null
-                             && noticeDialog.item.kind !== "question"
+                    visible: !!noticeDialog.item
+                             && !noticeDialog.question
+
                     text: "关闭"
+
+                    variant: noticeDialog.generation
+                             ? "secondary"
+                             : "primary"
+
                     onClicked: notices.resolve("close")
                 }
             }
         }
     }
 
-    Component.onCompleted: app.enableUiDialogs()
-
-    // LgBtn 已提到 pro/qml/LgBtn.qml（Main / PreviewDialog / ExportConfirmDialog 共用）
+    // ============================================================
+    // 时段策略管理：入口仅在工具菜单
+    // ============================================================
 
     StrategyManager {
         id: strategyManager
+
         transientParent: win
     }
 
@@ -190,31 +1430,39 @@ ApplicationWindow {
         target: app.strategy
 
         function onStrategySelected(province) {
-            win.logBuffer += "已选择时段策略：" + province + "\n"
+            logModel.appendMessage(
+                "已选择时段策略：" + province
+            )
         }
 
         function onStrategySaved(province) {
-            win.logBuffer += "已保存时段策略：" + province + "\n"
+            logModel.appendMessage(
+                "已保存时段策略：" + province
+            )
         }
     }
 
-    FileDialog {
-        id: fileDialog
-        title: "选择负荷数据文件"
-        fileMode: FileDialog.OpenFiles
-        nameFilters: ["Excel / CSV (*.xlsx *.xls *.csv)", "所有文件 (*)"]
-        onAccepted: app.addFiles(selectedFiles)
-    }
+    // ============================================================
+    // 现有业务流程接线
+    // ============================================================
 
     Connections {
         target: app
-        function onLogLine(line) { win.logBuffer += line + "\n"; logModel.appendMessage(line) }
+
+        function onLogLine(line) {
+            logModel.appendMessage(line)
+        }
+
         function onDialogRequested(token, kind, payload) {
             if (kind === "preview") {
                 if (payload && payload.resume_preview === true) {
-                    // 从导出确认「返回预览窗口」：复用上次会话，新 token 重绑
-                    if (app.preview.resumeFor(token, (payload.highlight_flags || {}))) {
+                    // 返回预览时复用保留的预览会话，并重新绑定 token。
+                    if (app.preview.resumeFor(
+                            token,
+                            payload.highlight_flags || {}
+                        )) {
                         previewDlg.closingInternally = false
+
                         previewDlg.show()
                         previewDlg.raise()
                         previewDlg.requestActivate()
@@ -224,185 +1472,27 @@ ApplicationWindow {
                 } else {
                     previewDlg.openFor(token, payload)
                 }
-            }
-            else if (kind === "export_confirm") exportDlg.openFor(token, payload)
-            else if (kind === "mapping") mappingDlg.openFor(token, payload)
-        }
-    }
-
-    header: Rectangle {
-        height: 56
-        color: theme.bgPanel
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: theme.lineSubtle
-        }
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 20
-            anchors.rightMargin: 20
-            spacing: 12
-
-            Rectangle { width: 6; height: 22; radius: 3; color: theme.accent }
-            Text { text: "LoomGrid"; color: theme.textPrimary; font.pixelSize: theme.fs5; font.bold: true }
-            Text { text: "Pro"; color: theme.accent; font.pixelSize: theme.fs5; font.bold: true }
-            Text { text: "负荷曲线批量生成 · refactor of Fusion v2.3.40"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
-            Item { Layout.fillWidth: true }
-            LgBtn {
-                text: app.strategy.selected
-                      ? "时段策略 · " + app.strategy.selected
-                      : "时段策略"
-                variant: "secondary"
-                onClicked: strategyManager.openManager()
-            }
-            LgBtn { text: "打开输出"; variant: "ghost"; onClicked: tools.openOutput() }
-            LgBtn { text: "切换主题"; variant: "ghost"; onClicked: app.toggleTheme() }
-        }
-    }
-
-    RowLayout {
-        anchors.fill: parent
-        anchors.margins: 16
-        spacing: 16
-
-        // 左：文件（FileListPanel：多选 / 右键菜单 / 全选 / Delete / 清空确认）
-        // 2026-12-26 GPT：左欄 380 固定 → 窄窗时右欄被挤。改成随窗宽收（1120 时仍是 380，960 时 ≈326，地板 260）。
-        FileListPanel {
-            id: filePanel
-            Layout.preferredWidth: Math.max(260, Math.min(380, win.width * 0.34))
-            Layout.minimumWidth: 260
-            Layout.fillHeight: true
-            onAddRequested: fileDialog.open()
-        }
-
-        // 右：状态 + 日志
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 16
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 96
-                color: theme.bgPanel
-                radius: theme.rad2
-                border.width: 1
-                border.color: theme.lineSubtle
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 8
-
-                    RowLayout {
-                        spacing: 10
-                        Text { text: "状态"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
-                        Rectangle {
-                            width: statusText.implicitWidth + 16
-                            height: 22
-                            radius: theme.rad1
-                            color: theme.bgRaised
-                            border.width: 1
-                            border.color: app.busy ? theme.accent : theme.lineStrong
-                            Text {
-                                id: statusText
-                                anchors.centerIn: parent
-                                text: app.status
-                                color: app.busy ? theme.accent : theme.textPrimary
-                                font.pixelSize: theme.fs2
-                            }
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: app.progressMax > 0 ? app.progress + " / " + app.progressMax : ""
-                            color: theme.textTertiary
-                            font.pixelSize: theme.fs2
-                        }
-                        // 2026-12-26 compact 断点：窄窗（<1000）自动收起日志，按钮可手动展开
-                        LgBtn {
-                            text: win.logExpanded ? "收起日志" : "展开日志"
-                            variant: "secondary"
-                            size: "sm"
-                            onClicked: win.logExpanded = !win.logExpanded
-                        }
-                    }
-
-                    ProgressBar {
-                        Layout.fillWidth: true
-                        from: 0
-                        to: Math.max(1, app.progressMax)
-                        value: app.progress
-                        visible: app.progressMax > 0
-                    }
-                }
-            }
-
-            Rectangle {
-                visible: win.logExpanded
-                Layout.fillWidth: true
-                Layout.fillHeight: win.logExpanded
-                color: theme.bgPanel
-                radius: theme.rad2
-                border.width: 1
-                border.color: theme.lineSubtle
-
-                ListView {
-                    id: logArea
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    clip: true
-                    model: logModel
-                    delegate: Text {
-                        required property string line
-                        text: line
-                        color: theme.textSecondary
-                        font.pixelSize: theme.fs2
-                        width: logArea.width
-                        wrapMode: Text.Wrap
-                    }
-                }
-            }
-
-            RowLayout {
-                spacing: 10
-                LgBtn {
-                    text: "开始处理"
-                    variant: "primary"
-                    enabled: !app.busy && !app.input.scanning && app.files.length > 0
-                    onClicked: app.start()
-                }
-                LgBtn {
-                    text: "取消"
-                    variant: "danger"
-                    enabled: app.busy
-                    onClicked: app.cancel()
-                }
-                CheckBox {
-                    text: "快速模式（跳过预览设置，仍会显示导出确认）"
-                    implicitHeight: theme.ctlSm
-                    checked: tools.quickMode
-                    onToggled: tools.setQuickMode(checked)
-                }
-                Item { Layout.fillWidth: true }
-                Text { text: "v0.3 Beta · ADR-0001"; color: theme.textTertiary; font.pixelSize: theme.fs2 }
+            } else if (kind === "export_confirm") {
+                exportDlg.openFor(token, payload)
+            } else if (kind === "mapping") {
+                mappingDlg.openFor(token, payload)
             }
         }
     }
 
     PreviewDialog {
         id: previewDlg
+
         transientParent: win
     }
 
     ExportConfirmDialog {
         id: exportDlg
+
         objectName: "exportConfirmDlg"
+
         transientParent: win
+
         uiTheme: theme
         api: exportConfirm
         controller: app
@@ -417,10 +1507,17 @@ ApplicationWindow {
         id: mappingDlg
     }
 
+    // 整个客户内容区只保留一个 DropArea。
+    // 拖入反馈绘制在文件工作区，而不是全窗黑色遮罩。
     DropOverlay {
         id: windowDropOverlay
-        anchors.fill: parent
-        accepting: !app.busy && !app.input.scanning
-    }
 
+        anchors.fill: parent
+
+        accepting: win.editable && !notices.active
+
+        highlightTarget: filePanel
+
+        onImportStarted: win.lastError = ""
+    }
 }
