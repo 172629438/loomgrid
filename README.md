@@ -15,7 +15,7 @@
 
 <sub>全新 QML + Qt Quick 工作台 · 免安装 · 本地运行</sub>
 
-**[下载 Pro · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta)**　·　**[下载 Pro Max · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta)**
+**[下载 Pro · 251 MB](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta)**　·　**[下载 Pro Max · 256 MB](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta)**
 
 [看工作台](#界面实拍)　·　[版本怎么选](#该用哪个版本)　·　[旧版下载](https://github.com/172629438/loomgrid/releases)
 
@@ -206,7 +206,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 路线 | 常规测算、日常工作流 | 高级分析、复杂测算 |
 | 前身 | Fusion v2.3.40 | Ultra v3.2.10 |
 | 源码 | `pro/` · `python -m pro` | `pro_max/` · `python -m pro_max` |
-| 下载 | 258 MB · [pro-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta) | 258 MB · [pro-max-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta) |
+| 下载 | 251 MB · [pro-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta) | 256 MB · [pro-max-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta) |
 
 **第一次用 → 从 Pro 开始。** 需要更完整的高级分析 → 看 Pro Max。
 
@@ -267,8 +267,8 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 | 版本 | 下载 | 包体 |
 |---|---|---:|
-| **Pro v0.5 Beta** | [pro-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta) | 258 MB |
-| **Pro Max v0.5 Beta** | [pro-max-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta) | 258 MB |
+| **Pro v0.5 Beta** | [pro-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.5-beta) | 251 MB |
+| **Pro Max v0.5 Beta** | [pro-max-v0.5-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.5-beta) | 256 MB |
 
 下载压缩包 → 完整解压 → 双击 `LoomGrid-Pro\LoomGrid-Pro.exe`（Pro Max 用 `LoomGrid-ProMax\LoomGrid-ProMax.exe`）。自带完整运行时，不装 Python 也能用。
 `_internal\` 目录必须和 exe 保持同级，不要单独把 exe 拎出来。
@@ -974,7 +974,7 @@ python tests/verify_algorithms_math.py
 
 可以。两个包是独立目录（`LoomGrid-Pro\` 与 `LoomGrid-ProMax\`），互不干扰。
 
-**为什么两个安装包都是 258 MB？**
+**为什么两个安装包都约 250 MB？**
 
 两套都带同一套 Python + Qt/QML 运行时，差在 Python 代码层，不改变体积量级。
 

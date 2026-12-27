@@ -10,6 +10,9 @@
 
 > v0.4 Beta 之后的维护版本：收编 2026-12-27 工作树的 62 文件修复，并追加 v0.5 增补修复（见下）。
 > 验收：pytest **1467 passed**（199 subtests）；`tools/ci_local.py` **11/11**；`tools/run_all_tests.py --core` **PASS 99 / FAIL 0 / ENV 7**；`tools/parity_pro.py` 与 `tools/parity_pro_max.py` 均 **48/48**；`tests/verify_accuracy.py` 18/18；`e2e_pro.py` 9/9、`e2e_promax.py` 8/8。
+>
+> 冻结包（`python tools/exe_deep_test.py all --with-e2e`）：Pro 启动 2.69s / 250.3 MB / WM_CLOSE exit 0 / 包内 e2e **9/9**（40.0s）；Pro Max 启动 2.92s / 301.0 MB / exit 0 / 包内 e2e **8/8**（42.1s）。
+> zip：Pro `LoomGrid-Pro-v0.5-beta-win64.zip` 263,277,446 B（251.1 MB，4019 文件，SHA-256 `00825c016c68d05c172b51c79b1e0ce8a818feff92530f321eccd660ba9e975e`）；Pro Max `LoomGrid-ProMax-v0.5-beta-win64.zip` 267,907,420 B（255.5 MB，4054 文件，SHA-256 `20050ca8e346f65d708914ae0753cf4602d69df727ad934e908eacf46e7024cb`）。
 
 ### v0.5 增补修复（2026-12-28）
 
