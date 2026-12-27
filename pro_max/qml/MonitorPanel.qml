@@ -1105,7 +1105,9 @@ Rectangle {
                 PanelButton {
                     id: logMoreButton
 
-                    implicitWidth: 30
+                    // A5.1：图标按钮 28×28 / 32×32
+                    implicitWidth: theme.iconButtonSize
+                    implicitHeight: theme.iconButtonSize
 
                     leftPadding: 0
                     rightPadding: 0
@@ -1217,6 +1219,7 @@ Rectangle {
 
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
+                    width: theme.scrollbarWidth   // A5.1：滚动条交互宽度 12/14
                 }
 
                 delegate: Item {
@@ -1237,6 +1240,7 @@ Rectangle {
                     width: Math.max(0, logView.width - 12)
 
                     height: Math.max(
+                                theme.logRowHeight,
                                 stampText.implicitHeight,
                                 messageText.implicitHeight)
                             + (currentError ? 8 : 2)

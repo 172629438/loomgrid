@@ -201,6 +201,13 @@ ApplicationWindow {
         app.setCompact(compact === true)
     }
 
+    function setDensityFollow() {
+        // 跟随设计系统：密度交回主题默认（三档菜单第一项）
+        densityOverride = -1
+        workspaceSettings.density = -1
+        app.setCompact(false)
+    }
+
     function resetLayout() {
         if (visibility === Window.Maximized
                 || visibility === Window.FullScreen) {
@@ -210,9 +217,7 @@ ApplicationWindow {
         width = 1120
         height = 760
 
-        densityOverride = -1
-        workspaceSettings.density = -1
-        app.setCompact(false)
+        setDensityFollow()
 
         setLogExpanded(false)
 
@@ -355,6 +360,7 @@ ApplicationWindow {
 
         darkMode: app.themeName === "deep"
         compactMode: win.compactMode
+        densityOverride: win.densityOverride
         logExpanded: win.logExpanded
 
         onAddRequested: win.requestAddFiles()
@@ -373,6 +379,8 @@ ApplicationWindow {
         onDensityRequested: function(compact) {
             win.setCompactMode(compact)
         }
+
+        onDensityFollowRequested: win.setDensityFollow()
 
         onResetLayoutRequested: win.resetLayout()
 
@@ -696,6 +704,10 @@ ApplicationWindow {
                     checked: win.toolsBridge.quickMode
 
                     implicitHeight: theme.controlHeight
+
+                    // A5.1：复选框可见方框 16/18
+                    indicator.width: theme.checkBoxSize
+                    indicator.height: theme.checkBoxSize
 
                     font.pixelSize: theme.fControl
 
@@ -1076,13 +1088,17 @@ ApplicationWindow {
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 2
 
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ScrollBar {
+                    width: theme.scrollbarWidth   // A5.1：滚动条交互宽度 12/14
+                }
 
                 delegate: Text {
                     required property string line
                     required property bool errorLine
 
                     width: Math.max(0, logArea.width - 16)
+                    // A5.1：日志行高 21/24（文本自然高度不够时托底）
+                    height: Math.max(theme.logRowHeight, implicitHeight)
 
                     text: line
                     textFormat: Text.PlainText

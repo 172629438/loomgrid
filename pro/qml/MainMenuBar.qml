@@ -15,6 +15,8 @@ MenuBar {
     required property bool darkMode
     required property bool compactMode
     required property bool logExpanded
+    // -1 跟随设计系统 / 0 标准 / 1 紧凑（三档菜单的勾选态要靠它）
+    required property int densityOverride
 
     signal addRequested()
     signal addFolderRequested()
@@ -28,6 +30,7 @@ MenuBar {
     signal followSystemThemeRequested()
     signal toggleLogRequested()
     signal densityRequested(bool compact)
+    signal densityFollowRequested()
     signal resetLayoutRequested()
 
     signal strategyRequested()
@@ -228,12 +231,23 @@ MenuBar {
             title: "界面密度"
 
             MenuItem {
+                text: "跟随设计系统"
+
+                checkable: true
+                autoExclusive: true
+
+                checked: root.densityOverride < 0
+
+                onTriggered: root.densityFollowRequested()
+            }
+
+            MenuItem {
                 text: "标准"
 
                 checkable: true
                 autoExclusive: true
 
-                checked: !root.compactMode
+                checked: root.densityOverride === 0
 
                 onTriggered: root.densityRequested(false)
             }

@@ -1696,6 +1696,10 @@ ApplicationWindow {
                     hoverEnabled: true
                     font.pixelSize: theme.fControl
 
+                    // A5.1：复选框可见方框 16/18
+                    indicator.width: theme.checkBoxSize
+                    indicator.height: theme.checkBoxSize
+
                     onToggled: filePanel.setQuickMode(checked)
 
                     ToolTip.visible: hovered

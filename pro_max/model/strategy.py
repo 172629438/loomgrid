@@ -680,6 +680,29 @@ class StrategyService:
         if result is False:
             raise StrategyError("操作失败", message)
 
+    def _province_source(self, name: str) -> str:
+        """策略来源标签：内置 / 已导入 / 自定义——只看真实配置，不靠名称猜（C15）。"""
+        data = None
+        getter = getattr(self.cfg, "get_province_data", None)
+        try:
+            if callable(getter):
+                data = getter(name)
+        except Exception:
+            data = None
+
+        if not isinstance(data, dict) or not data:
+            raw = getattr(self.cfg, "cfg", None)
+            if isinstance(raw, dict):
+                data = raw.get("price_strategies", {}).get(name)
+
+        if not isinstance(data, dict) or not data:
+            return "来源未记录"
+        if data.get("imported"):
+            return "已导入"
+        if data.get("builtin"):
+            return "内置"
+        return "自定义"
+
     def tree(self) -> list[dict[str, Any]]:
         result = []
 
@@ -688,6 +711,7 @@ class StrategyService:
 
             result.append({
                 "province": name,
+                "source": self._province_source(name),
                 "groups": [
                     {
                         "name": group["name"],
@@ -885,6 +909,12 @@ class StrategyService:
                     self.cfg.add_province(province),
                     "新建省份失败",
                 )
+
+                # C15 来源标记：导入的省份记 imported，tree() 据此显示「已导入」
+                raw_entry = (getattr(self.cfg, "cfg", {}) or {})
+                raw_entry = raw_entry.get("price_strategies", {}).get(province)
+                if isinstance(raw_entry, dict):
+                    raw_entry["imported"] = True
 
                 for group in groups:
                     success = self.cfg.add_group(

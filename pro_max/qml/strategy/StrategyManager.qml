@@ -185,6 +185,7 @@ StrategyWindow {
                 name: provinceName,
                 months: "",
                 periodCount: 0,
+                source: province.source || "",
                 expanded: expanded,
                 hasChildren: matchingGroups.length > 0
             })
@@ -334,9 +335,11 @@ StrategyWindow {
         selectTreeIndex(index)
     }
 
-    function sourceText() {
-        // 当前 tree 返回结构只有省份、策略组、月份和时段数量。
-        // 不以名称、行政区后缀或导入记录猜测来源。
+    function sourceText(row) {
+        // 来源由真实配置决定（StrategyService.tree 的 source 字段）：内置 / 已导入 / 自定义。
+        // 不根据名称、行政区后缀或导入记录猜测；配置里确实没标就显示「来源未记录」。
+        if (row && String(row.source || "").length > 0)
+            return String(row.source)
         return "来源未记录"
     }
 
@@ -1920,7 +1923,7 @@ StrategyWindow {
 
                                         Layout.maximumWidth: 76
 
-                                        text: root.sourceText()
+                                        text: root.sourceText(treeRow.modelData)
 
                                         color: root.tertiaryColor
 
@@ -2160,7 +2163,7 @@ StrategyWindow {
                                 spacing: 12
 
                                 Label {
-                                    text: "来源：" + root.sourceText()
+                                    text: "来源：" + root.sourceText(currentRow)
 
                                     color: root.mutedColor
 
