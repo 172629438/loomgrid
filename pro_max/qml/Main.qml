@@ -10,37 +10,94 @@ ApplicationWindow {
     id: win
 
     visible: false
-    width: 950
-    height: 700
-    minimumWidth: 900
+    width: 1280
+    height: 800
+    minimumWidth: 640
     minimumHeight: 560
 
-    title: "LoomGrid Pro Max"
-           + (app.version.length ? " v" + app.version : "")
-           + " · 负荷曲线批量生成工具"
+    title: "LoomGrid Pro Max — "
+           + (projectName.length ? projectName : "未命名项目")
+           + (workspaceModified ? " *" : "")
 
-    color: theme.bgBase
+    color: theme.bg
+    font.pixelSize: theme.fBody
 
-    palette.window: theme.bgPanel
+    palette.window: theme.surface
     palette.windowText: theme.textPrimary
-    palette.base: theme.bgRaised
+    palette.base: theme.surfaceInput
     palette.text: theme.textPrimary
-    palette.button: theme.bgRaised
+    palette.button: theme.surfaceRaised
     palette.buttonText: theme.textPrimary
     palette.highlight: theme.accent
-    palette.highlightedText: theme.accentInk
+    palette.highlightedText: theme.onAccent
     palette.placeholderText: theme.textTertiary
-    palette.mid: theme.lineSubtle
+    palette.mid: theme.border
+    palette.light: theme.surfaceRaised
+    palette.dark: theme.borderStrong
+    palette.toolTipBase: theme.surfaceRaised
+    palette.toolTipText: theme.textPrimary
 
     property bool allowClose: false
     property bool initialized: false
     property bool nativeDialogOpen: false
     property string documentAction: ""
-    property real initialSplit: 0.5
+    property real initialSplit: 0.69
     property var normalGeometry: ({})
 
-    // B8-08：Motion 根（tokens = theme）+ Effects 叠层（WindowAnimator / ToastManager /
-    // MappingProgressTransition / BlueprintTransition / TourOverlay）
+    // 水平布局与上下布局分别保留自己的分隔位置。
+    property bool customHorizontalSplit: false
+    property real verticalMonitorHeight: 0
+
+    // -1：跟随设计系统；0：标准；1：紧凑。
+    // 当前 bridge 没有密度持久化接口，因此这里只管理本窗口的显示密度。
+    property int densityMode: -1
+
+    readonly property bool dense:
+        densityMode < 0 ? Boolean(theme.compact) : densityMode === 1
+
+    readonly property bool stacked: width < 900
+    readonly property bool narrow: width < 1040
+
+    readonly property int horizontalHandle: 6
+    readonly property int verticalHandle: 6
+
+    readonly property int defaultMonitorWidth:
+        narrow ? 288 : Math.round(Math.max(360, Math.min(400, width * 0.31)))
+
+    readonly property bool modalOpen:
+        nativeDialogOpen || dialogs.modalOpen || runDialogs.visible
+
+    readonly property bool editable:
+        !app.locked && !modalOpen
+
+    readonly property bool canCancel:
+        app.busy
+        && !modalOpen
+        && app.state !== "cancelling"
+        && app.state !== "reporting"
+
+    // 项目标题只使用本次窗口内可观察到的项目操作与工作区数据。
+    // 不依赖不存在的 projectName、projectDirty 等 bridge 属性。
+    property string projectName: ""
+    property string workspaceBaseline: ""
+    property bool workspaceBaselineReady: false
+
+    readonly property string workspaceFingerprint:
+        JSON.stringify([
+            app.files.slice(),
+            app.outputDir,
+            app.engineMode,
+            filePanel.quickMode
+        ])
+
+    readonly property bool workspaceModified:
+        workspaceBaselineReady
+        && workspaceFingerprint !== workspaceBaseline
+
+    // ------------------------------------------------------------
+    // Motion / Effects
+    // ------------------------------------------------------------
+
     Fx.Motion {
         id: motion
 
@@ -54,18 +111,107 @@ ApplicationWindow {
         motion: motion
     }
 
-    // 窗口表面透明度：进场/退场时由 fx.animator.surfaceOpacity 驱动
     Binding {
         target: win.contentItem
         property: "opacity"
         value: fx.animator.surfaceOpacity
     }
 
-    readonly property bool modalOpen:
-        nativeDialogOpen || dialogs.modalOpen || runDialogs.visible
+    // ------------------------------------------------------------
+    // 本窗口共用的 Fluent 控件
+    // ------------------------------------------------------------
 
-    readonly property bool editable:
-        !app.locked && !modalOpen
+    component WorkButton: Button {
+        id: control
+
+        property bool destructive: false
+        property bool primary: false
+
+        hoverEnabled: true
+        padding: 0
+
+        leftPadding: primary ? 22 : flat ? 10 : 14
+        rightPadding: leftPadding
+
+        implicitHeight: primary ? theme.primaryHeight : theme.controlHeight
+        implicitWidth: Math.ceil(contentItem.implicitWidth)
+                       + leftPadding + rightPadding
+
+        font.pixelSize: theme.fControl
+        font.weight: primary ? Font.DemiBold : Font.Normal
+
+        background: Rectangle {
+            radius: theme.radiusCtl
+
+            color: {
+                if (!control.enabled)
+                    return control.flat ? theme.transparent : theme.disabledBg
+
+                if (control.primary) {
+                    if (control.down)
+                        return theme.accentPressed
+                    if (control.hovered)
+                        return theme.accentHover
+                    return theme.accent
+                }
+
+                if (control.down)
+                    return theme.surfacePressed
+
+                if (control.hovered)
+                    return control.destructive
+                            ? theme.dangerBg : theme.surfaceHover
+
+                return control.flat ? theme.transparent : theme.surfaceRaised
+            }
+
+            border.width: control.visualFocus
+                          ? 2 : control.flat || control.primary ? 0 : 1
+
+            border.color: control.visualFocus
+                          ? theme.focus
+                          : control.destructive && control.enabled
+                            ? theme.danger : theme.border
+        }
+
+        contentItem: Text {
+            text: control.text
+            font: control.font
+            textFormat: Text.PlainText
+
+            color: !control.enabled
+                   ? theme.textDisabled
+                   : control.primary
+                     ? theme.onAccent
+                     : control.destructive
+                       ? theme.danger : theme.textPrimary
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.NoWrap
+        }
+    }
+
+    component CommandDivider: Item {
+        implicitWidth: 13
+        implicitHeight: 24
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 1
+            height: 20
+            color: theme.border
+        }
+    }
+
+    component HorizontalRule: Rectangle {
+        implicitHeight: 1
+        color: theme.borderSubtle
+    }
+
+    // ------------------------------------------------------------
+    // 窗口几何与布局
+    // ------------------------------------------------------------
 
     function rememberGeometry() {
         if (!initialized || visibility !== Window.Windowed)
@@ -81,17 +227,87 @@ ApplicationWindow {
 
     function geometrySnapshot() {
         var g = normalGeometry
+        var ratio = initialSplit
+
+        // 不把窄屏强制宽度或上下布局的文件区宽度写回水平比例。
+        if (!stacked && !narrow && splitter.width > 0)
+            ratio = filePanel.width / splitter.width
+
         return {
             "x": g.x !== undefined ? g.x : x,
             "y": g.y !== undefined ? g.y : y,
             "width": g.width || width,
             "height": g.height || height,
             "maximized": visibility === Window.Maximized,
-            "split": filePanel.width / Math.max(1, splitter.width)
+            "split": Math.max(0.1, Math.min(0.9, ratio))
         }
     }
 
+    function applyWorkspaceLayout() {
+        if (!initialized || splitter.width <= 0 || splitter.height <= 0)
+            return
+
+        if (splitter.resizing)
+            return
+
+        if (stacked) {
+            var minimum = monitor.minimumStackedHeight
+            var maximum = Math.max(
+                        minimum,
+                        splitter.height - verticalHandle - 108)
+
+            var preferred = verticalMonitorHeight > 0
+                    ? verticalMonitorHeight
+                    : Math.round(splitter.height * 0.49)
+
+            monitor.SplitView.preferredHeight = monitor.logExpanded
+                    ? Math.max(minimum, Math.min(maximum, preferred))
+                    : minimum
+
+            return
+        }
+
+        var available = splitter.width - horizontalHandle
+        var preferredWidth
+
+        if (narrow) {
+            preferredWidth = available - 288
+        } else if (customHorizontalSplit) {
+            preferredWidth = Math.round(splitter.width * initialSplit)
+        } else {
+            preferredWidth = available - defaultMonitorWidth
+        }
+
+        filePanel.SplitView.preferredWidth =
+                Math.max(340, Math.min(available - 288, preferredWidth))
+    }
+
+    function resetWorkspaceLayout() {
+        initialSplit = 0.69
+        customHorizontalSplit = false
+        verticalMonitorHeight = 0
+
+        monitor.logExpanded = true
+
+        Qt.callLater(applyWorkspaceLayout)
+    }
+
+    function recordWorkspaceBaseline() {
+        workspaceBaseline = workspaceFingerprint
+        workspaceBaselineReady = true
+    }
+
+    function recordProjectSelection(path) {
+        var name = String(path).split(/[\\/]/).pop()
+
+        projectName = name.replace(/\.(pcsproj|json)$/i, "")
+        recordWorkspaceBaseline()
+    }
+
     function openDocument(action) {
+        if (!editable)
+            return
+
         documentAction = action
 
         var save = action === "saveProject" || action === "exportConfig"
@@ -103,7 +319,7 @@ ApplicationWindow {
 
         documentDialog.title = ({
             "saveProject": "保存项目",
-            "loadProject": "加载项目",
+            "loadProject": "打开项目",
             "exportConfig": "导出配置",
             "importConfig": "导入配置"
         })[action]
@@ -116,22 +332,53 @@ ApplicationWindow {
         documentDialog.open()
     }
 
+    function browseOutput() {
+        if (!editable)
+            return
+
+        if (app.outputDir)
+            outputDialog.currentFolder = app.fileUrl(app.outputDir)
+
+        outputDialog.open()
+    }
+
     function bringToast(text, kind) {
         fx.toast(text, kind)
     }
 
+    // ------------------------------------------------------------
+    // 启动与退出
+    // ------------------------------------------------------------
+
     Component.onCompleted: {
         var g = app.windowGeometry()
 
-        x = g.x
-        y = g.y
-        width = g.width
-        height = g.height
-        initialSplit = g.split
+        if (g.x !== undefined)
+            x = g.x
+
+        if (g.y !== undefined)
+            y = g.y
+
+        if (g.width > 0)
+            width = Math.max(minimumWidth, g.width)
+
+        if (g.height > 0)
+            height = Math.max(minimumHeight, g.height)
+
+        // 兼容旧版默认的五五分布局；其他有效比例按用户布局恢复。
+        if (typeof g.split === "number"
+                && g.split > 0.1
+                && g.split < 0.9
+                && Math.abs(g.split - 0.5) > 0.001) {
+            initialSplit = g.split
+            customHorizontalSplit = true
+        }
 
         normalGeometry = {
-            "x": g.x, "y": g.y,
-            "width": g.width, "height": g.height
+            "x": x,
+            "y": y,
+            "width": width,
+            "height": height
         }
 
         initialized = true
@@ -142,20 +389,39 @@ ApplicationWindow {
         else
             show()
 
-        // B8-08：进场动画（surfaceOpacity 0 → 1，d3；ReduceMotion 时直接 1）
         fx.animator.enterWindow()
 
         Qt.callLater(function() {
             filePanel.SplitView.preferredWidth =
                     splitter.width * initialSplit
+
+            win.applyWorkspaceLayout()
+
             app.startup()
+
+            Qt.callLater(function() {
+                win.recordWorkspaceBaseline()
+                win.applyWorkspaceLayout()
+            })
         })
     }
 
     onXChanged: rememberGeometry()
     onYChanged: rememberGeometry()
-    onWidthChanged: rememberGeometry()
-    onHeightChanged: rememberGeometry()
+
+    onWidthChanged: {
+        rememberGeometry()
+
+        if (initialized)
+            Qt.callLater(applyWorkspaceLayout)
+    }
+
+    onHeightChanged: {
+        rememberGeometry()
+
+        if (initialized)
+            Qt.callLater(applyWorkspaceLayout)
+    }
 
     onClosing: function(close) {
         if (allowClose) {
@@ -175,10 +441,8 @@ ApplicationWindow {
         function onExitReady() {
             win.allowClose = true
             win.close()
-            // 不能用 Qt.quit()：它会发 QEvent::Quit → QGuiApplication::event() 逐个 close()
-            // 其余还持平台句柄的顶层窗口，任一窗口 onClosing 拒绝（close.accepted=false）
-            // 就把整个 Quit ignore 掉 → 进程驻留（Qt 6.11；2026-12-27 实证）。
-            // exit(0) 直接落 exit 标志，不经过广播。
+
+            // 直接结束事件循环，避免其他顶层窗口否决退出。
             Qt.exit(0)
         }
     }
@@ -187,8 +451,6 @@ ApplicationWindow {
         target: app
 
         function onCloseReady() {
-            // B8-08：退场动画交给 WindowAnimator —— fadeOut 结束（或 ReduceMotion）后
-            // exitReady 再真关（见下面的 Connections）
             if (fx.animator.exiting)
                 return
 
@@ -200,7 +462,7 @@ ApplicationWindow {
         }
 
         function onDialogRequested(token, kind, payload) {
-            // B8-02：preview 由 PreviewDialog 自己接（host.dialogRequested）
+            // PreviewDialog 自行接收 preview 请求。
             if (kind === "preview")
                 return
 
@@ -212,134 +474,233 @@ ApplicationWindow {
         }
     }
 
+    // ------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------
+
     Action {
         id: addAction
+
         text: "添加文件"
         shortcut: "Ctrl+O"
         enabled: win.editable
+
         onTriggered: fileDialog.open()
     }
 
     Action {
+        id: addFolderAction
+
+        text: "添加文件夹"
+        enabled: win.editable
+
+        onTriggered: inputFolderDialog.open()
+    }
+
+    Action {
         id: deleteAction
+
         text: "移除选中"
         shortcut: "Delete"
         enabled: win.editable && filePanel.selectionCount > 0
+
         onTriggered: filePanel.deleteSelection()
     }
 
     Action {
         id: clearAction
+
         text: "清空列表"
         enabled: win.editable && app.files.length > 0
+
         onTriggered: app.clearFiles()
     }
 
     Action {
+        id: undoAction
+
+        text: "撤销上一步"
+        shortcut: "Ctrl+Z"
+        enabled: win.editable
+
+        onTriggered: filePanel.undoLastOperation()
+    }
+
+    Action {
         id: saveAction
+
         text: "保存项目"
         shortcut: "Ctrl+S"
         enabled: win.editable
+
         onTriggered: win.openDocument("saveProject")
     }
 
     Action {
         id: loadAction
-        text: "加载项目"
+
+        text: "打开项目"
         enabled: win.editable
+
         onTriggered: win.openDocument("loadProject")
     }
 
     Action {
+        id: browseOutputAction
+
+        text: "设置输出目录"
+        enabled: win.editable
+
+        onTriggered: win.browseOutput()
+    }
+
+    Action {
         id: openOutputAction
-        text: "输出目录"
+
+        text: "打开输出目录"
         shortcut: "Ctrl+E"
         enabled: !win.modalOpen
+
         onTriggered: app.openOutput()
     }
 
     Action {
         id: themeAction
+
         text: "深色模式"
         shortcut: "Ctrl+T"
         checkable: true
         checked: app.themeName === "deep"
         enabled: !win.modalOpen
+
         onTriggered: app.toggleTheme()
     }
 
     Action {
         id: startAction
+
         text: "开始处理"
-        shortcut: "Ctrl+R"
+        shortcut: "Ctrl+Enter"
         enabled: win.editable && app.files.length > 0
+
         onTriggered: app.start()
     }
 
     Action {
+        id: cancelAction
+
+        text: app.state === "cancelling" ? "正在取消" : "取消任务"
+        enabled: win.canCancel
+
+        onTriggered: app.cancel()
+    }
+
+    Action {
         id: manualAction
-        text: "用户手册"
+
+        text: "使用手册"
         shortcut: "F1"
         enabled: !win.modalOpen
+
         onTriggered: dialogs.openManual()
     }
 
     Action {
         id: settingsAction
+
         text: "设置"
         enabled: win.editable
+
         onTriggered: dialogs.openSettings()
     }
 
     Action {
         id: simulationAction
+
         text: "负荷模拟"
         enabled: win.editable
+
         onTriggered: app.invokeTool("simulation", {})
     }
 
     Action {
         id: healthAction
+
         text: "健康评分"
         enabled: win.editable && app.files.length > 0
+
         onTriggered: app.scanHealth()
     }
 
     Action {
+        id: batchAction
+
+        text: "批量处理项目"
+        enabled: win.editable
+
+        onTriggered: dialogs.openBatch()
+    }
+
+    Action {
+        id: dependenciesAction
+
+        text: filePanel.dependenciesMissing
+              ? "安装依赖" : "检查可选依赖"
+
+        enabled: win.editable
+
+        onTriggered: app.installDependencies()
+    }
+
+    Action {
         id: exitAction
+
         text: "退出"
         shortcut: "Ctrl+Q"
         enabled: !win.nativeDialogOpen
+
         onTriggered: win.close()
     }
+
+    // ------------------------------------------------------------
+    // 快捷键兼容
+    // ------------------------------------------------------------
 
     Shortcut {
         sequence: "Ctrl+V"
         enabled: win.editable
+
         onActivated: fileDialog.open()
     }
 
     Shortcut {
         sequence: "Ctrl+Return"
         enabled: startAction.enabled
+
         onActivated: startAction.trigger()
     }
 
     Shortcut {
-        sequence: "Ctrl+Enter"
+        sequence: "Ctrl+R"
         enabled: startAction.enabled
+
         onActivated: startAction.trigger()
     }
 
     Shortcut {
         sequence: "Escape"
-        enabled: app.busy && !win.modalOpen
-                 && app.state !== "reporting"
-        onActivated: app.cancel()
+        enabled: win.canCancel
+
+        onActivated: cancelAction.trigger()
     }
+
+    // ------------------------------------------------------------
+    // Native dialogs
+    // ------------------------------------------------------------
 
     Native.FileDialog {
         id: fileDialog
+
         title: "选择负荷数据文件"
         fileMode: Native.FileDialog.OpenFiles
 
@@ -352,10 +713,25 @@ ApplicationWindow {
 
         onAccepted: {
             var files = []
+
             for (var i = 0; i < selectedFiles.length; ++i)
                 files.push(selectedFiles[i].toString())
 
-            app.addFiles(files)
+            if (files.length)
+                app.addFiles(files)
+        }
+    }
+
+    Native.FolderDialog {
+        id: inputFolderDialog
+
+        title: "选择输入文件夹"
+
+        onVisibleChanged: win.nativeDialogOpen = visible
+
+        onAccepted: {
+            if (selectedFolder.toString().length)
+                app.addFiles([selectedFolder.toString()])
         }
     }
 
@@ -366,17 +742,34 @@ ApplicationWindow {
 
         onAccepted: {
             var path = app.localPath(selectedFile)
+            var result
 
             switch (win.documentAction) {
             case "saveProject":
-                app.saveProject(path)
+                result = app.saveProject(path)
+
+                if (result !== false)
+                    win.recordProjectSelection(path)
+
                 break
+
             case "loadProject":
-                app.loadProject(path)
+                result = app.loadProject(path)
+
+                if (result !== false) {
+                    win.recordProjectSelection(path)
+
+                    Qt.callLater(function() {
+                        win.recordWorkspaceBaseline()
+                    })
+                }
+
                 break
+
             case "exportConfig":
                 app.exportConfig(path)
                 break
+
             case "importConfig":
                 app.importConfig(path)
                 break
@@ -386,6 +779,7 @@ ApplicationWindow {
 
     Native.FolderDialog {
         id: outputDialog
+
         title: "选择输出目录"
 
         onVisibleChanged: win.nativeDialogOpen = visible
@@ -393,33 +787,86 @@ ApplicationWindow {
         onAccepted: app.setOutputDir(app.localPath(selectedFolder))
     }
 
+    // ------------------------------------------------------------
+    // 菜单栏
+    // ------------------------------------------------------------
+
     menuBar: MenuBar {
+        id: mainMenuBar
+
+        implicitHeight: theme.menuBarHeight
+        height: theme.menuBarHeight
+
+        leftPadding: 6
+        rightPadding: 6
+        topPadding: 0
+        bottomPadding: 0
+        spacing: 0
+
+        font.pixelSize: theme.fControl
+
+        background: Rectangle {
+            color: theme.surface
+
+            HorizontalRule {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+            }
+        }
+
+        delegate: MenuBarItem {
+            id: menuEntry
+
+            implicitHeight: theme.menuBarHeight
+            leftPadding: 11
+            rightPadding: 11
+            topPadding: 0
+            bottomPadding: 0
+            hoverEnabled: true
+
+            font.pixelSize: theme.fControl
+
+            background: Rectangle {
+                radius: theme.radiusCtl
+
+                color: menuEntry.highlighted
+                       ? theme.surfacePressed
+                       : menuEntry.hovered
+                         ? theme.surfaceHover : theme.transparent
+            }
+        }
+
         Menu {
             title: "文件(&F)"
 
-            MenuItem { action: addAction }
+            MenuItem {
+                action: addAction
+                text: "添加文件…"
+            }
+
+            MenuItem {
+                action: addFolderAction
+                text: "添加文件夹…"
+            }
+
             MenuItem { action: deleteAction }
             MenuItem { action: clearAction }
+            MenuItem { action: undoAction }
 
             MenuSeparator {}
 
-            MenuItem { action: openOutputAction }
-
-            MenuSeparator {}
+            MenuItem {
+                action: loadAction
+                text: "打开项目…"
+            }
 
             MenuItem { action: saveAction }
-            MenuItem { action: loadAction }
 
             Menu {
-                id: recentMenu
-                title: "最近文件"
+                id: recentFilesMenu
 
-                MenuItem {
-                    text: "（无最近文件）"
-                    enabled: false
-                    visible: app.recentFiles.length === 0
-                    height: visible ? implicitHeight : 0
-                }
+                title: "最近文件"
 
                 Instantiator {
                     model: app.recentFiles
@@ -429,18 +876,125 @@ ApplicationWindow {
 
                         text: modelData.split(/[\\/]/).pop()
                         enabled: win.editable
+
                         onTriggered: app.addFiles([modelData])
 
                         ToolTip.visible: hovered
+                        ToolTip.delay: 500
                         ToolTip.text: modelData
                     }
 
                     onObjectAdded: function(index, object) {
-                        recentMenu.insertItem(index, object)
+                        recentFilesMenu.insertItem(index, object)
                     }
 
                     onObjectRemoved: function(index, object) {
-                        recentMenu.removeItem(object)
+                        recentFilesMenu.removeItem(object)
+                    }
+                }
+
+                MenuItem {
+                    text: "（无最近文件）"
+                    enabled: false
+                    visible: app.recentFiles.length === 0
+                    height: visible ? implicitHeight : 0
+                }
+            }
+
+            MenuItem {
+                text: "导入配置…"
+                enabled: win.editable
+
+                onTriggered: win.openDocument("importConfig")
+            }
+
+            MenuItem {
+                text: "导出配置…"
+                enabled: win.editable
+
+                onTriggered: win.openDocument("exportConfig")
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                action: browseOutputAction
+                text: "设置输出目录…"
+            }
+
+            MenuItem { action: openOutputAction }
+
+            MenuSeparator {}
+
+            MenuItem { action: exitAction }
+        }
+
+        Menu {
+            title: "视图(&V)"
+
+            MenuItem {
+                text: "处理日志"
+                checkable: true
+                checked: monitor.logExpanded
+
+                onTriggered: monitor.logExpanded = checked
+            }
+
+            Menu {
+                title: "主题"
+
+                MenuItem {
+                    text: "浅色模式"
+                    checkable: true
+                    checked: app.themeName !== "deep"
+                    enabled: !win.modalOpen
+
+                    onTriggered: {
+                        if (app.themeName === "deep")
+                            app.toggleTheme()
+                        else
+                            checked = true
+                    }
+                }
+
+                MenuItem {
+                    action: themeAction
+                }
+            }
+
+            Menu {
+                title: "界面密度"
+
+                MenuItem {
+                    text: "跟随设计系统"
+                    checkable: true
+                    checked: win.densityMode === -1
+
+                    onTriggered: {
+                        win.densityMode = -1
+                        checked = true
+                    }
+                }
+
+                MenuItem {
+                    text: "标准"
+                    checkable: true
+                    checked: win.densityMode === 0
+
+                    onTriggered: {
+                        win.densityMode = 0
+                        checked = true
+                    }
+                }
+
+                MenuItem {
+                    text: "紧凑"
+                    checkable: true
+                    checked: win.densityMode === 1
+
+                    onTriggered: {
+                        win.densityMode = 1
+                        checked = true
                     }
                 }
             }
@@ -448,75 +1002,103 @@ ApplicationWindow {
             MenuSeparator {}
 
             MenuItem {
-                text: "导入配置…"
-                enabled: win.editable
-                onTriggered: win.openDocument("importConfig")
+                text: "重置窗口布局"
+                enabled: !win.modalOpen
+
+                onTriggered: win.resetWorkspaceLayout()
             }
-
-            MenuItem {
-                text: "导出配置…"
-                enabled: win.editable
-                onTriggered: win.openDocument("exportConfig")
-            }
-
-            MenuSeparator {}
-            MenuItem { action: exitAction }
-        }
-
-        Menu {
-            title: "视图(&V)"
-
-            MenuItem { action: themeAction }
-
-            MenuItem {
-                text: "显示处理日志"
-                checkable: true
-                checked: monitor.logExpanded
-                onTriggered: monitor.logExpanded = !monitor.logExpanded
-            }
-
-            MenuSeparator {}
-            MenuItem { action: settingsAction }
         }
 
         Menu {
             title: "工具(&T)"
 
-            MenuItem { action: simulationAction }
-            MenuItem { action: healthAction }
+            MenuItem {
+                action: simulationAction
+                text: "负荷模拟…"
+            }
 
             MenuItem {
+                action: healthAction
+                text: "健康评分…"
+            }
+
+            MenuItem {
+                action: batchAction
                 text: "批量处理项目…"
-                enabled: win.editable
-                onTriggered: dialogs.openBatch()
             }
 
             MenuSeparator {}
 
-            MenuItem {
-                text: "储能诊断…"
-                enabled: win.editable
-                onTriggered: app.invokeTool("diagnosis", {})
-            }
-
-            MenuItem {
-                text: "经济测算…"
-                enabled: win.editable
-                onTriggered: app.invokeTool("economics", {})
-            }
-
-            MenuItem {
-                text: "参数优化…"
-                enabled: win.editable
-                onTriggered: app.invokeTool("optimization", {})
-            }
+            MenuItem { action: dependenciesAction }
 
             MenuSeparator {}
 
             MenuItem {
-                text: "检查可选依赖"
-                enabled: win.editable
-                onTriggered: app.installDependencies()
+                action: settingsAction
+                text: "设置…"
+            }
+        }
+
+        Menu {
+            title: "储能分析(&A)"
+
+            Menu {
+                title: "专业分析"
+
+                MenuItem {
+                    text: "储能诊断…"
+                    enabled: win.editable
+
+                    onTriggered: app.invokeTool("diagnosis", {})
+                }
+
+                MenuItem {
+                    text: "经济测算…"
+                    enabled: win.editable
+
+                    onTriggered: app.invokeTool("economics", {})
+                }
+
+                MenuItem {
+                    text: "参数优化…"
+                    enabled: win.editable
+
+                    onTriggered: app.invokeTool("optimization", {})
+                }
+            }
+
+            MenuSeparator {}
+
+            Menu {
+                title: "分析引擎"
+
+                MenuItem {
+                    text: "基础"
+                    checkable: true
+                    checked: app.engineMode !== "professional"
+                    enabled: win.editable
+
+                    onTriggered: {
+                        if (app.engineMode === "professional")
+                            app.setEngineMode("basic")
+                        else
+                            checked = true
+                    }
+                }
+
+                MenuItem {
+                    text: "专业"
+                    checkable: true
+                    checked: app.engineMode === "professional"
+                    enabled: win.editable
+
+                    onTriggered: {
+                        if (app.engineMode !== "professional")
+                            app.setEngineMode("professional")
+                        else
+                            checked = true
+                    }
+                }
             }
         }
 
@@ -524,21 +1106,27 @@ ApplicationWindow {
             title: "帮助(&H)"
 
             MenuItem {
-                text: "快捷键一览"
-                onTriggered: dialogs.openShortcuts()
+                text: "快速入门"
+                enabled: !win.modalOpen
+
+                onTriggered: dialogs.openTour()
             }
 
             MenuItem { action: manualAction }
 
             MenuItem {
-                text: "重新启动导览"
-                onTriggered: dialogs.openTour()
+                text: "快捷键说明"
+                enabled: !win.modalOpen
+
+                onTriggered: dialogs.openShortcuts()
             }
 
             MenuSeparator {}
 
             MenuItem {
                 text: "查看日志"
+                enabled: !win.modalOpen
+
                 onTriggered: app.openLogDirectory()
             }
 
@@ -546,262 +1134,397 @@ ApplicationWindow {
 
             MenuItem {
                 text: "关于 LoomGrid Pro Max"
+                enabled: !win.modalOpen
+
                 onTriggered: dialogs.openAbout()
             }
         }
     }
 
+    // ------------------------------------------------------------
+    // 主工具条：只保留高频工作命令
+    // ------------------------------------------------------------
+
     header: ToolBar {
-        implicitHeight: 46
+        id: commandBar
+
+        implicitHeight: theme.toolbarHeight
+        height: theme.toolbarHeight
+
+        padding: 0
 
         background: Rectangle {
-            color: theme.bgPanel
+            color: theme.surface
 
-            Rectangle {
+            HorizontalRule {
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                width: parent.width
-                height: 1
-                color: theme.lineSubtle
             }
         }
 
         RowLayout {
+            id: commandRow
+
             anchors.fill: parent
             anchors.leftMargin: 10
             anchors.rightMargin: 10
+
             spacing: 3
 
-            ToolButton {
-                implicitHeight: theme.ctlMd
+            // 使用控件真实隐式宽度决定溢出，避免字体放大后裁切文字。
+            readonly property real basicWidth:
+                addButton.implicitWidth
+                + moreButton.implicitWidth
+                + 12
+
+            readonly property real fileWidth:
+                basicWidth
+                + deleteButton.implicitWidth
+                + clearButton.implicitWidth
+                + 9
+
+            readonly property real projectWidth:
+                fileWidth
+                + projectDivider.implicitWidth
+                + loadButton.implicitWidth
+                + saveButton.implicitWidth
+                + 12
+
+            readonly property real fullWidth:
+                projectWidth
+                + toolsDivider.implicitWidth
+                + simulationButton.implicitWidth
+                + healthButton.implicitWidth
+                + 12
+
+            readonly property bool showFileCommands:
+                width >= fileWidth
+
+            readonly property bool showProjectCommands:
+                width >= projectWidth
+
+            readonly property bool showAnalysisCommands:
+                !win.narrow && width >= fullWidth
+
+            WorkButton {
+                id: addButton
+
                 action: addAction
-            }
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: deleteAction
-                visible: win.width >= 1020
-            }
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: clearAction
-                visible: win.width >= 1100
-            }
-
-            ToolSeparator {}
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: simulationAction
-            }
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: openOutputAction
-            }
-
-            ToolSeparator {}
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: saveAction
-            }
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: loadAction
-            }
-
-            ToolSeparator {}
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: healthAction
+                flat: true
+                text: "＋ 添加文件"
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
+                ToolTip.text: "添加 Excel 或 CSV 文件（Ctrl+O）"
+            }
+
+            WorkButton {
+                id: deleteButton
+
+                action: deleteAction
+                flat: true
+                visible: commandRow.showFileCommands
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: "移除选中的文件（Delete）"
+            }
+
+            WorkButton {
+                id: clearButton
+
+                action: clearAction
+                flat: true
+                visible: commandRow.showFileCommands
+            }
+
+            CommandDivider {
+                id: projectDivider
+
+                visible: commandRow.showProjectCommands
+            }
+
+            WorkButton {
+                id: loadButton
+
+                action: loadAction
+                flat: true
+                visible: commandRow.showProjectCommands
+            }
+
+            WorkButton {
+                id: saveButton
+
+                action: saveAction
+                flat: true
+                visible: commandRow.showProjectCommands
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: "保存项目（Ctrl+S）"
+            }
+
+            CommandDivider {
+                id: toolsDivider
+
+                visible: commandRow.showAnalysisCommands
+            }
+
+            WorkButton {
+                id: simulationButton
+
+                action: simulationAction
+                flat: true
+                visible: commandRow.showAnalysisCommands
+            }
+
+            WorkButton {
+                id: healthButton
+
+                action: healthAction
+                flat: true
+                visible: commandRow.showAnalysisCommands
+
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+
                 ToolTip.text:
                     "数据质量评级（满分 100）\n"
                     + "A：≥90，数据完整\n"
-                    + "B：75~89，数据可用\n"
-                    + "C：60~74，结果仅供参考\n"
-                    + "D：40~59，建议补充数据\n"
+                    + "B：75～89，数据可用\n"
+                    + "C：60～74，结果仅供参考\n"
+                    + "D：40～59，建议补充数据\n"
                     + "F：<40，建议重新采集\n\n"
-                    + "完整度40% + 分辨率20% + 异常率25% + 采样稳定性15%"
+                    + "完整度 40% + 分辨率 20% + 异常率 25% + 采样稳定性 15%"
             }
 
-            Item { Layout.fillWidth: true }
-
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                text: app.themeName === "deep" ? "浅色" : "深色"
-                enabled: !win.modalOpen
-                onClicked: app.toggleTheme()
+            CommandDivider {
+                visible: commandRow.showAnalysisCommands
             }
 
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                action: settingsAction
-            }
+            WorkButton {
+                id: moreButton
 
-            Label {
-                text: "引擎"
-                color: theme.textSecondary
-                font.pixelSize: theme.fs2
-            }
+                flat: true
+                text: "更多…"
 
-            ComboBox {
-                id: engineCombo
-                Layout.preferredWidth: 100
-                enabled: win.editable
-                model: ["基础", "专业"]
+                Accessible.name: "更多命令"
 
-                currentIndex: app.engineMode === "professional" ? 1 : 0
+                onClicked: moreMenu.popup(moreButton, 0, moreButton.height)
 
-                onActivated: function(index) {
-                    app.setEngineMode(index === 0
-                                      ? "basic" : "professional")
+                Menu {
+                    id: moreMenu
+
+                    MenuItem {
+                        action: addFolderAction
+                        text: "添加文件夹…"
+                    }
+
+                    MenuItem {
+                        action: deleteAction
+                        visible: !commandRow.showFileCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem {
+                        action: clearAction
+                        visible: !commandRow.showFileCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem { action: undoAction }
+
+                    MenuSeparator {}
+
+                    MenuItem {
+                        action: loadAction
+                        text: "打开项目…"
+                        visible: !commandRow.showProjectCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem {
+                        action: saveAction
+                        visible: !commandRow.showProjectCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem {
+                        action: simulationAction
+                        text: "负荷模拟…"
+                        visible: !commandRow.showAnalysisCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem {
+                        action: healthAction
+                        text: "健康评分…"
+                        visible: !commandRow.showAnalysisCommands
+                        height: visible ? implicitHeight : 0
+                    }
+
+                    MenuItem {
+                        action: batchAction
+                        text: "批量处理项目…"
+                    }
+
+                    MenuSeparator {}
+
+                    MenuItem { action: dependenciesAction }
+
+                    MenuItem {
+                        action: settingsAction
+                        text: "设置…"
+                    }
                 }
+            }
 
-                ToolTip.visible: hovered
-                ToolTip.text:
-                    "基础：日常负荷查看与快速空间估算\n"
-                    + "专业：储能诊断、经济测算与优化分析"
+            Item {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
             }
         }
     }
 
+    // ------------------------------------------------------------
+    // 主工作区
+    // ------------------------------------------------------------
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 9
+        spacing: 0
 
+        // 输出目录始终可见，与快速模式解耦。
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 65
-            color: theme.bgPanel
-            radius: theme.rad3
-            border.color: theme.lineSubtle
+            Layout.preferredHeight: 44
+            Layout.minimumHeight: 44
+            Layout.maximumHeight: 44
+
+            color: theme.surfaceSubtle
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 18
-                anchors.rightMargin: 18
-                spacing: 12
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
 
-                Rectangle {
-                    width: 5
-                    height: 32
-                    radius: 3
-                    color: theme.accent
+                spacing: 8
+
+                Text {
+                    text: "输出目录"
+                    color: theme.textSecondary
+                    font.pixelSize: theme.fControl
                 }
 
-                Column {
-                    spacing: 3
+                TextField {
+                    id: outputField
 
-                    Row {
-                        spacing: 7
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 80
+                    Layout.preferredHeight: theme.inputHeight
 
-                        Text {
-                            text: "LoomGrid"
-                            color: theme.textPrimary
-                            font.pixelSize: theme.fs5
-                            font.bold: true
-                        }
+                    readOnly: true
+                    selectByMouse: true
+                    hoverEnabled: true
 
-                        Text {
-                            text: "Pro Max"
-                            color: theme.accent
-                            font.pixelSize: theme.fs5
-                            font.bold: true
-                        }
+                    text: app.outputDir
+                    placeholderText: "选择输出目录…"
+
+                    leftPadding: 10
+                    rightPadding: 10
+
+                    font.pixelSize: theme.fControl
+
+                    color: theme.textPrimary
+                    placeholderTextColor: theme.textTertiary
+                    selectionColor: theme.accent
+                    selectedTextColor: theme.onAccent
+
+                    verticalAlignment: TextInput.AlignVCenter
+
+                    Accessible.name: "输出目录"
+                    Accessible.description: "当前图表输出目录路径"
+
+                    background: Rectangle {
+                        radius: theme.radiusCtl
+                        color: theme.surfaceInput
+
+                        border.width: outputField.activeFocus ? 2 : 1
+                        border.color: outputField.activeFocus
+                                      ? theme.focus : theme.border
                     }
 
-                    Text {
-                        text: "负荷曲线批量生成 · 双引擎储能分析平台"
-                        color: theme.textSecondary
-                        font.pixelSize: theme.fs2
-                    }
+                    ToolTip.visible: hovered && text.length > 0
+                    ToolTip.delay: 650
+                    ToolTip.text: text
                 }
 
-                Item { Layout.fillWidth: true }
+                WorkButton {
+                    id: recentOutputButton
 
-                Rectangle {
-                    implicitWidth: stateLabel.implicitWidth + 32
-                    implicitHeight: 30
-                    radius: 15
-                    color: theme.bgRaised
-                    border.color: theme.lineSubtle
+                    text: "最近"
+                    flat: true
 
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 7
+                    visible: filePanel.recentDirs.length > 0
+                    enabled: win.editable
 
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 7
-                            height: 7
-                            radius: 4
-                            color: app.state === "failed"
-                                   ? theme.danger : theme.accent
+                    Accessible.name: "最近使用的输出目录"
 
-                            SequentialAnimation on opacity {
-                                running: app.settings.enable_particles
-                                         && !app.busy
-                                loops: Animation.Infinite
+                    onClicked: recentOutputMenu.popup(
+                                   recentOutputButton,
+                                   0,
+                                   recentOutputButton.height)
 
-                                NumberAnimation {
-                                    to: 0.4
-                                    duration: 1400
-                                }
+                    Menu {
+                        id: recentOutputMenu
 
-                                NumberAnimation {
-                                    to: 1
-                                    duration: 1400
-                                }
+                        Instantiator {
+                            model: filePanel.recentDirs
+
+                            delegate: MenuItem {
+                                required property string modelData
+
+                                text: modelData
+                                enabled: win.editable
+
+                                onTriggered: app.setOutputDir(modelData)
+
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: modelData
+                            }
+
+                            onObjectAdded: function(index, object) {
+                                recentOutputMenu.insertItem(index, object)
+                            }
+
+                            onObjectRemoved: function(index, object) {
+                                recentOutputMenu.removeItem(object)
                             }
                         }
-
-                        Text {
-                            id: stateLabel
-
-                            text: app.state === "cancelling" ? "取消中"
-                                : app.state === "failed" ? "处理失败"
-                                : runDialogs.visible ? "配置中"
-                                : app.busy ? "处理中"
-                                : app.locked ? "工作中"
-                                : "就绪"
-
-                            color: app.state === "failed"
-                                   ? theme.danger : theme.textPrimary
-
-                            font.pixelSize: theme.fs2
-                        }
                     }
                 }
+
+                WorkButton {
+                    action: browseOutputAction
+                    text: "浏览"
+                }
+
+                WorkButton {
+                    action: openOutputAction
+                    text: "打开"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "打开输出目录（Ctrl+E）"
+                }
             }
-        }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 2
-            radius: 1
-
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-
-                GradientStop {
-                    position: 0
-                    color: theme.lineSubtle
-                }
-
-                GradientStop {
-                    position: 0.5
-                    color: theme.accent
-                }
-
-                GradientStop {
-                    position: 1
-                    color: theme.lineSubtle
-                }
+            HorizontalRule {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
             }
         }
 
@@ -810,49 +1533,239 @@ ApplicationWindow {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            orientation: Qt.Horizontal
+            Layout.minimumHeight: 0
+            Layout.minimumWidth: 0
+
+            orientation: win.stacked ? Qt.Vertical : Qt.Horizontal
+
+            onWidthChanged: {
+                if (win.initialized)
+                    Qt.callLater(win.applyWorkspaceLayout)
+            }
+
+            onHeightChanged: {
+                if (win.initialized)
+                    Qt.callLater(win.applyWorkspaceLayout)
+            }
+
+            onResizingChanged: {
+                if (resizing || !win.initialized)
+                    return
+
+                if (win.stacked) {
+                    if (monitor.logExpanded)
+                        win.verticalMonitorHeight = monitor.height
+                } else if (!win.narrow && width > 0) {
+                    win.initialSplit = filePanel.width / width
+                    win.customHorizontalSplit = true
+                }
+            }
 
             handle: Rectangle {
-                implicitWidth: 7
-                color: "transparent"
+                id: splitHandle
+
+                implicitWidth: win.horizontalHandle
+                implicitHeight: win.verticalHandle
+
+                color: theme.surface
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 3
-                    height: parent.height
-                    radius: 2
 
-                    color: parent.SplitHandle.hovered
-                           || parent.SplitHandle.pressed
-                           ? theme.accent : theme.lineSubtle
+                    width: win.stacked
+                           ? parent.width
+                           : splitHandle.SplitHandle.pressed ? 3 : 1
+
+                    height: win.stacked
+                            ? splitHandle.SplitHandle.pressed ? 3 : 1
+                            : parent.height
+
+                    color: splitHandle.SplitHandle.hovered
+                           || splitHandle.SplitHandle.pressed
+                           ? theme.accent : theme.border
                 }
             }
 
             FilePanel {
                 id: filePanel
-                SplitView.minimumWidth: 340
-                SplitView.preferredWidth: 445
-                SplitView.fillHeight: true
 
-                onAddRequested: fileDialog.open()
+                SplitView.minimumWidth: win.stacked ? 0 : 340
+                SplitView.minimumHeight: win.stacked ? 108 : 0
+                SplitView.preferredWidth: 870
 
-                onBrowseRequested: {
-                    outputDialog.currentFolder =
-                            app.fileUrl(app.outputDir)
-                    outputDialog.open()
-                }
+                SplitView.fillWidth: false
+                SplitView.fillHeight: win.stacked
 
+                dense: win.dense
+                narrow: win.narrow
+                stacked: win.stacked
+                interactionEnabled: win.editable
+
+                onAddRequested: addAction.trigger()
+                onBrowseRequested: browseOutputAction.trigger()
                 onStartRequested: startAction.trigger()
             }
 
             MonitorPanel {
                 id: monitor
-                SplitView.minimumWidth: 365
-                SplitView.fillWidth: true
-                SplitView.fillHeight: true
+
+                SplitView.minimumWidth: win.stacked ? 0 : 288
+
+                SplitView.maximumWidth:
+                    !win.stacked && win.narrow ? 288 : 16777215
+
+                SplitView.minimumHeight:
+                    win.stacked ? minimumStackedHeight : 0
+
+                SplitView.maximumHeight:
+                    win.stacked && !logExpanded
+                    ? minimumStackedHeight : 16777215
+
+                SplitView.fillWidth: !win.stacked
+                SplitView.fillHeight: false
+
+                dense: win.dense
+                stacked: win.stacked
+
+                fileCount: app.files.length
+                fileStats: filePanel.fileStats
+
+                engineMode: app.engineMode
+                engineEnabled: win.editable
+
+                outputEnabled: openOutputAction.enabled
+
+                onEngineRequested: function(mode) {
+                    if (win.editable)
+                        app.setEngineMode(mode)
+                }
+
+                onOpenOutputRequested: openOutputAction.trigger()
+
+                onOpenLogDirectoryRequested: {
+                    if (!win.modalOpen)
+                        app.openLogDirectory()
+                }
+
+                onSelectFailuresRequested: {
+                    if (win.editable)
+                        filePanel.selectFailures()
+                }
+
+                onLogExpandedChanged: {
+                    if (win.initialized)
+                        Qt.callLater(win.applyWorkspaceLayout)
+                }
+
+                onMinimumStackedHeightChanged: {
+                    if (win.initialized && win.stacked)
+                        Qt.callLater(win.applyWorkspaceLayout)
+                }
+            }
+        }
+
+        // 全局操作栏：主操作不再随文件区宽度变化。
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.minimumHeight: 56
+            Layout.preferredHeight: 56
+            Layout.maximumHeight: 56
+
+            color: theme.surface
+
+            HorizontalRule {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+
+                spacing: 10
+
+                CheckBox {
+                    id: quickModeBox
+
+                    text: "快速模式"
+                    checked: filePanel.quickMode
+                    enabled: win.editable
+
+                    hoverEnabled: true
+                    font.pixelSize: theme.fControl
+
+                    onToggled: filePanel.setQuickMode(checked)
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "跳过预览，使用已保存的默认参数；生成前仍需确认。"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+
+                    text: "跳过预览，仍需确认生成"
+                    color: theme.textSecondary
+                    font.pixelSize: theme.fCaption
+
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                WorkButton {
+                    action: dependenciesAction
+
+                    visible: filePanel.dependenciesMissing
+                    flat: true
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "检测到缺失的可选依赖"
+                }
+
+                WorkButton {
+                    id: cancelButton
+
+                    action: cancelAction
+
+                    visible: app.busy
+                    destructive: true
+
+                    Layout.preferredHeight: theme.primaryHeight
+                    Layout.minimumWidth: 116
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "取消当前任务（Esc）"
+                }
+
+                WorkButton {
+                    id: runButton
+
+                    action: startAction
+
+                    visible: !app.busy
+                    primary: true
+
+                    Layout.preferredHeight: theme.primaryHeight
+                    Layout.minimumWidth: 136
+
+                    Accessible.name: "开始处理"
+
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: "开始处理（Ctrl+Enter）"
+                }
             }
         }
     }
+
+    // ------------------------------------------------------------
+    // 文件拖放
+    // ------------------------------------------------------------
 
     DropArea {
         id: dropArea
@@ -869,74 +1782,148 @@ ApplicationWindow {
                 return
 
             var paths = []
+
             for (var i = 0; i < drop.urls.length; ++i)
                 paths.push(drop.urls[i].toString())
 
-            app.addFiles(paths)
-            drop.acceptProposedAction()
+            if (paths.length) {
+                app.addFiles(paths)
+                drop.acceptProposedAction()
+            }
         }
 
         Rectangle {
             visible: dropArea.containsDrag
-            anchors.fill: parent
-            anchors.margins: 15
 
-            color: theme.bgPanel
-            opacity: 0.94
-            radius: theme.rad3
+            anchors.fill: parent
+            anchors.margins: 12
+
+            color: theme.surface
+            opacity: 0.97
+
+            radius: theme.radiusPanel
             border.color: theme.accent
             border.width: 2
 
             Column {
                 anchors.centerIn: parent
-                spacing: 12
+                spacing: 8
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+
                     text: "松开以添加文件"
                     color: theme.accent
-                    font.pixelSize: theme.fs6
-                    font.bold: true
+
+                    font.pixelSize: theme.fPageTitle
+                    font.weight: Font.DemiBold
                 }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+
                     text: "支持 Excel、CSV 及目录递归扫描"
                     color: theme.textSecondary
-                    font.pixelSize: theme.fs3
+                    font.pixelSize: theme.fBody
                 }
             }
         }
     }
 
+    // ------------------------------------------------------------
+    // 状态栏
+    // ------------------------------------------------------------
+
     footer: Rectangle {
-        implicitHeight: 30
-        color: theme.bgPanel
+        id: statusBar
+
+        implicitHeight: theme.statusBarHeight
+        height: theme.statusBarHeight
+
+        color: theme.surfaceSubtle
+
+        HorizontalRule {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+        }
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 15
-            anchors.rightMargin: 15
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+
+            spacing: 14
 
             Text {
-                text: app.status
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                Layout.minimumWidth: 0
+
+                text: app.status || "就绪"
+
+                color: app.state === "failed"
+                       ? theme.danger : theme.textSecondary
+
+                font.pixelSize: theme.fStatus
                 textFormat: Text.PlainText
-                color: theme.textSecondary
-                font.pixelSize: theme.fs2
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
 
             Text {
-                text: "Ctrl+O 添加  ·  Del 删除  ·  Ctrl+A 全选  ·  Ctrl+R 开始"
+                visible: filePanel.selectionCount > 0 && !win.stacked
+
+                text: "已选 " + filePanel.selectionCount + " 个"
+
+                color: theme.textSecondary
+                font.pixelSize: theme.fStatus
+            }
+
+            Rectangle {
+                visible: app.files.length > 0
+
+                implicitWidth: 1
+                implicitHeight: 12
+
+                color: theme.border
+            }
+
+            Text {
+                visible: app.files.length > 0
+
+                text: "共 " + app.files.length + " 个文件"
+                      + (filePanel.fileStats.sizeText.length
+                         ? " · " + filePanel.fileStats.sizeText : "")
+
+                color: theme.textSecondary
+                font.pixelSize: theme.fStatus
+            }
+
+            Item {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: 0
+            }
+
+            Text {
+                text: app.busy
+                      ? app.state === "cancelling"
+                        ? "正在取消" : "Esc 取消"
+                      : "Ctrl+Enter 开始"
+
                 color: theme.textTertiary
-                font.pixelSize: theme.fs1
+                font.pixelSize: theme.fStatus
             }
         }
     }
 
+    // ------------------------------------------------------------
+    // 既有对话框宿主：保持原有接线
+    // ------------------------------------------------------------
+
     WorkbenchDialogs {
         id: dialogs
+
         anchors.fill: parent
     }
 
@@ -946,20 +1933,22 @@ ApplicationWindow {
 
     PreviewDialog {
         id: previewDialog
+
         host: app
         transientParent: win
     }
 
     MappingDialog {
         id: mappingDialog
+
         api: app.runDialogs.mappingPanel
         skin: app.skin
     }
 
     ExportConfirmDialog {
         id: exportConfirmDialog
+
         api: app.runDialogs.exportPanel
         skin: app.skin
     }
 }
-

@@ -1,3 +1,4 @@
+// REPLACE: pro_max/qml/FilePanel.qml
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -5,13 +6,18 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    color: theme.bgPanel
-    radius: theme.rad3
-    border.color: theme.lineSubtle
+    color: theme.surface
+    clip: true
 
+    // 保留原有请求信号，主操作已由 Main.qml 统一承载。
     signal addRequested()
     signal browseRequested()
     signal startRequested()
+
+    property bool dense: false
+    property bool narrow: false
+    property bool stacked: false
+    property bool interactionEnabled: !app.locked
 
     property var selectedPaths: []
     property int anchorIndex: -1
@@ -20,11 +26,187 @@ Rectangle {
 
     readonly property int selectionCount: selectedPaths.length
 
+    // Main.qml 通过这些只读属性使用原 FilePanel 的 bridge 能力。
+    readonly property bool quickMode: app.quickMode
+    readonly property var recentDirs: app.recentDirs
+
+    readonly property bool dependenciesMissing:
+        app.missingDependencies.length > 0
+
+    readonly property int panelInset: dense ? 12 : 16
+    readonly property int tableInset: dense ? 8 : 12
+    readonly property int columnGap: dense ? 8 : 12
+
+    readonly property int effectiveRowHeight:
+        dense ? Math.max(26, theme.rowHeight - 4) : theme.rowHeight
+
+    readonly property int headerHeight:
+        dense ? 28 : 32
+
+    readonly property int titleHeight:
+        stacked ? 38 : dense ? 42 : 48
+
+    readonly property int sizeColumnWidth:
+        width >= 640 ? 104 : 84
+
+    readonly property int statusColumnWidth:
+        width >= 560 ? 92 : 76
+
+    readonly property int healthColumnWidth: 78
+    readonly property int handleColumnWidth: 24
+    readonly property int scrollReserve: 12
+
+    readonly property bool showSizeColumn:
+        width >= 410
+
+    readonly property bool showHealthColumn:
+        !narrow && width >= 620 && fileStats.hasHealth
+
+    readonly property var fileStats: buildFileStats(app.fileRows)
+
+    // ------------------------------------------------------------
+    // 文件统计
+    // ------------------------------------------------------------
+
+    // 原 bridge 提供的是已格式化的 sizeText。
+    // 仅对可识别的数值与单位进行估算，不虚构精确字节数。
+    function parseSizeText(value) {
+        if (value === undefined || value === null)
+            return -1
+
+        var text = String(value).trim().replace(/,/g, "")
+
+        var match = text.match(
+                    /^(\d+(?:\.\d+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB|字节)$/i)
+
+        if (!match)
+            return -1
+
+        var amount = Number(match[1])
+        var unit = match[2].toUpperCase()
+
+        if (!isFinite(amount))
+            return -1
+
+        var units = {
+            "B": 1,
+            "字节": 1,
+            "KB": 1024,
+            "KIB": 1024,
+            "MB": 1024 * 1024,
+            "MIB": 1024 * 1024,
+            "GB": 1024 * 1024 * 1024,
+            "GIB": 1024 * 1024 * 1024,
+            "TB": 1024 * 1024 * 1024 * 1024,
+            "TIB": 1024 * 1024 * 1024 * 1024
+        }
+
+        return units[unit] !== undefined
+                ? amount * units[unit] : -1
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 0 || !isFinite(bytes))
+            return ""
+
+        if (bytes < 1024)
+            return Math.round(bytes) + " B"
+
+        var units = ["KB", "MB", "GB", "TB"]
+        var index = 0
+        var value = bytes / 1024
+
+        while (value >= 1024 && index < units.length - 1) {
+            value /= 1024
+            ++index
+        }
+
+        return value.toFixed(1).replace(/\.0$/, "")
+                + " " + units[index]
+    }
+
+    function hasHealthValue(row) {
+        return row
+                && row.health !== undefined
+                && row.health !== null
+                && String(row.health).length > 0
+    }
+
+    function buildFileStats(rows) {
+        var result = {
+            "success": 0,
+            "warning": 0,
+            "error": 0,
+            "done": 0,
+            "hasHealth": false,
+            "sizeText": ""
+        }
+
+        if (!rows || !rows.length)
+            return result
+
+        var totalBytes = 0
+        var knownSizes = 0
+
+        for (var i = 0; i < rows.length; ++i) {
+            var row = rows[i]
+
+            if (!row)
+                continue
+
+            if (row.status === "success")
+                ++result.success
+            else if (row.status === "warning")
+                ++result.warning
+            else if (row.status === "error")
+                ++result.error
+
+            if (hasHealthValue(row))
+                result.hasHealth = true
+
+            var size = parseSizeText(row.sizeText)
+
+            if (size >= 0) {
+                totalBytes += size
+                ++knownSizes
+            }
+        }
+
+        result.done = result.success + result.warning + result.error
+
+        if (knownSizes === rows.length)
+            result.sizeText = "约 " + formatSize(totalBytes)
+
+        return result
+    }
+
+    // ------------------------------------------------------------
+    // 对外操作
+    // ------------------------------------------------------------
+
+    function setQuickMode(value) {
+        if (interactionEnabled && !app.locked)
+            app.setQuickMode(value)
+    }
+
+    function undoLastOperation() {
+        if (interactionEnabled && !app.locked)
+            app.undoLastFile()
+    }
+
     function selected(path) {
         return selectedPaths.indexOf(path) !== -1
     }
 
+    function clearSelection() {
+        selectedPaths = []
+        anchorIndex = -1
+    }
+
     function selectRow(index, modifiers) {
+        if (!interactionEnabled || app.locked)
+            return
+
         var paths = app.files
 
         if (index < 0 || index >= paths.length)
@@ -33,7 +215,9 @@ Rectangle {
         var result = selectedPaths.slice()
         var path = paths[index]
 
-        if ((modifiers & Qt.ShiftModifier) && anchorIndex >= 0) {
+        if ((modifiers & Qt.ShiftModifier)
+                && anchorIndex >= 0
+                && anchorIndex < paths.length) {
             if (!(modifiers & Qt.ControlModifier))
                 result = []
 
@@ -46,6 +230,7 @@ Rectangle {
             }
         } else if (modifiers & Qt.ControlModifier) {
             var at = result.indexOf(path)
+
             if (at < 0)
                 result.push(path)
             else
@@ -58,30 +243,192 @@ Rectangle {
         }
 
         selectedPaths = result
+
         filesView.currentIndex = index
         filesView.forceActiveFocus()
     }
 
     function selectAll() {
+        if (!interactionEnabled || app.locked)
+            return
+
         selectedPaths = app.files.slice()
         anchorIndex = app.files.length ? 0 : -1
+
+        if (app.files.length && filesView.currentIndex < 0)
+            filesView.currentIndex = 0
+
+        filesView.forceActiveFocus()
+    }
+
+    function selectFailures() {
+        if (!interactionEnabled || app.locked)
+            return
+
+        var rows = app.fileRows
+        var paths = []
+        var first = -1
+
+        for (var i = 0; i < rows.length; ++i) {
+            if (rows[i].status === "error") {
+                paths.push(rows[i].path)
+
+                if (first < 0)
+                    first = i
+            }
+        }
+
+        if (first < 0)
+            return
+
+        selectedPaths = paths
+        anchorIndex = first
+
+        filesView.currentIndex = first
+        filesView.forceActiveFocus()
+        filesView.positionViewAtIndex(first, ListView.Contain)
     }
 
     function deleteSelection() {
+        if (!interactionEnabled || app.locked)
+            return
+
         if (selectedPaths.length)
-            app.deleteFiles(selectedPaths)
+            app.deleteFiles(selectedPaths.slice())
     }
 
     function navigate(delta, modifiers) {
-        if (!app.files.length)
+        if (!interactionEnabled || app.locked || !app.files.length)
             return
 
+        var current = filesView.currentIndex
+
+        if (current < 0)
+            current = delta > 0 ? -1 : 0
+
         var index = Math.max(
-                    0, Math.min(app.files.length - 1,
-                                filesView.currentIndex + delta))
+                    0,
+                    Math.min(app.files.length - 1, current + delta))
 
         selectRow(index, modifiers)
         filesView.positionViewAtIndex(index, ListView.Contain)
+    }
+
+    function navigateTo(index, modifiers) {
+        if (!app.files.length)
+            return
+
+        var target = Math.max(0, Math.min(app.files.length - 1, index))
+
+        selectRow(target, modifiers)
+        filesView.positionViewAtIndex(target, ListView.Contain)
+    }
+
+    // ------------------------------------------------------------
+    // 行状态
+    // ------------------------------------------------------------
+
+    function statusText(status) {
+        if (status === "success")
+            return "成功"
+
+        if (status === "warning")
+            return "警告"
+
+        if (status === "error")
+            return "失败"
+
+        return "待处理"
+    }
+
+    function statusColor(status) {
+        if (status === "success")
+            return theme.ok
+
+        if (status === "warning")
+            return theme.warn
+
+        if (status === "error")
+            return theme.danger
+
+        return theme.textSecondary
+    }
+
+    function rowToolTip(row) {
+        var parts = [String(row.path || "")]
+
+        if (!showSizeColumn && row.sizeText)
+            parts.push("大小：" + row.sizeText)
+
+        if (!showHealthColumn && hasHealthValue(row))
+            parts.push("健康评分：" + row.health)
+
+        if (row.healthDetail)
+            parts.push(String(row.healthDetail))
+
+        return parts.join("\n")
+    }
+
+    // ------------------------------------------------------------
+    // 排序
+    // ------------------------------------------------------------
+
+    function startReorder(index) {
+        if (!interactionEnabled || app.locked)
+            return
+
+        dragSource = index
+        dragTarget = index
+    }
+
+    function updateReorder(area, x, y) {
+        if (dragSource < 0)
+            return
+
+        var point = area.mapToItem(filesView.contentItem, x, y)
+
+        var target = filesView.indexAt(
+                    Math.max(1, filesView.width / 2),
+                    point.y)
+
+        if (target >= 0)
+            dragTarget = target
+    }
+
+    function finishReorder() {
+        var source = dragSource
+        var target = dragTarget
+
+        dragSource = -1
+        dragTarget = -1
+
+        if (!interactionEnabled || app.locked)
+            return
+
+        if (source < 0 || target < 0 || source === target)
+            return
+
+        if (source >= app.files.length || target >= app.files.length)
+            return
+
+        app.moveFile(source, target)
+
+        Qt.callLater(function() {
+            if (target >= 0 && target < app.files.length) {
+                filesView.currentIndex = target
+                filesView.positionViewAtIndex(target, ListView.Contain)
+            }
+        })
+    }
+
+    function cancelReorder() {
+        dragSource = -1
+        dragTarget = -1
+    }
+
+    onInteractionEnabledChanged: {
+        if (!interactionEnabled)
+            cancelReorder()
     }
 
     Connections {
@@ -97,445 +444,673 @@ Rectangle {
             if (root.anchorIndex >= paths.length)
                 root.anchorIndex = paths.length - 1
 
-            if (!paths.length)
+            if (!paths.length) {
                 root.anchorIndex = -1
+                root.cancelReorder()
+            }
+
+            if (root.dragSource >= paths.length
+                    || root.dragTarget >= paths.length) {
+                root.cancelReorder()
+            }
+
+            if (filesView.currentIndex >= paths.length)
+                filesView.currentIndex = paths.length - 1
         }
     }
 
+    // ------------------------------------------------------------
+    // 文件队列
+    // ------------------------------------------------------------
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 10
+        anchors.leftMargin: root.panelInset
+        anchors.rightMargin: root.panelInset
+        anchors.bottomMargin: root.stacked ? 8 : root.panelInset
+
+        spacing: 0
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.preferredHeight: root.titleHeight
+            Layout.minimumHeight: root.titleHeight
+            Layout.maximumHeight: root.titleHeight
+
             spacing: 8
 
             Text {
                 text: "输入文件"
-                font.pixelSize: theme.fs4
-                font.bold: true
                 color: theme.textPrimary
+
+                font.pixelSize: theme.fSectionTitle
+                font.weight: Font.DemiBold
             }
 
             Text {
-                text: app.files.length + " 个"
-                font.pixelSize: theme.fs2
-                color: theme.textTertiary
+                text: String(app.files.length)
+                color: theme.textSecondary
+                font.pixelSize: theme.fBody
             }
 
-            Item { Layout.fillWidth: true }
-
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "添加文件"
-                enabled: !app.locked
-                onClicked: root.addRequested()
-            }
-
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "移除选中"
-                enabled: !app.locked && root.selectionCount > 0
-                onClicked: root.deleteSelection()
-            }
-
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "清空"
-                enabled: !app.locked && app.files.length > 0
-                onClicked: app.clearFiles()
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            visible: app.quickMode
-            spacing: 6
-
-            TextField {
+            Item {
                 Layout.fillWidth: true
-                readOnly: true
-                selectByMouse: true
-                text: app.outputDir
-                placeholderText: "选择输出目录…"
-
-                Accessible.name: "输出目录"
-                Accessible.description: "当前图表输出目录路径"
+                Layout.minimumWidth: 0
             }
 
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "浏览"
-                enabled: !app.locked
-                onClicked: root.browseRequested()
+            Text {
+                visible: root.selectionCount > 0
+
+                text: "已选择 " + root.selectionCount + " 个"
+
+                color: theme.textSecondary
+                font.pixelSize: theme.fCaption
             }
 
-            ToolButton {
-                implicitHeight: theme.ctlMd
-                id: recentButton
-                text: "▾"
-                enabled: !app.locked && app.recentDirs.length > 0
+            Text {
+                visible: root.selectionCount === 0
+                         && app.files.length > 0
+                         && !root.narrow
+                         && root.width >= 560
 
-                onClicked: recentMenu.popup()
+                text: "拖动行末手柄调整顺序"
 
-                Menu {
-                    id: recentMenu
-
-                    Instantiator {
-                        model: app.recentDirs
-
-                        delegate: MenuItem {
-                            required property string modelData
-                            text: modelData
-                            onTriggered: app.setOutputDir(modelData)
-                        }
-
-                        onObjectAdded: function(index, object) {
-                            recentMenu.insertItem(index, object)
-                        }
-
-                        onObjectRemoved: function(index, object) {
-                            recentMenu.removeItem(object)
-                        }
-                    }
-                }
+                color: theme.textTertiary
+                font.pixelSize: theme.fCaption
             }
         }
 
         Rectangle {
+            id: tableFrame
+
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: 120
+            Layout.minimumHeight: 0
+            Layout.minimumWidth: 0
 
-            color: theme.bgRaised
-            radius: theme.rad2
-            border.color: theme.lineSubtle
+            radius: theme.radiusWork
+            color: theme.surface
+            border.width: 1
+            border.color: theme.border
 
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 32
-                spacing: 14
+            clip: true
+
+            // 唯一的空队列导入说明。
+            Item {
+                anchors.fill: parent
+                anchors.margins: 1
+
                 visible: app.files.length === 0
 
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "拖放 Excel / CSV 文件到此处"
-                    color: theme.textPrimary
-                    font.pixelSize: theme.fs4
-                    font.bold: true
-                    wrapMode: Text.Wrap
-                }
+                Column {
+                    id: emptyContent
 
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "① 导入文件  →  ② 识别列  →  ③ 开始处理"
-                    color: theme.textTertiary
-                    font.pixelSize: theme.fs2
-                    wrapMode: Text.Wrap
-                }
+                    anchors.centerIn: parent
 
-                Button {
-                    implicitHeight: theme.ctlMd
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "添加文件"
-                    enabled: !app.locked
-                    onClicked: root.addRequested()
+                    width: Math.max(0, parent.width - 32)
+                    spacing: 10
+
+                    Text {
+                        width: parent.width
+
+                        visible: tableFrame.height >= 90
+
+                        text: "拖放 Excel 或 CSV 文件到此处"
+
+                        color: theme.textPrimary
+                        font.pixelSize: theme.fBodyStrong
+                        font.weight: Font.DemiBold
+
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                    }
+
+                    Text {
+                        width: parent.width
+
+                        visible: tableFrame.height >= 160
+
+                        text: "也可以添加文件夹，批量导入负荷数据。"
+
+                        color: theme.textSecondary
+                        font.pixelSize: theme.fCaption
+
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                    }
+
+                    Button {
+                        id: emptyAddButton
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+
+                        text: "添加文件"
+
+                        implicitWidth: Math.ceil(contentItem.implicitWidth) + 32
+                        implicitHeight: theme.controlHeight
+
+                        enabled: root.interactionEnabled && !app.locked
+                        hoverEnabled: true
+
+                        font.pixelSize: theme.fControl
+
+                        onClicked: root.addRequested()
+
+                        background: Rectangle {
+                            radius: theme.radiusCtl
+
+                            color: !emptyAddButton.enabled
+                                   ? theme.disabledBg
+                                   : emptyAddButton.down
+                                     ? theme.surfacePressed
+                                     : emptyAddButton.hovered
+                                       ? theme.surfaceHover : theme.surfaceRaised
+
+                            border.width: emptyAddButton.visualFocus ? 2 : 1
+
+                            border.color: emptyAddButton.visualFocus
+                                          ? theme.focus : theme.border
+                        }
+
+                        contentItem: Text {
+                            text: emptyAddButton.text
+                            font: emptyAddButton.font
+
+                            color: emptyAddButton.enabled
+                                   ? theme.accent : theme.textDisabled
+
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
                 }
             }
 
-            ListView {
-                id: filesView
-
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 5
-                clip: true
-                spacing: 3
+                anchors.margins: 1
 
                 visible: app.files.length > 0
-                enabled: !app.locked
-                focus: true
-                model: app.fileRows
-                boundsBehavior: Flickable.StopAtBounds
+                spacing: 0
 
-                ScrollBar.vertical: ScrollBar {}
+                // 固定表头，列宽与数据行共用同一组度量。
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: root.headerHeight
+                    Layout.preferredHeight: root.headerHeight
+                    Layout.maximumHeight: root.headerHeight
 
-                Keys.onPressed: function(event) {
-                    if (event.matches(StandardKey.SelectAll)) {
-                        root.selectAll()
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Backspace) {
-                        root.deleteSelection()
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Up) {
-                        root.navigate(-1, event.modifiers)
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Down) {
-                        root.navigate(1, event.modifiers)
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Space) {
-                        root.selectRow(currentIndex, Qt.ControlModifier)
-                        event.accepted = true
-                    }
-                }
-
-                delegate: Rectangle {
-                    id: rowItem
-
-                    required property int index
-                    required property var modelData
-
-                    width: filesView.width - 4
-                    height: 52
-                    radius: theme.rad2
-
-                    color: root.selected(modelData.path)
-                           ? theme.bgPanel : "transparent"
-
-                    border.width: root.dragTarget === index
-                                  || root.selected(modelData.path) ? 1 : 0
-                    border.color: theme.accent
-
-                    Accessible.name: modelData.name
-                    Accessible.description: modelData.path
-                    Accessible.role: Accessible.ListItem
-
-                    MouseArea {
-                        id: selectArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-
-                        onClicked: function(mouse) {
-                            root.selectRow(rowItem.index, mouse.modifiers)
-                        }
-                    }
+                    color: theme.surfaceSubtle
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 10
-                        spacing: 9
+                        anchors.leftMargin: root.tableInset
+                        anchors.rightMargin: root.tableInset + root.scrollReserve
+
+                        spacing: root.columnGap
 
                         Text {
-                            text: rowItem.modelData.status === "success" ? "✓"
-                                : rowItem.modelData.status === "error" ? "✕"
-                                : rowItem.modelData.status === "warning" ? "!"
-                                : "●"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
 
-                            color: rowItem.modelData.status === "error"
-                                   ? theme.danger : theme.accent
+                            text: "文件名"
+                            color: theme.textSecondary
 
-                            font.pixelSize: theme.fs3
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            elide: Text.ElideRight
                         }
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
+                        Text {
+                            Layout.preferredWidth: root.sizeColumnWidth
+                            Layout.minimumWidth: root.sizeColumnWidth
+                            Layout.maximumWidth: root.sizeColumnWidth
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: rowItem.modelData.name
-                                textFormat: Text.PlainText
-                                color: theme.textPrimary
-                                font.pixelSize: theme.fs3
-                                elide: Text.ElideMiddle
-                            }
+                            visible: root.showSizeColumn
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: rowItem.modelData.sizeText
-                                      + (rowItem.modelData.health
-                                         ? "  ·  健康 " + rowItem.modelData.health
-                                         : "")
+                            text: "大小"
+                            color: theme.textSecondary
 
-                                color: theme.textTertiary
-                                font.pixelSize: theme.fs1
-                                elide: Text.ElideRight
-                            }
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            horizontalAlignment: Text.AlignRight
+                        }
+
+                        Text {
+                            Layout.preferredWidth: root.healthColumnWidth
+                            Layout.minimumWidth: root.healthColumnWidth
+                            Layout.maximumWidth: root.healthColumnWidth
+
+                            visible: root.showHealthColumn
+
+                            text: "健康评分"
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+
+                        Text {
+                            Layout.preferredWidth: root.statusColumnWidth
+                            Layout.minimumWidth: root.statusColumnWidth
+                            Layout.maximumWidth: root.statusColumnWidth
+
+                            text: "状态"
+                            color: theme.textSecondary
+
+                            font.pixelSize: theme.fTableHeader
+                            font.weight: Font.DemiBold
+
+                            horizontalAlignment: Text.AlignHCenter
                         }
 
                         Item {
-                            Layout.preferredWidth: 26
-                            Layout.fillHeight: true
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "☰"
-                                color: theme.textTertiary
-                                font.pixelSize: theme.fs3
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.OpenHandCursor
-                                preventStealing: true
-
-                                onPressed: {
-                                    root.dragSource = rowItem.index
-                                    root.dragTarget = rowItem.index
-                                }
-
-                                onPositionChanged: function(mouse) {
-                                    if (!pressed)
-                                        return
-
-                                    var point = mapToItem(
-                                                filesView.contentItem,
-                                                mouse.x, mouse.y)
-
-                                    var target = filesView.indexAt(
-                                                Math.max(1, filesView.width / 2),
-                                                point.y)
-
-                                    if (target >= 0)
-                                        root.dragTarget = target
-                                }
-
-                                onReleased: {
-                                    var source = root.dragSource
-                                    var target = root.dragTarget
-
-                                    root.dragSource = -1
-                                    root.dragTarget = -1
-
-                                    if (source >= 0 && target >= 0)
-                                        app.moveFile(source, target)
-                                }
-
-                                onCanceled: {
-                                    root.dragSource = -1
-                                    root.dragTarget = -1
-                                }
-                            }
+                            Layout.preferredWidth: root.handleColumnWidth
+                            Layout.minimumWidth: root.handleColumnWidth
+                            Layout.maximumWidth: root.handleColumnWidth
                         }
                     }
 
-                    ToolTip.visible: selectArea.containsMouse
-                    ToolTip.delay: 650
-                    ToolTip.text: modelData.path
-                                  + (modelData.healthDetail
-                                     ? "\n" + modelData.healthDetail : "")
-                }
-            }
-        }
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
 
-        RowLayout {
-            Layout.fillWidth: true
-            visible: app.files.length > 0
-
-            Text {
-                text: root.selectionCount > 0
-                      ? "已选择 " + root.selectionCount + " 个文件"
-                      : "拖动右侧手柄调整顺序"
-
-                color: theme.textTertiary
-                font.pixelSize: theme.fs2
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "↩ 撤销上一步"
-                enabled: !app.locked
-                onClicked: app.undoLastFile()
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            CheckBox {
-                implicitHeight: theme.ctlSm
-                text: "快速模式（跳过预览）"
-                checked: app.quickMode
-                enabled: !app.locked
-
-                onToggled: app.setQuickMode(checked)
-
-                ToolTip.visible: hovered
-                ToolTip.text: "跳过预览，使用已保存的默认参数"
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Button {
-                implicitHeight: theme.ctlMd
-                text: "安装依赖"
-                visible: app.missingDependencies.length > 0
-                enabled: !app.locked
-                onClicked: app.installDependencies()
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 9
-
-            Button {
-                implicitHeight: theme.ctlLg
-                id: runButton
-                Layout.fillWidth: true
-                Layout.preferredHeight: theme.ctlLg
-
-                text: "▶ 开始处理  Ctrl+Enter"
-                enabled: !app.locked && app.files.length > 0
-
-                onClicked: root.startRequested()
-
-                scale: down ? 0.97 : 1
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 100
-                        easing.type: Easing.OutCubic
+                        height: 1
+                        color: theme.borderSubtle
                     }
                 }
 
-                background: Rectangle {
-                    color: theme.accent
-                    radius: theme.rad2
-                    opacity: runButton.enabled ? 1 : 0.4
-                }
+                ListView {
+                    id: filesView
 
-                contentItem: Text {
-                    text: runButton.text
-                    color: theme.accentInk
-                    font.pixelSize: theme.fs3
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    Layout.minimumWidth: 0
 
-            Button {
-                implicitHeight: theme.ctlLg
-                id: cancelButton
-                Layout.preferredWidth: 105
-                Layout.preferredHeight: theme.ctlLg
+                    model: app.fileRows
 
-                text: "取消  Esc"
-                enabled: app.locked
-                         && app.state !== "cancelling"
-                         && app.state !== "reporting"
+                    clip: true
+                    focus: true
 
-                onClicked: app.cancel()
+                    spacing: 0
 
-                background: Rectangle {
-                    color: theme.bgRaised
-                    radius: theme.rad2
-                    border.color: theme.danger
-                    opacity: cancelButton.enabled ? 1 : 0.4
-                }
+                    keyNavigationEnabled: false
+                    boundsBehavior: Flickable.StopAtBounds
 
-                contentItem: Text {
-                    text: cancelButton.text
-                    color: theme.danger
-                    font.pixelSize: theme.fs3
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                    // 保留滚动能力，即使任务运行时也可核对文件队列。
+                    interactive: root.dragSource < 0
+
+                    Accessible.name: "输入文件列表"
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                    }
+
+                    Keys.onPressed: function(event) {
+                        if (!root.interactionEnabled || app.locked)
+                            return
+
+                        if (event.matches(StandardKey.SelectAll)) {
+                            root.selectAll()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Backspace) {
+                            root.deleteSelection()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Up) {
+                            root.navigate(-1, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Down) {
+                            root.navigate(1, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Home) {
+                            root.navigateTo(0, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_End) {
+                            root.navigateTo(app.files.length - 1, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_PageUp) {
+                            var up = Math.max(
+                                        1,
+                                        Math.floor(height / root.effectiveRowHeight))
+
+                            root.navigate(-up, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_PageDown) {
+                            var down = Math.max(
+                                        1,
+                                        Math.floor(height / root.effectiveRowHeight))
+
+                            root.navigate(down, event.modifiers)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Space) {
+                            if (currentIndex >= 0)
+                                root.selectRow(currentIndex, Qt.ControlModifier)
+
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Escape) {
+                            root.clearSelection()
+                            event.accepted = true
+                        }
+                    }
+
+                    delegate: Rectangle {
+                        id: rowItem
+
+                        required property int index
+                        required property var modelData
+
+                        readonly property bool isSelected:
+                            root.selected(modelData.path)
+
+                        readonly property bool isCurrent:
+                            filesView.currentIndex === index
+                            && filesView.activeFocus
+
+                        readonly property bool isDragTarget:
+                            root.dragTarget === index
+                            && root.dragSource !== index
+
+                        readonly property bool rowHovered:
+                            selectArea.containsMouse || dragHandle.containsMouse
+
+                        width: filesView.width
+                        height: root.effectiveRowHeight
+
+                        color: {
+                            if (isDragTarget)
+                                return theme.selectionHover
+
+                            if (isSelected) {
+                                if (!filesView.activeFocus)
+                                    return theme.selectionInactive
+
+                                return rowHovered
+                                        ? theme.selectionHover : theme.selection
+                            }
+
+                            return rowHovered
+                                    ? theme.surfaceHover : theme.transparent
+                        }
+
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: String(modelData.name)
+
+                        Accessible.description:
+                            String(modelData.path)
+                            + "，" + root.statusText(modelData.status)
+
+                        MouseArea {
+                            id: selectArea
+
+                            anchors.fill: parent
+                            anchors.rightMargin: root.scrollReserve
+
+                            hoverEnabled: true
+
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                            onClicked: function(mouse) {
+                                if (!root.interactionEnabled || app.locked)
+                                    return
+
+                                if (mouse.button === Qt.RightButton) {
+                                    if (!rowItem.isSelected)
+                                        root.selectRow(rowItem.index, Qt.NoModifier)
+
+                                    rowMenu.popup(
+                                                selectArea,
+                                                mouse.x,
+                                                mouse.y)
+                                    return
+                                }
+
+                                root.selectRow(rowItem.index, mouse.modifiers)
+                            }
+
+                            Menu {
+                                id: rowMenu
+
+                                MenuItem {
+                                    text: "移除选中"
+
+                                    enabled: root.interactionEnabled
+                                             && !app.locked
+                                             && root.selectionCount > 0
+
+                                    onTriggered: root.deleteSelection()
+                                }
+
+                                MenuItem {
+                                    text: "全选"
+
+                                    enabled: root.interactionEnabled
+                                             && !app.locked
+                                             && app.files.length > 0
+
+                                    onTriggered: root.selectAll()
+                                }
+
+                                MenuSeparator {}
+
+                                MenuItem {
+                                    text: "撤销上一步"
+
+                                    enabled: root.interactionEnabled
+                                             && !app.locked
+
+                                    onTriggered: root.undoLastOperation()
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: rowItem.isSelected
+
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            width: 3
+                            height: Math.max(12, parent.height - 10)
+
+                            radius: 1
+                            color: theme.accent
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: root.tableInset
+                            anchors.rightMargin: root.tableInset + root.scrollReserve
+
+                            spacing: root.columnGap
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+
+                                text: rowItem.modelData.name
+                                textFormat: Text.PlainText
+
+                                color: theme.textPrimary
+                                font.pixelSize: theme.fTable
+
+                                elide: Text.ElideMiddle
+                                maximumLineCount: 1
+                            }
+
+                            Text {
+                                Layout.preferredWidth: root.sizeColumnWidth
+                                Layout.minimumWidth: root.sizeColumnWidth
+                                Layout.maximumWidth: root.sizeColumnWidth
+
+                                visible: root.showSizeColumn
+
+                                text: rowItem.modelData.sizeText || "—"
+                                textFormat: Text.PlainText
+
+                                color: theme.textSecondary
+                                font.pixelSize: theme.fTable
+
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Text {
+                                Layout.preferredWidth: root.healthColumnWidth
+                                Layout.minimumWidth: root.healthColumnWidth
+                                Layout.maximumWidth: root.healthColumnWidth
+
+                                visible: root.showHealthColumn
+
+                                text: root.hasHealthValue(rowItem.modelData)
+                                      ? String(rowItem.modelData.health) : "—"
+
+                                textFormat: Text.PlainText
+
+                                color: root.hasHealthValue(rowItem.modelData)
+                                       ? theme.textPrimary : theme.textTertiary
+
+                                font.pixelSize: theme.fTable
+
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Text {
+                                Layout.preferredWidth: root.statusColumnWidth
+                                Layout.minimumWidth: root.statusColumnWidth
+                                Layout.maximumWidth: root.statusColumnWidth
+
+                                text: root.statusText(rowItem.modelData.status)
+                                color: root.statusColor(rowItem.modelData.status)
+
+                                font.pixelSize: theme.fTable
+
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Item {
+                                Layout.preferredWidth: root.handleColumnWidth
+                                Layout.minimumWidth: root.handleColumnWidth
+                                Layout.maximumWidth: root.handleColumnWidth
+
+                                Layout.fillHeight: true
+
+                                // 使用几何图形绘制手柄，不依赖特殊图标字体。
+                                Grid {
+                                    anchors.centerIn: parent
+
+                                    columns: 2
+                                    columnSpacing: 3
+                                    rowSpacing: 3
+
+                                    Repeater {
+                                        model: 6
+
+                                        Rectangle {
+                                            width: 2
+                                            height: 2
+                                            radius: 1
+
+                                            color: dragHandle.containsMouse
+                                                   || dragHandle.pressed
+                                                   ? theme.textSecondary
+                                                   : theme.textTertiary
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: dragHandle
+
+                                    anchors.fill: parent
+
+                                    enabled: root.interactionEnabled
+                                             && !app.locked
+
+                                    hoverEnabled: true
+                                    preventStealing: true
+
+                                    cursorShape: pressed
+                                                 ? Qt.ClosedHandCursor
+                                                 : Qt.OpenHandCursor
+
+                                    onPressed: root.startReorder(rowItem.index)
+
+                                    onPositionChanged: function(mouse) {
+                                        if (pressed)
+                                            root.updateReorder(
+                                                        dragHandle,
+                                                        mouse.x,
+                                                        mouse.y)
+                                    }
+
+                                    onReleased: root.finishReorder()
+                                    onCanceled: root.cancelReorder()
+
+                                    ToolTip.visible: containsMouse && !pressed
+                                    ToolTip.delay: 650
+                                    ToolTip.text: "拖动调整文件顺序"
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+
+                            height: 1
+
+                            visible: !rowItem.isSelected
+                                     && !rowItem.isDragTarget
+
+                            color: theme.borderSubtle
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+
+                            y: root.dragSource < rowItem.index
+                               ? parent.height - height : 0
+
+                            height: 2
+                            visible: rowItem.isDragTarget
+
+                            color: theme.accent
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 1
+
+                            visible: rowItem.isCurrent
+                                     && !rowItem.isSelected
+                                     && root.interactionEnabled
+
+                            color: theme.transparent
+                            border.color: theme.focus
+                            border.width: 1
+                            radius: theme.radiusCtl
+                        }
+
+                        ToolTip.visible: selectArea.containsMouse
+                                         && !dragHandle.containsMouse
+                                         && root.dragSource < 0
+
+                        ToolTip.delay: 650
+                        ToolTip.text: root.rowToolTip(modelData)
+                    }
                 }
             }
         }
