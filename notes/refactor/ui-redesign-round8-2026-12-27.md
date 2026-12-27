@@ -42,14 +42,23 @@
   `_a51_rows()` 改为从标题行逐行读、遇到表格结束即停（去掉 `text[start:start+4000]` 滑窗）。
 - 新增 `tests/test_round8_leftovers.py` 5 条：Pro 三档菜单接线、4 token 消费、C15 来源标签（自定义/已导入/内置）、来源不靠名字猜、QML 读 source。
 
+## 六·补、顺手修的既有缺陷：Pro Max 窗口几何从未落盘
+
+- 现象：`ui_review_shots --compact` 跑 promax 时打出 `AttributeError: 'Config' object has no attribute 'set_window_geometry'`。
+- 根因：`pro_max/bridge/strategy_bridge.py` 与 `run_dialogs.py` 调 `self._cfg.get_window_geometry(...)` / `.set_window_geometry(...)`，
+  但 `services.config.Config` 早已没有这两个方法（窗口几何拆到 `ui/window_state.py` 的模块函数）。两端都在 try/except 里 → 只记日志，几何永远读不到也写不进。
+- 修复：两处改调 `ui.window_state.get_window_geometry(cfg, key)` / `set_window_geometry(cfg, key, QByteArray)`；
+  `tests/test_promax_ui5.py` 的 FakeConfig 补 `.cfg` / `_lock` / `save()`（与真 Config 同接口）——原有 roundtrip 测试走新路径通过。
+- 提交 `aee6004`。
+
 ## 七、验收证据
 
 - `python -m pytest tests -q` → **1403 passed**（1397 + 本轮新 6 条），199 subtests
 - `tools/parity_pro.py` / `tools/parity_pro_max.py` → ALL GREEN
 - `tools/e2e_pro.py` → 9/9 PASS；`tools/e2e_promax.py` → 8/8 PASS；`tools/user_walkthrough.py` → PASS
-- 21:12:01 验收包（commit `65a044c`，含复核跟进）全 rc=0；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
+- 验收包在修复后的代码提交 `aee6004` 上重跑全 rc=0（时间为准见 `notes/refactor/acceptance-latest-2026-12-27.json` 的 generated_at）；记录：`notes/refactor/acceptance-bundle-2026-12-27.md`，机读副本已同步
 - e2e_pro 报告有 18 条 warnings，全是 `QML Settings: Failed to initialize QSettings`（离屏临时环境无 organization 所致，既有）；e2e_promax 0 条
-- 代码提交：`a488ae1`（实现）→ `9278c13`（测试 + 工具 + 裁定文档）→ `65a044c`（复核跟进：C15 测试补强 + 裁定书行数改正）
+- 代码提交：`a488ae1`（实现）→ `9278c13`（测试 + 工具 + 裁定文档）→ `65a044c`（复核跟进：C15 测试补强 + 裁定书行数改正）→ `aee6004`（Pro Max 窗口几何存取改走 ui.window_state）
 
 ## 仍未做
 
