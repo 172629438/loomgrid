@@ -761,6 +761,7 @@ def test_result_exact_keys(session):
         "billing_dict",
         "classify_by_asset",
         "price_periods",
+        "highlight_flags",
     }
 
 
@@ -776,6 +777,13 @@ def test_result_strips_templates_persist_does_not(session, config):
     assert config.data["last_title_template"] == "  title  "
     assert config.data["last_filename_template"] == "  filename  "
 
+
+def test_result_carries_resume_highlight_flags(session):
+    session.selection.checked = {0, 1}
+    assert session.result()["highlight_flags"] == {0: True, 1: True}
+
+    session.highlight_flags = {0: False, 1: True}
+    assert session.result()["highlight_flags"] == {0: False, 1: True}
 
 def test_persist_only_on_explicit_call(session, config):
     session.set_option("dark_theme", True)

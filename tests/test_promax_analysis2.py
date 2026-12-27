@@ -174,7 +174,8 @@ class TestForecast(AnalysisCase):
             pred,
             np.arange(53, 60, dtype=float),
         )
-        self.assertEqual(error, 0.0)
+        # 真实的滞后差分误差：|x[t] - x[t-7]| = 7（旧实现拿模板和自己比，恒 0）
+        self.assertEqual(error, 7.0)
 
     def test_inverse_error_ensemble(self):
         engine = ForecastEngine()

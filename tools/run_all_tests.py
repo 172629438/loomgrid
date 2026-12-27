@@ -96,20 +96,20 @@ def main():
         status, tail, sec, out = run_one(f, args.timeout)
         rows.append((name, status, tail, sec))
         print(f"[{i:>2}/{len(files)}] {status:<7} {sec:5.1f}s  {name}")
-        if status == "FAIL":
+        if status in ("FAIL", "TIMEOUT"):
             failed.append(name)
             if args.verbose:
                 print("\n".join(out.strip().splitlines()[-25:]))
-        elif status in ("ENV", "TIMEOUT"):
+        elif status == "ENV":
             env_failed.append((name, status))
 
     print("\n" + "=" * 70)
     ok = sum(1 for r in rows if r[1] == "PASS")
-    print(f"PASS {ok} / FAIL {len(failed)} / ENV·TIMEOUT {len(env_failed)} / 总 {len(rows)}")
+    print(f"PASS {ok} / FAIL(含TIMEOUT) {len(failed)} / ENV {len(env_failed)} / 总 {len(rows)}")
     if failed:
-        print("真失败：" + ", ".join(failed))
+        print("失败（TIMEOUT 也计入）：" + ", ".join(failed))
     if env_failed:
-        print("环境或超时（不计入失败）：" + ", ".join(f"{n}({s})" for n, s in env_failed))
+        print("环境（不计入失败）：" + ", ".join(f"{n}({s})" for n, s in env_failed))
     print("=" * 70)
     return 1 if failed else 0
 

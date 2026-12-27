@@ -180,3 +180,4 @@ print("=" * 78)
 if FAIL:
     for name, got, want in FAIL:
         print(f"  ✗ {name}: 实得 {got}, 期望 {want}")
+    sys.exit(1)

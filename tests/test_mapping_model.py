@@ -65,6 +65,14 @@ def test_default_options():
     }
 
 
+def test_result_rejects_load_col_equal_to_date_col():
+    state = MappingState(["甲", "乙", "丙"])
+    assert state.form["date_col"] == "甲"
+    assert state.form["load_col"] == "甲"
+    with pytest.raises(MappingError):
+        state.result()
+
+
 @pytest.mark.parametrize("header", [0, 1, 10, 19])
 def test_header_row_valid(header):
     assert (

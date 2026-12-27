@@ -138,10 +138,10 @@ def compose(core: str, tag: str, zip_name: str, zip_mb: float,
 # ── Pro / Pro Max（v0.4 Beta 起）────────────────────────────────────
 # 前三版（v0.1–v0.3 Beta）的 Release 正文是手写的版本指引；从 v0.4 Beta 起走这里，
 # 保持「开头下载指引 + 末尾版本指引」两段与主旧线一致（小老板 2026-10-29 定的铁律）。
-PROD_PRO = "pro-v0.4-beta"
-PROD_PROMAX = "pro-max-v0.4-beta"
-PREV_PRO = "pro-v0.3-beta"
-PREV_PROMAX = "pro-max-v0.3-beta"
+PROD_PRO = "pro-v0.5-beta"
+PROD_PROMAX = "pro-max-v0.5-beta"
+PREV_PRO = "pro-v0.4-beta"
+PREV_PROMAX = "pro-max-v0.4-beta"
 
 
 def version_guide_pro(tag: str, prod_pro: str = PROD_PRO,
@@ -162,8 +162,8 @@ def version_guide_pro(tag: str, prod_pro: str = PROD_PRO,
         f"| 全功能线（MILP / Pareto / 13 步诊断）的新界面版 | [Pro Max {mv}](https://github.com/172629438/loomgrid/releases/tag/{prod_promax}){m_mark} |\n"
         "| 求稳、用旧界面 | [Fusion v2.3.40](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) · "
         "[Ultra v3.2.10](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10) |\n"
-        f"| 上一个 Beta | [Pro v0.3 Beta](https://github.com/172629438/loomgrid/releases/tag/{PREV_PRO}) · "
-        f"[Pro Max v0.3 Beta](https://github.com/172629438/loomgrid/releases/tag/{PREV_PROMAX}) |\n"
+        f"| 上一个 Beta | [Pro {PREV_PRO.replace('pro-', '').replace('-beta', ' Beta')}](https://github.com/172629438/loomgrid/releases/tag/{PREV_PRO}) · "
+        f"[Pro Max {PREV_PROMAX.replace('pro-max-', '').replace('-beta', ' Beta')}](https://github.com/172629438/loomgrid/releases/tag/{PREV_PROMAX}) |\n"
         "| 读源码 | [main](https://github.com/172629438/loomgrid)（页面底部 Source code zip 是源码，不是程序） |\n"
     )
     return f"{MARK_VER}\n---\n\n## 该用哪个版本\n\n{line}{table}"
