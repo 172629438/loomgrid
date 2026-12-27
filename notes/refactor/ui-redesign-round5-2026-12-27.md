@@ -14,6 +14,7 @@
 - `test_promax_ui5` 的最小尺寸锚：550×420 → 800×540（C15 两栏布局）。
 - shot 脚本：策略管理截图找不到窗口 → 先找 `StrategyManager` 对象，窗口没出现就 `QMetaObject.invokeMethod(openManager)` 兜底（模拟点击在页签内没生效）。
 - 缺字形全库清零（全 QML 扫 `▾ ◂ ▸ ◀ ▶ ▴` 零命中）。
+- **复核捉到的 P0（3ca3a27）**：`StrategyButton` 裸读 `skin.radiusCtl / fControl / controlHeight / onAccent …`，而 `pro_max/bridge/app.py` 的 `skin` 只导出旧别名 → e2e_promax 每个场景 5 条 `Unable to assign [undefined]`，截图里「取消」是黑块。修法：`skin` 先 `dict(theme_map)` 再叠旧别名（+ fsLg/radSm）。修后 **e2e_promax warnings 0**、promax 策略管理截图正常。
 
 ## 验收证据
 

@@ -3,20 +3,13 @@
 > 由 `tools/acceptance_bundle.py` 生成；原始 JSON：`build_release/acceptance-latest.json`
 
 ## 代码状态
-- commit: `7d644df28a8581d0eeb5cff6f452e7729453c46b`
-- 工作区未提交改动: ?? notes/refactor/ui-redesign-round5-2026-12-27.md
+- commit: `3ca3a2735143a0a690662cd8e9f0a3f623da7f52`
+- 工作区未提交改动: M notes/refactor/ui-redesign-round5-2026-12-27.md
 
 ```
-7d644df feat(ui): Pro Max 辅助窗 Fluent 重构（GPT 写码批 19，auxiliary/*）
- notes/refactor/gpt-code-19-promax-aux-prompt.md  | 1750 ++++++++++++++++
- notes/refactor/gpt-code-19-promax-aux.md         | 2382 ++++++++++++++++++++++
- pro_max/qml/auxiliary/AuxiliaryHost.qml          |    4 +
- pro_max/qml/auxiliary/AuxiliaryWindow.qml        |  317 ++-
- pro_max/qml/auxiliary/PVFeedbackDialog.qml       |  313 +--
- pro_max/qml/auxiliary/PVMonthMatchDialog.qml     |  300 ++-
- pro_max/qml/auxiliary/ProfessionalModeDialog.qml |  350 ++--
- pro_max/qml/auxiliary/SimulationConfigDialog.qml |  335 ++-
- 8 files changed, 5279 insertions(+), 472 deletions(-)
+3ca3a27 fix(ui): Pro Max skin 补齐全量 Fluent token——修 StrategyButton 读 skin.radiusCtl/fControl 等未定义（复核 P0）
+ pro_max/bridge/app.py | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
 ```
 
 ## 环境
@@ -30,12 +23,12 @@
 
 | 命令 | 退出码 | 耗时(s) | 日志尾 |
 |---|---:|---:|---|
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 23.3 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1379 passed, 11 warnings, 199 subtests passed in 22.40s |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 9.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_jutumun0 ） / PARITY_PRO: ALL GREEN |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.3 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_d7c4pe8r ） / PARITY_PRO_MAX: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe -m pytest tests -q` | 0 | 23.5 | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1379 passed, 11 warnings, 199 subtests passed in 22.56s |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro.py` | 0 | 9.9 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_8w1z7iim ） / PARITY_PRO: ALL GREEN |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\parity_pro_max.py` | 0 | 12.2 |   （临时目录保留: C:\Users\LENOVO\AppData\Local\Temp\lg_parity_pro_max_lw9a03d9 ） / PARITY_PRO_MAX: ALL GREEN |
 | `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_pro.py` | 0 | 34.7 | E2E PRO: 9/9 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_pro_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 36.4 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
-| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 79.7 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\e2e_promax.py` | 0 | 36.1 | E2E PRO MAX: 8/8 PASS / report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\e2e_promax_report.json |
+| `C:\Users\LENOVO\AppData\Local\Programs\Python\Python312\python.exe tools\user_walkthrough.py` | 0 | 80.7 | report: C:\Users\LENOVO\.hanako\repos\loomgrid-audit\build_release\user_walkthrough_report.json / USER WALKTHROUGH: PASS (dialog_audit rc=0, report ok=True) |
 
 ## 真实点击 / fallback / 跳过统计（e2e 报告）
 
