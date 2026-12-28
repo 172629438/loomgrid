@@ -54,7 +54,7 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 
 合计 63 项断言，每个脚本退出码 0 才叫过。
 
-另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1480 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
+另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1478 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
 
 这三个的共同点是：**从不 import 主程序**。前两个直接 `import`
 `algorithms/` 下的模块，`alg_parity` 只对源码做 `ast.parse`。

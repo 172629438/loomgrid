@@ -24,7 +24,7 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 | 路径 | 说明 |
 |---|---|
 | `pro_max/app.py` · `__main__.py` | 入口：`freeze_support()` → `QGuiApplication` + `QQmlApplicationEngine`；创建共享 `services.config.Config`，经 `build_app_services(config_manager=...)` 装配 `AppBridge`，再接策略桥、`PreviewBridge`、`ProfessionalBridge` |
-| `pro_max/contracts.py` | 数据契约：`RunSpec` / `PreviewSettings` / `ExportDecision` |
+| `pro_max/contracts.py` | 数据契约：`RunSpec` + 三个 dialog kind（预览/导出确认的答复是 dict，见 `bridge/app.py::_auto_reply`） |
 | `pro_max/pipeline/` | `stages.py` / `runner.py` / `workers.py` / `headless.py` / `cache.py` / `ultra_provider.py` / `ultra_scan.py` |
 | `pro_max/bridge/` | `app.py`（`AppBridge`）、`preview.py`（`PreviewBridge`，含专业分析入口）、`professional.py`（`ProfessionalBridge`）、`strategy_bridge.py`、`run_dialogs.py`、`auxiliary.py`、`analysis_bridge.py`、`professional_link.py`、`preview_scheduler.py` |
 | `pro_max/professional/` | 专业分析适配层，共 14 个 `.py`（含 `__init__.py`）：`model.py`、`services.py`、`adapters.py`、`actions.py`、`extra_actions*.py`、`economics.py`、`exports.py`、`presentation.py`、`simulation_apply.py`、`wiring.py` 等；`wiring.py::build_professional_services()` 是生产装配入口 |

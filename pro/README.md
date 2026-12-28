@@ -24,12 +24,12 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 | 路径 | 说明 |
 |---|---|
 | `pro/app.py` · `pro/__main__.py` | 入口：`freeze_support()` → `QGuiApplication` + `QQmlApplicationEngine`；装配 `PreviewAppBridge`、`ProfessionalFlow`（→ `ProfessionalModeDialog` / `ProfessionalWindow`）、导出确认桥与主窗工具 |
-| `pro/contracts.py` | 数据契约：`RunSpec` / `PreviewSettings` / `ExportDecision` |
+| `pro/contracts.py` | 数据契约：`RunSpec` + 三个 dialog kind（预览/导出确认的答复是 dict，见 `bridge/app.py::_auto_reply`） |
 | `pro/pipeline/stages.py` | 四阶段纯函数（auto_mapping / build_mappings / scan_all / default_preview_settings） |
 | `pro/pipeline/runner.py` · `workers.py` · `cache.py` · `headless.py` | QThread Runner、进程池绘图、线程安全 raw-df 缓存、无 Qt 全流程 |
 | `pro/bridge/app.py` · `preview_app.py` | `AppBridge` / `PreviewAppBridge`：状态机、文件、主题、预览、对话框路由 |
 | `pro/bridge/file_input.py` · `mapping.py` · `preview.py` · `strategy.py` | 文件列表 / 列映射 / 预览树与设置 / 策略管理 |
-| `pro/bridge/professional.py` · `professional_flow.py` · `professional_jobs.py` · `professional_owner.py` | 专业分析桥与流程（A/B/C 模式、`ProfessionalWindow` 生命周期） |
+| `pro/bridge/professional.py` · `professional_flow.py` · `professional_owner.py` | 专业分析桥与流程（A/B/C 模式、`ProfessionalWindow` 生命周期） |
 | `pro/bridge/export_confirm.py` · `main_window.py` · `async_task.py` | 导出确认清单 / 主窗菜单与工具 / 异步任务 |
 | `pro/qml/` | `Main.qml`，以及独立的 `MappingDialog.qml`、`PreviewDialog.qml`、`ExportConfirmDialog.qml`、`ProfessionalWindow.qml`、`ProfessionalModeDialog.qml`、`SimulationConfigDialog.qml`、`PVFeedbackDialog.qml`、`strategy/StrategyManager.qml`、`strategy/StrategyWindow.qml` 等 |
 | `pro/model/` · `pro/imaging/` · `pro/jobs/` | 专业模型 / QQuickImageProvider 与预览渲染 / 专业绘图任务池 |

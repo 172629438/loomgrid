@@ -86,7 +86,7 @@
 |---|---|---|---|
 | `pro/__main__.py` | `python -m pro` 入口 | ✅ | `main()`（9447–9529） |
 | `pro/app.py` | 启动装配：frozen 判定、依赖检查、日志、字体、engine 装载 | ✅ | `_app_dir` / `_asset_path` / `_check_and_install_dependencies`（67–282） |
-| `pro/contracts.py` | 数据契约：`RunSpec` `PreviewSettings` `ExportDecision` | ✅（PreviewSpec / ProSpec 未建） | PreviewDialog 的 25+ 字段 `result` dict；`ExportConfirmDialog._on_accept` 返回 |
+| `pro/contracts.py` | 数据契约：`RunSpec` + 三个 kind（v0.6.1 P-06 删除了未引用的 `PreviewSettings`/`ExportDecision`；答复为 dict） | ✅ | PreviewDialog 的 25+ 字段 `result` dict；`ExportConfirmDialog._on_accept` 返回 |
 | `pro/pipeline/stages.py` | 四阶段纯函数：`auto_mapping` / `build_mappings` / `scan_all` / `default_preview_settings` | ✅ | `ProcessingThread._parse_and_map` / `_scan_and_prepare` / `_preload_data`（7284–7775） |
 | `pro/pipeline/runner.py` | `Runner(QThread)`：四阶段状态机 + `_ask_mappings`（映射问答） | ✅ | `ProcessingThread` |
 | `lgui/requests.py` | **请求-应答令牌** `ReplyChannel`（不在 `pro/pipeline/requests.py`） | ✅ | `_dialog_handshake`（790–860）+ `ProcessingSignals`（776） |

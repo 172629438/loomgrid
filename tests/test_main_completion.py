@@ -6,7 +6,6 @@ import os
 import tempfile
 import threading
 import unittest
-from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -26,9 +25,8 @@ from pro.pipeline.batch_policy import (
 )
 from pro.pipeline.generation_report import (
     completion_text,
-    generate_report,
-    render_generation_report,
 )
+from services.export import generate_report
 from pro.pipeline.quick_mode import (
     build_quick_settings,
     build_regeneration_settings,
@@ -91,10 +89,6 @@ DEFAULTS = SimpleNamespace(
     DEFAULT_WEEKEND_LINE_WIDTH=1.25,
     DEFAULT_HOLIDAY_LINE_WIDTH=1.75,
 )
-
-
-def fake_filename(template, context):
-    return template.format(**context) + ".png"
 
 
 def summary(asset, month, source):
@@ -544,142 +538,71 @@ class BatchPolicyTests(unittest.TestCase):
 
 
 class ReportTests(unittest.TestCase):
+    """报告只测生产实现 services.export.generate_report（v0.6.1 P-08：第二套生成器已删）。"""
+
+    TEMPLATE = "{table_no}_{year_month}_负荷曲线"
+
+    @staticmethod
+    def _read(report_path):
+        return Path(report_path).read_text(encoding="utf-8")
+
     def test_full_filename_matching(self):
-        document = render_generation_report(
-            output_dir="/output",
-            paths=[
-                "10_202601_负荷曲线.png",
-            ],
-            failed=[],
-            summaries=[
-                summary(
-                    "1",
-                    "202601",
-                    "错误匹配.xlsx",
-                ),
-                summary(
-                    "10",
-                    "202601",
-                    "正确匹配.xlsx",
-                ),
-            ],
-            filename_template=(
-                "{table_no}_{year_month}_负荷曲线"
-            ),
-            generate_filename=fake_filename,
-            generated_at=datetime(
-                2026,
-                1,
-                1,
-                12,
-                0,
-                0,
-            ),
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            report = generate_report(
+                ["10_202601_负荷曲线.png"],
+                [],
+                [
+                    summary("1", "202601", "错误匹配.xlsx"),
+                    summary("10", "202601", "正确匹配.xlsx"),
+                ],
+                tmp,
+                self.TEMPLATE,
+            )
+            document = self._read(report)
 
-        self.assertIn(
-            "正确匹配.xlsx",
-            document,
-        )
-
-        self.assertNotIn(
-            "错误匹配.xlsx",
-            document,
-        )
+        self.assertIn("正确匹配.xlsx", document)
+        self.assertNotIn("错误匹配.xlsx", document)
 
     def test_html_escape(self):
-        document = render_generation_report(
-            output_dir="/A&B",
-            paths=[
-                "A&B_202601_负荷曲线.png",
-            ],
-            failed=[
-                "<script>alert(1)</script>",
-            ],
-            summaries=[
-                summary(
-                    "A&B",
-                    "202601",
-                    "A&B楼负荷.xlsx",
-                ),
-            ],
-            filename_template=(
-                "{table_no}_{year_month}_负荷曲线"
-            ),
-            generate_filename=fake_filename,
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "A&B")
+            report = generate_report(
+                ["A&B_202601_负荷曲线.png"],
+                ["<script>alert(1)</script>"],
+                [summary("A&B", "202601", "A&B楼负荷.xlsx")],
+                out,
+                self.TEMPLATE,
+            )
+            document = self._read(report)
 
         self.assertIn("A&amp;B", document)
-
-        self.assertIn(
-            "&lt;script&gt;",
-            document,
-        )
-
-        self.assertNotIn(
-            "<script>",
-            document,
-        )
+        self.assertIn("&lt;script&gt;", document)
+        self.assertNotIn("<script>", document)
 
     def test_report_write_success(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = generate_report(
-                output_dir=tmp,
-                paths=[
-                    "1_202601_负荷曲线.png",
-                ],
-                failed=[],
-                summaries=[
-                    summary(
-                        "1",
-                        "202601",
-                        "源文件.xlsx",
-                    ),
-                ],
-                filename_template=(
-                    "{table_no}_{year_month}_负荷曲线"
-                ),
-                generate_filename=fake_filename,
+                ["1_202601_负荷曲线.png"],
+                [],
+                [summary("1", "202601", "源文件.xlsx")],
+                tmp,
+                self.TEMPLATE,
             )
+            self.assertTrue(Path(result).is_file())
+            self.assertTrue(Path(result).name.startswith("生成报告"))
 
-            self.assertIsNotNone(result)
-
-            self.assertTrue(
-                Path(result).is_file()
-            )
-
-    def test_report_failure_returns_none(self):
+    def test_report_failure_raises_and_message(self):
+        """写不进去时 services.export.generate_report 抛 OSError（Runner 捕获记日志）；
+        completion_text(None) 明确写「报告生成失败」，不回显 None。"""
         with tempfile.TemporaryDirectory() as tmp:
-            missing = Path(tmp) / "missing"
+            blocker = Path(tmp) / "not_a_dir"
+            blocker.write_text("x", encoding="utf-8")
+            with self.assertRaises(OSError):
+                generate_report([], [], [], str(blocker), "")
+            message = completion_text(str(blocker), 2, None)
 
-            with self.assertLogs(
-                "pro.pipeline.generation_report",
-                level="ERROR",
-            ):
-                result = generate_report(
-                    output_dir=str(missing),
-                    paths=[],
-                    failed=[],
-                    summaries=[],
-                    filename_template="",
-                    generate_filename=fake_filename,
-                )
-
-            self.assertIsNone(result)
-
-            message = completion_text(
-                str(missing),
-                2,
-                result,
-            )
-
-            self.assertNotIn("None", message)
-
-            self.assertIn(
-                "报告生成失败",
-                message,
-            )
-
+        self.assertNotIn("None", message)
+        self.assertIn("报告生成失败", message)
 
 class MainSupportTests(unittest.TestCase):
     def test_invalid_output_fallback(self):

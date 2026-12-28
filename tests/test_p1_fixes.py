@@ -93,24 +93,6 @@ class GenerationReportDuplicateNameTests(unittest.TestCase):
             _summary("A", "2025-01", "C:/data/two.xlsx", "S2"),
         ]
 
-    def test_generation_report_suffix_matches_second(self):
-        from pro.pipeline.generation_report import render_generation_report
-
-        name = generate_filename(TPL, {"year_month": "2025-01", "table_no": "A",
-                                       "asset": "A", "sheet": "S1"})
-        stem, ext = os.path.splitext(name)
-        with tempfile.TemporaryDirectory() as tmp:
-            html = render_generation_report(
-                output_dir=tmp,
-                paths=[os.path.join(tmp, name), os.path.join(tmp, stem + "_1" + ext)],
-                failed=[],
-                summaries=self._summaries(),
-                filename_template=TPL,
-                generate_filename=generate_filename,
-            )
-            self.assertIn("one.xlsx", html)
-            self.assertIn("two.xlsx", html)
-
     def test_export_report_suffix_matches_second(self):
         from services.export import _generation_name_index, _match_generation_summary
 
@@ -166,25 +148,6 @@ class ReportProducedMapTests(unittest.TestCase):
         self.assertNotIn("one.xlsx", row1)
         self.assertIn("one.xlsx", row2)
         self.assertNotIn("two.xlsx", row2)
-
-    def test_generation_report_produced_map_wins_over_suffix_guess(self):
-        from pro.pipeline.generation_report import render_generation_report
-
-        s1, s2 = self._summaries()
-        n1, n2 = self._names()
-        html = render_generation_report(
-            output_dir="/tmp",
-            paths=[n1, n2],
-            failed=[],
-            summaries=[s1, s2],
-            filename_template=TPL,
-            generate_filename=generate_filename,
-            produced=[(s2, n1), (s1, n2)],
-        )
-        row1 = self._row(html, n1)
-        row2 = self._row(html, n2)
-        self.assertIn("two.xlsx", row1)
-        self.assertIn("one.xlsx", row2)
 
     def test_no_produced_falls_back_to_suffix_match(self):
         """无 produced 记录时仍走旧回退（`_N` 后缀）——不丢老行为。"""

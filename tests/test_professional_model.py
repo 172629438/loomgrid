@@ -29,7 +29,7 @@ from pro.model.professional_simulation import (
     simulate,
 )
 
-from pro.jobs.professional_pool import format_eta
+from pro.pipeline.workers import _eta_text as format_eta
 
 
 def array(*values):
