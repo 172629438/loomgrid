@@ -140,10 +140,17 @@ class Runner(QThread):
                 s: stages._auto_mapping_from_columns(fp, s, cols[s])
                 for s in sheets
             }
+            _timeout = 600.0
+            try:
+                from pro.pipeline.batch_policy import mapping_timeout_seconds
+                if self.config_manager is not None:
+                    _timeout = float(mapping_timeout_seconds(self.config_manager))
+            except Exception:
+                pass
             ans = self.channel.ask(KIND_MAPPING, {
                 'file_path': fp, 'file_name': fname,
                 'sheets': sheets, 'columns': cols, 'suggested': suggested,
-            })
+            }, timeout=_timeout)
             if not isinstance(ans, dict) or ans.get('__cancelled__'):
                 self._log('用户取消处理')
                 return None
@@ -218,9 +225,27 @@ class Runner(QThread):
         # ---- 2 scan ----
         self._set_state('scanning')
         shared_cache = ThreadSafeCache()
+        # P-04：接回 batch_policy.resolve_worker_plan（内存/超大文件降并行度、超时）
+        self._plot_workers = max(1, min(4, os.cpu_count() or 1))
+        _scanw = _scan_workers()
+        try:
+            from pro.pipeline.batch_policy import (
+                available_memory_bytes, maximum_file_size, resolve_worker_plan)
+            _plan = resolve_worker_plan(
+                plot_workers=self._plot_workers,
+                scan_workers=_scanw,
+                maximum_size=maximum_file_size(list(self.mappings or {})),
+                huge_file_size=200 * 1024 * 1024,
+                available_bytes=available_memory_bytes())
+            for _msg in _plan.messages:
+                self._log(_msg)
+            self._plot_workers = int(_plan.plot_workers)
+            _scanw = int(_plan.scan_workers)
+        except Exception:
+            pass
         self.summaries, _notes = stages.scan_all(
             self.mappings, shared_cache=shared_cache,
-            workers=_scan_workers(), cancel_event=self._cancel,
+            workers=_scanw, cancel_event=self._cancel,
             log=self._log, progress=None)
         if self.cancelled():
             self._set_state('cancelled')
@@ -547,7 +572,8 @@ class Runner(QThread):
 
             paths, failed, failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
-                actual_workers=max(1, min(4, os.cpu_count() or 1)),
+                actual_workers=int(getattr(self, "_plot_workers", 0)
+                                    or max(1, min(4, os.cpu_count() or 1))),
                 log=self._log,
                 progress=lambda c, t: self.progress.emit(c),
                 eta=self.eta.emit,
