@@ -198,6 +198,10 @@ def apply_simulation(req: ApplyRequest):
     if arr.shape[0] != len(req.date_labels):
         return _err("SIM_INVALID_ARRAY",
                     f"行数 {arr.shape[0]} 与 date_labels 长度 {len(req.date_labels)} 不匹配")
+    # S-04：apply 的数组会常驻内存——设上限（400 天 × 1440 点、共 40 万点）
+    if arr.shape[0] > 400 or arr.shape[1] > 1440 or arr.size > 400_000:
+        return _err("SIM_INVALID_ARRAY",
+                    f"load_array 过大（{arr.shape[0]}×{arr.shape[1]}）；上限 400 天×1440 点、共 40 万点")
 
     # ④ 同一来源只留一个模拟 session
     dropped = drop_sessions_where(

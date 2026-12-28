@@ -10,6 +10,7 @@ import math
 import os
 import tempfile
 import threading
+import time
 import uuid
 
 import pandas as pd
@@ -37,6 +38,19 @@ _ALLOWED_EXTS = {".xlsx", ".xlsm", ".xlsb", ".xls", ".csv", ".tsv"}
 # 单进程内存即可；重启丢失属预期（阶段 2 不做持久化）。
 _SESSIONS: dict[str, dict] = {}
 _SESSION_LOCK = threading.Lock()
+# S-04（v0.6.1）：会话 6 小时 TTL、最多 200 个；get/put 时顺手清理，防长期运行无限增长。
+_SESSION_TTL_S = 6 * 3600
+_SESSION_MAX = 200
+
+
+def _purge_sessions_locked(now=None):
+    now = time.time() if now is None else now
+    for k in [k for k, v in _SESSIONS.items()
+              if now - float(v.get("created_at", now)) > _SESSION_TTL_S]:
+        _SESSIONS.pop(k, None)
+    while len(_SESSIONS) > _SESSION_MAX:
+        oldest = min(_SESSIONS, key=lambda k: float(_SESSIONS[k].get("created_at", 0)))
+        _SESSIONS.pop(oldest, None)
 
 MAX_ROWS_SAMPLE = 200
 
@@ -546,7 +560,8 @@ def apply_mapping(req: MappingRequest):
 
     sid = uuid.uuid4().hex
     with _SESSION_LOCK:
-        _SESSIONS[sid] = {"path": req.path, "sheet": sheet,
+        _purge_sessions_locked()
+        _SESSIONS[sid] = {"path": req.path, "sheet": sheet, "created_at": time.time(),
                           "mapping": res[0].get("mapping", mapping), "groups": res}
     log.info(f"session {sid} 建立：{len(groups)} 个分组，来源 {os.path.basename(req.path)}")
 
@@ -611,12 +626,15 @@ def list_groups(session_id: str):
 
 def get_session(sid: str) -> dict | None:
     with _SESSION_LOCK:
+        _purge_sessions_locked()
         return _SESSIONS.get(sid)
 
 
 def put_session(sid: str, payload: dict) -> None:
     """登记一个 session。模拟来源的 session 也走这里，与文件来源同构。"""
+    payload.setdefault("created_at", time.time())
     with _SESSION_LOCK:
+        _purge_sessions_locked()
         _SESSIONS[sid] = payload
 
 
