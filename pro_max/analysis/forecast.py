@@ -638,17 +638,21 @@ class ForecastEngine:
             from chinese_calendar import is_workday
 
             holiday_effect = np.zeros(horizon)
-            count = min(
-                horizon,
-                len(date_labels) if date_labels is not None else 0,
-            )
-
-            for index in range(count):
+            # horizon 是分钟级步数：旧代码拿历史「逐日」date_labels[index] 去索引，
+            # 把前 60 个 15 分钟点套上前 60 个历史日期（v0.6.1 修 PM-06）。
+            # 改为：从历史最后一天起 +1 天，每 max(n_pts,1) 个点进一天。
+            _last_day = None
+            if date_labels:
                 try:
-                    day = dt.date.fromisoformat(
-                        str(date_labels[index])[:10]
-                    )
+                    _last_day = dt.date.fromisoformat(str(date_labels[-1])[:10])
+                except Exception:
+                    _last_day = None
 
+            for index in range(horizon):
+                try:
+                    if _last_day is None:
+                        break
+                    day = _last_day + dt.timedelta(days=1 + index // max(n_pts, 1))
                     if not is_workday(day):
                         holiday_effect[index] = -0.15 * point[index]
 
