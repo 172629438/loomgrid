@@ -41,6 +41,7 @@ _SESSION_LOCK = threading.Lock()
 # S-04（v0.6.1）：会话 6 小时 TTL、最多 200 个；get/put 时顺手清理，防长期运行无限增长。
 _SESSION_TTL_S = 6 * 3600
 _SESSION_MAX = 200
+_LAST_CLEANUP = [0.0]   # 上传目录清理节流（S-04：每小时最多一次）
 
 
 def _purge_sessions_locked(now=None):
@@ -255,6 +256,15 @@ async def upload(file: UploadFile = File(...)):
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+    # S-04：上传目录定期清理（旧：只在 import 时清一次）
+    _now = time.time()
+    if _now - _LAST_CLEANUP[0] > 3600:
+        _LAST_CLEANUP[0] = _now
+        try:
+            _cleanup_stale_uploads()
+        except Exception:
+            pass
 
     return Envelope(ok=True, data={
         "path": dest,

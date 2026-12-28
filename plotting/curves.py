@@ -489,7 +489,8 @@ def _plot_curves(dates, load, time_labels, title, outpath, opts=None, bill=None,
             raise RuntimeError(f"绘图失败: {e}")
         finally:
             plt.close(fig)
-            gc.collect()
+            # sprint8：每张图一次 gc.collect() 是批量导出的主要重复开销（v0.6.1 去掉；
+            # fig 已 close，循环引用由分代 GC 回收）
 
 
 def _reserve_output_path(outpath):

@@ -28,6 +28,8 @@ STEPS = [
     ("verify_properties", [sys.executable, os.path.join("tests", "verify_properties.py")]),
     ("verify_accuracy", [sys.executable, os.path.join("tests", "verify_accuracy.py")]),
     ("verify_tariff_ledger", [sys.executable, os.path.join("tests", "verify_tariff_ledger.py")]),
+    # T-04（v0.6.1）：把 CI unit job 的同一道命令并进本地门（旧：只跑 7/121 个 verify）
+    ("run_all_tests --core", [sys.executable, os.path.join("tools", "run_all_tests.py"), "--core"]),
     ("doc_numbers --check", [sys.executable, os.path.join("tools", "doc_numbers.py"), "--check"]),
     ("ruff", [sys.executable, "-m", "ruff", "check", "algorithms"]),
     ("mypy", [sys.executable, "-m", "mypy"]),
