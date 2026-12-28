@@ -34,7 +34,8 @@ class _Task(QRunnable):
 class PreviewScheduler(QObject):
     ready = Signal(str)     # image:// url（只发当前代次）
 
-    def __init__(self, provider, max_cache=100, workers=2, parent=None):
+    # max_cache 必须与 PreviewImageProvider 的淘汰上限（64）一致：旧默认 100 会缓存已淘汰的 URL（空白图）
+    def __init__(self, provider, max_cache=64, workers=2, parent=None):
         super().__init__(parent)
         self._provider = provider
         self._cache = OrderedDict()     # fingerprint -> url

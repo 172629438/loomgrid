@@ -519,9 +519,12 @@ class AppBridge(QObject):
             )
 
             try:
-                mult = float(
-                    o.get("multiplier", 1.0) or 1.0
-                )
+                # 0 是合法倍率：旧写法 `o.get(...) or 1.0` 把数值 0 变成 1.0
+                # （字符串 "0" 却是 0.0）；只在 None/空串 时回落 1.0（v0.6.1 P-05）。
+                _raw_mult = o.get("multiplier", 1.0)
+                if _raw_mult is None or _raw_mult == "":
+                    _raw_mult = 1.0
+                mult = float(_raw_mult)
             except Exception:
                 mult = 1.0
 
