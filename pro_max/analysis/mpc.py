@@ -145,7 +145,9 @@ class MPCController:
                 for i in range(n + 1)
             ]
 
-            solver.Add(states[0] == capacity * self._soc)
+            # current_soc 低于 soc_min 时与 NumVar 下界冲突 → infeasible 静默降级贪心（v0.6.1）
+            _soc0 = max(cfg.soc_min, min(cfg.soc_max, float(self._soc)))
+            solver.Add(states[0] == capacity * _soc0)
 
             prices = [
                 self._tariff((i * freq / 60) % 24)[2]
@@ -346,6 +348,16 @@ class MPCController:
         ]
 
         orig_peak = np.max(net_load)
+        # 削峰 = 原峰值 − 执行/计划后净负荷峰值（旧式恒等于平均放电量，不是削峰）。
+        _post_peak = float(orig_peak)
+        if steps:
+            _post_peak = max(
+                max(0.0, float(_s.predicted_load)
+                    - (float(_s.power_kw) if _s.action == "discharge" else 0.0)
+                    + (float(_s.power_kw) if _s.action == "charge" else 0.0))
+                for _s in steps
+            )
+        _peak_reduction = max(0.0, float(orig_peak) - _post_peak)
 
         if total_discharge > 0:
             recommendations.append(
@@ -358,14 +370,7 @@ class MPCController:
             total_saving=total_saving,
             total_charge_kwh=total_charge,
             total_discharge_kwh=total_discharge,
-            peak_reduction_kw=(
-                orig_peak
-                - max(
-                    0,
-                    orig_peak
-                    - total_discharge / cfg.horizon_steps,
-                )
-            ),
+            peak_reduction_kw=_peak_reduction,
             soc_trajectory=trajectory,
             recommendations=recommendations,
         )

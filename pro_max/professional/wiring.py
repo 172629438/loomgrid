@@ -59,7 +59,12 @@ def _diagnostic_summary(model):
     billing = getattr(first, "billing", None)
 
     key = _compute_cache_key(full)
-    stage = "diagnose|%s|%r" % (model.province, billing)
+    # dates/times 也参与 stage：数值相同但日期/时刻不同时，诊断（节假日/健康分/推荐参数）会不同。
+    import hashlib as _hashlib
+    _dt_sig = _hashlib.sha256(
+        ("|".join(map(str, dates)) + "||" + "|".join(map(str, times))).encode()
+    ).hexdigest()[:12]
+    stage = "diagnose|%s|%r|%s" % (model.province, billing, _dt_sig)
 
     def _calc():
         from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG

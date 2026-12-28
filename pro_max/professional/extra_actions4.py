@@ -81,15 +81,23 @@ def bind_device_compare(services):
             raise ValueError("无可用负荷数据")
 
         first = work[next(iter(work))]
+        _items = list(work.values())
         arr = np.concatenate(
-            [np.asarray(item.load_array, dtype=float) for item in work.values()], axis=0
+            [np.asarray(item.load_array, dtype=float) for item in _items], axis=0
         )
+        # 日期列表要与 arr 行对齐：竖拼了所有月，却只传首月 date_labels 会让 optimizer
+        # 只采样/只统计首月（v0.6.1 修 PM-09）。
+        _dates = []
+        for _it in _items:
+            _dates.extend(list(_it.date_labels))
+        if len(_dates) != arr.shape[0]:
+            _dates = list(first.date_labels)
         devices = [
             {"label": v["name"], "cost": v["cost_per_kwh"]}
             for v in BESS_CATALOG.values()
         ]
 
-        opt = StorageOptimizer(arr, list(first.time_labels), list(first.date_labels))
+        opt = StorageOptimizer(arr, list(first.time_labels), _dates)
         results = opt.compare_devices(devices)
 
         # compare_devices 返回 {label: {best_npv, best_payback, best_profit, best_pv}}
