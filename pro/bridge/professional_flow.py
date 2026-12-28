@@ -207,8 +207,9 @@ class ProfessionalFlow(QObject):
             if window is not None:
                 window.close()
                 window.deleteLater()
-            else:
-                bridge.deleteLater()
+            # 无论哪条路径都释放 bridge（旧：正常路径只 deleteLater 窗口，
+            # 以 flow 为 parent 的 ModeBridge 泄漏；v0.6.1 修 P-10）。
+            bridge.deleteLater()
 
     def cancel_chooser(self):
         if self._chooser is not None:

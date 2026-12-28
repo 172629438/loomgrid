@@ -102,8 +102,10 @@ def bind_cycle(services):
 
         arr = np.asarray(depths, dtype=float)
         cap = float(getattr(model.options, "config_capacity", 0) or 0)
+        # 与 economics._rainflow_annual_cycles 同口径：分母用可用容量 cap*dod（旧写法用额定容量，EFC 差 1/dod）。
+        _dod = float(getattr(model.options, "dod", 95) or 95) / 100.0
 
-        out = rainflow_count(arr, capacity_ref=cap if cap > 0 else 1.0)
+        out = rainflow_count(arr, capacity_ref=(cap * _dod) if cap > 0 else 1.0)
 
         return {
             "title": "循环分析",

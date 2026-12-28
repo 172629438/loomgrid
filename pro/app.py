@@ -77,6 +77,8 @@ def main(argv=None):
     professional_flow = ProfessionalFlow(engine)
     services.bind_professional_flow(professional_flow)
     app.aboutToQuit.connect(professional_flow.close)
+    # 退出时取消预览渲染/辅助任务（以前只有 tests/tools 调，正式退出不清理；v0.6.1 P-13）
+    app.aboutToQuit.connect(bridge.shutdown_preview)
 
     # 主窗口关闭 = 退出应用，直接 exit(0)。
     # Qt 6.11 的自动退出是「lastWindowClosed → post QEvent::Quit → QGuiApplication::event()

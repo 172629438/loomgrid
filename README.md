@@ -53,7 +53,7 @@
 </tr>
 <tr>
 <td><b>凭什么信</b></td>
-<td><a href="docs/ACCURACY.md">18 个手算锚点</a> · <a href="docs/METHODOLOGY.md">口径说明书</a> · 121 个验证脚本 · 62 项 CI 断言</td>
+<td><a href="docs/ACCURACY.md">18 个手算锚点</a> · <a href="docs/METHODOLOGY.md">口径说明书</a> · 121 个验证脚本 · 63 项 CI 断言</td>
 </tr>
 <tr>
 <td><b>怎么用</b></td>
@@ -167,7 +167,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 算充放空间 | 逐时段列公式，或凭经验拍 | 逐日 / 分段两种口径自动算 |
 | 试不同容量 | 改一个参数重算一遍 | 敏感性表一次出 6 个容量点 |
 | 出图 | 手调坐标轴、配色 | 深浅双主题批量出图 |
-| 结果对不对 | 靠经验 | CI 跑 3 个脚本 62 项断言，另有 121 个验证脚本 |
+| 结果对不对 | 靠经验 | CI 跑 3 个脚本 63 项断言，另有 121 个验证脚本 |
 
 **它不替你做判断。** 峰谷价差取多少、循环按几次、需量按哪个口径——这些还得你自己定。工具的价值是把搬运那七成省下来，让你有时间想这三成。
 
@@ -366,7 +366,7 @@ result = dispatch.optimal_dispatch_lp(
 | [`casefile.py`](algorithms/casefile.py) | case JSON 存取 / 校验 / run_case | 98 |
 | [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：全部模块各调用一遍 | 285 |
 
-> 12 个模块合计 3,213 行；加上 `_common.py`（504 行）与 `__init__.py`（66 行），`algorithms/` 共 **3,800 行**。
+> 12 个模块合计 3,213 行；加上 `_common.py`（504 行）与 `__init__.py`（66 行），`algorithms/` 共 **3,807 行**。
 
 想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把全部模块跑一遍，不需要准备任何外部文件，也不用先安装。
 
@@ -812,7 +812,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 | 四份主程序 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
 | **110,017** 行 | **12** 个 | **12** 个 | **31** 条 | **121** 个 |
-| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,800 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>62 项断言 |
+| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,807 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>63 项断言 |
 
 </div>
 
@@ -821,7 +821,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 已知边界
 
 - **`legacy/参考程序.py` 里有一批未实现的占位方法**。例如月度结算里的 `有储能电费 = 无储能电费 × 0.85`、快速测算里的 `投资 = 容量 × 750`。这些常数是当年为了先跑通界面拍的，不是测算结果。Ultra 里未采纳这些方法。
- - **测试**：pytest **1475 passed**（`python -m pytest tests -q`）；另有 121 个 `verify_*.py` 单脚本验证（其中 3 个进 CI、每次 62 项断言，含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
+ - **测试**：pytest **1475 passed**（`python -m pytest tests -q`）；另有 121 个 `verify_*.py` 单脚本验证（其中 3 个进 CI、每次 63 项断言，含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
 - **GUI 交互流程**：有 `tools/e2e_pro.py` / `tools/e2e_promax.py`（离屏端到端）与 `tools/ui_dialog_audit.py` / `tools/ui_button_sweep.py`（按钮巡检）；真实桌面上的点击路径仍以人工为准。
 - **（前代）Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion（或 v0.6 Beta 的 Pro Max）。
@@ -866,7 +866,7 @@ python tests/verify_algorithms_math.py
 
 ### 二、改过的地方，必须有回归
 
-`tests/` 下现有 121 个验证脚本，覆盖历次修复的 31 条缺陷。其中 3 个不依赖 PySide6、进 CI，每次 62 项断言；其余 118 个按需手动跑——GUI 路径要真窗口，跑不进无头 runner。每改一处测算相关代码就跑相关的几个，改坏了当场红。
+`tests/` 下现有 121 个验证脚本，覆盖历次修复的 31 条缺陷。其中 3 个不依赖 PySide6、进 CI，每次 63 项断言；其余 118 个按需手动跑——GUI 路径要真窗口，跑不进无头 runner。每改一处测算相关代码就跑相关的几个，改坏了当场红。
 
 ### 三、算不出来的，如实写出来
 
@@ -926,7 +926,7 @@ python tests/verify_algorithms_math.py
 | [`docs/深度理解报告.md`](docs/深度理解报告.md) | [历史·2026-10] 七层架构、端到端调用链、31 条风险清单（**行号已过期**，现行口径见 METHODOLOGY） |
 | [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
-| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 62 项断言 + 121 个脚本） |
+| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 63 项断言 + 121 个脚本） |
 | [`tools/readme_paper/`](tools/readme_paper/README.md) | README 图版（纸本画册）的 HTML 源与重建脚本：`render_readme.py` / `render_demo.py` |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |
 

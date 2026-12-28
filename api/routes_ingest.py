@@ -183,9 +183,11 @@ async def upload(file: UploadFile = File(...)):
         return _err("INGEST_UNSUPPORTED_TYPE",
                     f"不支持的文件类型：{ext or '无扩展名'}（只接受 Excel / CSV）")
 
-    # 保留原始文件名（去路径），便于 inspect 里 _detect_file_format_type 判断
+    # 保留原始文件名（去路径）用于展示；落盘用唯一名（加 uuid），否则同名上传会覆盖
+    # 上一个文件 → 旧 session 的 path 瞬间变成另一份数据（v0.6.1 修 S-03）。
     safe_name = os.path.basename(name).replace("/", "_").replace("\\", "_")
-    dest = os.path.join(_UPLOAD_DIR, safe_name)
+    _stem, _ext = os.path.splitext(safe_name)
+    dest = os.path.join(_UPLOAD_DIR, f"{_stem}-{uuid.uuid4().hex[:10]}{_ext}")
 
     limit_bytes, limit_mb = _max_upload_limit()
     size_hint = getattr(file, "size", None)

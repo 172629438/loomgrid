@@ -13,6 +13,7 @@ from PySide6.QtCore import (
     QCoreApplication,
     QEvent,
     QObject,
+    QTimer,
     Property,
     Signal,
     Slot,
@@ -406,10 +407,17 @@ class AppBridge(QObject):
             except Exception:
                 pass
             if still_running:
-                try:
-                    old_runner.finished.connect(old_runner.deleteLater)
-                except Exception:
-                    pass
+                # blockSignals 会屏蔽 QThread::finished → 旧的 finished→deleteLater 永不触发。
+                # 改成轮询 isRunning()，线程结束后再 deleteLater（v0.6.1 修 P-03）。
+                def _cleanup_when_done(_r=old_runner):
+                    try:
+                        if _r.isRunning():
+                            QTimer.singleShot(200, _cleanup_when_done)
+                        else:
+                            _r.deleteLater()
+                    except Exception:
+                        pass
+                QTimer.singleShot(200, _cleanup_when_done)
             else:
                 old_runner.deleteLater()
           

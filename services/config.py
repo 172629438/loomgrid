@@ -301,8 +301,9 @@ class Config:
                     and self.cfg['config_version'] > self.CONFIG_VERSION):
                 # 新版配置不降级覆盖：原样读取并提示（旧实现把 >14 也压回 14
                 # 并 save 写盘，等于用旧程序打开新版就破坏版本号）。
-                log.warning("配置版本 %s 高于本程序支持的 %s，按原样读取",
+                log.warning("配置版本 %s 高于本程序支持的 %s，按原样读取（只读，不写回）",
                             self.cfg.get('config_version'), self.CONFIG_VERSION)
+                self._read_only = True
             elif self.cfg.get('config_version') != self.CONFIG_VERSION:
                 self.cfg['config_version'] = self.CONFIG_VERSION
                 need_save = True
@@ -343,6 +344,8 @@ class Config:
                         cleaned[k] = v
                         continue
                     if '|' not in k:
+                        # 未知顶层键原样保留：不认识的字段不能因一次读写就被 save() 抹掉（v0.6.1 S-05）
+                        cleaned[k] = v
                         continue
                     if isinstance(v,dict) and 'date_col' in v and 'load_col' in v:
                         cleaned[k] = v
@@ -386,6 +389,9 @@ class Config:
 
     def save(self):
         with self._lock:
+            if getattr(self, '_read_only', False):
+                log.warning("配置来自更高版本（只读），拒绝写回")
+                return False
             try:
                 # 写临时文件和创建备份之前校验，避免坏配置覆盖正常配置。
                 if not _validate_config_schema(self.cfg):

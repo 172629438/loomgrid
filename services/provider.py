@@ -195,8 +195,8 @@ class DataProvider:
                 while len(self._group_cache) >= self._max_group_cache:
                     self._group_cache.popitem(last=False)
                 self._group_cache[key] = data
-            if key in self._load_errors:
-                del self._load_errors[key]
+            with self._lock:
+                self._load_errors.pop(key, None)
             return data
         else:
             if error_msg:
@@ -265,8 +265,9 @@ class DataProvider:
                 cached_df = self._raw_file_cache.get(raw_key)
             if cached_df is not None:
                 df = cached_df
-                self._file_cache.put(fkey, df)
-                self._file_mtimes[fkey] = fkey[-1]
+                with self._lock:
+                    self._file_cache.put(fkey, df)
+                    self._file_mtimes[fkey] = fkey[-1]
             else:
                 try:
                     df = _read_file_full(

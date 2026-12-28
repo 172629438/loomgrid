@@ -220,7 +220,11 @@ def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_da
         scale = daily_kwh / max(actual_daily, 1e-9)
         load_array[d] = profile * scale
 
-    time_labels = [f"{int(h):02d}:{int((h%1)*60):02d}" for h in target_hours]
+    # 按索引算分钟（round），不能用 int(h%1*60) 截断：144 点时 00:49 应为 00:50、288 点时 00:24 应为 00:25。
+    time_labels = []
+    for _i in range(n_points):
+        _mins = int(round(_i * 1440 / max(n_points, 1)))
+        time_labels.append(f"{_mins // 60:02d}:{_mins % 60:02d}")
     return load_array, date_labels, time_labels
 
 

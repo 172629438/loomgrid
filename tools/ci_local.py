@@ -53,9 +53,15 @@ def main():
     t_all = time.time()
     for name, cmd in STEPS:
         t0 = time.time()
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace",
-                           env=child_env, timeout=420)
+        try:
+            p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace",
+                               env=child_env, timeout=420)
+        except subprocess.TimeoutExpired:
+            # 一步超时不再抛栈终止整个门禁（后续步骤照跑，汇总里记 FAIL；v0.6.1 T-05）
+            bad.append(name)
+            print(f"[TIMEOUT] {name:<24} {time.time() - t0:5.1f}s   >420s")
+            continue
         sec = time.time() - t0
         status = "PASS" if p.returncode == 0 else "FAIL"
         if p.returncode != 0:

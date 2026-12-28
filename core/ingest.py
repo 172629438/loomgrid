@@ -683,6 +683,12 @@ def _read_file_full(fp, sheet=None, hrow=0, enc=None, delimiter=',', force_chunk
     ext = os.path.splitext(fp)[1].lower()
     if ext == '.csv':
         e = enc if enc and enc != 'auto' else _detect_enc(fp)
+        if delimiter == ',':
+            # 分号/制表符 CSV：调用方没显式给分隔符时自动探测（旧：_detect_csv_delimiter 定义了没人调）
+            try:
+                delimiter = _detect_csv_delimiter(fp) or delimiter
+            except Exception:
+                pass
         try:
             fsize = os.path.getsize(fp)
         except Exception:

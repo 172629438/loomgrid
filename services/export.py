@@ -195,7 +195,12 @@ def generate_report(paths: list[str], failed: list, summaries: list[GroupSummary
     原程序曾因此抛 UnboundLocalError（v2.3.7 引入，v2.3.9 修）。
     """
     os.makedirs(output_dir, exist_ok=True)
-    report_path = os.path.join(output_dir, "生成报告.html")
+    # 原子占位：并发/连续导出不互相覆盖（旧：固定名 生成报告.html，v0.6.1 修 S-10）。
+    from plotting.curves import _reserve_output_path
+    report_path, _reserve_err = _reserve_output_path(
+        os.path.join(output_dir, "生成报告.html"))
+    if report_path is None:
+        raise OSError(_reserve_err or "无法占用报告文件名")
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     success_count = len(paths)
     fail_count = len(failed)
@@ -264,7 +269,10 @@ tr:nth-child(even) {{ background-color: #f2f2f2; }}
 def export_csv(rows: list[dict], output_dir: str, name: str = "导出.csv") -> str:
     """把结构化行导成 CSV（供空间表等使用）。"""
     os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, name)
+    from plotting.curves import _reserve_output_path
+    path, _reserve_err = _reserve_output_path(os.path.join(output_dir, name))
+    if path is None:
+        raise OSError(_reserve_err or "无法占用 CSV 文件名")
     if not rows:
         open(path, "w", encoding="utf-8-sig", newline="").close()
         return path

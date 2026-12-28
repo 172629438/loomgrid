@@ -167,7 +167,10 @@ def periods_to_price_series(
         price_map = {"充电": 0.3, "平时": 0.7, "放电": 1.2}
 
     n_labels = len(time_labels)  # v2.28fix: 原为独立表达式,未赋值
-    timestamps = [pd.Timestamp(f"{date_str} {t}") for t in time_labels]
+    # 24:00 是合法标签（当天结束）；pd.Timestamp('YYYY-MM-DD 24:00') 会抛 DateParseError。
+    # 统一按分钟偏移构造：date 00:00 + minutes。
+    _base_ts = pd.Timestamp(date_str)
+    timestamps = [_base_ts + pd.Timedelta(minutes=_parse_time_min(t)) for t in time_labels]
 
     # v3.2.11: 向量化 —— 原实现是 O(点数 × 时段数) 的 Python 双层循环
     # （8760 个标签 × 6 段 ≈ 11 万次 _parse_time_min，实测 ~111 ms）。

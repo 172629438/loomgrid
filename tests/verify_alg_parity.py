@@ -143,6 +143,7 @@ EVOLVED = {
     "optimal_dispatch_lp": "购售电分开 + revenue_basis/allow_export/export_limit + 月度需量/变压器 + 账单字段（D5）",
     "simulate_daily_dispatch": "η 口径修正 + NaN 延续 SOC + 效率校验；未触界输入仍等价（D6）",
     "_generate_load_profile": "Markov 停机分支可达性修复：p_off 判定移到 p_restart 之前（旧 elif r<p_off 恒不成立）；正常抽样分布不变（v0.6.1）",
+    "periods_to_price_series": "24:00 标签改用分钟偏移构造 Timestamp（pd.Timestamp('YYYY-MM-DD 24:00') 抛 DateParseError）；常规标签等价（v0.6.1）",
 }
 EVOLVED_TESTED = set()
 
@@ -547,6 +548,16 @@ except Exception:
 EVOLVED_TESTED.add("_generate_load_profile")
 (ok if _lg_ok else bad)(
     "_generate_load_profile 可复现/形状/有限（Markov 停机分支修复）", str(_lg_ok))
+
+# D8：periods_to_price_series 接受 24:00（v0.6.1）
+try:
+    _pps_buy, _pps_type = periods.periods_to_price_series(
+        ["00:00", "23:45", "24:00"], {"充电": [("00:00", "08:00")]})
+    _pps_ok = (len(_pps_buy) == 3 and abs(float(_pps_buy.iloc[0]) - 0.3) < 1e-9)
+except Exception:
+    _pps_ok = False
+EVOLVED_TESTED.add("periods_to_price_series")
+(ok if _pps_ok else bad)("periods_to_price_series 接受 24:00 标签", str(_pps_ok))
 
 _untested = sorted((set(shared) & set(EVOLVED)) - EVOLVED_TESTED)
 if _untested:

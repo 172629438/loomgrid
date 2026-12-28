@@ -256,7 +256,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 - 方法学：本文档 v3.2.14（2026-12-15；2026-12-27 实施现状核对）。改口径必改此文件 + CHANGELOG。
 - 算法包：`loomgrid-algos` 3.2.4；`algorithms/` 当前 14 个 `.py`（含 `_common.py`、`__init__.py`）。
 - 精度锚点：`docs/ACCURACY.md` + `tests/verify_accuracy.py`（手算对拍，逐条可复算）。
-- 回归：`tests/verify_*.py`（121 个验证脚本，其中 3 个进 CI、共 62 项断言）。
+- 回归：`tests/verify_*.py`（121 个验证脚本，其中 3 个进 CI、共 63 项断言）。
 - 许可：source-available（MIT + Anthropic exclusion 条款，见 `LICENSE`）。
 
 ### English summary
