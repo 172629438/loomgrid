@@ -48,7 +48,8 @@ def test_alg02_nan_load_keeps_soc_trajectory():
 
     load = np.full((1, 24), 100.0)
     load[0, 0] = np.nan
-    r = simulate_daily_dispatch(load, LABELS24, [], capacity_kwh=500, power_kw=100)
+    # v0.6.1(A-07)：simulate 默认 initial_soc 与 DispatchParams 对齐为 0.5；本用例钉 0.2 的轨迹语义
+    r = simulate_daily_dispatch(load, LABELS24, [], capacity_kwh=500, power_kw=100, initial_soc=0.2)
     traj = r['soc_trajectory'][0]
     assert traj[0] == pytest.approx(20.0)
     assert traj[1] == pytest.approx(20.0)  # 旧实现这里留 0

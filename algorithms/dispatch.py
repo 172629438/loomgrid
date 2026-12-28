@@ -85,7 +85,7 @@ BESS_DOD_DEFAULT = 0.90   # 可用 DOD = SOC_MAX - SOC_MIN，与主程序 BESS_D
 
 def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: list,
                              capacity_kwh: float, power_kw: float,
-                             efficiency: float = 0.9, initial_soc: float = 0.2,
+                             efficiency: float = 0.95, initial_soc: float = 0.5,
                              soc_min: float = BESS_SOC_MIN, soc_max: float = BESS_SOC_MAX,
                              transformer_capacity: float | None = None) -> dict:
     """v2.16: 逐日充放电调度仿真 - 含 SOC 上下限保护 + 变压器负载校验.
@@ -105,6 +105,11 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
                 'transformer_limit_events': 0}
     if not (0.0 < efficiency <= 1.0):
         raise ValueError(f"充放电效率必须在 (0, 1] 之间: efficiency={efficiency}")
+    # A-08：初始 SOC 越界时旧实现由夹逼凭空造电/删电（0→5%），LP 则判不可行——统一改为报错
+    if not (soc_min <= initial_soc <= soc_max):
+        raise ValueError(
+            f"初始 SOC 必须在 [soc_min, soc_max] 内: initial_soc={initial_soc}, "
+            f"soc_min={soc_min}, soc_max={soc_max}")
     hours = np.array([_parse_min(_normalize_time_column_name(t)) / 60.0 for t in time_labels])
     soc_trajectory = np.zeros((n_days, n_points + 1))
     charge_kwh = np.zeros(n_days)
@@ -172,9 +177,9 @@ def greedy_dispatch_annual(
     wind_kw: np.ndarray | None = None,
     batt_kwh: float = 500.0,
     c_rate: float = 0.5,
-    eta_roundtrip: float = 0.90,
+    eta_roundtrip: float = 0.9025,
     soc_init_frac: float = 0.5,
-    soc_min_frac: float = 0.1,
+    soc_min_frac: float = 0.05,
     soc_max_frac: float = 0.95,
     dt_hours: float = 0.25,
     eta_charge: float | None = None,
@@ -225,6 +230,10 @@ def greedy_dispatch_annual(
     E = batt_kwh
     Pmax = c_rate * E
 
+    if not (soc_min_frac <= soc_init_frac <= soc_max_frac):
+        raise ValueError(
+            f"初始 SOC 必须在 [soc_min, soc_max] 内: soc_init_frac={soc_init_frac}, "
+            f"soc_min_frac={soc_min_frac}, soc_max_frac={soc_max_frac}")
     soc_min = soc_min_frac * E
     soc_max = soc_max_frac * E
     soc = soc_init_frac * E
