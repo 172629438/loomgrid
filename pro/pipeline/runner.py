@@ -342,6 +342,12 @@ class Runner(QThread):
                     self.config_manager, self.summaries,
                     self.output_dir, _core_models)
                 self._apply_preview_settings(qs)
+                # 快速模式结束也要回写偏好（倍率/标题模板等）——旧：持久化函数仅测试引用（v0.6.1 P-09）
+                try:
+                    from pro.pipeline.quick_mode import persist_preview_preferences
+                    persist_preview_preferences(self.config_manager, qs, self.output_dir)
+                except Exception:
+                    pass
             else:
                 preview_payload = {
                     'summaries': summaries,

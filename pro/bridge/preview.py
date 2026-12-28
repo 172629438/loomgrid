@@ -852,6 +852,10 @@ class PreviewBridge(QObject):
         if changed:
             self._invalidate(changed, eager=True)
 
+        # 省份变更后同步已开的专业窗口（旧：只在切换资产时 _sync_professional，
+        # 专业窗仍用旧省份算分时；v0.6.1 修 P-11）。
+        self._sync_professional()
+
     @staticmethod
     def _local_path(value):
         if isinstance(value, QUrl):
