@@ -52,9 +52,9 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 | `verify_algorithms_math.py` | 12 | 数理公式：手算对拍，每个公式有推导对照 |
 | `verify_alg_parity.py` | 22 | 三个调度引擎在同一组数据下的行为差异是否在预期内；含 6 项已演进差异的数值验证 |
 
-合计 61 项断言，每个脚本退出码 0 才叫过。
+合计 62 项断言，每个脚本退出码 0 才叫过。
 
-另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1467 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
+另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1475 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
 
 这三个的共同点是：**从不 import 主程序**。前两个直接 `import`
 `algorithms/` 下的模块，`alg_parity` 只对源码做 `ast.parse`。

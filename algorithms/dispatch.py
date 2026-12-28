@@ -417,6 +417,11 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     gm = 6 * T
     peak_idx = 7 * T
     n_vars = peak_idx + n_peak
+    # 弃光/限发变量：allow_export=False 时负负荷（或反送被禁）需要地方吸收，
+    # 否则约束不可行（v0.6.1）。只在禁止反送时启用，不改变既有可行域大小。
+    cur_idx = peak_idx + n_peak
+    if allow_export is False:
+        n_vars = cur_idx + T
 
     # 按每时段物理功率范围确定紧 Big-M。
     max_in = np.maximum(load_arr + Pmax, 0.0)
@@ -444,6 +449,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     elif export_limit_kw is not None:
         ub[go:gm] = np.minimum(ub[go:gm], float(export_limit_kw))
     ub[gm:peak_idx] = 1.0
+    if allow_export is False:
+        lb[cur_idx:cur_idx + T] = 0.0
+        ub[cur_idx:cur_idx + T] = np.maximum(-load_arr, 0.0)
     # 方向已由物理边界确定的时段，固定二值变量。
     lb[gm:peak_idx] = (max_out == 0).astype(float)
     ub[gm:peak_idx] = ((max_in > 0) | (max_out == 0)).astype(float)
@@ -497,6 +505,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         A[r, go + t] = -1.0
         A[r, t] = -1.0
         A[r, T + t] = 1.0
+        if allow_export is False:
+            A[r, cur_idx + t] = -1.0
         con_lb[r] = con_ub[r] = load_arr[t]
         r += 1
 
@@ -542,6 +552,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         grid_out = np.maximum(x[go:gm], 0.0)
         base_in = np.maximum(load_arr, 0.0)
         base_out = np.maximum(-load_arr, 0.0)
+        if allow_export is False:
+            # 禁止反送：无储能基准也不能计售电抵扣（否则增量收益被高估）。
+            base_out = np.zeros_like(base_out)
 
         baseline_energy_cost = float(np.sum(base_in * buy - base_out * sell) * dt)
         energy_cost = float(np.sum(grid_in * buy - grid_out * sell) * dt)

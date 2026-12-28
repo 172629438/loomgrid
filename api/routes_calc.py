@@ -65,6 +65,12 @@ class SpacesRequest(BaseModel):
     ignore_negative: bool = False
 
 
+def _norm_mode(value):
+    """mode 只接受 A / B / C（大小写不敏感）；非法返回 None。"""
+    mode = str(value or "").strip().upper()
+    return mode if mode in ("A", "B", "C") else None
+
+
 def _load_group(session_id: str, group: int):
     """取数转发到 api.session_data.load_group（模拟/文件两种来源的统一入口）。
 
@@ -116,6 +122,10 @@ def _to_internal_segments(req: SpacesRequest):
     ),
              )
 def spaces(req: SpacesRequest):
+
+    mode = _norm_mode(req.mode)
+    if mode is None:
+        return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
     """按段算逐日充放电空间。
 
     返回按段的对象数组，**不暴露内部的四个平行列表**——
@@ -141,7 +151,7 @@ def spaces(req: SpacesRequest):
     labels = [str(x) for x in data["time_labels"]]
     try:
         ch, dis, cl, dl = compute_segmented_spaces(
-            load, labels, segs, billing=req.billing, mode=req.mode,
+            load, labels, segs, billing=req.billing, mode=mode,
             rated_power=req.rated_power, ignore_negative=req.ignore_negative)
     except ValueError as e:
         # v2.3.15fix: 负荷数据无效（全 NaN / 全 inf）不是「时段错」。
@@ -218,9 +228,13 @@ class SatisfiedDaysRequest(BaseModel):
                  "total_days 是**有数据的天数**，不是日历天数。"
              ))
 def satisfied_days(req: SatisfiedDaysRequest):
+
+    mode = _norm_mode(req.mode)
+    if mode is None:
+        return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
     sp = SpacesRequest(session_id=req.session_id, group=req.group,
                        segments=req.segments, periods=req.periods,
-                       billing=req.billing, mode=req.mode,
+                       billing=req.billing, mode=mode,
                        rated_power=req.rated_power, ignore_negative=req.ignore_negative)
     segs = _to_internal_segments(sp)
     if not segs:
@@ -234,7 +248,7 @@ def satisfied_days(req: SatisfiedDaysRequest):
     labels = [str(x) for x in data["time_labels"]]
     try:
         ch, dis, cl, dl = compute_segmented_spaces(
-            load, labels, segs, billing=req.billing, mode=req.mode,
+            load, labels, segs, billing=req.billing, mode=mode,
             rated_power=req.rated_power, ignore_negative=req.ignore_negative)
     except Exception as e:
         return _err("CALC_INVALID_SEGMENT", f"测算失败：{e}", {"type": type(e).__name__})
@@ -321,8 +335,12 @@ class MonthlySpacesRequest(BaseModel):
                  "全零段列会被隐藏，隐藏数量在 `hidden_zero_segments`。"
              ))
 def monthly_spaces(req: MonthlySpacesRequest):
+
+    mode = _norm_mode(req.mode)
+    if mode is None:
+        return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
     sp = SpacesRequest(session_id="", group=0, segments=req.segments,
-                       periods=req.periods, billing=req.billing, mode=req.mode,
+                       periods=req.periods, billing=req.billing, mode=mode,
                        rated_power=req.rated_power, ignore_negative=req.ignore_negative)
     segs = _to_internal_segments(sp)
     if not segs:
@@ -375,10 +393,14 @@ def monthly_spaces(req: MonthlySpacesRequest):
         return _err("CALC_NO_DATA", "没有可用的月度数据")
 
     # ② 粒度归一（各月插到最细）
-    unify_time_resolution(monthly)
+    try:
+        unify_time_resolution(monthly)
+    except ValueError as exc:
+        return _err("CALC_INVALID_TIME_LABEL", f"时间标签无法统一：{exc}")
 
     # ③ 逐月算段空间
     per_month: list[dict] = []
+    skipped: list[dict] = []
     labels: list[str] = []
     for month in sorted(monthly.keys()):
         data = monthly[month]
@@ -386,10 +408,11 @@ def monthly_spaces(req: MonthlySpacesRequest):
         tl = data["time_labels"]
         try:
             ch, dis, cl, dl = compute_segmented_spaces(
-                load, tl, segs, billing=req.billing, mode=req.mode,
+                load, tl, segs, billing=req.billing, mode=mode,
                 rated_power=req.rated_power, ignore_negative=req.ignore_negative)
         except Exception as e:
             log.warning("月度空间：%s 测算失败 %s", month, e)
+            skipped.append({"month": month, "error": str(e)})
             continue
 
         use_labels = cl if len(cl) >= len(dl) else dl
@@ -447,6 +470,7 @@ def monthly_spaces(req: MonthlySpacesRequest):
         "months": months_out,
         "columns": [labels[i] if i < len(labels) else f"段{i+1}" for i in keep],
         "hidden_zero_segments": hidden,
+        "skipped": skipped,
         "min_segment_label": "最小段空间",
         "note": "同月份以后加载者为准（与 Fusion 一致）；"
                 "source_count>1 表示该月有多个文件，本行取后加载的那个；"
@@ -468,6 +492,10 @@ def monthly_spaces(req: MonthlySpacesRequest):
                  "缺参数时该方向的空间为 0 而不报错，容易让人误以为「算对了结果就是 0」。"
              ))
 def capacity(req: CapacityCalcRequest):
+
+    mode = _norm_mode(req.mode)
+    if mode is None:
+        return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
     segs = _to_internal_segments(SpacesRequest(**req.model_dump()))
     if not segs:
         return _err("CALC_INVALID_SEGMENT", "没有有效时段，请传 segments 或 periods")
@@ -480,7 +508,7 @@ def capacity(req: CapacityCalcRequest):
     labels = [str(x) for x in data["time_labels"]]
     try:
         ch, dis, cl, dl = compute_segmented_spaces(
-            load, labels, segs, billing=req.billing, mode=req.mode,
+            load, labels, segs, billing=req.billing, mode=mode,
             rated_power=req.rated_power, ignore_negative=req.ignore_negative)
     except Exception as e:
         return _err("CALC_INVALID_SEGMENT", f"测算失败：{e}", {"type": type(e).__name__})
@@ -501,11 +529,9 @@ def capacity(req: CapacityCalcRequest):
     summary = summarize_daily_demand(ch, dis, basis,
                                      target_days=req.target_days,
                                      drop_zero_placeholders=True)
-    # summarize 内部未传 drop 标志，这里用已过滤的 series 重算一次，保持口径一致
-    if req.target_days and 0 < req.target_days <= series.size:
-        value = float(np.sort(series)[series.size - req.target_days])
-    else:
-        value = float(np.max(series))
+    # 与 summarize_daily_demand 同一口径：目标不可满足（target_days 超可用天数或 <1）时为 0，
+    # 不再回退 np.max(series)（那会和 note「无法满足」自相矛盾）。
+    value = float(summary.get("value_kwh") or 0.0)
 
     dod = req.dod_percent if req.dod_percent and req.dod_percent > 0 else 95.0
     installed = value / (dod / 100.0) if value > 0 else 0.0

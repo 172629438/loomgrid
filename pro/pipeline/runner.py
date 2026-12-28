@@ -114,8 +114,22 @@ class Runner(QThread):
         for fp in files:
             fname = os.path.basename(fp)
             if reuse is not None:
-                mappings[fp] = reuse
-                self._log(f'沿用上一文件的映射: {fname}')
+                # 「应用到所有文件」：只复用映射字段，工作表清单按当前文件重建——
+                # 直接把首个文件的 sheet_map 套给异名工作表的文件会按不存在的 sheet 扫描 → 丢数据。
+                sheets = stages.file_sheets(fp)
+                reuse_sheets = (reuse or {}).get('sheets') or {}
+                base = next(iter(reuse_sheets.values()), None)
+                if not sheets or not isinstance(base, dict):
+                    self._log(f'沿用上一文件映射失败（无工作表）: {fname}')
+                    continue
+                sheet_map = {}
+                for s in sheets:
+                    src = reuse_sheets.get(s) if isinstance(reuse_sheets.get(s), dict) else base
+                    sheet_map[s] = dict(src)
+                mappings[fp] = {'sheets': sheet_map,
+                                'is_single': len(sheet_map) == 1,
+                                'apply_all': True}
+                self._log(f'沿用上一文件的映射: {fname}（{len(sheet_map)} 个工作表）')
                 continue
             sheets = stages.file_sheets(fp)
             if not sheets:

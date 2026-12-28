@@ -94,8 +94,9 @@ def preview(session_id: str, group: int = 0, format: str = "json"):
             content=buf.getvalue(),
             media_type="application/octet-stream",
             headers={
-                "X-Date-Labels": json.dumps(date_labels, ensure_ascii=False),
-                "X-Time-Labels": json.dumps(time_labels, ensure_ascii=False),
+                # HTTP 头必须是 latin-1：中文日期标签用 ASCII 转义（\uXXXX），客户端 json.loads 还原。
+                "X-Date-Labels": json.dumps(date_labels, ensure_ascii=True),
+                "X-Time-Labels": json.dumps(time_labels, ensure_ascii=True),
                 "X-Shape": f"{arr.shape[0]}x{arr.shape[1]}",
                 "X-Dtype": "float32",
                 "X-Byte-Order": "little-endian",

@@ -210,8 +210,8 @@ def _set_holiday_available(flag: bool):
     global _HOLIDAY_AVAILABLE
     with _HOLIDAY_LOCK:
         _HOLIDAY_AVAILABLE = flag
-    if flag:
-        _get_day_type.cache_clear()
+    # 无论开/关都要清缓存：关闭节日时旧的 holiday 判定会留在 cache 里。
+    _get_day_type.cache_clear()
 
 
 # ══════════════════ 时刻解析 ══════════════════
@@ -356,7 +356,7 @@ def parse_flexible_time(s):
             h, m = int(parts[0]), int(parts[1]) if len(parts) >= 2 else 0
         except Exception:
             raise ValueError(f"无法解析 '{s}'")
-        if 0 <= h <= 24 and 0 <= m < 60:
+        if (0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0):
             return h + m / 60.0
     if ' ' in s:
         parts = s.split()
@@ -366,7 +366,7 @@ def parse_flexible_time(s):
             except Exception:
                 pass
             else:
-                if 0 <= h <= 24 and 0 <= m < 60:
+                if (0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0):
                     return h + m / 60.0
     try:
         v = float(s)
@@ -378,7 +378,7 @@ def parse_flexible_time(s):
         val = int(s)
         h = val // 100
         m = val % 100
-        if 0 <= h <= 24 and 0 <= m < 60:
+        if (0 <= h < 24 and 0 <= m < 60) or (h == 24 and m == 0):
             return h + m / 60.0
     raise ValueError(f"无法解析 '{s}'，请使用 HH:MM、8.5 或 8 30 格式")
 

@@ -25,8 +25,10 @@ class StrategyGroup(TypedDict):
     periods: list[Period]
 
 
-type SaveCallback = Callable[[str, list[int], list[Period]], bool]
-type Snapshot = tuple[list[Period], set[int]]
+# 用普通赋值（TypeAlias 语义）而不是 PEP 695 的 `type X = ...`：
+# 后者是 Python 3.12 语法，pyproject / README 声明 >=3.10，3.10/3.11 会 import 即 SyntaxError。
+SaveCallback = Callable[[str, list[int], list[Period]], bool]
+Snapshot = tuple[list[Period], set[int]]
 
 
 class StrategyError(ValueError):

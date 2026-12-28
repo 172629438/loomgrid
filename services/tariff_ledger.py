@@ -45,7 +45,9 @@ def ledger(province: str):
         "checked": p.get("checked", ""),
         "note": p.get("note", ""),
         "months": months,
-        "usable": bool(months),          # months 为空 = 数据不完整（如贵州）
+        "missing_months": [m for m in range(1, 13) if m not in months],
+        # 全年 12 个月都有时段才算 usable（贵州 months={}、西藏 6/12 都不可直接采用）
+        "usable": len(months) == 12,
     }
 
 

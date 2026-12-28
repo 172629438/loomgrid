@@ -40,6 +40,11 @@ NEEDS_ENV = {
     "verify_algorithms_deep.py", "verify_plot_fit_e2e.py",
     "verify_segment_filter.py",
 }
+DEP_HINTS = re.compile(
+    r"ModuleNotFoundError|No module named|qt\.qpa|no Qt platform plugin|"
+    r"ConnectionError|Max retries|address already in use",
+    re.I,
+)
 ENV_HINTS = re.compile(
     r"ModuleNotFoundError|No module named|qt\.qpa|no Qt platform plugin|"
     r"ConnectionError|Max retries|address already in use|"
@@ -70,6 +75,10 @@ def run_one(path, timeout):
             break
     if p.returncode == 0:
         status = "PASS"
+    elif DEP_HINTS.search(out) and os.environ.get("CI", "").lower() == "true":
+        # CI 已装齐依赖：再来 ModuleNotFoundError / 无 Qt 平台 只能是仓库回归，
+        # 不再降级 ENV（v0.6.1；本地仍放宽以便无依赖环境跑通）。
+        status = "FAIL"
     else:
         status = "ENV" if ENV_HINTS.search(out) else "FAIL"
     return status, tail, time.time() - t0, out

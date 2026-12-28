@@ -265,6 +265,7 @@ def space_curves_for_day(load_row, hours, segments, mode='A', cap=None,
                 continue
             sub = load[left:right]
             is_charge = seg['type'] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL)
+            is_discharge = seg['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL)
             if is_charge:
                 if mode == 'A':
                     if cap and cap > 0:
@@ -275,7 +276,7 @@ def space_curves_for_day(load_row, hours, segments, mode='A', cap=None,
                         if cap and cap > 0:
                             v = np.minimum(v, np.maximum(cap - sub, 0.0))
                         charge[left:right] = v
-            else:
+            elif is_discharge:
                 pos = np.maximum(sub, 0.0)
                 if mode == 'A':
                     # v2.3.40：放电 = 负荷曲线与 X 轴围成的面积，不封顶。

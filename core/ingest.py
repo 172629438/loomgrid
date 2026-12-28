@@ -333,7 +333,9 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
 
     try:
         dt_series = df[date_col].astype(str)
-        if time_col:
+        # 「采集时间」单列同时被自动识别为 date_col 与 time_col 时，不能把同一列拼两次
+        # （v0.6.1：旧写法拼成 '时间戳 时间戳' → 全变 NaT → 示数转换抛错整表丢）。
+        if time_col and time_col != date_col:
             dt_series = dt_series + ' ' + df[time_col].astype(str)
         df['__ts__'] = pd.to_datetime(dt_series, errors='coerce')
         df = df.dropna(subset=['__ts__']).sort_values(['__ts__'])
@@ -909,12 +911,20 @@ def _detect_wide_matrix(df: pd.DataFrame, cols, max_sample=100):
             ratio = 0.0
         numeric_flags[c] = ratio
     time_cols = []
-    for c in cols:
-        if numeric_flags.get(c, 0) >= 0.9:
-            normalized = _normalize_time_column_name(c)
-            mins = _parse_min(normalized)
-            if mins != INVALID_MINUTES:
-                time_cols.append((c, mins))
+    # 采样点序号列名（1..96 / 1..288）：按数值顺序全部采用。
+    # 旧逻辑 _parse_min 只认 1..24，96 列宽表被截成 24 列（v0.6.1 修）。
+    _seq = [c for c in cols
+            if numeric_flags.get(c, 0) >= 0.9 and re.fullmatch(r'\d+', str(c).strip())]
+    if _is_point_sequence(_seq):
+        time_cols = [(c, i) for i, c in enumerate(
+            sorted(_seq, key=lambda c: int(str(c).strip())))]
+    else:
+        for c in cols:
+            if numeric_flags.get(c, 0) >= 0.9:
+                normalized = _normalize_time_column_name(c)
+                mins = _parse_min(normalized)
+                if mins != INVALID_MINUTES:
+                    time_cols.append((c, mins))
     if len(time_cols) < 2:
         return None, None
     best_start = 0
@@ -1457,8 +1467,11 @@ def _translate_error(exc_type, exc_msg):
 def _mapping_is_long_shape(mapping):
     """判断 accumulated 映射的实际结构是长表还是宽表（同 Ultra）。"""
     tc = mapping.get('time_col')
-    if not tc or mapping.get('transpose'):
+    if mapping.get('transpose'):
         return False
+    if not tc:
+        # 只有「日期」整时间戳列、无 time_col：单个负荷列仍是长表（v0.6.1）。
+        return isinstance(mapping.get('load_col'), str)
     if tc != mapping.get('date_col'):
         return True
     # ING-05: 日期与时刻共用一个完整时间戳列时，

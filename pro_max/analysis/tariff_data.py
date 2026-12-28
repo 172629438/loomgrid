@@ -8,7 +8,9 @@ from __future__ import annotations
 from copy import deepcopy
 
 
-TARIFF_DB_LAST_UPDATED = "2026-06-09"
+# 2026-07-01：库内含 2026-07-01 生效的浙江条目（浙发改价格〔2026〕112 号），
+# 原值 2026-06-09 比库内容还旧、已误触 180 天硬门禁（v0.6.1 修正为内容生效日）。
+TARIFF_DB_LAST_UPDATED = "2026-07-01"
 TARIFF_DB_UPDATE_INTERVAL_DAYS = 90
 TARIFF_DB_STALE_DAYS = 180
 

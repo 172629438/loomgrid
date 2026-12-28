@@ -56,24 +56,39 @@ def _invalidate_compute_cache():
     _compute_cache.clear()
 
 
-def _data_fingerprint(df, config=None) -> str:
-    """数据指纹：shape + 列名 + consume/produce 统计量 + 关键 config 参数。"""
+def _data_fingerprint(df, config=None, dt=None) -> str:
+    """数据指纹：shape + 列名 + MILP 依赖的全部输入列 + 全部 config 字段 + dt。
+
+    v0.6.1：旧版只哈希 consume/produce 与 discount_rate/demand_limit/lifecycle/device 容量价，
+    漏了 price/FiT/month/charge_sign、eta、soc_*、demands_price、更换周期与 dt ——
+    同负荷换省份/换电价/改效率时缓存键不变，会直接复用旧结果。
+    """
     h = hashlib.sha256()
     h.update(str(df.shape).encode())
     h.update(",".join(sorted(df.columns)).encode())
-    for col in ["consume", "produce"]:
+    h.update(f"dt={dt!r}".encode())
+    for col in ["consume", "produce", "price", "FiT", "month", "charge_sign"]:
         if col in df.columns:
-            vals = np.ascontiguousarray(
-                df[col].to_numpy(dtype=np.float64, copy=False)
-            )
-            h.update(vals.tobytes())
+            try:
+                vals = np.ascontiguousarray(
+                    df[col].to_numpy(dtype=np.float64, copy=False)
+                )
+                h.update(vals.tobytes())
+            except (TypeError, ValueError):
+                h.update(",".join(map(str, df[col].tolist())).encode())
     if config is not None:
-        h.update(f"dr{config.discount_rate}".encode())
-        h.update(f"dl{config.demand_limit}".encode())
-        h.update(f"lc{config.lifecycle}".encode())
-        if config.devices:
-            for d in config.devices:
-                h.update(f"dv{d.capacity:.0f},{d.max_c_rate:.2f},{d.price:.0f}".encode())
+        for key in ("discount_rate", "demand_limit", "lifecycle", "soc_min",
+                    "soc_max", "soc_initial", "device_count",
+                    "pack_replace_months", "cell_replace_months"):
+            h.update(f"{key}={getattr(config, key, None)!r}".encode())
+        dp = getattr(config, "demands_price", None) or {}
+        for k in sorted(dp, key=str):
+            h.update(f"dp{k}={dp[k]!r}".encode())
+        for d in (getattr(config, "devices", None) or []):
+            h.update(
+                f"dv{d.capacity},{d.max_c_rate},{d.price},"
+                f"{getattr(d, 'eta_ch', 0.95)},{getattr(d, 'eta_dis', 0.95)}".encode()
+            )
     return h.hexdigest()[:16]
 
 
@@ -107,7 +122,7 @@ def _run_milp_with_timeout(df, config, timeout_s=MILP_TIMEOUT_S, *, dt=None):
 
 def _cached_milp_solve(df, config, *, dt=None):
     """带缓存的 MILP 求解：相同数据指纹直接返回缓存结果。"""
-    fp = _data_fingerprint(df, config)
+    fp = _data_fingerprint(df, config, dt=dt)
     if fp in _milp_cache:
         cached = _milp_cache[fp]
         cached.solve_time_s = 0.0  # 缓存命中，耗时标记为 0

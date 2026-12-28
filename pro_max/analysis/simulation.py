@@ -63,8 +63,9 @@ def _simulate_daily_dispatch(
         for t in range(n_points):
             load = load_array[day, t]
 
-            # 旧版遇 NaN 直接跳过，轨迹当前位置维持初始化值。
+            # NaN 时刻不动作；SOC 轨迹要沿用当前值（旧版 continue 让该点停在初始化的 0%）。
             if np.isnan(load):
+                trajectory[day, t + 1] = soc / capacity_kwh * 100
                 continue
 
             code = codes[t]

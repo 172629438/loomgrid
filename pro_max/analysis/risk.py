@@ -80,13 +80,17 @@ def run_monte_carlo(
                 "n_simulations": n_simulations}
 
     def _percentiles(arr):
+        # inf（如 payback 十年不回本）不能进 np.percentile：inf-inf 得 nan，p50/p90/std 全变 NaN。
+        arr = np.asarray(arr, dtype=float)
+        arr = arr[np.isfinite(arr)]
         if len(arr) == 0:
-            return {"p10": 0, "p50": 0, "p90": 0, "mean": 0, "std": 0}
+            return {"p10": 0, "p50": 0, "p90": 0, "mean": 0, "std": 0, "n": 0}
         return {"p10": round(float(np.percentile(arr, 10)), 2),
                 "p50": round(float(np.percentile(arr, 50)), 2),
                 "p90": round(float(np.percentile(arr, 90)), 2),
                 "mean": round(float(np.mean(arr)), 2),
-                "std": round(float(np.std(arr)), 2)}
+                "std": round(float(np.std(arr)), 2),
+                "n": int(len(arr))}
 
     result = {
         "irr": _percentiles(irr_valid),

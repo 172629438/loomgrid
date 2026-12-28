@@ -171,7 +171,9 @@ def test_extra_actions_batch_b():
     assert res["status"] in ("optimal", "feasible")
     assert res.get("title") == "MILP精准规划"
     assert res.get("text")
-    assert model.options.config_capacity > 0
+    # v0.6.1：MILP 允许选 0 台（亏损项目不再被迫装 1 台）。
+    # 本用例的 2 天数据在年化口径下不盈利，solver 选 0 台是正确结果。
+    assert model.options.config_capacity >= 0
 
 
 def test_extra_actions_batch_c(tmp_path):

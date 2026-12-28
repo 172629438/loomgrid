@@ -165,10 +165,12 @@ def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_da
                             state = 1
                     elif state == 1:
                         equipment_profile[t] += eq_power * 0.15
-                        if r < p_restart:
-                            state = 2
-                        elif r < p_off:
+                        # 先判停机（r<p_off），再判重启：旧写法 r<p_restart 在前，
+                        # elif r<p_off 永远不成立 → state==0（停机）不可达。
+                        if r < p_off:
                             state = 0
+                        elif r < p_off + p_restart:
+                            state = 2
                     else:
                         if r < p_restart * 0.5:
                             state = 1

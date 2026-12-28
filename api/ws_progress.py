@@ -14,7 +14,9 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
+import os
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
@@ -29,6 +31,13 @@ MAX_IDLE_SECONDS = 600   # 任务卡住时的最长等待
 
 @router.websocket("/ws/progress")
 async def progress(ws: WebSocket, task_id: str):
+    # LGM_API_TOKEN 设置后 WS 也必须带 token（header 或 ?token=）；HTTP 中间件不拦 WS。
+    _token = (os.environ.get("LGM_API_TOKEN") or "").strip()
+    if _token:
+        _got = ws.headers.get("x-api-token", "") or ws.query_params.get("token", "")
+        if not hmac.compare_digest(_got.encode("utf-8"), _token.encode("utf-8")):
+            await ws.close(code=1008)
+            return
     await ws.accept()
 
     task = TASK_STORE.get(task_id)

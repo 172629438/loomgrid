@@ -550,6 +550,10 @@ class StorageOptimizer:
             if peak[i]:
                 solver.Add(charge[i] == 0)
 
+        # 日循环守恒：日末 SOC 不得低于初始 0.1*C（旧模型每天白拿 10% 容量的电量，
+        # 代表日成本/收益被高估；v0.6.1）。
+        solver.Add(soc[n_points - 1] >= initial_soc)
+
         objective = solver.Sum(
             discharge[i] * self.peak_p
             - charge[i] * self.valley_p

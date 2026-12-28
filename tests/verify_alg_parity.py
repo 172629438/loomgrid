@@ -142,6 +142,7 @@ EVOLVED = {
     "greedy_dispatch_annual": "K7 split 效率 eta_charge/eta_discharge；旧 roundtrip 调用等价（D4）",
     "optimal_dispatch_lp": "购售电分开 + revenue_basis/allow_export/export_limit + 月度需量/变压器 + 账单字段（D5）",
     "simulate_daily_dispatch": "η 口径修正 + NaN 延续 SOC + 效率校验；未触界输入仍等价（D6）",
+    "_generate_load_profile": "Markov 停机分支可达性修复：p_off 判定移到 p_restart 之前（旧 elif r<p_off 恒不成立）；正常抽样分布不变（v0.6.1）",
 }
 EVOLVED_TESTED = set()
 
@@ -532,6 +533,20 @@ EVOLVED_TESTED.add("simulate_daily_dispatch")
     "simulate_daily_dispatch 等价窗口 + η 边界/NaN 轨迹/效率防护",
     f"common={_d6_common} nan={_d6_nan} bound={_d6_bound} guard={_d6_guard}",
 )
+
+# D7：loadgen Markov 停机分支可达性（v0.6.1）——同 seed 可复现、形状与有限性。
+try:
+    _lg_a = loadgen._generate_load_profile("电解铝", 5000.0, 350.0, 3, 24, seed=7)
+    _lg_b = loadgen._generate_load_profile("电解铝", 5000.0, 350.0, 3, 24, seed=7)
+    _lg_ok = (isinstance(_lg_a, tuple)
+              and np.asarray(_lg_a[0]).shape == (3, 24)
+              and np.array_equal(np.asarray(_lg_a[0]), np.asarray(_lg_b[0]))
+              and np.isfinite(np.asarray(_lg_a[0], dtype=float)).all())
+except Exception:
+    _lg_ok = False
+EVOLVED_TESTED.add("_generate_load_profile")
+(ok if _lg_ok else bad)(
+    "_generate_load_profile 可复现/形状/有限（Markov 停机分支修复）", str(_lg_ok))
 
 _untested = sorted((set(shared) & set(EVOLVED)) - EVOLVED_TESTED)
 if _untested:

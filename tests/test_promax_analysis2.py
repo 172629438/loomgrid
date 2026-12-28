@@ -525,7 +525,8 @@ class TestSimulation(AnalysisCase):
             100,
         )
 
-        self.assertEqual(result["soc_trajectory"][0, 1], 0)
+        # v0.6.1：NaN 时刻不动作，SOC 轨迹沿用当前值（旧版停在初始化的 0%）
+        self.assertEqual(result["soc_trajectory"][0, 1], 20)
         self.assertEqual(result["soc_trajectory"][0, 2], 20)
 
     def test_first_period_wins(self):

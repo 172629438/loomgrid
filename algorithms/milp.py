@@ -144,6 +144,10 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
     n_to_M = df["month"].tolist()
     UB = float(df[["consume", "produce"]].max().max())  # 决策变量上界
     Z_UB = 1000  # 最大设备数
+    # 购电/充放上界要能容纳「负荷 + 最大装机充电功率」：旧 UB 只取 max(consume,produce)，
+    # 把电网购电充电卡死在负荷以下（v0.6.1).
+    _max_dev_power = max((float(d.capacity) * float(d.max_c_rate) for d in devices), default=0.0)
+    FLOW_UB = max(UB, 1.0) + Z_UB * _max_dev_power
 
     # 列式提取，避免逐时 df.iloc[i] 构造混合类型 Series。
     produce_values = df["produce"].to_numpy(dtype=float, copy=False)
@@ -164,10 +168,10 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
 
     # ── 决策变量 ──
     D = {m: solver.NumVar(0, UB, f"d_{m}") for m in months}
-    X_IN = [solver.NumVar(0, UB, f"xi_{i}") for i in range(n)]
-    X_OUT = [solver.NumVar(0, UB, f"xo_{i}") for i in range(n)]
-    Y_CH = [solver.NumVar(0, UB, f"yc_{i}") for i in range(n)]
-    Y_DIS = [solver.NumVar(0, UB, f"yd_{i}") for i in range(n)]
+    X_IN = [solver.NumVar(0, FLOW_UB, f"xi_{i}") for i in range(n)]
+    X_OUT = [solver.NumVar(0, FLOW_UB, f"xo_{i}") for i in range(n)]
+    Y_CH = [solver.NumVar(0, FLOW_UB, f"yc_{i}") for i in range(n)]
+    Y_DIS = [solver.NumVar(0, FLOW_UB, f"yd_{i}") for i in range(n)]
     SOC = [solver.NumVar(0, solver.infinity(), f"s_{i}") for i in range(n)]
     Z = [solver.IntVar(0, Z_UB, f"z_{j}") for j in range(device_n)]
     B_Z = [solver.BoolVar(f"bz_{j}") for j in range(device_n)]
@@ -233,14 +237,11 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
         solver.Add(prod + X_IN[i] - X_OUT[i] + Y_DIS[i] - Y_CH[i] == cons)
         # 电网约束：统一采用净计量，同一时段不得同时购售电。
         solver.Add(X_IN[i] <= D[n_to_M[i]])
-        if prod > 0.0 and cons > 0.0:
-            grid_buy = solver.BoolVar(f"grid_buy_{i}")
-            solver.Add(X_IN[i] <= cons * grid_buy)
-            solver.Add(X_OUT[i] <= prod * (1 - grid_buy))
-        else:
-            # 无光伏或无负荷时，原上界已自然确定购售方向。
-            solver.Add(X_IN[i] <= cons)
-            solver.Add(X_OUT[i] <= prod)
+        # 购售电互斥（净计量）：同一时段不得同时买、卖；购电可覆盖「负荷 + 充电」。
+        # 旧写法 X_IN<=cons 把电网充电禁掉 → 无 PV 时 TOU 套利失效（v0.6.1 修）。
+        grid_buy = solver.BoolVar(f"grid_buy_{i}")
+        solver.Add(X_IN[i] <= (cons + FLOW_UB) * grid_buy)
+        solver.Add(X_OUT[i] <= prod * (1 - grid_buy))
         # 储能功率约束
         solver.Add(Y_CH[i] <= P_expr)
         solver.Add(Y_DIS[i] <= P_expr)
@@ -299,7 +300,8 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
         for j in range(device_n):
             solver.Add(Z[j] <= Z_UB * B_Z[j])
             solver.Add(Z[j] >= B_Z[j])
-        solver.Add(solver.Sum(B_Z[j] for j in range(device_n)) == 1)
+        # 允许 0 台：全 0（不装）是合法解，亏损项目不该被迫装 1 台（v0.6.1 修）。
+        solver.Add(solver.Sum(B_Z[j] for j in range(device_n)) <= 1)
 
     # ── 求解 ──
     status = solver.Solve()
