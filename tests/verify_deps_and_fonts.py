@@ -51,23 +51,22 @@ check("第二处是 fonts 子目录", os.path.basename(dirs[1]) == "fonts", dirs
 check("第三处是 assets/fonts（自带字体）",
       "assets" in dirs[2] and "fonts" in dirs[2], dirs[2])
 
-# 真测：往 fonts/ 放一个字体，看能不能注册上
-test_dir = os.path.join(REPO, "fonts")
-created = False
-if not os.path.isdir(test_dir):
-    os.makedirs(test_dir, exist_ok=True)
-    created = True
-
+# 真测：把字体放进临时目录并临时改 _font_dirs 指向它
+# （T-08：旧写法在仓库根建 fonts/ 拷 simhei.ttf 约 9MB，超时被杀就留脏文件）
+import tempfile as _tempfile
+test_dir = _tempfile.mkdtemp(prefix="lg-fonts-")
 src_font = r"C:\Windows\Fonts\simhei.ttf"
 dst_font = os.path.join(test_dir, "test_cjk_probe.ttf")
 copied = False
+_orig_font_dirs = F._font_dirs
 try:
-    if os.path.exists(src_font) and not os.path.exists(dst_font):
+    if os.path.exists(src_font):
         shutil.copyfile(src_font, dst_font)
         copied = True
     if copied:
+        F._font_dirs = lambda: [test_dir, test_dir, test_dir]
         added = F._register_local_fonts()
-        check("程序目录里的字体被 addfont 注册", bool(added), str(added))
+        check("临时目录里的字体被 addfont 注册", bool(added), str(added))
         F._FONT_NAME = None
         F.CJK_FONT_MISSING = False
         nm = F._find_cjk_font()
@@ -75,10 +74,8 @@ try:
     else:
         print("  [SKIP] 本机无 simhei.ttf，跳过放入测试")
 finally:
-    if copied and os.path.exists(dst_font):
-        os.remove(dst_font)
-    if created and os.path.isdir(test_dir) and not os.listdir(test_dir):
-        os.rmdir(test_dir)
+    F._font_dirs = _orig_font_dirs
+    shutil.rmtree(test_dir, ignore_errors=True)
 
 # 降级路径
 orig_c, orig_p, orig_r = (F._CJK_FONT_CANDIDATES, F._pick_from_installed,

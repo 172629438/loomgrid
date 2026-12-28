@@ -74,7 +74,8 @@ def run_one(path, timeout):
             tail = line.strip()
             break
     if p.returncode == 0:
-        status = "PASS"
+        # T-06：只打了 [SKIP]、没有任何 [PASS] 断言的脚本不算 PASS（旧：exit 0 一律 PASS）
+        status = "SKIP" if ("[SKIP]" in out and "[PASS]" not in out) else "PASS"
     elif DEP_HINTS.search(out) and os.environ.get("CI", "").lower() == "true":
         # CI 已装齐依赖：再来 ModuleNotFoundError / 无 Qt 平台 只能是仓库回归，
         # 不再降级 ENV（v0.6.1；本地仍放宽以便无依赖环境跑通）。
@@ -99,7 +100,7 @@ def main():
         files = [f for f in files if args.filter.lower() in os.path.basename(f).lower()]
 
     print(f"共 {len(files)} 个脚本，超时 {args.timeout}s/个\n")
-    rows, failed, env_failed = [], [], []
+    rows, failed, env_failed, skipped = [], [], [], []
     for i, f in enumerate(files, 1):
         name = os.path.basename(f)
         status, tail, sec, out = run_one(f, args.timeout)
@@ -117,10 +118,14 @@ def main():
                 print("\n".join(lines[-25:]))
         elif status == "ENV":
             env_failed.append((name, status))
+        elif status == "SKIP":
+            skipped.append(name)
 
     print("\n" + "=" * 70)
     ok = sum(1 for r in rows if r[1] == "PASS")
-    print(f"PASS {ok} / FAIL(含TIMEOUT) {len(failed)} / ENV {len(env_failed)} / 总 {len(rows)}")
+    print(f"PASS {ok} / FAIL(含TIMEOUT) {len(failed)} / ENV {len(env_failed)} / SKIP {len(skipped)} / 总 {len(rows)}")
+    if skipped:
+        print("跳过（脚本自述 [SKIP]，不算 PASS）：" + ", ".join(skipped))
     if failed:
         print("失败（TIMEOUT 也计入）：" + ", ".join(failed))
     if env_failed:
