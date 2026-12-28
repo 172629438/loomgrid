@@ -3,6 +3,7 @@
 import ast
 import io
 import symtable
+import sys
 
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -220,7 +221,12 @@ for _old, _new in _K5_PATCHES:
         raise SystemExit('K5 patch miss: %r' % _old[:70])
     text = text.replace(_old, _new, 1)
 
-io.open(OUT, 'w', encoding='utf-8').write(text)
-print('wrote', OUT)
+# T-09（v0.6.1）：默认 dry-run，只有显式 --write 才覆盖入库源码（旧：import 即覆盖，
+# 且提取逻辑已过期会把后续修好的函数冲掉）
+if '--write' in sys.argv:
+    io.open(OUT, 'w', encoding='utf-8').write(text)
+    print('wrote', OUT)
+else:
+    print('dry-run: 未写盘（加 --write 才覆盖 %s；生成 %d 行）' % (OUT, text.count('\n')))
 print('functions:', len(func_names), 'pieces:', len(pieces), 'lines:', len(text.splitlines()))
 print('first segments:', covered[:5], '...', covered[-3:])
