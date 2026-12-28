@@ -274,8 +274,8 @@ for y in range(1, YEARS + 1):
 
 # v3.2.1fix: calc_npv 的签名是 (annual_cashflow, investment, ...)——年现金流在前。
 # 原调用传的是 (invest, annual_net)，把 75 万投资当年金、年收益当投资，NPV 虚高约 190 倍。
-npv = calc_npv(annual_net, invest, YEARS, 0.06)
-irr = calc_irr(invest, annual_net, YEARS)
+npv = calc_npv(annual_cashflow=annual_net, investment=invest, project_life=YEARS, discount_rate=0.06)
+irr = calc_irr(investment=invest, annual_cashflow=annual_net, project_life=YEARS)
 
 print(f"NPV（6% 折现，{YEARS} 年）  {npv:,.0f} 元")
 print(f"IRR                          {irr}")
@@ -299,7 +299,7 @@ for cap in (500, 800, 1000, 1500, 2000, 3000):
         flag = "  ← 拐点"
         _flagged = True
     prev_pb = pb
-    print(f"{cap:>10,} {inv/1e4:>10.1f} {rev:>10,.0f} {pb:>8.1f} {calc_npv(rev, inv, YEARS, 0.06):>12,.0f}{flag}")
+    print(f"{cap:>10,} {inv/1e4:>10.1f} {rev:>10,.0f} {pb:>8.1f} {calc_npv(annual_cashflow=rev, investment=inv, project_life=YEARS, discount_rate=0.06):>12,.0f}{flag}")
 
 print("\n注意：容量不是越大越好。超过某一点后，日均可充电空间不够，")
 print("多装的容量会闲置——上面的表里只要回收期开始变长，就是拐点。")

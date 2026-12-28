@@ -32,10 +32,10 @@ import finance
 # 年现金流 20 万，10 年，8% 折现
 # 期望 = 200000 * (1 - 1.08^-10) / 0.08 = 200000 * 6.710081 = 1,342,016.29
 pv = 200000 * (1 - 1.08 ** -10) / 0.08
-check("NPV: 20万×10年@8%（无衰减）", finance.calc_npv(200000, 0, 10, 0.08, 0.0), pv, 1e-6)
+check("NPV: 20万×10年@8%（无衰减）", finance.calc_npv(annual_cashflow=200000, investment=0, project_life=10, discount_rate=0.08, degradation=0.0), pv, 1e-6)
 
 # 用例 A2：同样条件，投资 100 万 → NPV = 年金现值 - 投资
-check("NPV: 扣 100 万投资", finance.calc_npv(200000, 1000000, 10, 0.08, 0.0), pv - 1000000, 1e-6)
+check("NPV: 扣 100 万投资", finance.calc_npv(annual_cashflow=200000, investment=1000000, project_life=10, discount_rate=0.08, degradation=0.0), pv - 1000000, 1e-6)
 
 # 用例 A3：静态回收期
 check("回收期: 100万 / 20万", finance.calc_simple_payback(1000000, 200000), 5.0, 1e-9)
@@ -53,11 +53,11 @@ for _ in range(200):
     else:
         hi = mid
 want_irr = (lo + hi) / 2 * 100
-got_irr = finance.calc_irr(1000000, 200000, 10, degradation=0.0)   # 必须显式关衰减，否则默认 2%
+got_irr = finance.calc_irr(investment=1000000, annual_cashflow=200000, project_life=10, degradation=0.0)   # 必须显式关衰减，否则默认 2%
 check("IRR: 100万投资/20万年/10年（无衰减）", got_irr, want_irr, 1e-3)
 
 # 用例 A5：默认衰减 2% 时 IRR 应明显低于无衰减
-irr_deg = finance.calc_irr(1000000, 200000, 10)
+irr_deg = finance.calc_irr(investment=1000000, annual_cashflow=200000, project_life=10)
 print(f"[INFO] 带 2% 衰减的 IRR = {irr_deg:.2f}%（低于无衰减的 {want_irr:.2f}%，方向正确）")
 PASS.append(("IRR衰减方向", irr_deg, 0)) if irr_deg < want_irr else FAIL.append(("IRR衰减方向", irr_deg, want_irr))
 

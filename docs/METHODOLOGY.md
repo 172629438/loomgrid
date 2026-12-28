@@ -216,7 +216,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 | LCOE | `总成本 / 全生命周期总放电量`（分母用**放电量**，不是充电量） |
 
 **两套引擎**：`calc_npv / calc_irr / calc_simple_payback`（默认 life 15 / r 0.07 / deg 0.02 / 无残值）
-与 `FinanceEngine.*`（life 10 / r 0.06 / deg 0.0 / 残值 0.1）——**默认值不同且参数顺序相反**（`FinanceEngine.npv(investment, cf)` vs `calc_npv(cf, investment)`）。新代码用 `calc_*`；`FinanceEngine` 已标 deprecated。
+与 `FinanceEngine.*`（life 10 / r 0.06 / deg 0.0 / 残值 0.1）——**默认值不同且参数顺序相反**（`FinanceEngine.npv(investment, cf)` vs `calc_npv(cf, investment)`）。新代码用 `calc_*`；`FinanceEngine` 已标 deprecated。v0.6.1 起 `calc_npv` / `calc_irr` 的参数为 keyword-only（必须写参数名：`calc_npv(annual_cashflow=…, investment=…)`、`calc_irr(investment=…, annual_cashflow=…)`），避免把顺序记反。
 
 ---
 
@@ -256,7 +256,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 - 方法学：本文档 v3.2.14（2026-12-15；2026-12-27 实施现状核对）。改口径必改此文件 + CHANGELOG。
 - 算法包：`loomgrid-algos` 3.2.4；`algorithms/` 当前 14 个 `.py`（含 `_common.py`、`__init__.py`）。
 - 精度锚点：`docs/ACCURACY.md` + `tests/verify_accuracy.py`（手算对拍，逐条可复算）。
-- 回归：`tests/verify_*.py`（121 个验证脚本；CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 63 项断言）。
+- 回归：`tests/verify_*.py`（121 个验证脚本；CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 64 项断言）。
 - 许可：source-available（MIT + Anthropic exclusion 条款，见 `LICENSE`）。
 
 ### English summary

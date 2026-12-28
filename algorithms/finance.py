@@ -29,7 +29,9 @@ class FinanceEngine:
        与下方 calc_npv / calc_irr 是两套并存实现，默认值不同
        （life 10 vs 15、discount 0.06 vs 0.07、degradation 0.0 vs 0.02、残值 0.1 vs 0），
        且参数顺序相反：npv(investment, annual_cashflow) vs calc_npv(annual_cashflow, investment)。
-       新代码请用 calc_* 系列。
+       新代码请用 calc_* 系列；v0.6.1 起 calc_npv/calc_irr 的参数是 keyword-only（`*`），
+       调用必须写参数名：calc_npv(annual_cashflow=..., investment=...)，
+       calc_irr(investment=..., annual_cashflow=...)。
     """
 
     @staticmethod
@@ -101,10 +103,14 @@ class FinanceEngine:
         return 99.0
 
 
-def calc_npv(annual_cashflow: float, investment: float,
+def calc_npv(*, annual_cashflow: float, investment: float,
              project_life: int = 15, discount_rate: float = 0.07,
              degradation: float = 0.02) -> float:
-    """净现值(考虑容量衰减). v2.27fix: NaN/Inf 输入防护."""
+    """净现值(考虑容量衰减). v2.27fix: NaN/Inf 输入防护.
+
+    v0.6.1 (A-15): 参数改为 keyword-only —— calc_irr 是 (investment, annual_cashflow)，
+    与这里 (annual_cashflow, investment) 顺序相反，位置传参极易把两者对调。
+    """
     if math.isnan(annual_cashflow) or math.isinf(annual_cashflow):
         return float('-inf')
     if math.isnan(investment) or math.isinf(investment):
@@ -116,12 +122,14 @@ def calc_npv(annual_cashflow: float, investment: float,
     return npv
 
 
-def calc_irr(investment: float, annual_cashflow: float,
+def calc_irr(*, investment: float, annual_cashflow: float,
              project_life: int = 15, degradation: float = 0.02,
              guess: float = 0.1, tolerance: float = 1e-6) -> float:
     """Newton-Raphson 法计算 IRR(%).
     v2.29fix: 修复Newton更新误置于for-else分支的退化bug,恢复为每次迭代更新.
-    v2.29fix: 增加 NaN/Inf 输入防护,对齐 calc_npv/calc_lcos."""
+    v2.29fix: 增加 NaN/Inf 输入防护,对齐 calc_npv/calc_lcos.
+    v0.6.1 (A-15): 参数改为 keyword-only（与 calc_npv 的参数序相反，见其 docstring）。
+    """
     if math.isnan(investment) or math.isinf(investment):
         return None
     if math.isnan(annual_cashflow) or math.isinf(annual_cashflow):

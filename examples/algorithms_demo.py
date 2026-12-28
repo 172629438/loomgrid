@@ -162,8 +162,8 @@ def demo_finance():
     life = 10
     rate = 0.08
 
-    npv = finance.calc_npv(annual, investment, life, rate)
-    irr = finance.calc_irr(investment, annual, life)
+    npv = finance.calc_npv(annual_cashflow=annual, investment=investment, project_life=life, discount_rate=rate)
+    irr = finance.calc_irr(investment=investment, annual_cashflow=annual, project_life=life)
     pb = finance.calc_simple_payback(investment, annual)
 
     print(f"  投资 {investment:,.0f} 元   年节省 {annual:,.0f} 元   寿命 {life} 年")
@@ -286,7 +286,7 @@ def demo_trace():
     rule("10. trace —— 数字可溯源拆解")
     inv, annual, life, rate = 1000000, 200000, 10, 0.08
     b = trace.npv_breakdown(annual, inv, life, rate, 0.0)
-    ref = finance.calc_npv(annual, inv, life, rate, 0.0)
+    ref = finance.calc_npv(annual_cashflow=annual, investment=inv, project_life=life, discount_rate=rate, degradation=0.0)
     print(f"  npv_breakdown = {b['npv']:,.2f}   与 finance.calc_npv 差 {abs(b['npv'] - ref):.6f}")
     r0 = b["rows"][0]
     print(f"  第 1 年：现金流 {r0['cashflow']:,.0f} × 折现因子 {r0['discount_factor']:.6f} = {r0['pv']:,.2f}")

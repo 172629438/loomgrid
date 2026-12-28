@@ -834,7 +834,7 @@ def test_general_finance_non_positive_cashflow():
         calc_simple_payback(1000, 0)
     )
 
-    assert calc_irr(1000, 0) is None
+    assert calc_irr(investment=1000, annual_cashflow=0) is None
 
 
 def test_lcos_formula_and_boundary():

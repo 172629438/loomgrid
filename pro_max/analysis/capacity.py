@@ -238,9 +238,9 @@ def scan_capacity(
         )
 
         irr = calc_irr(
-            investment,
-            annual_savings,
-            params.project_life,
+            investment=investment,
+            annual_cashflow=annual_savings,
+            project_life=params.project_life,
         )
 
         irr_val = (
@@ -250,10 +250,10 @@ def scan_capacity(
         )
 
         npv = calc_npv(
-            annual_savings,
-            investment,
-            params.project_life,
-            params.discount_rate,
+            annual_cashflow=annual_savings,
+            investment=investment,
+            project_life=params.project_life,
+            discount_rate=params.discount_rate,
         )
 
         annual_throughput = capacity_kwh * 0.8 * 365
@@ -354,13 +354,13 @@ def sensitivity_analysis(
         results.append({
             "value": value,
             "irr_percent": calc_irr(
-                investment, savings, project_life
+                investment=investment, annual_cashflow=savings, project_life=project_life
             ),
             "payback_years": calc_simple_payback(
                 investment, savings
             ),
             "npv": calc_npv(
-                savings, investment, project_life
+                annual_cashflow=savings, investment=investment, project_life=project_life
             ),
         })
 

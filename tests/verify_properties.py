@@ -165,7 +165,7 @@ for _ in range(20):
     cf = float(rng.uniform(0.1 * inv, 0.5 * inv))
     life = int(rng.randint(5, 20))
     deg = float(rng.uniform(0, 0.03))
-    irr = finance.calc_irr(inv, cf, life, deg)
+    irr = finance.calc_irr(investment=inv, annual_cashflow=cf, project_life=life, degradation=deg)
     if irr is None:
         ok_irr = False
         continue

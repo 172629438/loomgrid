@@ -136,7 +136,8 @@ same, diff = [], []
 
 # 显式 allowlist：每条必须对应 D 段的一项语义/数值验证，禁止无理由放过未知差异
 EVOLVED = {
-    "calc_irr": "非有限数/rate<=-1 防护；正常输入仍数值等价（D1）",
+    "calc_irr": "非有限数/rate<=-1 防护；正常输入仍数值等价（D1）；v0.6.1 起 keyword-only（参数序与 calc_npv 相反）",
+    "calc_npv": "v0.6.1 A-15 签名改为 keyword-only（参数序与 calc_irr 相反）；算法与数值不变（D9）",
     "compute_segmented_spaces": "局部 NaN 用 nansum 忽略而非整段归零；有限输入仍等价（D2）",
     "_segment_periods": "对齐 core：归一化别名 + 同向重叠合并 + 异向重叠报错 + 平段标签（D3）",
     "greedy_dispatch_annual": "K7 split 效率 eta_charge/eta_discharge；旧 roundtrip 调用等价（D4）",
@@ -254,10 +255,21 @@ u_npv = mk(finance, "calc_npv")
 u_irr = mk(finance, "calc_irr")
 u_pb = mk(finance, "calc_simple_payback")
 cases = [(200000.0, 1000000.0, 10, 0.08), (80507.0, 750000.0, 15, 0.06)]
-npv_ok = all(abs(u_npv(*c) - calc_npv(*c)) < 1e-6 for c in cases)
-(ok if npv_ok else bad)("calc_npv 一致", f"{[round(calc_npv(*c), 2) for c in cases]}")
-irr_ok = all(abs((u_irr(*c[:3]) or 0) - (calc_irr(*c[:3]) or 0)) < 1e-6 for c in cases)
-(ok if irr_ok else bad)("calc_irr 一致", f"{[calc_irr(*c[:3]) for c in cases]}")
+# v0.6.1 A-15：algorithms 的 calc_npv/calc_irr 改为 keyword-only（两函数参数序相反）。
+# Ultra 冻结版仍是位置参数，对拍时各按自己的调用形式，数值必须一致。
+def _alg_npv(c):
+    return calc_npv(annual_cashflow=c[0], investment=c[1], project_life=c[2],
+                    discount_rate=c[3])
+
+
+def _alg_irr(c):
+    return calc_irr(investment=c[0], annual_cashflow=c[1], project_life=c[2])
+
+
+npv_ok = all(abs(u_npv(*c) - _alg_npv(c)) < 1e-6 for c in cases)
+(ok if npv_ok else bad)("calc_npv 一致", f"{[round(_alg_npv(c), 2) for c in cases]}")
+irr_ok = all(abs((u_irr(*c[:3]) or 0) - (_alg_irr(c) or 0)) < 1e-6 for c in cases)
+(ok if irr_ok else bad)("calc_irr 一致", f"{[_alg_irr(c) for c in cases]}")
 pb_ok = abs(u_pb(1000000.0, 200000.0) - calc_simple_payback(1000000.0, 200000.0)) < 1e-9
 (ok if pb_ok else bad)("calc_simple_payback 一致", f"{calc_simple_payback(1000000.0, 200000.0)}")
 
@@ -300,11 +312,12 @@ print("=" * 78)
 from finance import calc_irr as _calc_irr  # noqa: E402
 
 _irr_edges = [
-    _calc_irr(float("nan"), 100.0, 10, 0.0),
-    _calc_irr(100.0, float("inf"), 10, 0.0),
-    _calc_irr(100.0, -1.0, 10, 0.0),
+    _calc_irr(investment=float("nan"), annual_cashflow=100.0, project_life=10, degradation=0.0),
+    _calc_irr(investment=100.0, annual_cashflow=float("inf"), project_life=10, degradation=0.0),
+    _calc_irr(investment=100.0, annual_cashflow=-1.0, project_life=10, degradation=0.0),
 ]
-_irr_fb = _calc_irr(500.0, 100.0, 10, 0.0, guess=-5)
+_irr_fb = _calc_irr(investment=500.0, annual_cashflow=100.0, project_life=10,
+                    degradation=0.0, guess=-5)
 _d1_ok = (all(v is None for v in _irr_edges)
           and _irr_fb is not None and abs(_irr_fb - 15.0984144771) < 1e-4)
 EVOLVED_TESTED.add("calc_irr")
@@ -558,6 +571,20 @@ except Exception:
     _pps_ok = False
 EVOLVED_TESTED.add("periods_to_price_series")
 (ok if _pps_ok else bad)("periods_to_price_series 接受 24:00 标签", str(_pps_ok))
+
+# D9 calc_npv：v0.6.1 A-15 改为 keyword-only（参数序与 calc_irr 相反）；数值不变
+try:
+    calc_npv(200000.0, 1000000.0, 10, 0.08)
+    _npv_pos_err = False
+except TypeError:
+    _npv_pos_err = True
+_npv_kw = calc_npv(annual_cashflow=200000.0, investment=1000000.0,
+                   project_life=10, discount_rate=0.08)
+_npv_ref = sum(200000.0 * (0.98 ** (y - 1)) / (1.08 ** y) for y in range(1, 11)) - 1000000.0
+_npv_ok = _npv_pos_err and abs(_npv_kw - _npv_ref) < 1e-6
+EVOLVED_TESTED.add("calc_npv")
+(ok if _npv_ok else bad)("calc_npv keyword-only + 手算锚点（10 年 @8% 衰减 2%）",
+                         f"{_npv_kw:,.2f}")
 
 _untested = sorted((set(shared) & set(EVOLVED)) - EVOLVED_TESTED)
 if _untested:

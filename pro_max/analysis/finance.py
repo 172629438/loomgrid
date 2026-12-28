@@ -82,11 +82,11 @@ class FinanceEngine:
         # 常规输入直接复用通用算法；旧版另计期末残值。
         if degradation <= 1 and math.isfinite(investment):
             value = calc_npv(
-                annual_cashflow,
-                investment,
-                project_life,
-                discount_rate,
-                degradation,
+                annual_cashflow=annual_cashflow,
+                investment=investment,
+                project_life=project_life,
+                discount_rate=discount_rate,
+                degradation=degradation,
             )
         else:
             # 旧版对异常衰减率有逐年 max(0, ...) 处理。

@@ -83,11 +83,11 @@ for tag, (cf, inv, life) in {
     "示例（年 8.05 万 / 投 75 万 / 15 年）": (80507.0, 750000.0, 15),
     "正收益（年 20 万 / 投 100 万 / 10 年）": (200000.0, 1000000.0, 10),
 }.items():
-    irr = finance.calc_irr(inv, cf, life)
+    irr = finance.calc_irr(investment=inv, annual_cashflow=cf, project_life=life)
     if irr is None:
         check(f"NPV@IRR=0 {tag}", False, "IRR 无法计算")
         continue
-    npv_at_irr = finance.calc_npv(cf, inv, life, discount_rate=irr / 100.0)
+    npv_at_irr = finance.calc_npv(annual_cashflow=cf, investment=inv, project_life=life, discount_rate=irr / 100.0)
     check(f"NPV@IRR=0 {tag}", abs(npv_at_irr) < max(1.0, inv * 0.001),
           f"IRR={irr:.4f}% → NPV={npv_at_irr:,.2f}（应≈0）")
 

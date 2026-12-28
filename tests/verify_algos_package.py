@@ -425,7 +425,7 @@ try:
     from algorithms.trace import npv_breakdown as _nb, dispatch_breakdown as _db
     from algorithms import finance as _fin2
     _b = _nb(200000, 1000000, 10, 0.08, 0.0)
-    check("npv_breakdown.npv == calc_npv", abs(_b["npv"] - _fin2.calc_npv(200000, 1000000, 10, 0.08, 0.0)) < 1e-4,
+    check("npv_breakdown.npv == calc_npv", abs(_b["npv"] - _fin2.calc_npv(annual_cashflow=200000, investment=1000000, project_life=10, discount_rate=0.08, degradation=0.0)) < 1e-4,
           f"{_b['npv']:.4f}")
     check("npv_breakdown rows = 10 年", len(_b["rows"]) == 10)
     _h = np.arange(96) * 0.25

@@ -138,8 +138,8 @@ run("scan_capacity_multi_scenario", lambda: m.scan_capacity_multi_scenario(list(
 # 7 财务
 run("FinanceEngine.npv", lambda: m.FinanceEngine.npv(1_000_000, 250_000), lambda o: (isinstance(o, (int, float)), f"{o:,.0f}"))
 run("FinanceEngine.irr", lambda: m.FinanceEngine.irr(1_000_000, 250_000), lambda o: (o is not None, str(o)))
-run("calc_npv", lambda: m.calc_npv(1_000_000, 250_000, 10, 0.06), lambda o: (isinstance(o, (int, float)), f"{o:,.0f}"))
-run("calc_irr", lambda: m.calc_irr(1_000_000, 250_000, 10), lambda o: (o is not None, str(o)))
+run("calc_npv", lambda: m.calc_npv(annual_cashflow=1_000_000, investment=250_000, project_life=10, discount_rate=0.06), lambda o: (isinstance(o, (int, float)), f"{o:,.0f}"))
+run("calc_irr", lambda: m.calc_irr(investment=1_000_000, annual_cashflow=250_000, project_life=10), lambda o: (o is not None, str(o)))
 run("calc_simple_payback", lambda: m.calc_simple_payback(1_000_000, 250_000), lambda o: (o is not None, str(o)))
 
 # 8 优化 / 诊断

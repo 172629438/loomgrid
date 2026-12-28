@@ -95,6 +95,8 @@ No degradation inside the 25-year repetition (use `multi_year_dispatch` instead)
 
 Two engines coexist: `calc_*` (life 15, r 0.07, deg 0.02) and `FinanceEngine.*` (life 10, r 0.06,
 deg 0, salvage 0.1) — **different defaults and reversed argument order**; `FinanceEngine` is deprecated.
+Since v0.6.1 `calc_npv` / `calc_irr` take keyword-only arguments
+(`calc_npv(annual_cashflow=…, investment=…)`, `calc_irr(investment=…, annual_cashflow=…)`).
 
 ## 7. Load generation & fingerprint diagnostics
 
