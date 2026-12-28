@@ -111,7 +111,7 @@ CLAIMS = [
     ("README.md", r"\| ([\d,]+) 个可独立运行的算法模块", "algo_modules"),
     ("README.md", r"\| ([\d,]+) 行<br>均不依赖 GUI", "algo_lines"),
     ("README.md", r"\| \*\*([\d,]+)\*\* 行 \|", "source_total"),
-    ("README.md", r"CI 跑 3 个脚本 ([\d,]+) 项断言", "ci_asserts"),
+    ("README.md", r"3 个纯算法脚本在 CI 跑 ([\d,]+) 项断言", "ci_asserts"),
     ("README.md", r"`tests/` 下现有 ([\d,]+) 个验证脚本", "test_scripts"),
     ("README.md", r"\| v2\.\d+(?:\.\d+)? \| ([\d,]+) \|", "Fusion_lines"),
     ("docs/index.html", r'<div class="n">([\d,]+)</div><div class="l">个验证脚本</div>', "test_scripts"),

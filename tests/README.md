@@ -44,7 +44,7 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 
 ## 全部清单
 
-### 纯算法（无需 Qt，CI 覆盖）
+### 纯算法（无需 Qt，CI algorithms job 直接跑）
 
 | 脚本 | 断言 | 验什么 |
 |---|---:|---|
@@ -54,12 +54,12 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 
 合计 63 项断言，每个脚本退出码 0 才叫过。
 
-另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1475 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
+另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1480 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
 
 这三个的共同点是：**从不 import 主程序**。前两个直接 `import`
 `algorithms/` 下的模块，`alg_parity` 只对源码做 `ast.parse`。
 
-### 需要 PySide6 或外部数据（仅本地）
+### 需要 PySide6 或外部数据（unit job 离屏跑大部分）
 
 | 脚本 | 断言 | 验什么 | 额外依赖 |
 |---|---:|---|---|
@@ -105,17 +105,14 @@ PY
 
 ## CI
 
-`.github/workflows/ci.yml` 跑上表「纯算法」那 3 个，两个 Python 版本
-（3.10 / 3.12）各一遍，外加一个 wheel 构建与内容检查 job。
+`.github/workflows/ci.yml` 的 algorithms job 跑上表「纯算法」那 3 个，两个 Python 版本
+（3.10 / 3.12）各一遍；unit job 用 `tools/run_all_tests.py --core` 跑 121 个 verify 中的
+**106 个**（ubuntu、offscreen、装 PySide6 与图形库）；另有 lint + doc numbers、
+pytest（windows, offscreen）与 wheel 构建/内容检查 job。
 
-剩下 118 个**不进 CI**。理由不是懒：主程序 `apps/负荷曲线批量生成Ultra.py`
-顶层（第 601 行）就 `from PySide6.QtCore import ...`，任何用
-`importlib.exec_module` 加载它的脚本在无显示器的 ubuntu runner 上必然挂。
-硬装 PySide6 + 系统图形库能试，但一个因环境差异而飘红的 CI，
-比没有 CI 更糟——它会训练人忽略红叉。
-
-真正不变的那部分（能量守恒、公式对拍、不变量、特性是否在位）已经
-全部进了 CI，那才是“改一行代码有没有算错”的真正防线。
+剩下 15 个（`run_all_tests.py` 的 `NEEDS_ENV` 名单）**不进 CI**：要真窗口/显示器或
+起 HTTP 服务（uvicorn），无头 runner 上容易因环境差异飘红——一个会训练人忽略红叉的 CI，
+比没有 CI 更糟。本地要跑它们：`python tools/run_all_tests.py`（不带 `--core`）。
 
 ## 加新脚本的约定
 
