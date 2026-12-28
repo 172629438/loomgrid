@@ -289,9 +289,10 @@ def test_allow_and_inspect_reject_simulated_system_root(tmp_path, monkeypatch):
 # ── 4. CORS 与 API Token ────────────────────────────────────
 
 def test_cors_defaults_unchanged():
-    for origin in ("http://127.0.0.1:8899", "null"):
-        r = _preflight(origin)
-        assert r.headers.get("access-control-allow-origin") == origin
+    r = _preflight("http://127.0.0.1:8899")
+    assert r.headers.get("access-control-allow-origin") == "http://127.0.0.1:8899"
+    # v0.6.1 S-02：默认不允许 Origin: null（sandbox iframe 可利用）
+    assert (_preflight("null").headers.get("access-control-allow-origin") or "") == ""
     r = _preflight("http://evil.example.com")
     allow = r.headers.get("access-control-allow-origin") or ""
     assert "evil" not in allow
@@ -336,8 +337,8 @@ def test_api_token_gate(monkeypatch):
     assert r.status_code == 200 and r.json()["ok"] is True
 
     # CORS 预检放行，并声明 X-API-Token 可请求
-    r = _preflight("null", req_headers="x-api-token")
-    assert r.headers.get("access-control-allow-origin") == "null"
+    r = _preflight("http://127.0.0.1:8899", req_headers="x-api-token")
+    assert r.headers.get("access-control-allow-origin") == "http://127.0.0.1:8899"
     allow_headers = (r.headers.get("access-control-allow-headers") or "").lower()
     assert "x-api-token" in allow_headers
 

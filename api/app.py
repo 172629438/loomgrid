@@ -60,7 +60,9 @@ app = FastAPI(
 _DEFAULT_ALLOWED_ORIGINS = [
     "http://127.0.0.1:8899",
     "http://localhost:8899",
-    "null",
+    # v0.6.1（S-02，经 gpt-6.3-astra 评审选 B）：默认不再允许 Origin: null ——
+    # 任意网页的 sandbox iframe 就是 null 来源，可借 /api/ingest/allow 读本地表格。
+    # pywebview/file:// 壳若确实需要，请显式设 LGM_ALLOWED_ORIGINS 包含 null。
 ]
 
 

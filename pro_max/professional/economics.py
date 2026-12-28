@@ -121,19 +121,26 @@ def economic_summary(model, **overrides) -> dict:
     # ---- 总量（模型 spaces：逐段数组，nansum） ----
     total_charge_kwh = 0.0
     total_discharge_kwh = 0.0
+    _n_days = 0
     for res in model.spaces.values():
         for seg in res.charge:
             total_charge_kwh += float(np.nansum(seg))
         for seg in res.discharge:
             total_discharge_kwh += float(np.nansum(seg))
+        try:
+            _n_days += int(res.days)
+        except Exception:
+            pass
+    _n_days = max(_n_days, 1)
+    _year_scale = 365.0 / _n_days   # 数据覆盖 N 天 → 年化用 365/N（gpt-6.3-astra 评审选 C）
 
     # ---- 峰谷套利 ----
     if opts.mode == "B":
-        annual_arbitrage = total_discharge_kwh * peak_price
+        annual_arbitrage = total_discharge_kwh * peak_price * _year_scale
     elif opts.mode == "C":
-        annual_arbitrage = total_discharge_kwh * peak_price - total_charge_kwh * flat_price
+        annual_arbitrage = (total_discharge_kwh * peak_price - total_charge_kwh * flat_price) * _year_scale
     else:
-        annual_arbitrage = total_discharge_kwh * peak_price - total_charge_kwh * valley_price
+        annual_arbitrage = (total_discharge_kwh * peak_price - total_charge_kwh * valley_price) * _year_scale
 
     cap = float(opts.config_capacity)
 
@@ -189,7 +196,7 @@ def economic_summary(model, **overrides) -> dict:
 
     CALENDAR_LIFE_MAX = 15
     daily_cycles = (
-        min(total_charge_kwh, total_discharge_kwh) / (cap * dod)
+        min(total_charge_kwh, total_discharge_kwh) / (cap * dod * _n_days)
         if cap > 0 and dod > 0 else 1
     )
     annual_cycles = daily_cycles * 365

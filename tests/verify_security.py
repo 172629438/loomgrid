@@ -77,7 +77,7 @@ def main():
             "Access-Control-Request-Method": "POST",
         }, timeout=10)
         allow = r.headers.get("access-control-allow-origin", "")
-        check("CORS 允许桌面壳（null）", allow == "null", "allow=%r" % allow)
+        check("CORS 拒绝 sandbox iframe（null）", allow != "null", "allow=%r" % allow)
 
         # ── path 白名单 ──
         r = requests.post(base + "/api/ingest/inspect",
