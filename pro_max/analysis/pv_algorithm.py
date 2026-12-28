@@ -714,9 +714,12 @@ def calc_pv_hourly_output(city: str, month: int, capacity_kw: float = 0,
             times = pd.date_range(f'2026-{month:02d}-01', periods=24, freq='h', tz='Asia/Shanghai')
             mc.run_model(pd.DataFrame(index=times))
             ac = mc.results.ac.fillna(0).values[:24]
-            irrad = list(np.clip(ac / max(1.0, capacity_kw), 0, 1.2))
+            # ac 是 W，capacity_kw 是 kW：换算成 kW 再除装机，得到 0–1.2 的等效辐照（旧式差 1000 倍恒被 clip 到 1.2）。
+            irrad = list(np.clip(np.asarray(ac, dtype=float) / (1000.0 * max(1.0, capacity_kw)), 0, 1.2))
         except (ImportError, Exception) as e:
             log.debug(f'pvlib 不可用: {e}, 回退 KLEIN')
+            # 回退时返回值里的 algorithm 必须如实标 KLEIN（旧：回退仍标 PVLIB）
+            algorithm = PVAlgorithm.KLEIN
             curve = _PV_KLEIN_CURVES.get((city, month))
             if curve:
                 irrad = list(curve)
