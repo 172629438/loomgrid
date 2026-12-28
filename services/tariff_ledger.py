@@ -46,7 +46,7 @@ def ledger(province: str):
         "note": p.get("note", ""),
         "months": months,
         "missing_months": [m for m in range(1, 13) if m not in months],
-        # 全年 12 个月都有时段才算 usable（贵州 months={}、西藏 6/12 都不可直接采用）
+        # 全年 12 个月都有时段才算 usable（贵州已于 2026-12-28 按 481 号补全；西藏枯水期 6 个月不可直接用）
         "usable": len(months) == 12,
     }
 

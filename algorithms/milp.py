@@ -13,12 +13,10 @@ MILP Capacity Planning
 
 from __future__ import annotations
 import numpy as np
+import re
 from typing import List, Optional
 from dataclasses import dataclass
-from dataclasses import dataclass
 import pandas as pd
-import pandas as pd
-from typing import List
 
 
 @dataclass
@@ -73,19 +71,6 @@ class MilpResult:
     solve_time_s: float = 0
 
 
-def _no_storage_benefit(df: pd.DataFrame, demands_price: dict) -> float:
-    """无储能基准收益: 卖电-买电-需量费."""
-    purchase_df = df.query("consume > produce")
-    export_df = df.query("produce >= consume")
-    return (
-        (export_df["FiT"] * (export_df["produce"] - export_df["consume"])).sum()
-        - (purchase_df["price"] * (purchase_df["consume"] - purchase_df["produce"])).sum()
-        - ((df.groupby('month')['consume']
-            .apply(lambda x: (x - df.loc[x.index, 'produce']).max())) * pd.Series(demands_price))
-        .fillna(0).sum()
-    )
-
-
 def _safe_soc_normalize(soc_raw: np.ndarray, capacity_kwh: float) -> np.ndarray:
     """安全归一化SOC: capacity>0时除以容量, 否则返回零数组."""
     if capacity_kwh > 1e-8:
@@ -99,6 +84,20 @@ def _replacement_years(replace_months: int, lifecycle: int) -> list[int]:
         return []
     step = max(1, int(round(replace_months / 12.0)))
     return list(range(step, lifecycle, step))
+
+
+def _pv_month_number(key):
+    """从 pv_data 的键里取月份数字：'1' / '1月' / '2025-01' / '202501' 都能认。"""
+    s = str(key).strip()
+    if s.isdigit():
+        if len(s) == 6:      # 202501
+            return int(s[4:6]) or None
+        return int(s)
+    parts = re.findall(r"\d+", s)
+    if not parts:
+        return None
+    last = parts[-1]
+    return int(last) if len(last) <= 2 else int(last[-2:])
 
 
 def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
@@ -365,9 +364,10 @@ def bridge_ultra_to_milp(monthly_data: dict, province: Optional[str] = None,
         if pv_data:
             pv_key = month_str
             if pv_key not in pv_data:
-                # 尝试匹配月份数字
+                # 尝试匹配月份数字：必须等于 m。旧写法 str(m) in str(k) 会让 1 月
+                # 命中 '10'/'11'/'12' 这类键（v0.6.1 P-opt 修）。
                 for k in pv_data:
-                    if str(m) in str(k):
+                    if _pv_month_number(k) == m:
                         pv_key = k
                         break
             if pv_key in pv_data:

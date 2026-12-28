@@ -138,6 +138,7 @@ class ReportEngine:
                     ("province", "省份"),
                     ("month", "月份"),
                     ("mode", "电价模式"),
+                    ("as_of", "电价数据截至"),
                 ),
             )
         )

@@ -248,7 +248,7 @@ def demo_milp():
 
     print("  milp.solve_milp_capacity(df, config) 需要 96 点日曲线 + MilpConfig")
     print("  接口检查：")
-    for name in ["solve_milp_capacity", "bridge_ultra_to_milp", "_no_storage_benefit"]:
+    for name in ["solve_milp_capacity", "bridge_ultra_to_milp"]:
         print(f"    {'✓' if hasattr(milp, name) else '✗'} {name}")
     print("\n  真实求解请参考 examples/quickstart.py 第 5 步")
 

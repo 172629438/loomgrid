@@ -342,6 +342,8 @@ class EnergyStorageEngineer:
             "flat_price": info.get("flat", 0),
             "mode": info.get("mode", "未知"),
             "note": info.get("note", ""),
+            # D-07：报告带 as_of —— 电价快照的核验/取数日期（报告里显示「电价数据截至」）
+            "as_of": info.get("checked") or getattr(api, "TARIFF_DB_LAST_UPDATED", ""),
         }
 
         stale, hard_stale, message = (
@@ -359,7 +361,7 @@ class EnergyStorageEngineer:
 
                 report["economics"] = {
                     "note": (
-                        "电价数据过期(>{TARIFF_DB_STALE_DAYS}天),"
+                        f"电价数据过期(>{getattr(api, 'TARIFF_DB_STALE_DAYS', 180)}天),"
                         "未计算经济指标"
                     )
                 }

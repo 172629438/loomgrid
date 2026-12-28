@@ -1,14 +1,44 @@
 from __future__ import annotations
 
 import logging
+import threading
 
-from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot
+from PySide6.QtCore import (
+    Property, QObject, QRunnable, Qt, QThreadPool, QTimer, Signal, Slot,
+)
 
 from pro.model.professional import ProfessionalModel
-from pro.model.professional_plot import preview_snapshot
+from pro.model.professional_plot import render_preview
 
 
 log = logging.getLogger(__name__)
+
+
+class _PreviewRelay(QObject):
+    done = Signal(int, object, str)
+
+
+class _PreviewTask(QRunnable):
+    """后台渲染一张专业分析预览图（matplotlib 不在 GUI 线程）。P-opt-5（v0.6.1）。"""
+
+    def __init__(self, gen, prepared, relay):
+        super().__init__()
+        self.gen = gen
+        self.prepared = prepared
+        self.relay = relay
+        self.cancelled = threading.Event()
+
+    def run(self):
+        image, error = "", ""
+        try:
+            if not self.cancelled.is_set():
+                image = render_preview(self.prepared)
+        except Exception as exc:  # noqa: BLE001 - 原样回传给 GUI 线程
+            error = str(exc)
+        try:
+            self.relay.done.emit(self.gen, image, error)
+        except RuntimeError:
+            pass
 
 
 class ProfessionalBridge(QObject):
@@ -54,6 +84,14 @@ class ProfessionalBridge(QObject):
         }
 
         self._preview_requested = False
+
+        # P-opt-5：预览渲染的单槽线程池（只保留最新请求，旧代次结果丢弃）
+        self._preview_pool = QThreadPool(self)
+        self._preview_pool.setMaxThreadCount(1)
+        self._preview_relay = _PreviewRelay(self)
+        self._preview_relay.done.connect(self._preview_done, Qt.QueuedConnection)
+        self._preview_task = None
+        self._preview_gen = 0
 
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
@@ -258,11 +296,9 @@ class ProfessionalBridge(QObject):
                 self._publish_state()
                 self._publish_tables()
 
-            self._preview = preview_snapshot(
-                self.model,
-                month,
-                day,
-            )
+            from pro.model.professional_plot import prepare_preview
+
+            prepared = prepare_preview(self.model, month, day)
         except Exception as exc:
             log.warning("空间预览失败", exc_info=True)
 
@@ -276,6 +312,48 @@ class ProfessionalBridge(QObject):
                 "discharge": {},
                 "pvEnergy": 0.0,
             }
+
+            self.previewChanged.emit()
+            return
+
+        # P-opt-5（v0.6.1）：matplotlib 渲染移出 GUI 线程 —— 单槽线程池里只保留最新一次请求，
+        # 旧代次的结果在 _preview_done 里按 gen 丢弃。prepare_preview 仍在本线程（读模型）。
+        self._preview_gen += 1
+        gen = self._preview_gen
+
+        self._preview = {
+            "month": prepared["month"],
+            "day": prepared["day"],
+            "maxDay": prepared["maxDay"],
+            "charge": prepared["charge"],
+            "discharge": prepared["discharge"],
+            "pvEnergy": prepared["pvEnergy"],
+            "source": "",
+            "error": "",
+        }
+        self.previewChanged.emit()
+
+        old = self._preview_task
+        if old is not None:
+            old.cancelled.set()
+
+        task = _PreviewTask(gen, prepared, self._preview_relay)
+        self._preview_task = task
+        self._preview_pool.start(task)
+
+    @Slot(int, object, str)
+    def _preview_done(self, gen, image, error):
+        if self._closed or gen != self._preview_gen:
+            return  # 过期结果：丢弃（只保留最新一次请求的图）
+
+        self._preview_task = None
+
+        if error:
+            self._preview["error"] = error
+            self._preview["source"] = ""
+        else:
+            self._preview["source"] = image or ""
+            self._preview["error"] = ""
 
         self.previewChanged.emit()
 

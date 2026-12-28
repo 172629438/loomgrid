@@ -114,8 +114,13 @@ def _select_month_periods(raw_periods, month=None):
 def tariff_to_strategy(
     province: str,
     month: int | None = None,
+    as_of: str | None = None,
 ) -> list:
-    """省份电价时段转为 Ultra 充放电策略。"""
+    """省份电价时段转为 Ultra 充放电策略。
+
+    as_of（'YYYY-MM-DD'，v0.6.1 D-07）：按这一天的视角判断 effective_from 是否已生效
+    （None = 今天）。测 2027 年收益时传 as_of='2027-01-01' 即按新政口径。
+    """
     info = _safe_get_tariff_province(province)
 
     if not info or "periods" not in info:
@@ -126,13 +131,16 @@ def tariff_to_strategy(
     if effective_from:
         try:
             eff_date = datetime.strptime(effective_from, "%Y-%m-%d")
+            _ref = (datetime.strptime(str(as_of)[:10], "%Y-%m-%d")
+                    if as_of else datetime.now())
 
-            if datetime.now() < eff_date:
+            if _ref < eff_date:
                 log.warning(
-                    "%s电价策略生效日期为%s,当前日期尚未生效,"
+                    "%s电价策略生效日期为%s,as_of=%s 尚未生效,"
                     "计算结果可能偏离现行政策",
                     province,
                     effective_from,
+                    _ref.strftime("%Y-%m-%d"),
                 )
         except ValueError:
             pass

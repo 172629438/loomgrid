@@ -43,7 +43,8 @@ check("lookup('浙江省',2026,7) has_periods", bool(hit) and hit["has_periods"]
 check("lookup 带 source/checked", bool(hit) and bool(hit["source"]) and bool(hit["checked"]))
 
 gz = lookup("贵州", 2026, 7)
-check("贵州 months 空 → has_periods False（数据不完整如实标）", bool(gz) and gz["has_periods"] is False)
+check("贵州已按 481 号原文补全 → has_periods True", bool(gz) and gz["has_periods"] is True,
+      str(gz and len(gz.get("periods") or [])))
 
 check("未知省份 lookup → None", lookup("火星省", 2026, 1) is None)
 check("ledger('火星省') → None", ledger("火星省") is None)

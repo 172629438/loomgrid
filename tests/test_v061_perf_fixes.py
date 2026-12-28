@@ -76,3 +76,45 @@ def test_inspect_caches_by_file_version(tmp_path, monkeypatch):
         assert third != first  # 文件版本变了 → 缓存失效重读
     finally:
         ri._INSPECT_CACHE.clear()
+
+
+def test_professional_draw_preview_is_async(monkeypatch):
+    """P-opt-5：drawPreview 不再在 GUI 线程同步渲染 —— 立即返回，后台线程画完再填 source。"""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    from pro.bridge import professional as prof
+    from pro.model import professional_plot as pp
+
+    fake_model = SimpleNamespace(
+        snapshot=lambda: {},
+        monthly_table=lambda: {"headers": [], "rows": []},
+        daily_table=lambda: {"headers": [], "rows": []},
+        billing_signature=lambda: "sig",
+        daily_month="2025-01",
+        work={},
+        months=[],
+    )
+    monkeypatch.setattr(pp, "prepare_preview", lambda model, month, day: {
+        "month": month, "day": day, "maxDay": 31, "charge": {}, "discharge": {},
+        "pvEnergy": 1.0,
+    })
+    monkeypatch.setattr(prof, "render_preview", lambda prepared: "data:image/png;base64,AA")
+
+    bridge = prof.ProfessionalBridge(fake_model)
+    bridge._sync.stop()
+    try:
+        bridge.drawPreview("2025-01", 3)
+        assert bridge._preview["source"] == ""   # 立即返回：图还没画完
+        assert bridge._preview["day"] == 3
+        deadline = time.time() + 5
+        while time.time() < deadline and not bridge._preview["source"]:
+            app.processEvents()
+            time.sleep(0.01)
+        assert bridge._preview["source"] == "data:image/png;base64,AA"
+    finally:
+        bridge._closed = True
+        bridge._preview_pool.waitForDone(3000)

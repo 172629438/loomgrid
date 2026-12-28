@@ -66,7 +66,7 @@ for prov, info in PROVINCE_TOU.items():
     for m in range(1, 13):
         tou = info["months"].get(str(m))
         if not tou:
-            continue          # 明确留空的（贵州/西藏枯水期）不算错
+            continue          # 明确留空的（西藏枯水期）不算错
         peak = _merge(list(tou.get("peak") or []) + list(tou.get("sharp") or []))
         valley = _merge(list(tou.get("valley") or []) + list(tou.get("deep") or []))
         flat = _merge(tou.get("flat") or [])
@@ -163,9 +163,8 @@ check(f"无同时充放（{len(overlap)} 处异常）", not overlap, str(overlap
 
 print()
 print("⑤ 缺月份的省，periods_for 返回空而不是报错")
-for prov in ("贵州",):
-    check(f"{prov} 全月返回空（时段未查到）",
-          all(periods_for(prov, m) == [] for m in range(1, 13)))
+check("贵州已补全 481 号时段（全月可用）",
+      all(periods_for("贵州", m) for m in range(1, 13)))
 check("西藏枯水期返回空", all(periods_for("西藏", m) == [] for m in (1, 2, 3, 4, 11, 12)))
 check("西藏丰水期有数据", len(periods_for("西藏", 7)) > 0)
 

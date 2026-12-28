@@ -123,6 +123,8 @@ class DataProvider:
         self._file_mtimes = {}
         self._load_errors = {}
         self._raw_file_cache = {}
+        # v0.6.1：并发首访同一分组时的单飞表 key -> threading.Event（只有一个线程读盘）
+        self._inflight = {}
 
     @staticmethod
     def _cache_key(fp, sheet, mapping):
@@ -185,24 +187,41 @@ class DataProvider:
 
     def get_group_data(self, summary: GroupSummary):
         key = self._group_key(summary)
-        with self._lock:
-            if key in self._group_cache:
-                self._group_cache.move_to_end(key)
-                return self._group_cache[key]
-        data, error_msg = self._load_group_data(summary)
-        if data:
+        # 单飞（v0.6.1）：缓存未命中时同一 key 只让一个线程去读大 xlsx，其余等它写完缓存。
+        # 旧实现里 /preview 与 /calc/* 并发首访同一文件会各读一遍（几十 MB 的 xlsx 双份）。
+        while True:
             with self._lock:
-                while len(self._group_cache) >= self._max_group_cache:
-                    self._group_cache.popitem(last=False)
-                self._group_cache[key] = data
-            with self._lock:
-                self._load_errors.pop(key, None)
-            return data
-        else:
+                if key in self._group_cache:
+                    self._group_cache.move_to_end(key)
+                    return self._group_cache[key]
+                flight = self._inflight.get(key)
+                if flight is None:
+                    flight = threading.Event()
+                    self._inflight[key] = flight
+                    owner = True
+                else:
+                    owner = False
+            if owner:
+                break
+            flight.wait()
+        try:
+            data, error_msg = self._load_group_data(summary)
+            if data:
+                with self._lock:
+                    while len(self._group_cache) >= self._max_group_cache:
+                        self._group_cache.popitem(last=False)
+                    self._group_cache[key] = data
+                    self._load_errors.pop(key, None)
+                return data
             if error_msg:
                 with self._lock:
                     self._load_errors[key] = error_msg
             return None
+        finally:
+            with self._lock:
+                _ev = self._inflight.pop(key, None)
+            if _ev is not None:
+                _ev.set()
 
     def get_load_error(self, summary: GroupSummary):
         key = self._group_key(summary)

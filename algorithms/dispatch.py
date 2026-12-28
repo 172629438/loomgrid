@@ -384,7 +384,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     """
     try:
         from scipy.optimize import milp as _milp, LinearConstraint, Bounds
-        from scipy.sparse import lil_matrix
+        from scipy.sparse import coo_matrix
     except ImportError:
         return {'feasible': False, 'message': 'scipy未安装(需>=1.9 的 scipy.optimize.milp),无法使用调度求解'}
 
@@ -476,85 +476,85 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     integrality[gm:peak_idx] = 1
 
     # 新增 T 行电网平衡 + 2T 行购售互斥
+    # v0.6.1 P-opt：约束装配从 lil_matrix 逐格赋值（T=8760 时约 5 万次 Python 赋值）
+    # 改成 COO 三元组一次性构造再转 CSR —— 每个 (行, 列, 值) 与逐格写法逐项相同。
     n_rows = 6 * T + 1 + (T if n_peak else 0) + (T if transformer_capacity is not None else 0)
-    A = lil_matrix((n_rows, n_vars))
     con_lb = np.full(n_rows, -np.inf)
     con_ub = np.full(n_rows, np.inf)
 
     inv_eta_d = 1.0 / eta_d
-    r = 0
+    _r_parts, _c_parts, _v_parts = [], [], []
+
+    def _put(rows, cols, vals):
+        _r_parts.append(np.asarray(rows, dtype=np.int64))
+        _c_parts.append(np.asarray(cols, dtype=np.int64))
+        _v_parts.append(np.asarray(vals, dtype=float))
+
+    _t: np.ndarray = np.arange(T)
     # SOC 递推: soc[t] - eta_c*dt*ch[t] + inv_eta_d*dt*dis[t] - soc[t-1] == base
-    for t in range(T):
-        A[r, 2 * T + t] = 1.0
-        A[r, t] = -eta_c * dt
-        A[r, T + t] = inv_eta_d * dt
-        if t == 0:
-            base = E * soc_init
-        else:
-            A[r, 2 * T + t - 1] = -1.0
-            base = 0.0
-        con_lb[r] = base; con_ub[r] = base
-        r += 1
+    _put(_t, 2 * T + _t, np.ones(T))
+    _put(_t, _t, np.full(T, -eta_c * dt))
+    _put(_t, T + _t, np.full(T, inv_eta_d * dt))
+    if T > 1:
+        _put(_t[1:], 2 * T + _t[1:] - 1, np.full(T - 1, -1.0))
+        con_lb[1:T] = 0.0
+        con_ub[1:T] = 0.0
+    con_lb[0] = con_ub[0] = E * soc_init
     # 终值闭环: soc[T-1] == soc_init*E（日循环；不允许把期初库存白卖到 soc_min）
-    A[r, 2 * T + T - 1] = 1.0
-    con_lb[r] = E * soc_init
-    con_ub[r] = E * soc_init
-    r += 1
-    # 充放互斥: ch[t] <= Pmax*y[t] ; dis[t] <= Pmax*(1-y[t])
-    for t in range(T):
-        A[r, t] = 1.0
-        A[r, 3 * T + t] = -Pmax
-        con_ub[r] = 0.0
-        r += 1
-        A[r, T + t] = 1.0
-        A[r, 3 * T + t] = Pmax
-        con_ub[r] = Pmax
-        r += 1
-    for t in range(T):
-        # grid_in - grid_out - ch + dis = load
-        A[r, gi + t] = 1.0
-        A[r, go + t] = -1.0
-        A[r, t] = -1.0
-        A[r, T + t] = 1.0
-        if allow_export is False:
-            A[r, cur_idx + t] = -1.0
-        con_lb[r] = con_ub[r] = load_arr[t]
-        r += 1
-
-        # grid_in <= max_in * grid_mode
-        A[r, gi + t] = 1.0
-        A[r, gm + t] = -max_in[t]
-        con_ub[r] = 0.0
-        r += 1
-
-        # grid_out <= max_out * (1 - grid_mode)
-        A[r, go + t] = 1.0
-        A[r, gm + t] = max_out[t]
-        con_ub[r] = max_out[t]
-        r += 1
-
+    _put([T], [2 * T + T - 1], [1.0])
+    con_lb[T] = con_ub[T] = E * soc_init
+    # 充放互斥: ch[t] <= Pmax*y[t] ; dis[t] <= Pmax*(1-y[t])（2T 行）
+    _r_ch: np.ndarray = T + 1 + 2 * _t
+    _r_dis: np.ndarray = _r_ch + 1
+    _put(_r_ch, _t, np.ones(T))
+    _put(_r_ch, 3 * T + _t, np.full(T, -Pmax))
+    con_ub[_r_ch] = 0.0
+    _put(_r_dis, T + _t, np.ones(T))
+    _put(_r_dis, 3 * T + _t, np.full(T, Pmax))
+    con_ub[_r_dis] = Pmax
+    # 电网平衡 + 购售互斥（每时段 3 行）
+    _r_bal: np.ndarray = 3 * T + 1 + 3 * _t
+    _r_in: np.ndarray = _r_bal + 1
+    _r_out: np.ndarray = _r_bal + 2
+    _put(_r_bal, gi + _t, np.ones(T))
+    _put(_r_bal, go + _t, np.full(T, -1.0))
+    _put(_r_bal, _t, np.full(T, -1.0))
+    _put(_r_bal, T + _t, np.ones(T))
+    if allow_export is False:
+        _put(_r_bal, cur_idx + _t, np.full(T, -1.0))
+    con_lb[_r_bal] = load_arr
+    con_ub[_r_bal] = load_arr
+    # grid_in <= max_in * grid_mode
+    _put(_r_in, gi + _t, np.ones(T))
+    _put(_r_in, gm + _t, -max_in)
+    con_ub[_r_in] = 0.0
+    # grid_out <= max_out * (1 - grid_mode)
+    _put(_r_out, go + _t, np.ones(T))
+    _put(_r_out, gm + _t, max_out)
+    con_ub[_r_out] = max_out
     if n_peak:
         # load[t] - dis[t] + ch[t] <= peak_month(t)
-        for t in range(T):
-            A[r, t] = 1.0
-            A[r, T + t] = -1.0
-            A[r, peak_idx + (int(_midx[t]) if _midx is not None else 0)] = -1.0
-            con_ub[r] = -load_arr[t]
-            r += 1
-
+        _r_pk: np.ndarray = 6 * T + 1 + _t
+        _put(_r_pk, _t, np.ones(T))
+        _put(_r_pk, T + _t, np.full(T, -1.0))
+        _pk_col: np.ndarray = peak_idx + (_midx if _midx is not None else np.zeros(T, dtype=np.int64))
+        _put(_r_pk, _pk_col, np.full(T, -1.0))
+        con_ub[_r_pk] = -load_arr
     if transformer_capacity is not None:
         # v3.2.13: 变压器/并网容量约束：净购电 load + ch − dis ≤ transformer_capacity
-        load_arr2 = np.asarray(load_kw, dtype=float)
-        for t in range(T):
-            A[r, t] = 1.0
-            A[r, T + t] = -1.0
-            con_ub[r] = float(transformer_capacity) - load_arr2[t]
-            r += 1
-
+        _r_tr: np.ndarray = 6 * T + 1 + (T if n_peak else 0) + _t
+        _put(_r_tr, _t, np.ones(T))
+        _put(_r_tr, T + _t, np.full(T, -1.0))
+        con_ub[_r_tr] = float(transformer_capacity) - load_arr
+    from scipy.sparse import coo_matrix
+    _A = coo_matrix(
+        (np.concatenate(_v_parts), (np.concatenate(_r_parts), np.concatenate(_c_parts))),
+        shape=(n_rows, n_vars),
+    ).tocsr()
     res = _milp(c=c, integrality=integrality,
                 bounds=Bounds(lb, ub),
-                constraints=LinearConstraint(A.tocsr(), con_lb, con_ub),
-                options={'time_limit': 120})   # v2.22fix: 防止大问题挂死GUI
+                constraints=LinearConstraint(_A, con_lb, con_ub),
+                options={'time_limit': 120})   # v2.22fix: 防止大问题挂死GUI   # v2.22fix: 防止大问题挂死GUI
 
     if res.x is not None and res.status in (0, 1):
         x = res.x

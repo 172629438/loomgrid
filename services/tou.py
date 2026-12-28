@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from itertools import chain
 
-__all__ = ["derive_periods", "PROVINCE_TOU", "list_provinces", "periods_for"]
+__all__ = ["derive_periods", "effective_entry", "PROVINCE_TOU", "list_provinces", "periods_for"]
 
 # 平段充电的峰平价差阈值（倍数差）。只有「无谷段」时才用到。
 FLAT_SPREAD_THRESHOLD = 0.35
@@ -235,7 +235,13 @@ PROVINCE_TOU = {
     },
     "四川省": {
         "source": '《四川省发展和改革委员会关于进一步调整我省分时电价机制的通知》（川发改价格〔2025〕185号），2025-04-30 发布、2025-05-01 执行',
-        "checked": "2026-11-04",
+        "checked": "2026-12-28",
+        "upcoming": {
+            "status": '征求意见稿（四川省发改委 2026-11-25 发布，意见期 11-25 至 12-04；拟 2027-01-01 起实施）',
+            "note": '高峰在平段基础上上浮60%、尖峰在高峰基础上再上浮20%、低谷下浮60%；'
+                    '仅上网电价与系统运行费参与浮动；7-8 月高峰≤10h、其它月≤8h，'
+                    '具体时段由国网四川每年年底前公布（未录入具体钟点）；全年尖峰≤260h',
+        },
         "note": '分春秋/夏/冬三套，季节差异全国最大。尖峰仅 7/8 月（13-14、21-23 时），12/1 月尖峰已取消。攀枝花、凉山、甘孜、阿坝州内大工业暂不执行尖峰',
         "months": _months([
             ((7, 8), {
@@ -681,9 +687,16 @@ PROVINCE_TOU = {
         ]),
     },
     "陕西": {
-        "source": '《关于调整陕西电网分时电价政策有关事项的通知》（陕发改价格〔2025〕1034号），2025-07 印发、2025-08-01 起执行',
-        "checked": "2026-11-04",
-        "note": '峰+70%、谷−70%、尖峰+90%；基础时段全年一致，尖峰按季节分设',
+        "source": '《关于调整陕西电网分时电价政策有关事项的通知》（陕发改价格〔2025〕1034号，2025-08-01 起执行）；《关于优化分时电价政策有关事项的通知》（陕西省发改委 2026-11-17 印发、2027-01-01 起执行：系统运行费折价纳入分时浮动）',
+        "checked": "2026-12-28",
+        "effective_from": "2025-08-01",
+        "upcoming": {
+            "effective_from": "2027-01-01",
+            "note": '系统运行费折价纳入工商业分时电价浮动：高峰上浮70%、尖峰上浮90%、低谷下浮70%；'
+                    '峰谷时段等其他事项仍按陕发改价格〔2025〕1034号执行（执行期暂定一年）',
+        },
+        "note": '峰+70%、谷−70%、尖峰+90%；基础时段全年一致，尖峰按季节分设。'
+                '2027-01-01 起系统运行费折价纳入浮动（高峰+70%/尖峰+90%/低谷−70%），时段不变',
         "months": _months([
             ((1, 2, 3, 4, 5, 6, 9, 10, 11), {
                 "peak": [(16, 23)],
@@ -896,11 +909,20 @@ PROVINCE_TOU = {
         ]),
     },
     "贵州": {
-        "source": '《贵州省发展改革委关于完善峰谷分时电价机制有关事项的通知》（黔发改价格〔2023〕481号），2023-06-27',
-        "checked": "2026-11-04",
-        "note": '【时段表未查到】只查到浮动比例（峰+60%、谷−60%），峰平谷具体钟点未能取得。'
-                'months 为空 → periods_for() 返回 []，不会算错，但该省暂不可用。查到原文后补录',
-        "months": {},
+        "source": '《贵州省发展改革委关于完善峰谷分时电价机制有关事项的通知》（黔发改价格〔2023〕481号，2023-06-27 印发、2023-08-01 起执行，官网原文已核）',
+        "checked": "2026-12-28",
+        "effective_from": "2023-08-01",
+        "note": '峰 10-13、17-22；平 8-10、13-17、22-24；谷 0-8（三段各 8 小时）；峰+60%、谷−60%。'
+                '2025-05-16 另有《优化完善峰谷分时电价》征求意见稿（拟分冬季/非冬季调整时段），'
+                '未见正式发布文号，不采用。',
+        "months": _months([
+            ((1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12), {
+                "peak": [(10, 13), (17, 22)],
+                "flat": [(8, 10), (13, 17), (22, 24)],
+                "valley": [(0, 8)],
+                "ratios": {"peak": 1.6, "flat": 1.0, "valley": 0.4},
+            }),
+        ]),
     },
     "西藏": {
         "source": '未查到完整政策原文（仅见自治区政府办公厅某电价文件备注条款，文件名与发文年份未确认）',
@@ -925,9 +947,41 @@ def list_provinces():
     return sorted(PROVINCE_TOU.keys())
 
 
-def periods_for(province, month):
-    """取某省某月的充放电时段（已推导）。找不到返回 []。"""
+def effective_entry(province, as_of=None):
+    """按 as_of（'YYYY-MM-DD' / date / None=今天）取该省当日生效的电价条目（D-07）。
+
+    条目可选带 `versions`: [{'effective_from': 'YYYY-MM-DD', ...同条目字段}]。给 as_of 时
+    在 versions 里选 effective_from <= as_of 的最新一版；没有 versions（当前所有省）
+    直接返回主条目。as_of 早于最早版本时返回 None（政策尚未生效）。
+    """
+    from datetime import date as _date
+
     p = PROVINCE_TOU.get(province)
+    if not p:
+        return None
+    versions = p.get("versions")
+    if not versions:
+        return p
+    if as_of is None:
+        day = _date.today().isoformat()
+    elif hasattr(as_of, "isoformat"):
+        day = as_of.isoformat()[:10]
+    else:
+        day = str(as_of)[:10]
+    best = None
+    for v in versions:
+        eff = str(v.get("effective_from", ""))[:10]
+        if eff and eff <= day and (best is None or eff >= str(best.get("effective_from", ""))[:10]):
+            best = v
+    return best
+
+
+def periods_for(province, month, as_of=None):
+    """取某省某月的充放电时段（已推导）。找不到返回 []。
+
+    as_of 给定时按 effective_entry 选当日生效的版本（D-07：测 2027 用新政）。
+    """
+    p = effective_entry(province, as_of)
     if not p:
         return []
     tou = p["months"].get(str(month))
