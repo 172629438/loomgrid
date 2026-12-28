@@ -25,7 +25,7 @@ PKGS = ("algorithms", "core", "services", "api", "plotting", "pro", "pro_max", "
 
 
 def _run(args):
-    return subprocess.run([sys.executable, "-m", "coverage"] + args, cwd=ROOT)
+    return subprocess.run([sys.executable, "-m", "coverage"] + args, cwd=ROOT).returncode
 
 
 def run_coverage():

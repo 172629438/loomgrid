@@ -230,7 +230,7 @@ def analyze_load_fingerprint(load_array: np.ndarray, date_labels: list,
                 cv = np.std(month_means) / max(np.mean(month_means), 1e-9)
                 if cv > 0.30:
                     tags.append('🍂 季节性波动')
-                    conf = max(conf, min(cv * 150, 85))
+                    conf = max(conf, min(cv * 150, 85))  # type: ignore[assignment]
     if not tags:
         tags.append('⚙️ 常规模式')
         conf = 50

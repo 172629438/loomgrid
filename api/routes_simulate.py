@@ -188,7 +188,7 @@ def apply_simulation(req: ApplyRequest):
         return _err("SIM_ORIGINAL_NOT_FOUND",
                     f"被替换的 session 不存在：{req.original_session_id}")
 
-    arr = np.asarray(req.load_array, dtype=float)
+    arr: np.ndarray = np.asarray(req.load_array, dtype=float)
     if arr.ndim != 2 or arr.size == 0:
         return _err("SIM_INVALID_ARRAY", "load_array 必须是二维非空数组")
     if arr.shape[1] != len(req.time_labels):

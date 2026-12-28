@@ -393,7 +393,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     # v3.2.11: 月度需量。month_index 给定时按月各一个 peak（需量电费 = demand_rate×Σpeaks）；
     # None → 沿用「整段一个 peak」的旧行为（仅 demand_limit 给定时才有 peak 变量）。
     months = None
-    _midx = None
+    _midx: np.ndarray | None = None
     if month_index is not None:
         _mi = list(month_index)
         if len(_mi) != T:
