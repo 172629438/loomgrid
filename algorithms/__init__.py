@@ -33,7 +33,7 @@
 
 from importlib import import_module
 
-__version__ = "3.2.4"
+__version__ = "3.2.5"
 
 _MODULES = (
     "periods",

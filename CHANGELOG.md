@@ -6,6 +6,23 @@
 
 ---
 
+## pro v0.7 Beta / pro max v0.7 Beta — 审计修复季：23 批修复 + 门禁扩面 — 2026-12-28
+
+> v0.6 Beta 之后全模块深度审查（68 条：P0 2 / P1 10 / P2 56 + 约 25 条优化项）的修复版；pro/pro_max 0.7.0-beta、窗口版本 0.7 Beta；算法包 `loomgrid-algos` 3.2.5。
+
+### 这版改了什么
+- **算错数**：MILP 允许选 0 台、购电充电上界、`allow_export=False` 弃电变量、ingest/时间解析 A-04~A-06、`target_days` 口径、A-07/A-08 dispatcher 三引擎默认值对齐 `DispatchParams` 并拒绝越界初始 SOC、A-13 时间归一化、A-15 `calc_npv`/`calc_irr` keyword-only、PM-06 forecast holiday 索引、MPC 削峰、PVLIB 量纲、economics/capacity 天数口径。
+- **API 边界与安全**：CORS 默认去 `null`、session TTL/上限、上传 uuid 文件名、`/simulate/apply` 数组上限、报告/CSV 原子占位、provider 锁、`/ws/progress` 进 pytest。
+- **Pro / Pro Max 资源**：`batch_policy` 接线、预览预热补满 2 槽、`group_render` 去全局 `_DRAW_LOCK`、`professional.drawPreview` 后台线程渲染、`preview_scheduler` 死代码删除、`inspect` 缓存、`provider` 单飞、`compute_cache` 命中返回拷贝、wiring 诊断输入缓存。
+- **电价数据**：陕西 2027 新政登记（2027-01-01 系统运行费纳入浮动）、四川 2026-11-25 征求意见稿登记（upcoming）、贵州按黔发改价格〔2023〕481 号补全 12 个月时段表、`effective_from` 按 `as_of` 选版本（报告带「电价数据截至」）、`tools/tariff_audit.py`。
+- **门禁 / 工具链**：mypy 扩到 `algorithms/core/services/api`（43 文件 0 错误）、CI 依赖收敛到 `requirements-ci.txt`、`coverage_audit.py` 换 coverage.py、`verify_performance_baseline.py` 相对基线、`check_layering.py` 进 lint、新增多组回归测试（pytest **1454 passed**）。
+- **算法包 3.2.5**：`calc_npv`/`calc_irr` keyword-only（调用方全部迁移）、LP 约束 COO/CSR 向量化、`pv_data` 月份精确匹配、删死代码。
+
+### 验收（2026-12-28）
+- pytest **1454 passed**（199 subtests）；`mypy` 43 文件 0 错误；`tools/doc_numbers.py --check` 全一致；GitHub CI verify success。
+
+---
+
 ## pro v0.6 Beta / pro max v0.6 Beta — 界面打磨季：动效与交互全面升级 — 2026-12-28
 
 > v0.5 Beta 之后的 UI 打磨版本：两线共用一套动效/交互 token；按钮六态、弹层过渡、窗口进出场、列表/标签/进度微过渡补齐；接入系统「减少动态效果」。

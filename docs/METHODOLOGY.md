@@ -1,6 +1,6 @@
 # LoomGrid · 测算方法学（Methodology）
 
-> 版本：v3.2.14（2026-12-15；2026-12-27 实施现状核对）｜算法包：`loomgrid-algos` 3.2.4｜适用范围：中国工商业用户侧（表后）储能单站点测算
+> 版本：v3.2.14（2026-12-15；2026-12-27 实施现状核对）｜算法包：`loomgrid-algos` 3.2.5｜适用范围：中国工商业用户侧（表后）储能单站点测算
 > 本文每一个公式都与 `algorithms/` 的代码一一对应；每条假设都标明它的适用边界。
 > 英文摘要见文末。
 
@@ -254,7 +254,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 ## 12. 引用与修订
 
 - 方法学：本文档 v3.2.14（2026-12-15；2026-12-27 实施现状核对）。改口径必改此文件 + CHANGELOG。
-- 算法包：`loomgrid-algos` 3.2.4；`algorithms/` 当前 14 个 `.py`（含 `_common.py`、`__init__.py`）。
+- 算法包：`loomgrid-algos` 3.2.5；`algorithms/` 当前 14 个 `.py`（含 `_common.py`、`__init__.py`）。
 - 精度锚点：`docs/ACCURACY.md` + `tests/verify_accuracy.py`（手算对拍，逐条可复算）。
 - 回归：`tests/verify_*.py`（121 个验证脚本；CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 64 项断言）。
 - 许可：source-available（MIT + Anthropic exclusion 条款，见 `LICENSE`）。
