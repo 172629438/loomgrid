@@ -106,7 +106,7 @@ def _run_milp_with_timeout(df, config, timeout_s=MILP_TIMEOUT_S, *, dt=None):
 
     def _solve():
         try:
-            result_holder.append(m.solve_milp_capacity(df, config, dt=dt))
+            result_holder.append(m.solve_milp_capacity(df, config, dt=dt, time_limit_s=timeout_s))
         except Exception as e:  # noqa: BLE001 - 原样透传给主线程
             exception_holder.append(e)
 

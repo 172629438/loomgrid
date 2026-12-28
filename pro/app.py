@@ -108,11 +108,18 @@ def main(argv=None):
     # 主窗工具（菜单/快速模式/输出目录/配置导入导出/关于/几何保存/异常钩子）
     from services.config import _validate_config_schema
     from pro.bridge.main_window import MainWindowTools
+    # P-12：把「缺中文字体」真实传进去（旧：cjk_font_missing 从未传、恒 False，启动告警不可达）
+    try:
+        from plotting.fonts import _find_cjk_font
+        _cjk_missing = not bool(_find_cjk_font())
+    except Exception:
+        _cjk_missing = False
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
         version='0.6 Beta',
         validate_schema=_validate_config_schema,
+        cjk_font_missing=_cjk_missing,
         parent=bridge,
     )
     engine.rootContext().setContextProperty('tools', tools)

@@ -101,7 +101,8 @@ def _replacement_years(replace_months: int, lifecycle: int) -> list[int]:
     return list(range(step, lifecycle, step))
 
 
-def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> MilpResult:
+def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
+                        time_limit_s=None) -> MilpResult:
     """
     MILP 8760h 全局最优容量规划.
 
@@ -165,6 +166,12 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None) -> Mil
     if not solver:
         return MilpResult(status='error')
     solver.SuppressOutput()
+    if time_limit_s:
+        # 求解时限：超时后线程能自行结束，不再留下永久后台求解（v0.6.1 修 PM-08）
+        try:
+            solver.SetTimeLimit(int(float(time_limit_s) * 1000))
+        except Exception:
+            pass
 
     # ── 决策变量 ──
     D = {m: solver.NumVar(0, UB, f"d_{m}") for m in months}

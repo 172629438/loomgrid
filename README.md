@@ -366,7 +366,7 @@ result = dispatch.optimal_dispatch_lp(
 | [`casefile.py`](algorithms/casefile.py) | case JSON 存取 / 校验 / run_case | 98 |
 | [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：全部模块各调用一遍 | 285 |
 
-> 12 个模块合计 3,213 行；加上 `_common.py`（504 行）与 `__init__.py`（66 行），`algorithms/` 共 **3,807 行**。
+> 12 个模块合计 3,213 行；加上 `_common.py`（504 行）与 `__init__.py`（66 行），`algorithms/` 共 **3,814 行**。
 
 想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把全部模块跑一遍，不需要准备任何外部文件，也不用先安装。
 
@@ -812,7 +812,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 | 四份主程序 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
 | **110,017** 行 | **12** 个 | **12** 个 | **31** 条 | **121** 个 |
-| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,807 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>63 项断言 |
+| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 3,814 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 3 个进 CI<br>63 项断言 |
 
 </div>
 

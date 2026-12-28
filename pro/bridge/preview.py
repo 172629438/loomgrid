@@ -1125,6 +1125,11 @@ class PreviewBridge(QObject):
         accepted, selected = self.services.manage_strategies()
 
         if not accepted:
+            # Pro 的策略编辑走主窗 StrategyManager（Native 实现恒 (False, None)）。
+            # 至少给出提示，不再静默无操作（v0.6.1 修 P-02）。
+            self.notice.emit(
+                "管理策略",
+                "策略编辑请在主窗口「工具 → 策略管理」中打开；预览窗暂不支持直接编辑。")
             return
 
         self._provinces = list(
