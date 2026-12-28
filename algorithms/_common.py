@@ -124,6 +124,18 @@ def _normalize_time_key(key: str) -> str:
     m = _RE_TIME_COLON_SUFFIX.match(k)
     if m:
         return f"{m.group(1)}:{m.group(2)}"
+    # v0.6.1（A-13）：与 core.timegrid 对齐 —— 四位纯数字 HHMM 与「X点Y分」（可省「分」）
+    _hm4 = re.fullmatch(r'(\d{2})(\d{2})', k)
+    if _hm4:
+        _hh, _mm = int(_hm4.group(1)), int(_hm4.group(2))
+        if (0 <= _hh < 24 and 0 <= _mm < 60) or (_hh == 24 and _mm == 0):
+            return f"{_hh}:{_mm:02d}"
+    _cn = re.match(r'^(\d{1,2})\s*点\s*(\d{1,2})?\s*分?$', k)
+    if _cn:
+        _hh = int(_cn.group(1))
+        _mm = int(_cn.group(2) or 0)
+        if (0 <= _hh < 24 and 0 <= _mm < 60) or (_hh == 24 and _mm == 0):
+            return f"{_hh}:{_mm:02d}"
     return k
 
 

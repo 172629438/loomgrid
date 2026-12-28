@@ -60,7 +60,8 @@ def check_file(path: str) -> list[str]:
         tree = ast.parse(src)
     except SyntaxError as e:
         return [f"<语法错误 L{e.lineno}: {e.msg}>"]
-    return sorted(used_names(tree) - module_names(tree) - set(dir(builtins)))
+    return sorted(used_names(tree) - module_names(tree) - set(dir(builtins))
+                  - {"__file__", "__name__", "__doc__", "__package__", "__spec__"})
 
 
 def main() -> int:
