@@ -195,14 +195,14 @@ def _parse_min(t) -> int:
         val = float(key)
         if 0 <= val <= 24:
             h = int(val)
-            m = int(round((val - h) * 60))
-            if m == 60:
+            mm = int(round((val - h) * 60))
+            if mm == 60:
                 h += 1
-                m = 0
+                mm = 0
             if h >= 24:
                 minutes, lbl = MINUTES_PER_DAY, '24:00'
             else:
-                minutes, lbl = h * MINUTES_PER_HOUR + m, f"{h:02d}:{m:02d}"
+                minutes, lbl = h * MINUTES_PER_HOUR + mm, f"{h:02d}:{mm:02d}"
             TIME_CACHE.put(key, (minutes, lbl))
             return minutes
         TIME_CACHE.put(key, (INVALID_MINUTES, key))

@@ -136,6 +136,11 @@ class GroupScheduler(QObject):
     def rendering(self, idx):
         return idx in self._jobs
 
+    @property
+    def inflight(self):
+        """已受理但未完成的任务数（排队 + 执行中）；预热按它补满 2 个绘图槽。"""
+        return len(self._jobs)
+
     def invalidate(self, idx):
         old = self._cache.pop(idx, None)
 

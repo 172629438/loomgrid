@@ -54,17 +54,38 @@ def _diagnostic_summary(model):
     if not data:
         return {}
 
-    full, times, dates = model.full_load()
+    # P-opt-3（v0.6.1）：full_load() 的 vstack 与 6.7MB 数组的 sha256 只在数据变过之后算一次。
+    # 缓存挂在 model 上，以 work_data() 返回的 dict 身份为「数据代数」：invalidate() 清空
+    # _work 后，下次 work_data() 重建新 dict → 身份不同 → 自动重算。
+    # （ProfessionalModel 约定数组只替换、不原位修改；fork() 的浅拷贝也不会共享此缓存命中。）
+    cache = getattr(model, "_diagnostic_inputs", None)
+    if not (isinstance(cache, dict) and cache.get("work") is data):
+        full, times, dates = model.full_load()
+        import hashlib as _hashlib
+        _dt_sig = _hashlib.sha256(
+            ("|".join(map(str, dates)) + "||" + "|".join(map(str, times))).encode()
+        ).hexdigest()[:12]
+        cache = {
+            "work": data,
+            "full": full,
+            "times": times,
+            "dates": dates,
+            "key": _compute_cache_key(full),
+            "dt_sig": _dt_sig,
+        }
+        try:
+            model._diagnostic_inputs = cache
+        except Exception:
+            pass
+    full = cache["full"]
+    times = cache["times"]
+    dates = cache["dates"]
+    key = cache["key"]
     first = next(iter(data.values()))
     billing = getattr(first, "billing", None)
 
-    key = _compute_cache_key(full)
     # dates/times 也参与 stage：数值相同但日期/时刻不同时，诊断（节假日/健康分/推荐参数）会不同。
-    import hashlib as _hashlib
-    _dt_sig = _hashlib.sha256(
-        ("|".join(map(str, dates)) + "||" + "|".join(map(str, times))).encode()
-    ).hexdigest()[:12]
-    stage = "diagnose|%s|%r|%s" % (model.province, billing, _dt_sig)
+    stage = "diagnose|%s|%r|%s" % (model.province, billing, cache["dt_sig"])
 
     def _calc():
         from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG

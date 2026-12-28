@@ -20,7 +20,7 @@ import json
 try:
     from . import dispatch as _dispatch
 except ImportError:                 # 顶层 import（examples / CLI 的 sys.path 用法）
-    import dispatch as _dispatch
+    import dispatch as _dispatch  # type: ignore[no-redef]
 
 VERSION = 1
 REQUIRED = ("load_kw", "buy_price", "sell_price")

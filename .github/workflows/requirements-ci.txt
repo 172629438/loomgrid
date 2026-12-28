@@ -1,0 +1,24 @@
+# CI 共用依赖清单（v0.6.1：原来 algorithms/lint/unit/pytest 各自写一份 pip install，互相对不齐）
+# 用法：pip install -r .github/workflows/requirements-ci.txt
+numpy
+pandas
+scipy
+loguru
+ortools
+matplotlib
+openpyxl
+PySide6
+fastapi
+httpx2
+uvicorn
+websockets
+pillow
+requests
+python-calamine
+chardet
+python-multipart
+chinese_calendar==1.11.0
+psutil
+jinja2
+pytest
+coverage

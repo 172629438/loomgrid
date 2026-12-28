@@ -108,9 +108,8 @@ def simulate_load(req: LoadSimRequest):
     """
     if req.industry not in INDUSTRY_TEMPLATES:
         log.info("模拟：未知行业 %r，回退到 电子制造", req.industry)
-    if req.n_points % 1 != 0:
-        return _err("SIM_INVALID_POINTS", "n_points 必须是整数")
-
+    # （P-opt 死代码清理：n_points 在 LoadSimRequest 里是 int（pydantic 已校验），
+    #  `req.n_points % 1 != 0` 恒为 False，删掉。）
     applied_seed = int(req.seed) if req.seed is not None else int(np.random.randint(0, 2**31 - 1))
 
     cfg = {

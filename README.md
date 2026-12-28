@@ -167,7 +167,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 算充放空间 | 逐时段列公式，或凭经验拍 | 逐日 / 分段两种口径自动算 |
 | 试不同容量 | 改一个参数重算一遍 | 敏感性表一次出 6 个容量点 |
 | 出图 | 手调坐标轴、配色 | 深浅双主题批量出图 |
-| 结果对不对 | 靠经验 | pytest 1478 项 + 121 个验证脚本；其中 3 个纯算法脚本在 CI 跑 64 项断言 |
+| 结果对不对 | 靠经验 | pytest 1481 项 + 121 个验证脚本；其中 3 个纯算法脚本在 CI 跑 64 项断言 |
 
 **它不替你做判断。** 峰谷价差取多少、循环按几次、需量按哪个口径——这些还得你自己定。工具的价值是把搬运那七成省下来，让你有时间想这三成。
 
@@ -821,7 +821,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 已知边界
 
 - **`legacy/参考程序.py` 里有一批未实现的占位方法**。例如月度结算里的 `有储能电费 = 无储能电费 × 0.85`、快速测算里的 `投资 = 容量 × 750`。这些常数是当年为了先跑通界面拍的，不是测算结果。Ultra 里未采纳这些方法。
- - **测试**：pytest **1478 passed**（`python -m pytest tests -q`）；另有 121 个 `verify_*.py` 单脚本验证（CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 64 项断言、含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
+ - **测试**：pytest **1481 passed**（`python -m pytest tests -q`）；另有 121 个 `verify_*.py` 单脚本验证（CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 64 项断言、含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
 - **GUI 交互流程**：有 `tools/e2e_pro.py` / `tools/e2e_promax.py`（离屏端到端）与 `tools/ui_dialog_audit.py` / `tools/ui_button_sweep.py`（按钮巡检）；真实桌面上的点击路径仍以人工为准。
 - **（前代）Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion（或 v0.6 Beta 的 Pro Max）。

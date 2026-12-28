@@ -11,6 +11,7 @@ _data_fingerprint / _run_milp_with_timeout / _cached_milp_solve。
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import threading
 
@@ -125,8 +126,11 @@ def _cached_milp_solve(df, config, *, dt=None):
     fp = _data_fingerprint(df, config, dt=dt)
     if fp in _milp_cache:
         cached = _milp_cache[fp]
-        cached.solve_time_s = 0.0  # 缓存命中，耗时标记为 0
-        return cached
+        # 缓存命中不能就地改 solve_time_s：同一对象会被多个调用方共享，改一次就永久变 0。
+        # 返回浅拷贝，只把这一次的耗时标记为 0（P-opt：Ultra 原实现是就地写）。
+        hit = copy.copy(cached)
+        hit.solve_time_s = 0.0  # 缓存命中，耗时标记为 0
+        return hit
     if len(_milp_cache) >= MILP_CACHE_MAX:
         _milp_cache.pop(next(iter(_milp_cache)))
     result = _run_milp_with_timeout(df, config, dt=dt)

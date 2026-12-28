@@ -55,7 +55,7 @@ LARGE_FILE_SIZE = 50 * 1024 * 1024
 
 log = logging.getLogger(__name__)
 
-_warned_dup_cols = set()
+_warned_dup_cols: set = set()
 
 _warned_dup_lock = threading.Lock()
 

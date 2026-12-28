@@ -88,11 +88,21 @@ def advanced(name, detail=""):
 
 
 def norm(src: str) -> list[str]:
-    """去掉 docstring、注释、空行，只留代码骨架。"""
+    """去掉 docstring、注释、空行，只留代码骨架。
+
+    v0.6.1：行尾注释也不算骨架 —— `# type: ignore[...]` 只给 mypy 看，不改变语义。
+    """
     src = re.sub(r'"""[\s\S]*?"""', "", src)
     src = re.sub(r"'''[\s\S]*?'''", "", src)
-    return [ln.strip() for ln in src.splitlines()
-            if ln.strip() and not ln.strip().startswith("#")]
+    out = []
+    for ln in src.splitlines():
+        s = ln.strip()
+        if not s or s.startswith("#"):
+            continue
+        s = re.sub(r"\s+#.*$", "", s).strip()
+        if s:
+            out.append(s)
+    return out
 
 
 def top_funcs(path):

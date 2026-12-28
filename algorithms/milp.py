@@ -13,7 +13,7 @@ MILP Capacity Planning
 
 from __future__ import annotations
 import numpy as np
-from typing import List
+from typing import List, Optional
 from dataclasses import dataclass
 from dataclasses import dataclass
 import pandas as pd
@@ -34,8 +34,8 @@ class MilpDevice:
 @dataclass
 class MilpConfig:
     """MILP 规划配置."""
-    devices: List[MilpDevice] = None       # 可选设备列表
-    demands_price: dict = None             # {月份: 元/kW/月}
+    devices: Optional[List[MilpDevice]] = None       # 可选设备列表
+    demands_price: Optional[dict] = None             # {月份: 元/kW/月}
     discount_rate: float = 0.06            # 折现率(≥0→NPV模式,<0→净利润模式)
     lifecycle: int = 25                    # 项目寿命(年)
     soc_min: float = 0.05                  # 最小SOC
@@ -63,12 +63,12 @@ class MilpResult:
     capacity_kwh: float = 0        # 推荐容量
     power_kw: float = 0            # 推荐功率
     device_count: int = 0          # 设备台数
-    demands: list = None           # 每月需量
-    purchase: np.ndarray = None    # 逐时买电
-    export: np.ndarray = None      # 逐时卖电
-    charge: np.ndarray = None      # 逐时充电
-    discharge: np.ndarray = None   # 逐时放电
-    soc: np.ndarray = None         # 逐时SOC(0~1 比例, 已除以容量)
+    demands: Optional[list] = None           # 每月需量
+    purchase: Optional[np.ndarray] = None    # 逐时买电
+    export: Optional[np.ndarray] = None      # 逐时卖电
+    charge: Optional[np.ndarray] = None      # 逐时充电
+    discharge: Optional[np.ndarray] = None   # 逐时放电
+    soc: Optional[np.ndarray] = None         # 逐时SOC(0~1 比例, 已除以容量)
     status: str = 'unsolved'       # optimal/feasible/infeasible/error
     solve_time_s: float = 0
 
@@ -192,7 +192,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     sell0 = (-net0).clip(lower=0)
     benefit0 = float(
         ((sell0 * df["FiT"] - buy0 * df["price"]) * dt).sum()
-        - sum(float(peak) * config.demands_price.get(m, 0)
+        - sum(float(peak) * (config.demands_price or {}).get(m, 0)
               for m, peak in buy0.groupby(df["month"]).max().items())
     )
 
@@ -202,7 +202,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     purchase_cost = solver.Sum(
         float(price_values[i]) * X_IN[i] * dt for i in range(n)
     )
-    demand_cost = solver.Sum(D[m] * config.demands_price.get(m, 0) for m in months)
+    demand_cost = solver.Sum(D[m] * (config.demands_price or {}).get(m, 0) for m in months)
     shell_cost = solver.Sum(Z[j] * devices[j].price * 0.4 for j in range(device_n))  # 壳体≈40%总价
     cell_cost = solver.Sum(Z[j] * devices[j].price * 0.6 for j in range(device_n))   # 电芯≈60%总价
 
@@ -336,12 +336,12 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     return result
 
 
-def bridge_ultra_to_milp(monthly_data: dict, province: str = None,
-                          strategy_periods: dict = None,
+def bridge_ultra_to_milp(monthly_data: dict, province: Optional[str] = None,
+                          strategy_periods: Optional[dict] = None,
                           peak_price: float = 1.1, valley_price: float = 0.27,
                           flat_price: float = 0.7, fit_price: float = 0.41,
-                          pv_data: dict = None,
-                          tariff_periods: dict = None) -> pd.DataFrame:
+                          pv_data: Optional[dict] = None,
+                          tariff_periods: Optional[dict] = None) -> pd.DataFrame:
     """
     将 Ultra 月度负荷数据桥接为 MILP 要求的 8760h DataFrame.
 

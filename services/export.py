@@ -206,32 +206,34 @@ def generate_report(paths: list[str], failed: list, summaries: list[GroupSummary
     fail_count = len(failed)
     total = success_count + fail_count
 
-    body = f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>负荷曲线生成报告</title>
-<style>
-body {{ font-family: 'Microsoft YaHei', sans-serif; margin: 40px; }}
-h1 {{ color: #333; }}
-.success {{ color: green; }}
-.failure {{ color: red; }}
-table {{ border-collapse: collapse; width: 100%; margin-top: 20px; }}
-th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
-th {{ background-color: #4CAF50; color: white; }}
-tr:nth-child(even) {{ background-color: #f2f2f2; }}
-</style>
-</head>
-<body>
-<h1>负荷曲线批量生成报告</h1>
-<p>生成时间: {now}</p>
-<p>输出目录: {html_mod.escape(str(output_dir))}</p>
-<p>成功 <span class="success">{success_count}</span> 张，失败 <span class="failure">{fail_count}</span> 张，总计 {total} 张。</p>
-"""
+    parts = [
+        '<!DOCTYPE html>',
+        '<html>',
+        '<head>',
+        '<meta charset="utf-8">',
+        '<title>负荷曲线生成报告</title>',
+        '<style>',
+        "body { font-family: 'Microsoft YaHei', sans-serif; margin: 40px; }",
+        'h1 { color: #333; }',
+        '.success { color: green; }',
+        '.failure { color: red; }',
+        'table { border-collapse: collapse; width: 100%; margin-top: 20px; }',
+        'th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }',
+        'th { background-color: #4CAF50; color: white; }',
+        'tr:nth-child(even) { background-color: #f2f2f2; }',
+        '</style>',
+        '</head>',
+        '<body>',
+        '<h1>负荷曲线批量生成报告</h1>',
+        f'<p>生成时间: {now}</p>',
+        f'<p>输出目录: {html_mod.escape(str(output_dir))}</p>',
+        f'<p>成功 <span class="success">{success_count}</span> 张，'
+        f'失败 <span class="failure">{fail_count}</span> 张，总计 {total} 张。</p>',
+    ]
 
     if success_count > 0:
-        body += ("<h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th>"
-                 "<th>表号</th><th>月份</th><th>源文件</th></tr>")
+        parts.append('<h2>成功列表</h2><table><tr><th>序号</th><th>文件名</th>'
+                     '<th>表号</th><th>月份</th><th>源文件</th></tr>')
         # 同名（同资产同月不同 sheet）不再只认第一个：先看导出端回传的权威映射
         # （produced，C2-5），没有记录时才按 `_N` 顺延名回查。
         name_index = _generation_name_index(summaries, filename_template)
@@ -245,24 +247,29 @@ tr:nth-child(even) {{ background-color: #f2f2f2; }}
             if matched is not None:
                 info = {"asset": matched.asset_value, "month": matched.month_str,
                         "file": os.path.basename(matched.file_path)}
-            body += (f"<tr><td>{i}</td>"
-                     f"<td>{html_mod.escape(base)}</td>"
-                     f"<td>{html_mod.escape(str(info.get('asset', '?')))}</td>"
-                     f"<td>{html_mod.escape(str(info.get('month', '?')))}</td>"
-                     f"<td>{html_mod.escape(str(info.get('file', '?')))}</td></tr>")
-        body += "</table>"
+            parts.append(
+                f"<tr><td>{i}</td>"
+                f"<td>{html_mod.escape(base)}</td>"
+                f"<td>{html_mod.escape(str(info.get('asset', '?')))}</td>"
+                f"<td>{html_mod.escape(str(info.get('month', '?')))}</td>"
+                f"<td>{html_mod.escape(str(info.get('file', '?')))}</td></tr>"
+            )
+        parts.append('</table>')
 
     if fail_count > 0:
-        body += "<h2>失败列表</h2><ul>"
+        parts.append('<h2>失败列表</h2><ul>')
         for f in failed:
-            body += f"<li class='failure'>{html_mod.escape(str(f))}</li>"
-        body += "</ul>"
+            parts.append(f"<li class='failure'>{html_mod.escape(str(f))}</li>")
+        parts.append('</ul>')
 
-    body += "</body></html>"
+    parts.append('</body></html>')
+    # P-opt：旧实现是几十次 `body += ...`（O(n²) 字符串拼接）；改列表 join。
+    body = "".join(parts)
 
     with open(report_path, "w", encoding="utf-8") as f:
         f.write(body)
     log.info(f"生成报告已保存至: {report_path}")
+
     return report_path
 
 

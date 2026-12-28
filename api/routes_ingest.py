@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import copy
 import logging
 import math
 import os
@@ -42,6 +43,12 @@ _SESSION_LOCK = threading.Lock()
 _SESSION_TTL_S = 6 * 3600
 _SESSION_MAX = 200
 _LAST_CLEANUP = [0.0]   # 上传目录清理节流（S-04：每小时最多一次）
+
+# P-opt：inspect 对同一文件的同一版本只读一遍（/mapping 之前用户会反复点各 sheet 看列清单）。
+# 键 = (绝对路径, size, mtime_ns)：文件被重写（覆盖上传）时版本变，自然失效。
+_INSPECT_CACHE: dict = {}
+_INSPECT_CACHE_MAX = 32
+_INSPECT_LOCK = threading.Lock()
 
 
 def _purge_sessions_locked(now=None):
@@ -430,6 +437,19 @@ def inspect(payload: dict):
                     f"不支持的文件类型：{ext or '无扩展名'}（只接受 Excel / CSV）")
 
     try:
+        _st = os.stat(path)
+        _ikey = (os.path.abspath(path), _st.st_size, _st.st_mtime_ns)
+    except OSError:
+        _ikey = None
+    if _ikey is not None:
+        with _INSPECT_LOCK:
+            _hit = _INSPECT_CACHE.get(_ikey)
+            if _hit is not None:
+                _INSPECT_CACHE.pop(_ikey, None)
+                _INSPECT_CACHE[_ikey] = _hit
+                return copy.deepcopy(_hit)
+
+    try:
         sheets = [None] if ext == ".csv" else (_safe_excel_sheets(path) or [None])
     except Exception as e:
         return _err("INGEST_READ_FAILED", f"读工作表列表失败：{e}")
@@ -504,8 +524,14 @@ def inspect(payload: dict):
                        % (len(_yl_all), _y),
         }
 
-    return Envelope(ok=True, data={**InspectData(path=path, sheets=out).model_dump(),
-                                   "hints": _hints}).model_dump()
+    _resp = Envelope(ok=True, data={**InspectData(path=path, sheets=out).model_dump(),
+                                     "hints": _hints}).model_dump()
+    if _ikey is not None:
+        with _INSPECT_LOCK:
+            _INSPECT_CACHE[_ikey] = copy.deepcopy(_resp)
+            while len(_INSPECT_CACHE) > _INSPECT_CACHE_MAX:
+                _INSPECT_CACHE.pop(next(iter(_INSPECT_CACHE)))
+    return _resp
 
 
 def _build_days(month_str: str, dates: list) -> list:

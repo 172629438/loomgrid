@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# mypy: disable-error-code="no-redef"
+# （上面这条：try/except 双向 import 是顶层直用模式的既定写法，不是真的重复定义）
 """
 Charge / Discharge Space
 ========================
@@ -21,7 +23,7 @@ try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
         _expand_overnight, _normalize_time_column_name,
     )
 except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
-    from _common import (  # noqa: F401
+    from _common import (  # noqa: F401  # type: ignore[no-redef]
         PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
         TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
         _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
@@ -31,9 +33,6 @@ except ImportError:      # 顶层模块直用（examples / tests 的 sys.path �
 import numpy as np
 import logging
 import logging.handlers
-from loguru import logger as log
-import logging
-
 log = logging.getLogger(__name__)
 
 
@@ -133,7 +132,7 @@ def compute_daily_spaces(load_array: np.ndarray, time_labels: list, periods: lis
     try:
         from .periods import _segment_periods
     except ImportError:          # 作为顶层模块直接 import（examples 的用法）
-        from periods import _segment_periods
+        from periods import _segment_periods  # type: ignore[no-redef]
     segs = _segment_periods(periods) if periods else []
     if not segs:
         return np.zeros(n_days), np.zeros(n_days)

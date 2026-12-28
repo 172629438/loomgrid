@@ -5,8 +5,25 @@ import io
 import threading
 
 
-# matplotlib 的 rc_context 和部分字体资源是进程共享的。
-_DRAW_LOCK = threading.RLock()
+# v0.6.1 P-opt-5：旧实现对每张图 mpl.rc_context(...)（改全局 rcParams）外加一把全局
+# _DRAW_LOCK，把 2 线程池串行化。现在改成进程内一次性设全局 rcParams（不再还原），
+# 去掉锁后两个槽能真正并行。matplotlib 的 font_manager / Figure+Agg 读路径是线程安全的。
+_RC_LOCK = threading.Lock()
+_RC_READY = False
+
+
+def _ensure_rc(font_name: str) -> None:
+    global _RC_READY
+    if _RC_READY:
+        return
+    with _RC_LOCK:
+        if _RC_READY:
+            return
+        import matplotlib as mpl
+
+        mpl.rcParams["font.sans-serif"] = [font_name]
+        mpl.rcParams["axes.unicode_minus"] = False
+        _RC_READY = True
 
 
 def render_group(
@@ -23,7 +40,6 @@ def render_group(
     provider_lock,
 ):
     import numpy as np
-    import matplotlib as mpl
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
@@ -59,62 +75,58 @@ def render_group(
     if load_array.ndim != 2 or load_array.size == 0:
         raise ValueError(f"数据形状异常 {load_array.shape}")
 
-    with _DRAW_LOCK:
+    _ensure_rc(api._get_cached_font())
+
+    if cancelled.is_set():
+        return None
+
+    opts = api.PlotOptions(
+        fit_types=[],
+        **options,
+    )
+
+    fig = Figure(figsize=(10, 6), dpi=100)
+    FigureCanvasAgg(fig)
+
+    try:
+        ax = fig.add_subplot(111)
+
+        if options["dark_theme"]:
+            fig.patch.set_facecolor("#1e1e1e")
+            ax.set_facecolor("#2e2e2e")
+
+        plot_title = (
+            api.parse_title_template(title, ctx)
+            if title else api.generate_default_title(ctx)
+        )
+
+        api._draw_curves_core(
+            ax,
+            dates,
+            load_array,
+            times,
+            plot_title,
+            opts.to_dict(),
+            billing,
+            periods,
+        )
+
         if cancelled.is_set():
             return None
 
-        with mpl.rc_context({
-            "font.sans-serif": [api._get_cached_font()],
-            "axes.unicode_minus": False,
-        }):
-            opts = api.PlotOptions(
-                fit_types=[],
-                **options,
-            )
+        fig.tight_layout()
 
-            fig = Figure(figsize=(10, 6), dpi=100)
-            FigureCanvasAgg(fig)
+        with io.BytesIO() as buffer:
+            fig.savefig(buffer, format="png", dpi=100)
+            png = buffer.getvalue()
 
-            try:
-                ax = fig.add_subplot(111)
+        if cancelled.is_set():
+            return None
 
-                if options["dark_theme"]:
-                    fig.patch.set_facecolor("#1e1e1e")
-                    ax.set_facecolor("#2e2e2e")
+        return png, dates
 
-                plot_title = (
-                    api.parse_title_template(title, ctx)
-                    if title else api.generate_default_title(ctx)
-                )
-
-                api._draw_curves_core(
-                    ax,
-                    dates,
-                    load_array,
-                    times,
-                    plot_title,
-                    opts.to_dict(),
-                    billing,
-                    periods,
-                )
-
-                if cancelled.is_set():
-                    return None
-
-                fig.tight_layout()
-
-                with io.BytesIO() as buffer:
-                    fig.savefig(buffer, format="png", dpi=100)
-                    png = buffer.getvalue()
-
-                if cancelled.is_set():
-                    return None
-
-                return png, dates
-
-            finally:
-                fig.clear()
-
+    finally:
+        fig.clear()
 
 def calculate_peaks(summaries, provider, multipliers, provider_lock):
     import numpy as np

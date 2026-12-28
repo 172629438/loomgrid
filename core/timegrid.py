@@ -162,7 +162,7 @@ def _is_holiday_available():
 # v2.3.37：chinese_calendar 的覆盖范围是一次性探测的，
 # 记下来避免每张图都重复试。
 _HOLIDAY_YEAR_RANGE = None      # (min_year, max_year) 或 None（尚未探测）
-_HOLIDAY_RANGE_WARNED = set()
+_HOLIDAY_RANGE_WARNED: set = set()
 _HOLIDAY_RANGE_LOCK = threading.Lock()
 
 

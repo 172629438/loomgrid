@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# mypy: disable-error-code="no-redef"
+# （上面这条：try/except 双向 import 是顶层直用模式的既定写法，不是真的重复定义）
 """
 Tariff Periods & Price Series
 =============================
@@ -21,7 +23,7 @@ try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
         _expand_overnight, _normalize_time_column_name,
     )
 except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
-    from _common import (  # noqa: F401
+    from _common import (  # noqa: F401  # type: ignore[no-redef]
         PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
         TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
         _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
@@ -176,8 +178,8 @@ def periods_to_price_series(
     # （8760 个标签 × 6 段 ≈ 11 万次 _parse_time_min，实测 ~111 ms）。
     # 现在分钟数只算一次，时段命中用布尔掩码；语义（后写的覆盖先写的）不变。
     cur_mins = np.array([_parse_time_min(t) for t in time_labels], dtype=int)
-    price_arr = np.full(n_labels, default_price, dtype=float)
-    type_arr = np.full(n_labels, "flat", dtype=object)
+    price_arr: np.ndarray = np.full(n_labels, default_price, dtype=float)
+    type_arr: np.ndarray = np.full(n_labels, "flat", dtype=object)
 
     # 对每个时段的每个区间,设置价格
     for ptype, intervals in periods.items():

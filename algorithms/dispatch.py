@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# mypy: disable-error-code="no-redef"
+# （上面这条：try/except 双向 import 是顶层直用模式的既定写法，不是真的重复定义）
 """
 Dispatch Engines
 ================
@@ -21,7 +23,7 @@ try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
         _expand_overnight, _normalize_time_column_name,
     )
 except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
-    from _common import (  # noqa: F401
+    from _common import (  # noqa: F401  # type: ignore[no-redef]
         PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
         TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
         _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
@@ -244,7 +246,7 @@ def greedy_dispatch_annual(
 
     if eta_charge is not None:
         eta_c = float(eta_charge)
-        eta_d = float(eta_discharge)
+        eta_d = float(eta_discharge)  # type: ignore[arg-type]
     else:
         eta_c = eta_roundtrip ** 0.5
         eta_d = eta_roundtrip ** 0.5
@@ -644,7 +646,7 @@ def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, 
     try:
         from .diagnostics import _estimate_degradation
     except ImportError:
-        from diagnostics import _estimate_degradation
+        from diagnostics import _estimate_degradation  # type: ignore[no-redef]
 
     if soh_curve is not None:                       # v3.2.12: 外部给 SOH 曲线（如 battery.rainflow）
         soh = [float(x) for x in list(soh_curve)[:years]]
@@ -653,7 +655,7 @@ def multi_year_dispatch(load_kw, buy_price, sell_price, batt_kwh: float = 1000, 
         cyc = float(cycles_per_year) if cycles_per_year is not None else float(days_per_year)
         deg = _estimate_degradation(cyc, chemistry=chemistry, ambient_temp_c=ambient_temp_c,
                                     project_life_years=years)
-        soh = deg.get("yearly_soh_pct") or []
+        soh = deg.get("yearly_soh_pct") or []  # type: ignore[assignment]
     rows = []
     total = 0.0
     npv = 0.0

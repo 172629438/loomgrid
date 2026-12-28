@@ -117,7 +117,7 @@ def daily_demand_series(charge_segs, discharge_segs,
         charge_segs = [a for a in charge_segs if float(np.nansum(a)) != 0.0]
         discharge_segs = [a for a in discharge_segs if float(np.nansum(a)) != 0.0]
     n = _n_days(charge_segs, discharge_segs)
-    out = np.zeros(n, dtype=float)
+    out: np.ndarray = np.zeros(n, dtype=float)
     if n == 0:
         return out
 
@@ -196,11 +196,11 @@ def daily_throughput_series(charge_segs, discharge_segs) -> np.ndarray:
     daily_throughput_kwh_per_day() 取典型值，或自己按日读本函数的返回值。
     """
     n = _n_days(charge_segs, discharge_segs)
-    out = np.zeros(n, dtype=float)
+    out: np.ndarray = np.zeros(n, dtype=float)
     if n == 0:
         return out
-    total_c = np.zeros(n, dtype=float)
-    total_d = np.zeros(n, dtype=float)
+    total_c: np.ndarray = np.zeros(n, dtype=float)
+    total_d: np.ndarray = np.zeros(n, dtype=float)
     for a in charge_segs:
         total_c += np.nan_to_num(np.asarray(a, dtype=float), nan=0.0)
     for a in discharge_segs:
@@ -226,8 +226,8 @@ def throughput_breakdown(charge_segs, discharge_segs) -> dict:
         return {"total_charge_kwh": 0.0, "total_discharge_kwh": 0.0,
                 "days": 0, "value_kwh_per_day": 0.0, "min_side": "none",
                 "per_day": []}
-    total_c = np.zeros(n, dtype=float)
-    total_d = np.zeros(n, dtype=float)
+    total_c: np.ndarray = np.zeros(n, dtype=float)
+    total_d: np.ndarray = np.zeros(n, dtype=float)
     for a in charge_segs:
         total_c += np.nan_to_num(np.asarray(a, dtype=float), nan=0.0)
     for a in discharge_segs:

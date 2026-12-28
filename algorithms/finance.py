@@ -16,9 +16,6 @@ import math
 import numpy as np
 import logging
 import logging.handlers
-from loguru import logger as log
-import logging
-
 log = logging.getLogger(__name__)
 
 
@@ -124,7 +121,7 @@ def calc_npv(*, annual_cashflow: float, investment: float,
 
 def calc_irr(*, investment: float, annual_cashflow: float,
              project_life: int = 15, degradation: float = 0.02,
-             guess: float = 0.1, tolerance: float = 1e-6) -> float:
+             guess: float = 0.1, tolerance: float = 1e-6) -> float | None:
     """Newton-Raphson 法计算 IRR(%).
     v2.29fix: 修复Newton更新误置于for-else分支的退化bug,恢复为每次迭代更新.
     v2.29fix: 增加 NaN/Inf 输入防护,对齐 calc_npv/calc_lcos.

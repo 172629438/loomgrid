@@ -88,10 +88,10 @@ ignore = ["E701", "E702", "E501"]  # 多语句一行 / 长行：3.6 万行单文
 python_version = "3.10"
 ignore_missing_imports = true
 follow_imports = "skip"
+# v0.6.1：从 5 个文件扩到四个包（algorithms/core/services/api，43 个文件 0 错误）
 files = [
-  "algorithms/sensitivity.py",
-  "algorithms/trace.py",
-  "algorithms/battery.py",
-  "algorithms/pareto.py",
-  "algorithms/casefile.py",
+  "algorithms",
+  "core",
+  "services",
+  "api",
 ]

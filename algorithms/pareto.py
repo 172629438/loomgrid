@@ -14,7 +14,7 @@ from __future__ import annotations
 try:
     from . import dispatch as _dispatch
 except ImportError:                     # 顶层 import（examples 的 sys.path 用法）
-    import dispatch as _dispatch
+    import dispatch as _dispatch  # type: ignore[no-redef]
 
 
 def efficiency_curve(load_frac: float, eta_peak: float = 0.97, eta_low: float = 0.85) -> float:

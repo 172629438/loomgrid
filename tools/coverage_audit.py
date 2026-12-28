@@ -1,97 +1,108 @@
 # -*- coding: utf-8 -*-
-"""测试覆盖缺口审计：找出 core/ services/ plotting/ 里从未被任何脚本引用的函数。
+"""测试覆盖率审计（coverage.py 版，v0.6.1）。
 
-用途
-----
-回答「测试套件够不够全」这个问题，找的是**结构性缺口**，不是宣称覆盖率。
-
-判据：函数名（或方法名）是否出现在 tests/、tools/、主程序里。
-局限：只认名字字面出现，间接调用（getattr / 字典分派 / 信号槽）会被误判为未覆盖。
-      所以「未引用」只说明「没有脚本直接碰过它」，不等于死代码。
-
-口径：
-  被引用     —— 名字在某个脚本里出现过（测试或主程序）
-  从未引用   —— 没有任何脚本出现这个名字
-
-读法：从未引用清单里，如果某项是「数据形态判定」「配置持久化」「取数核心」，
-      那就是真正的高价值缺口；如果是纯格式化辅助（_fmt_date 之类），可以放着。
+旧版是「函数名有没有在 tests/ 里出现过」的字面审计（间接调用全误判、也不看行覆盖）。
+现在改用 coverage.py 的真执行数据，统计八个包的语句覆盖率，并列出覆盖最低的文件：
+    algorithms / core / services / api / plotting / pro / pro_max / lgui
 
 用法：
-    python tools/coverage_audit.py
+    python tools/coverage_audit.py                 # 跑 coverage run -m pytest，再汇总
+    python tools/coverage_audit.py --report-only   # 复用已有 .coverage（CI 里 pytest 已经带 coverage 跑过）
+    python tools/coverage_audit.py --check 60      # 总覆盖率低于 60% 时退出 1
+    python tools/coverage_audit.py --top 20        # 列出覆盖最低的 20 个文件（默认 15）
+
+退出码：0 正常；1 --check 未达标；2 没装 coverage 或没有 .coverage 数据。
 """
-import ast
-import glob
-import io
+import argparse
+import json
 import os
+import subprocess
 import sys
+import tempfile
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.stdout.reconfigure(encoding="utf-8")
-
-
-def collect_targets():
-    """core/ services/ plotting/ 里的顶层函数与类方法。"""
-    targets = {}
-    for pkg in ("core", "services", "plotting"):
-        for p in sorted(glob.glob(os.path.join(REPO, pkg, "*.py"))):
-            rel = os.path.relpath(p, REPO).replace("\\", "/")
-            try:
-                tree = ast.parse(io.open(p, encoding="utf-8", errors="replace").read())
-            except SyntaxError:
-                continue
-            for n in tree.body:
-                if isinstance(n, ast.FunctionDef) and not n.name.startswith("__"):
-                    targets.setdefault(n.name, (rel, n.lineno))
-                elif isinstance(n, ast.ClassDef):
-                    for m in n.body:
-                        if isinstance(m, ast.FunctionDef) and not m.name.startswith("__"):
-                            targets.setdefault(f"{n.name}.{m.name}", (rel, m.lineno))
-    return targets
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PKGS = ("algorithms", "core", "services", "api", "plotting", "pro", "pro_max", "lgui")
 
 
-def collect_uses():
-    used = set()
-    scan = (glob.glob(os.path.join(REPO, "tests", "*.py"))
-            + glob.glob(os.path.join(REPO, "tools", "*.py"))
-            + glob.glob(os.path.join(REPO, "apps", "*.py")))
-    for p in scan:
-        try:
-            tree = ast.parse(io.open(p, encoding="utf-8", errors="replace").read())
-        except SyntaxError:
-            continue
-        for n in ast.walk(tree):
-            if isinstance(n, ast.Name):
-                used.add(n.id)
-            elif isinstance(n, ast.Attribute):
-                used.add(n.attr)
-    return used
+def _run(args):
+    return subprocess.run([sys.executable, "-m", "coverage"] + args, cwd=ROOT)
+
+
+def run_coverage():
+    rc = _run([
+        "run", "--source=" + ",".join(PKGS), "-m", "pytest", "tests", "-q",
+        "-p", "no:cacheprovider",
+    ])
+    return rc
+
+
+def load_data():
+    out = os.path.join(tempfile.gettempdir(), "loomgrid_coverage.json")
+    rc = _run(["json", "-o", out, "-q"])
+    if rc != 0 or not os.path.exists(out):
+        return None
+    with open(out, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def summarize(data):
+    files = data.get("files", {})
+    totals = data.get("totals", {})
+    print("== 覆盖审计（coverage.py）==")
+    print(f"总计：{totals.get('percent_covered', 0):.1f}%  "
+          f"（语句 {totals.get('num_statements', 0)}，缺失 {totals.get('missing_lines', 0)}）")
+    print()
+    for pkg in PKGS:
+        st = miss = 0
+        for path, info in files.items():
+            if path.replace("\\", "/").startswith(pkg + "/"):
+                st += info["summary"].get("num_statements", 0)
+                miss += info["summary"].get("missing_lines", 0)
+        pct = (st - miss) / st * 100 if st else 0.0
+        print(f"  {pkg:<12} {pct:6.1f}%   语句 {st:<7} 缺失 {miss}")
+    return files, totals
 
 
 def main():
-    targets = collect_targets()
-    used = collect_uses()
-    covered, uncovered = [], []
-    for name, (path, ln) in sorted(targets.items()):
-        simple = name.split(".")[-1]
-        (covered if simple in used else uncovered).append((name, path, ln))
+    ap = argparse.ArgumentParser(description="coverage.py 覆盖率审计")
+    ap.add_argument("--report-only", action="store_true", help="不重跑 pytest，直接读 .coverage")
+    ap.add_argument("--check", type=float, default=None, help="总覆盖率门槛（%%），低于它退出 1")
+    ap.add_argument("--top", type=int, default=15, help="列出覆盖最低的 N 个文件")
+    args = ap.parse_args()
 
-    print(f"core/ services/ plotting/ 共 {len(targets)} 个函数与方法")
-    print(f"  被任何脚本引用过: {len(covered)}")
-    print(f"  从未被引用:       {len(uncovered)}")
-    print()
+    try:
+        import coverage  # noqa: F401
+    except ImportError:
+        print("没装 coverage：pip install coverage", file=sys.stderr)
+        return 2
 
-    by_mod = {}
-    for name, path, ln in uncovered:
-        by_mod.setdefault(path, []).append((name, ln))
-    print("=== 从未被引用（按模块）===")
-    for path in sorted(by_mod):
-        print(f"\n{path}")
-        for name, ln in by_mod[path]:
-            print(f"    L{ln:<5} {name}")
+    if not args.report_only:
+        rc = run_coverage()
+        if rc != 0:
+            print(f"coverage run -m pytest 失败（rc={rc}）", file=sys.stderr)
+            return rc or 1
+
+    data = load_data()
+    if data is None:
+        print("没有 .coverage 数据：先跑一次不带 --report-only 的本脚本", file=sys.stderr)
+        return 2
+
+    files, totals = summarize(data)
+    low = sorted(files.items(),
+                 key=lambda kv: kv[1]["summary"].get("percent_covered", 100.0))
     print()
-    print("提示：判据是「名字是否出现」，间接调用会被误判。")
-    print("      重点看「数据形态判定 / 配置持久化 / 取数核心」这几类，格式化辅助可以放着。")
+    print(f"== 覆盖最低的 {args.top} 个文件 ==")
+    for path, info in low[: args.top]:
+        print(f"  {info['summary'].get('percent_covered', 0):5.1f}%  {path}")
+
+    if args.check is not None:
+        pct = float(totals.get("percent_covered", 0.0))
+        if pct < args.check:
+            print(f"\nFAIL：总覆盖率 {pct:.1f}% < 门槛 {args.check:.1f}%", file=sys.stderr)
+            return 1
+        print(f"\nOK：总覆盖率 {pct:.1f}% ≥ 门槛 {args.check:.1f}%")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

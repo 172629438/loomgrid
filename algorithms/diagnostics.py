@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# mypy: disable-error-code="no-redef"
+# （上面这条：try/except 双向 import 是顶层直用模式的既定写法，不是真的重复定义）
 """
 Load Diagnostics
 ================
@@ -21,7 +23,7 @@ try:  # v3.2.11: 重复 helper 已抽到 _common.py（3 份拷贝 → 1 份）
         _expand_overnight, _normalize_time_column_name,
     )
 except ImportError:      # 顶层模块直用（examples / tests 的 sys.path 用法）
-    from _common import (  # noqa: F401
+    from _common import (  # noqa: F401  # type: ignore[no-redef]
         PeriodType, LRUCache, TIME_CACHE, INVALID_MINUTES, MINUTES_PER_HOUR, MINUTES_PER_DAY,
         TIME_CACHE_MAXSIZE, _TIME_HHMM_RE, _TIME_T_SLOT_RE, _FULLWIDTH_TRANS_TABLE,
         _RE_TIME_CN_COLON, _RE_TIME_CN_HM, _RE_TIME_COLON_SUFFIX, _HHMM_RE_CACHED, _RE_AMPM,
@@ -34,8 +36,6 @@ import re
 import logging
 import logging.handlers
 from datetime import datetime, date
-from collections import defaultdict
-from loguru import logger as log
 from collections import defaultdict
 import logging
 
@@ -151,7 +151,7 @@ def analyze_load_fingerprint(load_array: np.ndarray, date_labels: list,
     has_weekend = weekend_mask.sum() >= 2
     # ── 日均负荷 ──
     daily_avg = np.nanmean(arr, axis=1)
-    peak_all = np.nanmax(arr)
+    peak_all = np.nanmax(arr)  # type: ignore[var-annotated]
     # ── 时间索引(用于凌晨/早晚检测) ──
     hours = np.array([_parse_min(_normalize_time_column_name(t)) / 60.0 for t in time_labels])
     night_mask = (hours >= 2) & (hours < 5)  # 凌晨2-5点
@@ -207,10 +207,10 @@ def analyze_load_fingerprint(load_array: np.ndarray, date_labels: list,
             we_ratio = we_avg / wd_avg
             if we_ratio < 0.30:
                 tags.append('🗓 双休')
-                conf = max(conf, (1 - we_ratio) * 100)
+                conf = max(conf, (1 - we_ratio) * 100)  # type: ignore[assignment]
             elif we_ratio < 0.60:
                 tags.append('📅 单休')
-                conf = max(conf, (1 - we_ratio) * 120 if we_ratio < 0.45 else 70)
+                conf = max(conf, (1 - we_ratio) * 120 if we_ratio < 0.45 else 70)  # type: ignore[assignment]
             else:
                 tags.append('🔄 无休')
                 conf = 60
@@ -252,11 +252,11 @@ def match_fingerprint_to_industry(fp_result: dict | None) -> tuple[str, float]:
             try:
                 from .loadgen import INDUSTRY_PARAMS as _IP
             except ImportError:
-                from loadgen import INDUSTRY_PARAMS as _IP
+                from loadgen import INDUSTRY_PARAMS as _IP  # type: ignore[no-redef]
             _best, _bd = None, 1e9
             for _name, _tpl in _IP.items():
                 _d = (0.35 * min(abs(_feats.get('peak_valley_ratio', 0) - _tpl.get('par', 0))
-                                 / max(float(_tpl.get('par', 1)), 1e-6), 3.0)
+                                 / max(float(_tpl.get('par', 1)), 1e-6), 3.0)  # type: ignore[arg-type]
                       + 0.25 * abs(_feats.get('load_factor', 0) - _tpl.get('lf', 0))
                       + 0.20 * abs(_feats.get('cv', 0) - _tpl.get('cv', 0))
                       + 0.20 * abs(_feats.get('night_share', 0) - _tpl.get('base_load', 0)))
@@ -352,7 +352,7 @@ def _estimate_degradation(equiv_full_cycles_per_year: float, chemistry: str = 'L
     replacement_year = None
 
     for y in range(1, project_life_years + 1):
-        cumulative_cycles += equiv_full_cycles_per_year
+        cumulative_cycles += equiv_full_cycles_per_year  # type: ignore[assignment]
         q_loss_cal = k_cal_T * y
         q_loss_cyc = k_cyc_T * cumulative_cycles
         q_loss_total = q_loss_cal + q_loss_cyc

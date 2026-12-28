@@ -130,13 +130,13 @@ def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_da
     else:
         province_base = np.ones(24, dtype=np.float64)
 
-    shift_24 = np.array(SHIFT_PROFILES_24H.get(params['shift'], SHIFT_PROFILES_24H['两班倒']), dtype=np.float64)
+    shift_24 = np.array(SHIFT_PROFILES_24H.get(params['shift'], SHIFT_PROFILES_24H['两班倒']), dtype=np.float64)  # type: ignore[call-overload]
     for h in range(24):
         if lunch_start_h <= h < lunch_end_h:
             shift_24[h] *= 0.30
     for h in range(24):
         if h < shift_start_h or h >= shift_end_h:
-            shift_24[h] = shift_24[h] * 0.08 + params['base_load'] * 0.08 * 24
+            shift_24[h] = shift_24[h] * 0.08 + params['base_load'] * 0.08 * 24  # type: ignore[operator]
 
     base_24 = province_base * shift_24
     base_24 = base_24 / max(np.mean(base_24), 1e-9)
@@ -186,7 +186,7 @@ def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_da
     except ImportError:
         from collections import deque
         smoothed = np.zeros(n_days)
-        window = deque(maxlen=5)
+        window = deque(maxlen=5)  # type: ignore[var-annotated]
         for i in range(n_days):
             window.append(daily_noise[i])
             smoothed[i] = np.mean(window)

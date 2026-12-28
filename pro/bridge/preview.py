@@ -646,21 +646,35 @@ class PreviewBridge(QObject):
 
         total = len(s.summaries)
 
-        for offset in range(1, total + 1):
-            idx = (s.current + offset) % total
+        # P-opt-5（v0.6.1）：GroupScheduler 有 2 个绘图槽（线程池 2）。旧实现每个 800ms
+        # tick 只排 1 张，另一槽要空等到下个 tick。现在一个 tick 里把空槽补满。
+        while self.queue.inflight < 2:
+            picked = None
 
-            if (
-                idx in s.selection.no_data
-                or idx in self._preload_seen
-                or self.queue.contains(idx)
-                or self.queue.rendering(idx)
-            ):
-                continue
+            for offset in range(1, total + 1):
+                idx = (s.current + offset) % total
 
-            self._schedule(idx)
-            return
+                if (
+                    idx in s.selection.no_data
+                    or idx in self._preload_seen
+                    or self.queue.contains(idx)
+                    or self.queue.rendering(idx)
+                ):
+                    continue
 
-        self._preload.stop()
+                picked = idx
+                break
+
+            if picked is None:
+                self._preload.stop()
+                return
+
+            self._schedule(picked)
+
+            # 没排进（例如窗口已失活）就停表，避免同一候选被反复挑中死循环。
+            if picked not in self._preload_seen:
+                self._preload.stop()
+                return
 
     def _schedule(self, idx):
         s = self.session

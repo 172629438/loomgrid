@@ -153,7 +153,8 @@ class Config:
     FILE = os.path.join(_CONFIG_HOME, "column_mapping_config.json")
     BACKUP_DIR = os.path.join(_CONFIG_HOME, "config_backups")
     MAX_BACKUPS = 5
-    MAX_WEEKLY_BACKUPS = 3
+    # （P-opt 死代码清理：MAX_WEEKLY_BACKUPS 删掉——全仓没有任何地方写 config_weekly_ 备份，
+    #  那个 while 循环永远不执行。）
     CONFIG_VERSION = 14
 
     _DEFAULT_SEASON_MAP = {
@@ -419,12 +420,9 @@ class Config:
 
     def _maintain_backups(self):
         backups = sorted([f for f in os.listdir(self.BACKUP_DIR) if f.startswith('config_')])
-        daily = [f for f in backups if not f.startswith('config_weekly_')]
-        weekly = [f for f in backups if f.startswith('config_weekly_')]
-        while len(daily) > self.MAX_BACKUPS:
-            os.remove(os.path.join(self.BACKUP_DIR,daily.pop(0)))
-        while len(weekly) > self.MAX_WEEKLY_BACKUPS:
-            os.remove(os.path.join(self.BACKUP_DIR,weekly.pop(0)))
+        # 只保留最近 MAX_BACKUPS 份（历史遗留的 config_weekly_* 也一视同仁地轮转，不再单列）
+        while len(backups) > self.MAX_BACKUPS:
+            os.remove(os.path.join(self.BACKUP_DIR, backups.pop(0)))
 
     def add_map(self, pattern, sheet, mapping):
         if not pattern or not sheet or not mapping:

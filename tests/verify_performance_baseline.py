@@ -68,6 +68,25 @@ def best_of(fn, repeat=1):
     return best, r
 
 
+# ── 相对基线（v0.6.1）──
+# 旧实现把阈值写成固定墙钟秒数（<5s / <6s …）：快机器上过松，慢 CI / 老机器上假红。
+# 现在先量一段固定计算得到本机速度系数，阈值 = 标称秒数 × 系数（夹在 [0.5, 8]）。
+REF_CALIB_S = 0.024   # 参考机（2026-12 开发机）上这段循环的耗时
+
+
+def machine_scale():
+    t0 = time.perf_counter()
+    acc = 0
+    for i in range(400_000):
+        acc += i * 3 % 7
+    d = time.perf_counter() - t0
+    return max(0.5, min(8.0, d / REF_CALIB_S)), d, acc
+
+
+SCALE, CALIB_S, _ = machine_scale()
+print(f"机器速度系数 {SCALE:.2f}（校准循环 {CALIB_S * 1000:.1f} ms，参考 {REF_CALIB_S * 1000:.0f} ms）")
+
+
 tmp = tempfile.mkdtemp(prefix="perf_")
 try:
     # ══════════════════════════════════════════════════════
@@ -82,7 +101,7 @@ try:
     t, (out, ratio) = best_of(
         lambda: _parse_long_to_standard(df_big, "采集时间", "采集时间", "负荷"))
     print(f"  实测 {t:.2f}s（吞吐 {N/t/1000:.0f} k行/秒），丢弃率 {ratio:.2%}")
-    check(f"10 万行解析 < 5s（实 {t:.2f}s）", t < 5.0, f"{t:.2f}s")
+    check(f"10 万行解析 < {5.0 * SCALE:.1f}s（实 {t:.2f}s）", t < 5.0 * SCALE, f"{t:.2f}s")
     check(f"一行没丢（实 {len(out)}/{N}）", len(out) == N, f"{len(out)}")
 
     # ══════════════════════════════════════════════════════
@@ -94,14 +113,14 @@ try:
     t, res = best_of(lambda: compute_segmented_spaces(
         LOAD_Y, TIMES, SEGS, mode="A", billing={"value": 300}), repeat=3)
     print(f"  实测 {t*1000:.0f} ms")
-    check(f"365×96 空间测算 < 1s（实 {t*1000:.0f} ms）", t < 1.0, f"{t:.3f}s")
+    check(f"365×96 空间测算 < {1.0 * SCALE:.1f}s（实 {t*1000:.0f} ms）", t < 1.0 * SCALE, f"{t:.3f}s")
     c, d, cl, dl = res
     check("返回 3 段", len(c) == 3, str(len(c)))
 
     daily = np.minimum(np.sum(np.stack(c), axis=0), np.sum(np.stack(d), axis=0))
     t, cap = best_of(lambda: calc_capacity_for_days(330, daily), repeat=10)
     print(f"  容量反推实测 {t*1000:.2f} ms → {cap:.0f}")
-    check(f"容量反推 < 100ms（实 {t*1000:.2f} ms）", t < 0.1, f"{t:.4f}s")
+    check(f"容量反推 < {100 * SCALE:.0f}ms（实 {t*1000:.2f} ms）", t < 0.1 * SCALE, f"{t:.4f}s")
 
     # ══════════════════════════════════════════════════════
     print()
@@ -123,12 +142,12 @@ try:
 
     t365, s365 = best_of(lambda: plot(LOAD_Y, dates_y, "y"), repeat=2)
     print(f"  365 天：{t365:.2f}s  {s365/1024:.0f} KB")
-    check(f"365 天绘图 < 6s（实 {t365:.2f}s）", t365 < 6.0, f"{t365:.2f}s")
+    check(f"365 天绘图 < {6.0 * SCALE:.1f}s（实 {t365:.2f}s）", t365 < 6.0 * SCALE, f"{t365:.2f}s")
     check("产出图非空（>100 KB）", s365 > 100 * 1024, str(s365))
 
     t31, s31 = best_of(lambda: plot(LOAD_Y[:31], dates_y[:31], "m"), repeat=3)
     print(f"  31 天：{t31:.2f}s  {s31/1024:.0f} KB")
-    check(f"31 天绘图 < 3s（实 {t31:.2f}s）", t31 < 3.0, f"{t31:.2f}s")
+    check(f"31 天绘图 < {3.0 * SCALE:.1f}s（实 {t31:.2f}s）", t31 < 3.0 * SCALE, f"{t31:.2f}s")
 
     # ══════════════════════════════════════════════════════
     print()
@@ -143,7 +162,7 @@ try:
     t, r = best_of(lambda: _scan_file_worker(
         (big, "Sheet1", mapping, None, threading.Event(), None)))
     print(f"  实测 {t:.2f}s")
-    check(f"10 万行 xlsx 扫描 < 15s（实 {t:.2f}s）", t < 15.0, f"{t:.2f}s")
+    check(f"10 万行 xlsx 扫描 < {15.0 * SCALE:.1f}s（实 {t:.2f}s）", t < 15.0 * SCALE, f"{t:.2f}s")
     check("扫描成功且产出分组", isinstance(r, list) and len(r) > 0, str(type(r)))
 finally:
     import shutil
