@@ -16,6 +16,7 @@
 - **`pro_max/model/` 归层**：`preview_model` `dialog_models` `dialog_sessions` `ui_logic` `preview_jobs` `preview_services` 六个顶层模块迁入 `pro_max/model/`。
 - **`professional/actions_extended.py`**：原 `extra_actions.py` / `2` / `3` / `4` 合并为一份（按领域分节）；`analysis/ultra_legacy.py`→`legacy_symbols.py`、`analysis/ultra_ingest_extra.py`→`ingest_helpers.py`。
 - **Pro Max ProfessionalWindow 拆分**：22 个自包含内联组件（Caption/ActionButton/WorkspaceTab/Metric/…）拆到 `pro_max/qml/professional_parts/`；主文件 6,160 → 5,602 行。
+- **QML 单体拆分（Pro）**：`PreviewDialog.qml`（15 个内联组件 → `preview_parts/`，4,754→4,308 行）、`MappingDialog.qml`（9 → `mapping_parts/`，3,876→3,267 行）、`ExportConfirmDialog.qml`（8 → `export_parts/`，3,792→3,637 行）、`strategy/StrategyManager.qml`（17 → `strategy/manager_parts/`，3,667→2,895 行）；拆出的组件以 `property var host` 承接原 `root.`/`dlg.`/`mgr.` 引用。
 - **统一按钮**：`pro/qml/LgBtn.qml` 与 `pro_max/qml/LgButton.qml` 合并为 `qml_kit/LgButton.qml`（Pro 的 variant/size/busy/hoverActive + Pro Max 的 destructive + Button.highlighted/flat 都兼容）。
 - **`qml_kit/` 共享 QML 套件**：Lg* 控件 11 件 + LgButton + StrategyStudio/StrategyStudioChart 单一真源（40 个引用文件带相对 import；`pack_ui_exe` data 表带 `qml_kit`）。
 - **`services/batch_policy.py`**：并行度策略（可用内存 / 超大文件 / Windows 提交内存余量）迁出 `pro`，两端 Runner 共用；two-line 之间不再互相 import。
