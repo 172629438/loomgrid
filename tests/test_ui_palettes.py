@@ -181,10 +181,11 @@ def test_palette_design_language_wired_in_qml():
 
     def read_surface(*parts):
         text = read(*parts)
-        if parts[-1] == 'ProfessionalWindow.qml':
-            parts_dir = ROOT.joinpath(*parts[:-1]) / 'professional_parts'
-            if parts_dir.is_dir():
-                text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts_dir.glob('*.qml')))
+        if str(parts[-1]).endswith('.qml'):
+            root_dir = ROOT.joinpath(*parts[:-1])
+            for parts_dir in sorted(root_dir.glob('*_parts')):
+                if parts_dir.is_dir():
+                    text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts_dir.glob('*.qml')))
         return text
 
     material = (
@@ -196,7 +197,7 @@ def test_palette_design_language_wired_in_qml():
         ('pro', 'qml', 'PreviewDialog.qml'),
         ('pro_max', 'qml', 'Main.qml'),
     ):
-        text = read(*parts)
+        text = read_surface(*parts)
         for key in material:
             assert key in text, (parts, key)
 

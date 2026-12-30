@@ -20,11 +20,11 @@ def _kit(name: str) -> str:
 
 
 def _surface(app: str, name: str) -> str:
-    """ProfessionalWindow 拆出的 professional_parts 算同一界面源。"""
+    """主文件 + 该 app 的 qml 树下所有 *_parts 拆出组件，算同一界面源。"""
     text = _read(app, name)
-    parts = ROOT / app / 'qml' / 'professional_parts'
-    if parts.is_dir():
-        text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts.glob('*.qml')))
+    for parts in sorted((ROOT / app / 'qml').glob('**/*_parts')):
+        if parts.is_dir():
+            text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts.glob('*.qml')))
     return text
 
 
@@ -111,8 +111,8 @@ def test_key_surfaces_use_unified_controls():
     assert 'LgCheck {' in wd and 'LgCombo {' in wd and 'LgSpin {' in wd
     assert 'LgTextField {' in wd
     for app in ('pro', 'pro_max'):
-        assert 'LgTextField {' in _read(app, 'PreviewDialog.qml')
-        assert 'LgCombo {' in _read(app, 'MappingDialog.qml')
+        assert 'LgTextField {' in _surface(app, 'PreviewDialog.qml')
+        assert 'LgCombo {' in _surface(app, 'MappingDialog.qml')
         assert 'LgCombo {' in _surface(app, 'ProfessionalWindow.qml')
 
 

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQml.Models
 import QtQuick.Dialogs as Native
 import "../../qml_kit"
+import "export_parts"
 
 ApplicationWindow {
     id: dlg
@@ -901,213 +902,13 @@ ApplicationWindow {
     // 公共视觉组件
     // ------------------------------------------------------------
 
-    component CaptionText: Text {
-        color: dlg.t.textSecondary
 
-        font.pixelSize: dlg.t.fCaption
 
-        textFormat: Text.PlainText
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
 
-    component BodyText: Text {
-        color: dlg.t.textPrimary
 
-        font.pixelSize: dlg.t.fBody
 
-        textFormat: Text.PlainText
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
 
-    component VerticalRule: Rectangle {
-        implicitWidth: 1
-        implicitHeight: 20
 
-        color: dlg.t.borderSubtle
-    }
-
-    component HeaderCell: Text {
-        height: dlg.headerHeight
-
-        color: dlg.t.textSecondary
-
-        font.pixelSize: dlg.t.fTableHeader
-        font.weight: Font.DemiBold
-
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-
-        leftPadding: 6
-        rightPadding: 6
-
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-    }
-
-    component ValueCell: Text {
-        height: dlg.tableRowHeight
-
-        color: dlg.t.textPrimary
-
-        font.pixelSize: dlg.t.fTable
-
-        leftPadding: 6
-        rightPadding: 6
-
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-    }
-
-    component NumericCell: Item {
-        id: numeric
-
-        required property string valueText
-        required property bool custom
-        required property string tip
-
-        property bool invalid: false
-
-        height: dlg.tableRowHeight
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 2
-
-            radius: dlg.t.radiusCtl
-
-            color: numeric.invalid
-                   ? dlg.t.dangerBg
-                   : numeric.custom
-                     ? dlg.t.selection
-                     : numberHover.hovered
-                       ? dlg.t.surfaceHover
-                       : dlg.t.transparent
-
-            border.width: numeric.invalid ? 1 : 0
-            border.color: dlg.t.danger
-        }
-
-        ValueCell {
-            anchors.fill: parent
-
-            text: numeric.valueText.length > 0
-                  ? numeric.valueText
-                  : "—"
-
-            color: numeric.invalid
-                   ? dlg.t.danger
-                   : numeric.custom
-                     ? dlg.t.accent
-                     : dlg.t.textPrimary
-
-            font.weight: numeric.custom
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            horizontalAlignment: Text.AlignRight
-            rightPadding: 10
-        }
-
-        HoverHandler {
-            id: numberHover
-        }
-
-        ToolTip.visible: numberHover.hovered && !editor.editing
-
-        ToolTip.text: numeric.custom
-                      ? numeric.tip + " · 双击编辑"
-                      : "双击编辑"
-
-        ToolTip.delay: 450
-    }
-
-    component FormField: LgTextField {
-        id: field
-
-        implicitHeight: dlg.t.inputHeight
-
-        color: dlg.t.textPrimary
-        placeholderTextColor: dlg.t.textTertiary
-
-        font.pixelSize: dlg.t.fControl
-
-        selectByMouse: true
-
-        leftPadding: 10
-        rightPadding: 10
-
-        selectionColor: dlg.t.accent
-        selectedTextColor: dlg.t.onAccent
-
-        background: Rectangle {
-            color: dlg.t.surfaceInput
-
-            radius: dlg.t.radiusCtl
-
-            border.width: field.activeFocus ? 2 : 1
-
-            border.color: field.activeFocus
-                          ? dlg.t.focus
-                          : dlg.t.border
-        }
-    }
-
-    component ConfirmPopup: Dialog {
-        id: popup
-        enter: LgPopupIn {}
-        exit: LgPopupOut {}
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-
-        width: Math.min(430, dlg.width - 64)
-
-        modal: true
-        focus: true
-
-        closePolicy: Popup.CloseOnEscape
-
-        padding: 20
-        topPadding: 12
-
-        background: Rectangle {
-            color: dlg.t.surfaceRaised
-
-            radius: dlg.t.radiusPanel
-
-            border.width: 1
-            border.color: dlg.t.border
-        }
-
-        header: Item {
-            implicitHeight: 52
-
-            Text {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-
-                anchors.leftMargin: 20
-                anchors.rightMargin: 20
-                anchors.bottomMargin: 6
-
-                text: popup.title
-
-                color: dlg.t.textPrimary
-
-                font.pixelSize: dlg.t.fDialogTitle
-                font.weight: Font.DemiBold
-
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-            }
-        }
-    }
 
     // ------------------------------------------------------------
     // 主布局
@@ -1376,6 +1177,7 @@ ApplicationWindow {
                     }
 
                     FormField {
+                        host: root
                         id: dirEdit
 
                         Layout.fillWidth: true
@@ -1486,6 +1288,7 @@ ApplicationWindow {
                     spacing: 12
 
                     CaptionText {
+                        host: root
                         id: directoryHint
 
                         Layout.fillWidth: true
@@ -1521,6 +1324,7 @@ ApplicationWindow {
                     }
 
                     CaptionText {
+                        host: root
                         id: backendStats
 
                         Layout.maximumWidth: Math.max(
@@ -1673,6 +1477,7 @@ ApplicationWindow {
                 spacing: dlg.width < 1000 ? 3 : 6
 
                 CaptionText {
+                    host: root
                     visible: dlg.width >= 1010
 
                     text: "生成勾选"
@@ -1727,11 +1532,13 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
+                    host: root
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 CaptionText {
+                    host: root
                     visible: dlg.width >= 1040
 
                     text: "批量修改"
@@ -1785,6 +1592,7 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
+                    host: root
                     visible: dlg.width >= 1000
 
                     Layout.leftMargin: 4
@@ -1863,6 +1671,7 @@ ApplicationWindow {
                     spacing: 0
 
                     HeaderCell {
+                        host: root
                         width: dlg.checkWidth
 
                         text: "选择"
@@ -1877,6 +1686,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.assetWidth
 
                         text: "表号"
@@ -1886,12 +1696,14 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.monthWidth
 
                         text: "月份"
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.multiplierWidth
 
                         text: "倍率"
@@ -1901,6 +1713,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.billingWidth
 
                         text: "容量线"
@@ -1910,6 +1723,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.pathWidth
 
                         text: "文件名预览"
@@ -1919,12 +1733,14 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.highlightWidth
 
                         text: "高亮"
                     }
 
                     HeaderCell {
+                        host: root
                         width: dlg.statusWidth
 
                         text: "状态"
@@ -2229,6 +2045,7 @@ ApplicationWindow {
 
                         // 1. 表号
                         ValueCell {
+                            host: root
                             width: dlg.assetWidth
 
                             text: rowItem.assetText
@@ -2257,6 +2074,7 @@ ApplicationWindow {
 
                         // 2. 月份
                         ValueCell {
+                            host: root
                             width: dlg.monthWidth
 
                             text: rowItem.monthText
@@ -2266,6 +2084,7 @@ ApplicationWindow {
 
                         // 3. 倍率
                         NumericCell {
+                            host: root
                             id: multiplierCell
 
                             width: dlg.multiplierWidth
@@ -2281,6 +2100,7 @@ ApplicationWindow {
 
                         // 4. 容量线
                         NumericCell {
+                            host: root
                             id: billingCell
 
                             width: dlg.billingWidth
@@ -2296,6 +2116,7 @@ ApplicationWindow {
 
                         // 5. 文件名预览
                         ValueCell {
+                            host: root
                             width: dlg.pathWidth
 
                             text: rowItem.previewPath
@@ -2514,6 +2335,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
+                    host: root
                     Layout.alignment: Qt.AlignHCenter
 
                     visible: dlg.api.onlyCustom
@@ -2852,6 +2674,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
+                    host: root
                     text: "·"
 
                     color: dlg.t.textTertiary
@@ -2873,6 +2696,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
+                    host: root
                     visible: dlg.api.onlyCustom
 
                     text: "· 仅显示自定义项，共 "
@@ -2888,6 +2712,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
+                    host: root
                     Layout.maximumWidth: dlg.width * 0.48
 
                     visible: !editor.invalid && dlg.width >= 980
@@ -2898,6 +2723,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
+                    host: root
                     Layout.maximumWidth: dlg.width * 0.52
 
                     visible: editor.invalid
@@ -3016,6 +2842,7 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
+                    host: root
                     Layout.leftMargin: 2
                     Layout.rightMargin: 2
                 }
@@ -3087,6 +2914,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: messageDialog
 
         width: Math.min(460, dlg.width - 80)
@@ -3168,6 +2996,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: issueDialog
 
         width: Math.min(760, dlg.width - 80)
@@ -3195,6 +3024,7 @@ ApplicationWindow {
             }
 
             CaptionText {
+                host: root
                 Layout.fillWidth: true
 
                 text: dlg.api.onlyCustom
@@ -3279,6 +3109,7 @@ ApplicationWindow {
                                 spacing: 3
 
                                 BodyText {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: issueRow.modelData.path
@@ -3297,6 +3128,7 @@ ApplicationWindow {
                                 }
 
                                 CaptionText {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: issueRow.modelData.asset
@@ -3324,6 +3156,7 @@ ApplicationWindow {
                             }
 
                             CaptionText {
+                                host: root
                                 text: "定位"
 
                                 color: dlg.t.accent
@@ -3398,6 +3231,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: multDialog
 
         width: Math.min(410, dlg.width - 80)
@@ -3422,12 +3256,14 @@ ApplicationWindow {
             spacing: 12
 
             BodyText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "输入新的倍率值："
             }
 
             CaptionText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "将修改已选中的 "
@@ -3488,6 +3324,7 @@ ApplicationWindow {
             }
 
             CaptionText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "范围：0.01 ～ 10000000.00"
@@ -3537,6 +3374,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: billDialog
 
         width: Math.min(430, dlg.width - 80)
@@ -3561,12 +3399,14 @@ ApplicationWindow {
             spacing: 12
 
             BodyText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "输入容量值（留空表示删除容量）："
             }
 
             CaptionText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "将修改已选中的 "
@@ -3577,6 +3417,7 @@ ApplicationWindow {
             }
 
             FormField {
+                host: root
                 id: batchBillEdit
 
                 Layout.fillWidth: true
@@ -3631,6 +3472,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: resetDialog
 
         width: Math.min(440, dlg.width - 80)
@@ -3713,6 +3555,7 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ConfirmPopup {
+        host: root
         id: folderNameDialog
 
         width: Math.min(430, dlg.width - 80)
@@ -3741,12 +3584,14 @@ ApplicationWindow {
             spacing: 14
 
             BodyText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "输入文件夹名称："
             }
 
             FormField {
+                host: root
                 id: folderNameEdit
 
                 Layout.fillWidth: true

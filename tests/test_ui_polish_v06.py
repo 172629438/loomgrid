@@ -11,6 +11,16 @@ def _read(*parts: str) -> str:
     return (ROOT.joinpath(*parts)).read_text(encoding='utf-8')
 
 
+def _surface(*parts: str) -> str:
+    """主文件 + 同目录所有 *_parts/*.qml（ProfessionalWindow / PreviewDialog 拆出的组件）。"""
+    text = _read(*parts)
+    if parts and str(parts[-1]).endswith('.qml'):
+        root = ROOT.joinpath(*parts[:-1])
+        for parts_dir in sorted(root.glob('*_parts')):
+            text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts_dir.glob('*.qml')))
+    return text
+
+
 def test_motion_tokens_exist():
     from lgui.theme import theme_map
 
@@ -87,7 +97,7 @@ def test_popup_transitions_wired():
         'PreviewDialog.qml': 5,
     }
     for fn, n in pro.items():
-        text = _read('pro', 'qml', fn)
+        text = _surface('pro', 'qml', fn)
         assert text.count('enter: LgPopupIn {}') >= n, fn
         assert text.count('exit: LgPopupOut {}') >= n, fn
     pmax = {
@@ -102,7 +112,7 @@ def test_popup_transitions_wired():
         'strategy/StrategyWindow.qml': 1,
     }
     for fn, n in pmax.items():
-        text = _read('pro_max', 'qml', fn)
+        text = _surface('pro_max', 'qml', fn)
         assert text.count('enter: LgPopupIn {}') >= n, fn
         assert text.count('exit: LgPopupOut {}') >= n, fn
 
@@ -143,7 +153,7 @@ def test_button_feedback_contract():
     assert 'scale: enabled && down' not in wb
     aux = _read('pro_max', 'qml', 'auxiliary', 'AuxiliaryWindow.qml')
     assert 'theme.pressShift' in aux and 'scale: enabled && down' not in aux
-    pv = _read('pro', 'qml', 'PreviewDialog.qml')
+    pv = _surface('pro', 'qml', 'PreviewDialog.qml')
     assert 'readonly property int motionDur' in pv and 'theme.pressShift' in pv
     pt = _read('pro_max', 'qml', 'PreviewDialog.qml')
     # 设置页签改单一滑动指示条（settingsTabInk），不再每个按钮各画一条下划线。

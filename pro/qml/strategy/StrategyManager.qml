@@ -6,6 +6,7 @@ import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
 import ".."
 import "../../../qml_kit"
+import "manager_parts"
 
 StrategyWindow {
     id: mgr
@@ -95,622 +96,29 @@ StrategyWindow {
     // 通用视觉组件
     // ============================================================
 
-    component Act: StrategyWindow.ActionButton {
-    }
 
-    component Cell: Basic.Label {
-        id: cell
 
-        property var textStyle: theme.fTable
-        property bool strong: false
 
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-        Layout.preferredWidth: 100
 
-        color: theme.textPrimary
 
-        font: typeof textStyle === "number"
-              ? Qt.font({
-                  pixelSize: textStyle,
-                  weight: strong ? Font.DemiBold : Font.Normal
-              })
-              : textStyle
 
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        maximumLineCount: 1
 
-        verticalAlignment: Text.AlignVCenter
 
-        ToolTip.visible: cellHover.hovered && cell.truncated
-        ToolTip.delay: 450
-        ToolTip.text: cell.text
-
-        HoverHandler {
-            id: cellHover
-        }
-    }
-
-    component Head: Cell {
-        textStyle: theme.fTableHeader
-        strong: true
-        color: theme.textSecondary
-    }
-
-    component SectionTitle: Cell {
-        textStyle: theme.fSectionTitle
-        strong: true
-        color: theme.textPrimary
-    }
-
-    component Hint: Cell {
-        textStyle: theme.fCaption
-        color: theme.textSecondary
-    }
-
-    component Divider: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
-
-        implicitHeight: 1
-        color: theme.borderSubtle
-    }
-
-    component VDivider: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.preferredHeight: 20
-
-        implicitWidth: 1
-        implicitHeight: 20
-
-        color: theme.border
-    }
-
-    component Panel: Rectangle {
-        color: theme.surface
-        border.width: 1
-        border.color: theme.borderSubtle
-        radius: theme.radiusPanel
-    }
-
-    component EmptyState: Item {
-        id: emptyState
-
-        property string message: ""
-        property string explanation: ""
-
-        implicitHeight: 76
-        implicitWidth: 160
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: Math.max(0, parent.width - 32)
-            spacing: 6
-
-            Basic.Label {
-                Layout.fillWidth: true
-
-                text: emptyState.message
-                textFormat: Text.PlainText
-
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-
-                color: theme.textSecondary
-
-                font: typeof theme.fBody === "number"
-                      ? Qt.font({ pixelSize: theme.fBody })
-                      : theme.fBody
-            }
-
-            Basic.Label {
-                Layout.fillWidth: true
-
-                visible: emptyState.explanation.length > 0
-
-                text: emptyState.explanation
-                textFormat: Text.PlainText
-
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-
-                color: theme.textTertiary
-
-                font: typeof theme.fCaption === "number"
-                      ? Qt.font({ pixelSize: theme.fCaption })
-                      : theme.fCaption
-            }
-        }
-    }
 
     // 使用几何线段绘制展开指示器，不依赖字体箭头字形。
-    component Chevron: Item {
-        id: chevron
 
-        property bool expanded: false
-        property color strokeColor: theme.textSecondary
-
-        implicitWidth: 16
-        implicitHeight: 16
-
-        rotation: expanded ? 90 : 0
-
-        Rectangle {
-            x: Math.round((chevron.width - 6) / 2)
-            y: Math.round(chevron.height / 2) - 3
-
-            width: 7
-            height: 1.5
-            radius: 0.75
-
-            rotation: 45
-            color: chevron.strokeColor
-            antialiasing: true
-        }
-
-        Rectangle {
-            x: Math.round((chevron.width - 6) / 2)
-            y: Math.round(chevron.height / 2) + 1
-
-            width: 7
-            height: 1.5
-            radius: 0.75
-
-            rotation: -45
-            color: chevron.strokeColor
-            antialiasing: true
-        }
-    }
-
-    component NavRow: Basic.ItemDelegate {
-        id: navRow
-
-        property bool chosen: false
-        property bool province: false
-        property bool expandable: false
-        property bool expanded: false
-
-        signal toggleRequested()
-
-        height: theme.rowHeight
-        implicitHeight: theme.rowHeight
-
-        leftPadding: province ? 32 : 44
-        rightPadding: 10
-
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: navRow.chosen
-                   ? (navRow.hovered
-                      ? theme.selectionHover : theme.selection)
-                   : navRow.down
-                     ? theme.surfacePressed
-                     : navRow.hovered
-                       ? theme.surfaceHover : theme.transparent
-
-            border.width: navRow.visualFocus ? 1 : 0
-            border.color: theme.focus
-
-            Rectangle {
-                visible: navRow.chosen
-
-                width: 3
-                height: 16
-                radius: 1.5
-
-                anchors.left: parent.left
-                anchors.leftMargin: 2
-                anchors.verticalCenter: parent.verticalCenter
-
-                color: theme.accent
-            }
-        }
-
-        contentItem: Cell {
-            text: navRow.text
-
-            strong: navRow.province || navRow.chosen
-            textStyle: navRow.province
-                       ? theme.fBodyStrong : theme.fBody
-
-            color: navRow.chosen || navRow.province
-                   ? theme.textPrimary : theme.textSecondary
-        }
-
-        Basic.ToolButton {
-            id: expander
-
-            visible: navRow.province && navRow.expandable
-
-            width: 26
-            height: 26
-
-            anchors.left: parent.left
-            anchors.leftMargin: 5
-            anchors.verticalCenter: parent.verticalCenter
-
-            hoverEnabled: true
-            focusPolicy: Qt.NoFocus
-
-            Accessible.name: navRow.expanded ? "折叠" : "展开"
-
-            background: Rectangle {
-                radius: theme.radiusCtl
-
-                color: expander.down
-                       ? theme.surfacePressed
-                       : expander.hovered
-                         ? theme.surfaceHover : theme.transparent
-            }
-
-            contentItem: Chevron {
-                expanded: navRow.expanded
-
-                strokeColor: expander.hovered
-                             ? theme.textPrimary
-                             : theme.textSecondary
-            }
-
-            onClicked: navRow.toggleRequested()
-        }
-    }
 
     // ============================================================
     // 策略组表格：管理器和省份编辑器共用
     // ============================================================
 
-    component GroupColumns: RowLayout {
-        id: groupColumns
 
-        property bool header: false
-        property bool editor: false
-        property var record: null
-
-        spacing: 16
-
-        Cell {
-            Layout.preferredWidth: 155
-
-            text: groupColumns.header
-                  ? (groupColumns.editor ? "策略组名称" : "策略组")
-                  : groupColumns.record
-                    ? String(groupColumns.record.name) : ""
-
-            textStyle: groupColumns.header
-                       ? theme.fTableHeader : theme.fTable
-
-            strong: groupColumns.header
-
-            color: groupColumns.header
-                   ? theme.textSecondary : theme.textPrimary
-        }
-
-        Cell {
-            Layout.preferredWidth: 270
-
-            text: groupColumns.header
-                  ? "适用月份"
-                  : groupColumns.record
-                    ? String(groupColumns.record.monthText || "") : ""
-
-            textStyle: groupColumns.header
-                       ? theme.fTableHeader : theme.fTable
-
-            strong: groupColumns.header
-            color: theme.textSecondary
-        }
-
-        Cell {
-            Layout.fillWidth: false
-            Layout.minimumWidth: 64
-            Layout.preferredWidth: 76
-
-            horizontalAlignment: Text.AlignHCenter
-
-            text: groupColumns.header
-                  ? "时段数"
-                  : groupColumns.record
-                    ? String(groupColumns.record.count) : ""
-
-            textStyle: groupColumns.header
-                       ? theme.fTableHeader : theme.fTable
-
-            strong: groupColumns.header
-
-            color: groupColumns.header
-                   ? theme.textSecondary : theme.textPrimary
-        }
-    }
-
-    component GroupTable: Panel {
-        id: groupTable
-
-        property var records: []
-        property int currentIndex: -1
-        property bool editor: false
-
-        signal picked(int index)
-        signal activated(int index)
-
-        implicitHeight: 160
-
-        function revealCurrent() {
-            if (currentIndex >= 0 && currentIndex < groupView.count)
-                groupView.positionViewAtIndex(
-                    currentIndex, ListView.Contain
-                )
-        }
-
-        onCurrentIndexChanged: Qt.callLater(revealCurrent)
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 1
-            spacing: 0
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: theme.rowHeight
-
-                color: theme.surfaceSubtle
-
-                GroupColumns {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 22
-
-                    header: true
-                    editor: groupTable.editor
-                }
-            }
-
-            Divider {}
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: 0
-
-                ListView {
-                    id: groupView
-
-                    anchors.fill: parent
-
-                    clip: true
-                    activeFocusOnTab: true
-                    keyNavigationEnabled: false
-
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    model: groupTable.records
-                    currentIndex: -1
-
-                    onCountChanged: Qt.callLater(groupTable.revealCurrent)
-
-                    ScrollBar.vertical: Basic.ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                    }
-
-                    Keys.onPressed: function(event) {
-                        if (!count)
-                            return
-
-                        const current = groupTable.currentIndex
-
-                        if (event.key === Qt.Key_Up
-                                || event.key === Qt.Key_Down) {
-                            const delta = event.key === Qt.Key_Up ? -1 : 1
-
-                            const next = current < 0
-                                         ? 0
-                                         : Math.max(
-                                               0,
-                                               Math.min(
-                                                   count - 1,
-                                                   current + delta
-                                               )
-                                           )
-
-                            groupTable.picked(next)
-                            positionViewAtIndex(next, ListView.Contain)
-
-                            event.accepted = true
-
-                        } else if ((event.key === Qt.Key_Return
-                                    || event.key === Qt.Key_Enter)
-                                   && current >= 0) {
-                            groupTable.activated(current)
-                            event.accepted = true
-                        }
-                    }
-
-                    delegate: Rectangle {
-                        id: groupRow
-
-                        required property int index
-                        required property var modelData
-
-                        readonly property bool chosen:
-                            groupTable.currentIndex === index
-
-                        width: groupView.width
-                        height: theme.rowHeight
-
-                        color: chosen
-                               ? (rowMouse.containsMouse
-                                  ? theme.selectionHover : theme.selection)
-                               : rowMouse.containsMouse
-                                 ? theme.surfaceHover : theme.transparent
-
-                        Rectangle {
-                            visible: groupRow.chosen
-
-                            width: 3
-                            height: 16
-                            radius: 1.5
-
-                            anchors.left: parent.left
-                            anchors.leftMargin: 2
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            color: theme.accent
-                        }
-
-                        GroupColumns {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 22
-
-                            record: groupRow.modelData
-                        }
-
-                        MouseArea {
-                            id: rowMouse
-
-                            anchors.fill: parent
-                            anchors.rightMargin: 10
-
-                            hoverEnabled: true
-
-                            onClicked: {
-                                groupView.forceActiveFocus()
-                                groupTable.picked(groupRow.index)
-                            }
-
-                            onDoubleClicked: {
-                                groupView.forceActiveFocus()
-                                groupTable.activated(groupRow.index)
-                            }
-                        }
-                    }
-                }
-
-                EmptyState {
-                    anchors.fill: parent
-                    visible: groupView.count === 0
-
-                    message: "此省份尚未配置策略组"
-                }
-            }
-        }
-    }
 
     // ============================================================
     // 时段表格：保留原编辑器列顺序，预览使用 C7 列顺序
     // ============================================================
 
-    component TypeCell: Item {
-        id: typeCell
 
-        property bool header: false
-        property var record: null
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 100
-        Layout.minimumWidth: 0
-        Layout.fillHeight: true
-
-        Head {
-            visible: typeCell.header
-            anchors.fill: parent
-
-            text: "类型"
-        }
-
-        Rectangle {
-            visible: !typeCell.header && typeCell.record !== null
-
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            width: Math.min(
-                parent.width,
-                Math.max(52, typeText.implicitWidth + 18)
-            )
-
-            height: 22
-            radius: theme.radiusCtl
-
-            color: typeCell.record && typeCell.record.charge
-                   ? theme.okBg : theme.warnBg
-
-            Cell {
-                id: typeText
-
-                anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-
-                horizontalAlignment: Text.AlignHCenter
-
-                text: typeCell.record
-                      ? String(typeCell.record.label || "") : ""
-
-                textStyle: theme.fCaption
-                strong: true
-
-                color: typeCell.record && typeCell.record.charge
-                       ? theme.ok : theme.warn
-            }
-        }
-    }
-
-    component PeriodColumns: RowLayout {
-        id: periodColumns
-
-        property bool header: false
-        property bool editor: false
-        property var record: null
-
-        spacing: 16
-
-        TypeCell {
-            visible: !periodColumns.editor
-            header: periodColumns.header
-            record: periodColumns.record
-        }
-
-        Cell {
-            text: periodColumns.header
-                  ? (periodColumns.editor ? "开始" : "开始时间")
-                  : periodColumns.record
-                    ? String(periodColumns.record.start) : ""
-
-            textStyle: periodColumns.header
-                       ? theme.fTableHeader : theme.fMono
-
-            strong: periodColumns.header
-
-            color: periodColumns.header
-                   ? theme.textSecondary : theme.textPrimary
-        }
-
-        Cell {
-            text: periodColumns.header
-                  ? (periodColumns.editor ? "结束" : "结束时间")
-                  : periodColumns.record
-                    ? String(periodColumns.record.end) : ""
-
-            textStyle: periodColumns.header
-                       ? theme.fTableHeader : theme.fMono
-
-            strong: periodColumns.header
-
-            color: periodColumns.header
-                   ? theme.textSecondary : theme.textPrimary
-        }
-
-        TypeCell {
-            visible: periodColumns.editor
-            header: periodColumns.header
-            record: periodColumns.record
-        }
-    }
 
     // ============================================================
     // 只读时间轴
@@ -719,265 +127,7 @@ StrategyWindow {
     // 不在这里执行时段合法性、重叠或月份冲突校验。
     // ============================================================
 
-    component Timeline: Item {
-        id: timeline
 
-        property var rows: []
-
-        readonly property var projection: buildProjection(rows)
-        readonly property var segments: projection.segments
-        readonly property bool incomplete: projection.incomplete
-
-        implicitHeight: 40
-
-        function minuteOfDay(value) {
-            const match = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/
-                          .exec(String(value).trim())
-
-            if (!match)
-                return -1
-
-            const hour = Number(match[1])
-            const minute = Number(match[2])
-            const second = Number(match[3] || 0)
-
-            if (hour > 24 || (hour === 24 && (minute || second)))
-                return -1
-
-            return hour * 60 + minute + second / 60
-        }
-
-        function buildProjection(source) {
-            const result = []
-            let incomplete = false
-
-            function addSegment(start, end, row) {
-                if (end <= start)
-                    return
-
-                result.push({
-                    start: start,
-                    end: end,
-                    charge: row.charge,
-                    description: String(row.label)
-                                 + "  "
-                                 + String(row.start)
-                                 + " - "
-                                 + String(row.end)
-                })
-            }
-
-            for (let i = 0; i < source.length; ++i) {
-                const row = source[i]
-
-                const start = minuteOfDay(row.start)
-                const end = minuteOfDay(row.end)
-
-                if (start < 0 || end < 0 || start === end) {
-                    // 相同起止时间的业务含义由后端决定，不自行推断。
-                    incomplete = true
-                    continue
-                }
-
-                if (end > start) {
-                    addSegment(start, end, row)
-                } else {
-                    // 跨日时段拆成两个可视区间，不标记为冲突。
-                    addSegment(start, 1440, row)
-                    addSegment(0, end, row)
-                }
-            }
-
-            return {
-                segments: result,
-                incomplete: incomplete
-            }
-        }
-
-        Repeater {
-            model: 5
-
-            delegate: Basic.Label {
-                id: axisLabel
-
-                required property int index
-
-                text: ["00", "06", "12", "18", "24"][index]
-
-                x: index === 0
-                   ? 0
-                   : index === 4
-                     ? timeline.width - width
-                     : Math.round(
-                           timeline.width * index / 4 - width / 2
-                       )
-
-                y: 0
-                height: 18
-
-                color: theme.textTertiary
-
-                font: typeof theme.fCaption === "number"
-                      ? Qt.font({ pixelSize: theme.fCaption })
-                      : theme.fCaption
-
-                verticalAlignment: Text.AlignVCenter
-            }
-        }
-
-        Rectangle {
-            id: track
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-
-            height: 16
-
-            radius: theme.radiusCtl
-            color: theme.surfaceSubtle
-
-            border.width: 1
-            border.color: theme.borderSubtle
-
-            clip: true
-
-            Repeater {
-                model: timeline.segments
-
-                delegate: Rectangle {
-                    id: timeSegment
-
-                    required property var modelData
-
-                    x: track.width * modelData.start / 1440
-
-                    width: Math.max(
-                        1,
-                        track.width
-                        * (modelData.end - modelData.start)
-                        / 1440
-                    )
-
-                    height: track.height - 2
-                    y: 1
-
-                    color: modelData.charge
-                           ? theme.ok : theme.warn
-
-                    opacity: segmentHover.hovered ? 1 : 0.82
-
-                    ToolTip.visible: segmentHover.hovered
-                    ToolTip.delay: 200
-                    ToolTip.text: modelData.description
-
-                    HoverHandler {
-                        id: segmentHover
-                    }
-                }
-            }
-
-            Repeater {
-                model: 3
-
-                delegate: Rectangle {
-                    required property int index
-
-                    x: Math.round(track.width * (index + 1) / 4)
-
-                    width: 1
-                    height: track.height
-
-                    color: theme.borderStrong
-                    opacity: 0.6
-                }
-            }
-        }
-    }
-
-    component PeriodPreviewTable: Panel {
-        id: previewTable
-
-        property var rows: []
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 1
-            spacing: 0
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: theme.rowHeight
-
-                color: theme.surfaceSubtle
-
-                PeriodColumns {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 22
-
-                    header: true
-                }
-            }
-
-            Divider {}
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: 0
-
-                ListView {
-                    id: previewList
-
-                    anchors.fill: parent
-
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    model: previewTable.rows
-
-                    ScrollBar.vertical: Basic.ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                    }
-
-                    onModelChanged: positionViewAtBeginning()
-
-                    delegate: Rectangle {
-                        id: previewRow
-
-                        required property int index
-                        required property var modelData
-
-                        width: previewList.width
-                        height: theme.rowHeight
-
-                        color: previewHover.hovered
-                               ? theme.surfaceHover : theme.transparent
-
-                        PeriodColumns {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 22
-
-                            record: previewRow.modelData
-                        }
-
-                        HoverHandler {
-                            id: previewHover
-                        }
-                    }
-                }
-
-                EmptyState {
-                    anchors.fill: parent
-                    visible: previewList.count === 0
-
-                    message: "此策略组尚未配置时段"
-                }
-            }
-        }
-    }
 
     // ============================================================
     // 一级：管理器状态和原有业务入口
@@ -1301,6 +451,7 @@ StrategyWindow {
                 spacing: 6
 
                 Act {
+                    host: root
                     text: "策略管理"
                     variant: mgr.generatorMode ? "quiet" : "primary"
 
@@ -1308,6 +459,7 @@ StrategyWindow {
                 }
 
                 Act {
+                    host: root
                     text: "充放策略生成器"
                     variant: mgr.generatorMode ? "primary" : "quiet"
 
@@ -1315,11 +467,13 @@ StrategyWindow {
                 }
 
                 VDivider {
+                    host: root
                     Layout.leftMargin: 2
                     Layout.rightMargin: 2
                 }
 
                 Act {
+                    host: root
                     text: "新建省份"
                     variant: "quiet"
                     leadingPlus: true
@@ -1328,6 +482,7 @@ StrategyWindow {
                 }
 
                 Act {
+                    host: root
                     text: "重命名"
                     variant: "quiet"
 
@@ -1335,6 +490,7 @@ StrategyWindow {
                 }
 
                 Act {
+                    host: root
                     text: "编辑省份"
                     variant: "quiet"
 
@@ -1344,11 +500,13 @@ StrategyWindow {
                 }
 
                 VDivider {
+                    host: root
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 Act {
+                    host: root
                     id: moreButton
 
                     text: "更多"
@@ -1361,6 +519,7 @@ StrategyWindow {
                     onClicked: moreMenu.open()
 
                     Chevron {
+                        host: root
                         anchors.right: parent.right
                         anchors.rightMargin: 9
                         anchors.verticalCenter: parent.verticalCenter
@@ -1412,7 +571,7 @@ StrategyWindow {
             }
         }
 
-        Divider {}
+        Divider { host: root }
 
         // --------------------------------------------------------
         // 主工作区：左侧导航 / 右侧只读详情
@@ -1583,6 +742,7 @@ StrategyWindow {
                                         visible: mgr.matchesProvince(name)
 
                                         NavRow {
+                                            host: root
                                             width: provinceNode.width
 
                                             text: provinceNode.name
@@ -1626,6 +786,7 @@ StrategyWindow {
                                                    : []
 
                                             delegate: NavRow {
+                                                host: root
                                                 id: groupNode
 
                                                 required property int index
@@ -1662,6 +823,7 @@ StrategyWindow {
                         }
 
                         EmptyState {
+                            host: root
                             anchors.fill: parent
 
                             visible: mgr.matchedProvinceCount === 0
@@ -1695,6 +857,7 @@ StrategyWindow {
                 color: theme.surface
 
                 EmptyState {
+                    host: root
                     anchors.fill: parent
 
                     visible: !mgr.provinceData
@@ -1735,6 +898,7 @@ StrategyWindow {
                             spacing: 5
 
                             Cell {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 25
 
@@ -1751,6 +915,7 @@ StrategyWindow {
                                 spacing: 12
 
                                 Cell {
+                                    host: root
                                     Layout.fillWidth: false
                                     Layout.preferredWidth: implicitWidth
 
@@ -1764,6 +929,7 @@ StrategyWindow {
                                 }
 
                                 Hint {
+                                    host: root
                                     visible: mgr.groups.length > 0
                                              && mgr.missingMonths.length > 0
 
@@ -1782,6 +948,7 @@ StrategyWindow {
                             }
 
                             GroupTable {
+                                host: root
                                 id: managerGroupTable
 
                                 Layout.fillWidth: true
@@ -1809,7 +976,7 @@ StrategyWindow {
                         }
                     }
 
-                    Divider {}
+                    Divider { host: root }
 
                     // ------------------------------------------------
                     // 下半区：时段时间轴和只读明细
@@ -1821,6 +988,7 @@ StrategyWindow {
                         Layout.minimumHeight: 180
 
                         EmptyState {
+                            host: root
                             anchors.fill: parent
 
                             visible: !mgr.previewGroup
@@ -1848,6 +1016,7 @@ StrategyWindow {
                                 spacing: 12
 
                                 SectionTitle {
+                                    host: root
                                     text: mgr.previewGroup
                                           ? mgr.previewGroup.name
                                             + " · 充放时段"
@@ -1855,6 +1024,7 @@ StrategyWindow {
                                 }
 
                                 Hint {
+                                    host: root
                                     Layout.fillWidth: false
                                     Layout.preferredWidth: implicitWidth
 
@@ -1865,6 +1035,7 @@ StrategyWindow {
                             }
 
                             Cell {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 20
 
@@ -1878,6 +1049,7 @@ StrategyWindow {
                             }
 
                             EmptyState {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.minimumHeight: 0
@@ -1889,6 +1061,7 @@ StrategyWindow {
                             }
 
                             Timeline {
+                                host: root
                                 id: managerTimeline
 
                                 Layout.fillWidth: true
@@ -1902,6 +1075,7 @@ StrategyWindow {
                             }
 
                             Hint {
+                                host: root
                                 Layout.preferredHeight: 18
 
                                 visible: !mgr.previewError
@@ -1911,6 +1085,7 @@ StrategyWindow {
                             }
 
                             PeriodPreviewTable {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.minimumHeight: 0
@@ -1925,7 +1100,7 @@ StrategyWindow {
             }
         }
 
-        Divider {}
+        Divider { host: root }
 
         // --------------------------------------------------------
         // 底部操作栏
@@ -1947,6 +1122,7 @@ StrategyWindow {
                 spacing: 8
 
                 Act {
+                    host: root
                     text: "删除省份"
                     variant: "quiet"
 
@@ -1960,6 +1136,7 @@ StrategyWindow {
                 }
 
                 Act {
+                    host: root
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 
@@ -1968,6 +1145,7 @@ StrategyWindow {
                 }
 
                 Act {
+                    host: root
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 
@@ -2118,6 +1296,7 @@ StrategyWindow {
                 spacing: 12
 
                 SectionTitle {
+                    host: root
                     Layout.preferredHeight: 26
 
                     text: "省份: " + provWin.provinceName
@@ -2125,6 +1304,7 @@ StrategyWindow {
                 }
 
                 GroupTable {
+                    host: root
                     id: groupList
 
                     Layout.fillWidth: true
@@ -2150,6 +1330,7 @@ StrategyWindow {
                     spacing: 8
 
                     Act {
+                        host: root
                         text: "添加策略组"
                         leadingPlus: true
 
@@ -2157,6 +1338,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "编辑选中组"
                         enabled: provWin.groupSelected
 
@@ -2164,6 +1346,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "删除选中组"
                         variant: "quiet"
                         enabled: provWin.groupSelected
@@ -2176,13 +1359,14 @@ StrategyWindow {
                     }
                 }
 
-                Divider {}
+                Divider { host: root }
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
 
                     Cell {
+                        host: root
                         text: "月份覆盖:"
                         textStyle: theme.fBodyStrong
                         strong: true
@@ -2199,6 +1383,7 @@ StrategyWindow {
                         }
 
                         Hint {
+                            host: root
                             Layout.fillWidth: false
                             Layout.preferredWidth: implicitWidth
 
@@ -2217,6 +1402,7 @@ StrategyWindow {
                         }
 
                         Hint {
+                            host: root
                             Layout.fillWidth: false
                             Layout.preferredWidth: implicitWidth
 
@@ -2281,7 +1467,7 @@ StrategyWindow {
                 }
             }
 
-            Divider {}
+            Divider { host: root }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -2299,6 +1485,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 88
                         Layout.preferredHeight: theme.primaryHeight
 
@@ -2592,6 +1779,7 @@ StrategyWindow {
                     spacing: 12
 
                     Cell {
+                        host: root
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -2615,6 +1803,7 @@ StrategyWindow {
                 // ------------------------------------------------
 
                 Panel {
+                    host: root
                     Layout.fillWidth: true
                     Layout.preferredHeight: 156
 
@@ -2632,6 +1821,7 @@ StrategyWindow {
                             spacing: 6
 
                             Cell {
+                                host: root
                                 Layout.fillWidth: false
                                 Layout.preferredWidth: implicitWidth
 
@@ -2645,6 +1835,7 @@ StrategyWindow {
                             }
 
                             Act {
+                                host: root
                                 text: "全选"
                                 compact: true
 
@@ -2652,6 +1843,7 @@ StrategyWindow {
                             }
 
                             Act {
+                                host: root
                                 text: "全不选"
                                 compact: true
 
@@ -2659,6 +1851,7 @@ StrategyWindow {
                             }
 
                             Act {
+                                host: root
                                 text: "反选"
                                 compact: true
 
@@ -2666,6 +1859,7 @@ StrategyWindow {
                             }
 
                             VDivider {
+                                host: root
                                 Layout.leftMargin: 6
                                 Layout.rightMargin: 6
                             }
@@ -2674,6 +1868,7 @@ StrategyWindow {
                                 model: 4
 
                                 delegate: Act {
+                                    host: root
                                     required property int index
 
                                     readonly property int q: index + 1
@@ -2698,6 +1893,7 @@ StrategyWindow {
                             }
 
                             Hint {
+                                host: root
                                 Layout.fillWidth: false
                                 Layout.preferredWidth: implicitWidth
 
@@ -2707,7 +1903,7 @@ StrategyWindow {
                             }
                         }
 
-                        Divider {}
+                        Divider { host: root }
 
                         GridLayout {
                             Layout.fillWidth: true
@@ -2759,6 +1955,7 @@ StrategyWindow {
                     spacing: 5
 
                     Cell {
+                        host: root
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -2768,6 +1965,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "添加"
                         compact: true
 
@@ -2775,6 +1973,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "编辑"
                         compact: true
                         enabled: grpWin.hasSelection
@@ -2783,6 +1982,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "删除"
                         compact: true
                         enabled: grpWin.hasSelection
@@ -2791,6 +1991,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "清空"
                         compact: true
                         enabled: grpWin.rows.length > 0
@@ -2799,11 +2000,13 @@ StrategyWindow {
                     }
 
                     VDivider {
+                        host: root
                         Layout.leftMargin: 4
                         Layout.rightMargin: 4
                     }
 
                     Cell {
+                        host: root
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -2813,6 +2016,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "改类型"
                         compact: true
                         enabled: grpWin.hasSelection
@@ -2821,6 +2025,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "经典模板"
                         compact: true
 
@@ -2834,6 +2039,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "夏季模板"
                         compact: true
 
@@ -2852,11 +2058,13 @@ StrategyWindow {
                     }
 
                     VDivider {
+                        host: root
                         Layout.leftMargin: 4
                         Layout.rightMargin: 4
                     }
 
                     Act {
+                        host: root
                         text: "撤销"
                         compact: true
 
@@ -2870,6 +2078,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         text: "重做"
                         compact: true
 
@@ -2888,6 +2097,7 @@ StrategyWindow {
                 // ------------------------------------------------
 
                 Panel {
+                    host: root
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 120
@@ -2908,6 +2118,7 @@ StrategyWindow {
                             color: theme.surfaceSubtle
 
                             PeriodColumns {
+                                host: root
                                 anchors.fill: parent
                                 anchors.leftMargin: 14
                                 anchors.rightMargin: 22
@@ -2917,7 +2128,7 @@ StrategyWindow {
                             }
                         }
 
-                        Divider {}
+                        Divider { host: root }
 
                         Item {
                             id: periodTable
@@ -3075,6 +2286,7 @@ StrategyWindow {
                                     }
 
                                     PeriodColumns {
+                                        host: root
                                         anchors.fill: parent
                                         anchors.leftMargin: 14
                                         anchors.rightMargin: 22
@@ -3086,6 +2298,7 @@ StrategyWindow {
                             }
 
                             EmptyState {
+                                host: root
                                 anchors.fill: parent
 
                                 visible: grpWin.rows.length === 0
@@ -3290,6 +2503,7 @@ StrategyWindow {
                     spacing: 12
 
                     Cell {
+                        host: root
                         text: grpWin.draft.conflict || ""
 
                         textStyle: theme.fBodyStrong
@@ -3299,6 +2513,7 @@ StrategyWindow {
                     }
 
                     Hint {
+                        host: root
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -3310,7 +2525,7 @@ StrategyWindow {
                 }
             }
 
-            Divider {}
+            Divider { host: root }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -3326,10 +2541,12 @@ StrategyWindow {
                     spacing: 8
 
                     Hint {
+                        host: root
                         text: "支持 Ctrl / Shift 多选，拖动可调整顺序"
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 88
                         Layout.preferredHeight: theme.primaryHeight
 
@@ -3339,6 +2556,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 88
                         Layout.preferredHeight: theme.primaryHeight
 
@@ -3388,11 +2606,13 @@ StrategyWindow {
                 spacing: 14
 
                 SectionTitle {
+                    host: root
                     text: batchDialog.title
                     textStyle: theme.fDialogTitle
                 }
 
                 Cell {
+                    host: root
                     text: "将选中的时段改为:"
                     textStyle: theme.fBody
                 }
@@ -3419,6 +2639,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 80
 
                         text: "取消"
@@ -3426,6 +2647,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 80
 
                         text: "确定"
@@ -3536,6 +2758,7 @@ StrategyWindow {
                 spacing: 7
 
                 Cell {
+                    host: root
                     text: "开始时间 (例: 08:30 / 8.5 / 8 30 / 830):"
 
                     textStyle: theme.fBodyStrong
@@ -3565,12 +2788,14 @@ StrategyWindow {
                     spacing: 12
 
                     Cell {
+                        host: root
                         text: "结束时间:"
                         textStyle: theme.fBodyStrong
                         strong: true
                     }
 
                     Cell {
+                        host: root
                         text: "类型:"
                         textStyle: theme.fBodyStrong
                         strong: true
@@ -3611,6 +2836,7 @@ StrategyWindow {
                 }
 
                 Hint {
+                    host: root
                     Layout.topMargin: 5
 
                     text: "支持格式: 08:30 / 8.5 / 8 30 / 830"
@@ -3623,7 +2849,7 @@ StrategyWindow {
                 }
             }
 
-            Divider {}
+            Divider { host: root }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -3643,6 +2869,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 88
                         Layout.preferredHeight: theme.primaryHeight
 
@@ -3652,6 +2879,7 @@ StrategyWindow {
                     }
 
                     Act {
+                        host: root
                         Layout.preferredWidth: 88
                         Layout.preferredHeight: theme.primaryHeight
 

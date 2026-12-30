@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../qml_kit"
+import "mapping_parts"
 
 Dialog {
     id: dlg
@@ -722,681 +723,18 @@ Dialog {
     // 文件内复用控件
     // -----------------------------------------------------------------
 
-    component BodyText: Text {
-        color: theme.textPrimary
-        font.pixelSize: theme.fBody
-        textFormat: Text.PlainText
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
 
-    component CaptionText: Text {
-        color: theme.textSecondary
-        font.pixelSize: theme.fCaption
-        textFormat: Text.PlainText
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
 
-    component SectionText: Text {
-        color: theme.textPrimary
-        font.pixelSize: theme.fSectionTitle
-        font.weight: Font.DemiBold
-        textFormat: Text.PlainText
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
 
-    component HorizontalRule: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
 
-        implicitHeight: 1
-        color: theme.borderSubtle
-    }
 
-    component ChoiceBox: LgCombo {
-        id: choiceBox
 
-        implicitHeight: theme.inputHeight
 
-        font.pixelSize: theme.fControl
-
-        hoverEnabled: true
-
-        palette.text: theme.textPrimary
-        palette.buttonText: theme.textPrimary
-        palette.windowText: theme.textPrimary
-        palette.base: theme.surfaceInput
-        palette.button: theme.surfaceInput
-        palette.highlight: theme.accent
-        palette.highlightedText: theme.onAccent
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: !choiceBox.enabled
-                   ? theme.disabledBg
-                   : choiceBox.down
-                     ? theme.surfacePressed
-                     : choiceBox.hovered
-                       ? theme.surfaceHover
-                       : theme.surfaceInput
-
-            border.width: choiceBox.visualFocus ? 2 : 1
-
-            border.color: choiceBox.visualFocus
-                          ? theme.focus
-                          : choiceBox.hovered && choiceBox.enabled
-                            ? theme.borderStrong
-                            : theme.border
-        }
-
-        contentItem: Text {
-            leftPadding: 6
-            rightPadding: 4
-
-            text: choiceBox.displayText
-            textFormat: Text.PlainText
-
-            font: choiceBox.font
-
-            color: choiceBox.enabled
-                   ? theme.textPrimary
-                   : theme.textDisabled
-
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
-    }
-
-    component CompactCheck: LgCheck {
-        id: compactCheck
-
-        font.pixelSize: theme.fControl
-
-        hoverEnabled: true
-
-        padding: 3
-        spacing: 7
-
-        palette.windowText: theme.textPrimary
-        palette.text: theme.textPrimary
-        palette.highlight: theme.accent
-        palette.highlightedText: theme.onAccent
-
-        contentItem: Text {
-            leftPadding: compactCheck.indicator.width
-                         + compactCheck.spacing
-
-            text: compactCheck.text
-            textFormat: Text.PlainText
-
-            font: compactCheck.font
-
-            color: compactCheck.enabled
-                   ? theme.textPrimary
-                   : theme.textDisabled
-
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
-    }
-
-    component FormatRadio: LgRadio {
-        id: formatRadio
-
-        property string formatValue: ""
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-        Layout.preferredHeight: 31
-
-        ButtonGroup.group: formatGroup
-
-        checked: dlg.fmt === formatValue
-
-        font.pixelSize: theme.fControl
-
-        padding: 4
-        spacing: 8
-
-        hoverEnabled: true
-
-        palette.windowText: theme.textPrimary
-        palette.text: theme.textPrimary
-        palette.highlight: theme.accent
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: formatRadio.down
-                   ? theme.surfacePressed
-                   : formatRadio.hovered && formatRadio.enabled
-                     ? theme.surfaceHover
-                     : theme.transparent
-
-            border.width: formatRadio.visualFocus ? 2 : 0
-            border.color: theme.focus
-        }
-
-        contentItem: Text {
-            leftPadding: formatRadio.indicator.width
-                         + formatRadio.spacing
-
-            text: formatRadio.text
-            textFormat: Text.PlainText
-
-            font.pixelSize: theme.fControl
-
-            font.weight: formatRadio.checked
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            color: formatRadio.enabled
-                   ? theme.textPrimary
-                   : theme.textDisabled
-
-            elide: Text.ElideRight
-            verticalAlignment: Text.AlignVCenter
-        }
-
-        onClicked: dlg.changeFormat(formatValue)
-
-        ToolTip.visible: hovered
-        ToolTip.delay: 650
-        ToolTip.text: text
-    }
-
-    component FieldEditor: RowLayout {
-        id: fieldEditor
-
-        property string caption: ""
-        property string fieldKey: ""
-        property bool optional: false
-        property string tip: ""
-
-        readonly property string selectedValue:
-            dlg.plainValue(dlg.form[fieldKey])
-
-        readonly property bool recommended:
-            dlg.marked(fieldKey, selectedValue)
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-
-        spacing: 10
-
-        function focusEditor() {
-            editor.forceActiveFocus()
-
-            if (editor.enabled && editor.count > 0)
-                editor.popup.open()
-        }
-
-        BodyText {
-            Layout.preferredWidth: 55
-            Layout.maximumWidth: 55
-
-            text: fieldEditor.caption
-
-            color: fieldEditor.enabled
-                   ? theme.textSecondary
-                   : theme.textDisabled
-        }
-
-        ChoiceBox {
-            id: editor
-
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            Layout.preferredWidth: 160
-            Layout.preferredHeight: theme.inputHeight
-
-            model: fieldEditor.optional
-                   ? dlg.optionalCols
-                   : dlg.cols
-
-            currentIndex: {
-                var index = dlg.cols.indexOf(
-                    fieldEditor.selectedValue
-                )
-
-                if (fieldEditor.optional)
-                    return index < 0 ? 0 : index + 1
-
-                return index
-            }
-
-            displayText: {
-                if (!fieldEditor.enabled
-                        && fieldEditor.fieldKey === "time_col") {
-                    return "不使用"
-                }
-
-                if (currentIndex < 0)
-                    return fieldEditor.optional ? "不使用" : "请选择"
-
-                if (fieldEditor.optional && currentIndex === 0)
-                    return "不使用"
-
-                return currentText
-            }
-
-            onActivated: function(index) {
-                if (fieldEditor.optional) {
-                    dlg.api.setField(
-                        fieldEditor.fieldKey,
-                        index === 0
-                        ? ""
-                        : dlg.cols[index - 1]
-                    )
-                } else if (index >= 0 && index < dlg.cols.length) {
-                    dlg.api.setField(
-                        fieldEditor.fieldKey,
-                        dlg.cols[index]
-                    )
-                }
-            }
-
-            ToolTip.visible: hovered
-                             && (fieldEditor.tip.length > 0
-                                 || fieldEditor.recommended
-                                 || fieldEditor.selectedValue.length > 0)
-
-            ToolTip.delay: 550
-
-            ToolTip.text: {
-                var lines = []
-
-                if (fieldEditor.selectedValue.length > 0
-                        && fieldEditor.enabled) {
-                    lines.push(fieldEditor.selectedValue)
-                }
-
-                if (fieldEditor.recommended && fieldEditor.enabled)
-                    lines.push("自动识别")
-
-                if (fieldEditor.tip.length > 0)
-                    lines.push(fieldEditor.tip)
-
-                return lines.join("\n")
-            }
-        }
-    }
 
     // -----------------------------------------------------------------
     // 字段核对表：表头与正文使用相同的列宽计算规则
     // -----------------------------------------------------------------
 
-    component FieldLine: Rectangle {
-        id: fieldLine
-
-        property bool heading: false
-        property int sourceIndex: -1
-        property int viewIndex: -1
-
-        readonly property bool valid:
-            !heading
-            && sourceIndex >= 0
-            && sourceIndex < dlg.cols.length
-
-        readonly property string columnName:
-            valid ? String(dlg.cols[sourceIndex]) : ""
-
-        readonly property var sourceRow:
-            valid ? dlg.rowForColumn(sourceIndex) : ({})
-
-        readonly property bool assigned:
-            valid && dlg.isMapped(columnName)
-
-        readonly property bool autoAssigned:
-            valid && dlg.automaticRole(columnName)
-
-        readonly property bool selected:
-            !heading
-            && viewIndex >= 0
-            && fieldList.currentIndex === viewIndex
-
-        readonly property int nameWidth:
-            Math.max(
-                105,
-                Math.min(235, Math.round(width * 0.18))
-            )
-
-        readonly property int usageWidth:
-            dlg.accumulated ? 156 : 132
-
-        readonly property int typeWidth:
-            Math.max(
-                68,
-                Math.min(105, Math.round(width * 0.11))
-            )
-
-        height: heading
-                ? dlg.fieldHeaderHeight
-                : dlg.fieldRowHeight
-
-        color: heading
-               ? theme.surfaceSubtle
-               : selected
-                 ? rowHover.hovered
-                   ? theme.selectionHover
-                   : theme.selection
-                 : rowHover.hovered
-                   ? theme.surfaceHover
-                   : theme.surface
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 16
-
-            spacing: 8
-
-            // 序号
-            Text {
-                Layout.preferredWidth: 36
-                Layout.minimumWidth: 36
-                Layout.maximumWidth: 36
-
-                text: fieldLine.heading
-                      ? "序号"
-                      : dlg.plainValue(
-                            fieldLine.sourceRow.number !== undefined
-                            && fieldLine.sourceRow.number !== null
-                            ? fieldLine.sourceRow.number
-                            : fieldLine.sourceIndex + 1
-                        )
-
-                color: fieldLine.heading
-                       ? theme.textSecondary
-                       : theme.textTertiary
-
-                font.pixelSize: fieldLine.heading
-                                ? theme.fTableHeader
-                                : theme.fTable
-
-                font.weight: fieldLine.heading
-                             ? Font.DemiBold
-                             : Font.Normal
-
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
-            }
-
-            // 负荷列选择模式：每个字段都可独立勾选。
-            Item {
-                Layout.preferredWidth: 38
-                Layout.minimumWidth: 38
-                Layout.maximumWidth: 38
-                Layout.fillHeight: true
-
-                visible: dlg.multi && dlg.pickingLoads
-
-                Text {
-                    anchors.centerIn: parent
-
-                    visible: fieldLine.heading
-
-                    text: "选择"
-                    color: theme.textSecondary
-
-                    font.pixelSize: theme.fTableHeader
-                    font.weight: Font.DemiBold
-                }
-
-                LgCheck {
-                    id: rowLoadCheck
-
-                    anchors.centerIn: parent
-
-                    visible: !fieldLine.heading
-                    enabled: dlg.editable && fieldLine.valid
-
-                    padding: 2
-
-                    checked: fieldLine.valid
-                             && dlg.isLoad(fieldLine.columnName)
-
-                    palette.highlight: theme.accent
-                    palette.highlightedText: theme.onAccent
-
-                    Accessible.name:
-                        "选择负荷列 " + fieldLine.columnName
-
-                    onToggled: {
-                        if (!fieldLine.valid || !dlg.editable)
-                            return
-
-                        fieldList.currentIndex = fieldLine.viewIndex
-
-                        dlg.api.toggleLoad(
-                            fieldLine.columnName,
-                            checked
-                        )
-                    }
-                }
-            }
-
-            // 字段名称
-            Text {
-                Layout.preferredWidth: fieldLine.nameWidth
-                Layout.minimumWidth: fieldLine.nameWidth
-                Layout.maximumWidth: fieldLine.nameWidth
-
-                text: fieldLine.heading
-                      ? "列名"
-                      : fieldLine.columnName
-
-                color: fieldLine.heading
-                       ? theme.textSecondary
-                       : theme.textPrimary
-
-                font.pixelSize: fieldLine.heading
-                                ? theme.fTableHeader
-                                : theme.fTable
-
-                font.weight: fieldLine.heading
-                             ? Font.DemiBold
-                             : Font.Normal
-
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
-            }
-
-            // 实际映射用途及自动识别标记
-            RowLayout {
-                Layout.preferredWidth: fieldLine.usageWidth
-                Layout.minimumWidth: fieldLine.usageWidth
-                Layout.maximumWidth: fieldLine.usageWidth
-
-                spacing: 6
-
-                Text {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.preferredWidth: 70
-
-                    text: fieldLine.heading
-                          ? "用途"
-                          : dlg.roleText(fieldLine.columnName)
-
-                    color: fieldLine.heading
-                           ? theme.textSecondary
-                           : fieldLine.assigned
-                             ? theme.textPrimary
-                             : theme.textTertiary
-
-                    font.pixelSize: fieldLine.heading
-                                    ? theme.fTableHeader
-                                    : theme.fTable
-
-                    font.weight: fieldLine.heading
-                                 ? Font.DemiBold
-                                 : Font.Normal
-
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                Text {
-                    Layout.preferredWidth: 52
-                    Layout.minimumWidth: 52
-                    Layout.maximumWidth: 52
-
-                    visible: !fieldLine.heading
-                             && fieldLine.autoAssigned
-
-                    text: "自动识别"
-                    color: theme.textTertiary
-
-                    font.pixelSize: theme.fCaption
-
-                    textFormat: Text.PlainText
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                }
-            }
-
-            // 后端推断类型
-            Text {
-                Layout.preferredWidth: fieldLine.typeWidth
-                Layout.minimumWidth: fieldLine.typeWidth
-                Layout.maximumWidth: fieldLine.typeWidth
-
-                text: fieldLine.heading
-                      ? "推断类型"
-                      : dlg.plainValue(fieldLine.sourceRow.dtype)
-
-                color: theme.textSecondary
-
-                font.pixelSize: fieldLine.heading
-                                ? theme.fTableHeader
-                                : theme.fTable
-
-                font.weight: fieldLine.heading
-                             ? Font.DemiBold
-                             : Font.Normal
-
-                textFormat: Text.PlainText
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
-
-            // 三列数据样例
-            Repeater {
-                model: 3
-
-                delegate: Text {
-                    required property int index
-
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.preferredWidth: 90
-
-                    text: fieldLine.heading
-                          ? "样例 " + (index + 1)
-                          : dlg.sampleValue(
-                                fieldLine.sourceRow,
-                                index
-                            )
-
-                    color: fieldLine.heading
-                           ? theme.textSecondary
-                           : theme.textPrimary
-
-                    font.pixelSize: fieldLine.heading
-                                    ? theme.fTableHeader
-                                    : theme.fTable
-
-                    font.weight: fieldLine.heading
-                                 ? Font.DemiBold
-                                 : Font.Normal
-
-                    textFormat: Text.PlainText
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-
-                    HoverHandler {
-                        id: sampleHover
-                    }
-
-                    ToolTip.visible: fieldLine.heading
-                                     && sampleHover.hovered
-
-                    ToolTip.delay: 500
-
-                    ToolTip.text:
-                        "工作表第 "
-                        + (dlg.headerRow + index + 1)
-                        + " 行"
-                }
-            }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-
-            height: 1
-
-            color: fieldLine.heading
-                   ? theme.border
-                   : theme.borderSubtle
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            width: 3
-            height: parent.height - 12
-
-            radius: 1.5
-            color: theme.accent
-
-            visible: fieldLine.selected
-        }
-
-        HoverHandler {
-            id: rowHover
-
-            enabled: !fieldLine.heading
-        }
-
-        TapHandler {
-            enabled: !fieldLine.heading
-                     && fieldLine.valid
-                     && dlg.editable
-
-            onTapped: {
-                fieldList.currentIndex = fieldLine.viewIndex
-                fieldList.forceActiveFocus()
-            }
-
-            onDoubleTapped: {
-                if (dlg.pickingLoads && dlg.multi)
-                    dlg.toggleFieldLoad(fieldLine.sourceIndex)
-            }
-        }
-
-        ToolTip.visible: !heading
-                         && rowHover.hovered
-                         && !rowLoadCheck.hovered
-
-        ToolTip.delay: 750
-
-        ToolTip.text:
-            dlg.sampleTip(columnName, sourceRow)
-            + "\n用途："
-            + dlg.roleText(columnName)
-            + (autoAssigned ? "（自动识别）" : "")
-    }
 
     // -----------------------------------------------------------------
     // 整体布局
@@ -1530,6 +868,7 @@ Dialog {
                                 }
 
                                 BodyText {
+                                    host: root
                                     text: String(step.modelData)
 
                                     color: step.index === 0
@@ -1592,6 +931,7 @@ Dialog {
                     spacing: 10
 
                     BodyText {
+                        host: root
                         id: fileNameText
 
                         Layout.fillWidth: true
@@ -1622,11 +962,13 @@ Dialog {
                     }
 
                     BodyText {
+                        host: root
                         text: "工作表"
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
+                        host: root
                         id: sheetCombo
 
                         Layout.preferredWidth: Math.min(
@@ -1660,6 +1002,7 @@ Dialog {
                     }
 
                     BodyText {
+                        host: root
                         text: "标题行"
                         color: theme.textSecondary
                     }
@@ -1746,6 +1089,7 @@ Dialog {
                     }
 
                     CaptionText {
+                        host: root
                         visible: !!dlg.ui.multi_file
 
                         text: "多文件"
@@ -1782,6 +1126,7 @@ Dialog {
                     spacing: 10
 
                     CaptionText {
+                        host: root
                         text: "CSV 读取参数"
                         font.weight: Font.DemiBold
                     }
@@ -1794,11 +1139,13 @@ Dialog {
                     }
 
                     BodyText {
+                        host: root
                         text: "编码"
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
+                        host: root
                         Layout.preferredWidth: 144
                         Layout.preferredHeight: theme.inputHeight
 
@@ -1822,11 +1169,13 @@ Dialog {
                     }
 
                     BodyText {
+                        host: root
                         text: "分隔符"
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
+                        host: root
                         Layout.preferredWidth: 140
                         Layout.preferredHeight: theme.inputHeight
 
@@ -1854,6 +1203,7 @@ Dialog {
                     }
 
                     CaptionText {
+                        host: root
                         text: "修改读取参数后可刷新列名"
                         color: theme.textTertiary
                     }
@@ -1958,6 +1308,7 @@ Dialog {
                                 spacing: 8
 
                                 SectionText {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "数据格式"
@@ -2018,16 +1369,19 @@ Dialog {
                                 spacing: 1
 
                                 FormatRadio {
+                                    host: root
                                     text: "宽表（多列时间点负荷）"
                                     formatValue: "wide"
                                 }
 
                                 FormatRadio {
+                                    host: root
                                     text: "长表（单列负荷）"
                                     formatValue: "long"
                                 }
 
                                 CompactCheck {
+                                    host: root
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                     Layout.leftMargin: 20
@@ -2073,11 +1427,13 @@ Dialog {
                                 }
 
                                 FormatRadio {
+                                    host: root
                                     text: "转置宽表（日期作为负荷数据列）"
                                     formatValue: "wide_transposed"
                                 }
 
                                 FormatRadio {
+                                    host: root
                                     text: "正向有功示数表"
                                     formatValue: "accumulated"
                                 }
@@ -2118,12 +1474,14 @@ Dialog {
                             }
 
                             HorizontalRule {
+                                host: root
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 5
                             }
 
                             // 字段映射
                             SectionText {
+                                host: root
                                 Layout.fillWidth: true
 
                                 text: "字段映射"
@@ -2137,6 +1495,7 @@ Dialog {
                                 spacing: 9
 
                                 FieldEditor {
+                                    host: root
                                     id: dateField
 
                                     caption: "日期列"
@@ -2146,6 +1505,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
+                                    host: root
                                     id: timeField
 
                                     caption: "时间列"
@@ -2162,6 +1522,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
+                                    host: root
                                     id: assetField
 
                                     caption: "资产列"
@@ -2173,6 +1534,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
+                                    host: root
                                     id: loadField
 
                                     visible: !dlg.multi
@@ -2205,6 +1567,7 @@ Dialog {
 
                             // 多列负荷设置
                             HorizontalRule {
+                                host: root
                                 Layout.topMargin: 5
                                 Layout.bottomMargin: 4
 
@@ -2225,6 +1588,7 @@ Dialog {
                                     spacing: 8
 
                                     SectionText {
+                                        host: root
                                         Layout.fillWidth: true
 
                                         text: dlg.fmt === "accumulated"
@@ -2233,6 +1597,7 @@ Dialog {
                                     }
 
                                     CaptionText {
+                                        host: root
                                         text: "已选择 "
                                               + dlg.selectedLoadCount
                                               + " 列"
@@ -2321,12 +1686,14 @@ Dialog {
                             spacing: 10
 
                             SectionText {
+                                host: root
                                 text: dlg.pickingLoads
                                       ? "选择负荷列"
                                       : "工作表字段"
                             }
 
                             CaptionText {
+                                host: root
                                 visible: dlg.hasColumns
 
                                 text: dlg.cols.length + " 列"
@@ -2335,6 +1702,7 @@ Dialog {
                             }
 
                             CaptionText {
+                                host: root
                                 visible: dlg.hasColumns
                                          && tablePane.width >= 620
 
@@ -2350,6 +1718,7 @@ Dialog {
                             }
 
                             CaptionText {
+                                host: root
                                 visible: dlg.hasColumns
 
                                 text: dlg.pickingLoads
@@ -2366,6 +1735,7 @@ Dialog {
                             }
 
                             CaptionText {
+                                host: root
                                 visible: dlg.hasColumns
                                          && !dlg.pickingLoads
                                          && dlg.unmappedCount > 0
@@ -2492,6 +1862,7 @@ Dialog {
                             }
 
                             CompactCheck {
+                                host: root
                                 id: unmappedOnly
 
                                 visible: !dlg.pickingLoads
@@ -2506,6 +1877,7 @@ Dialog {
                             }
 
                             CompactCheck {
+                                host: root
                                 id: selectedOnly
 
                                 visible: dlg.pickingLoads
@@ -2558,7 +1930,7 @@ Dialog {
                             }
                         }
 
-                        HorizontalRule {}
+                        HorizontalRule { host: root }
 
                         // 不同状态共享同一块可用区域，避免加载时布局跳动。
                         Item {
@@ -2622,6 +1994,7 @@ Dialog {
                                         height: tableFlick.height
 
                                         FieldLine {
+                                            host: root
                                             id: fieldHeader
 
                                             anchors.left: parent.left
@@ -2665,6 +2038,7 @@ Dialog {
                                             model: dlg.filteredIndices.length
 
                                             delegate: FieldLine {
+                                                host: root
                                                 required property int index
 
                                                 width: fieldList.width
@@ -2744,6 +2118,7 @@ Dialog {
                                     spacing: 10
 
                                     BodyText {
+                                        host: root
                                         Layout.fillWidth: true
 
                                         text: {
@@ -2801,6 +2176,7 @@ Dialog {
                                 }
 
                                 BodyText {
+                                    host: root
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: "正在读取列名与样例…"
@@ -2822,12 +2198,14 @@ Dialog {
                                 spacing: 10
 
                                 SectionText {
+                                    host: root
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: "请选择工作表"
                                 }
 
                                 CaptionText {
+                                    host: root
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: "读取工作表后，可在这里核对字段与数据样例。"
@@ -2882,6 +2260,7 @@ Dialog {
                                             spacing: 8
 
                                             SectionText {
+                                                host: root
                                                 Layout.fillWidth: true
 
                                                 text: "列名读取失败"
@@ -2989,6 +2368,7 @@ Dialog {
                                 spacing: 12
 
                                 CaptionText {
+                                    host: root
                                     text: dlg.filteredIndices.length
                                           === dlg.cols.length
                                           ? "共 " + dlg.cols.length + " 列"
@@ -3002,6 +2382,7 @@ Dialog {
                                 }
 
                                 CaptionText {
+                                    host: root
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -3022,6 +2403,7 @@ Dialog {
                                 }
 
                                 CaptionText {
+                                    host: root
                                     visible: dlg.sampleCount > 0
 
                                     text: "样例来源：第 "
@@ -3046,7 +2428,7 @@ Dialog {
             // 4. 固定校验与后端提示
             // ---------------------------------------------------------
 
-            HorizontalRule {}
+            HorizontalRule { host: root }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -3073,6 +2455,7 @@ Dialog {
                     }
 
                     BodyText {
+                        host: root
                         id: validationLabel
 
                         Layout.fillWidth: true
@@ -3116,6 +2499,7 @@ Dialog {
                     }
 
                     CaptionText {
+                        host: root
                         Layout.preferredWidth: Math.min(
                             290,
                             workspace.width * 0.25
@@ -3176,6 +2560,7 @@ Dialog {
                     spacing: 20
 
                     CompactCheck {
+                        host: root
                         id: saveConfig
 
                         text: "保存此配置以便下次自动推荐"
@@ -3184,6 +2569,7 @@ Dialog {
                     }
 
                     CompactCheck {
+                        host: root
                         id: applySheets
 
                         visible: !!dlg.ui.multi_sheet
@@ -3192,6 +2578,7 @@ Dialog {
                     }
 
                     CompactCheck {
+                        host: root
                         id: applyFiles
 
                         visible: !!dlg.ui.multi_file
@@ -3212,7 +2599,7 @@ Dialog {
                 }
             }
 
-            HorizontalRule {}
+            HorizontalRule { host: root }
 
             // ---------------------------------------------------------
             // 6. 固定操作栏
@@ -3426,6 +2813,7 @@ Dialog {
                 }
 
                 CaptionText {
+                    host: root
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
@@ -3437,11 +2825,13 @@ Dialog {
                 }
 
                 CaptionText {
+                    host: root
                     text: dlg.cols.length + " 列"
                 }
             }
 
             CaptionText {
+                host: root
                 Layout.fillWidth: true
 
                 text: "按工作表原始列顺序显示已读取的样例，"
@@ -3723,6 +3113,7 @@ Dialog {
                 }
 
                 CaptionText {
+                    host: root
                     anchors.centerIn: parent
 
                     visible: dlg.sampleCount === 0

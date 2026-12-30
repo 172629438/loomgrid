@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
 import "../../qml_kit"
+import "preview_parts"
 
 ApplicationWindow {
     id: root
@@ -724,579 +725,20 @@ ApplicationWindow {
     // Fluent workspace controls
     // ---------------------------------------------------------------------
 
-    component B: Button {
-        id: button
 
-        property bool primary: false
-        property bool quiet: false
-        property bool selected: false
-        property bool compactButton: false
 
-        property string hint: ""
-        property string displayText: text
 
-        implicitWidth: Math.max(
-            compactButton ? 28 : 32,
-            contentItem.implicitWidth + leftPadding + rightPadding
-        )
 
-        implicitHeight: primary
-            ? theme.primaryHeight
-            : theme.controlHeight
 
-        leftPadding: compactButton ? 5 : 12
-        rightPadding: compactButton ? 5 : 12
-        topPadding: 0
-        bottomPadding: 0
 
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
 
-        font.pixelSize: compactButton
-            ? root.px(theme.fCaption, 12)
-            : root.px(theme.fControl, 13)
 
-        font.weight: primary ? Font.DemiBold : Font.Medium
 
-        readonly property int motionDur: theme.motionOn
-            ? (theme.motionHover || theme.dur1) : 0
 
-        // 预览窗 30+ 个动作按钮共用：只改表面明度 + 文字下沉 1px，不缩放。
 
-        ToolTip.visible: hovered && hint.length > 0
-        ToolTip.text: hint
-        ToolTip.delay: 450
 
-        background: Rectangle {
-            radius: theme.radiusCtl
 
-            color: {
-                if (!button.enabled)
-                    return button.quiet
-                        ? theme.transparent
-                        : theme.disabledBg
 
-                // 主按钮由下方渐变层绘制（上亮下暗）；这里只负责其余变体。
-                if (button.primary)
-                    return theme.transparent
-
-                if (button.down)
-                    return theme.surfacePressed
-
-                if (button.selected)
-                    return button.hovered
-                        ? theme.selectionHover
-                        : theme.selection
-
-                if (button.hovered)
-                    return theme.surfaceHover
-
-                return button.quiet
-                    ? theme.transparent
-                    : theme.surfaceRaised
-            }
-
-            border.width: button.primary || button.quiet ? 0 : 1
-
-            border.color: {
-                if (button.primary || button.quiet)
-                    return theme.transparent
-
-                if (button.selected)
-                    return theme.accent
-
-                return button.hovered
-                    ? theme.borderStrong
-                    : theme.border
-            }
-
-            Behavior on color {
-                ColorAnimation { duration: button.motionDur }
-            }
-
-            Behavior on border.color {
-                ColorAnimation { duration: button.motionDur }
-            }
-
-            // 主按钮材质：竖向强调色渐变 + 悬停提亮/按下压暗覆层。
-            Rectangle {
-                anchors.fill: parent
-                radius: theme.radiusCtl
-                visible: button.enabled && button.primary
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: theme.accentTop }
-                    GradientStop { position: 1.0; color: theme.accentBottom }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: theme.radiusCtl
-                    color: button.down ? theme.accentPressed : theme.accentHover
-                    opacity: button.down ? theme.accentPressAlpha
-                           : button.hovered ? theme.accentHoverAlpha : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: button.motionDur
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-                }
-            }
-
-            // 顶部 1px 高光：主按钮用强调色亮光，次按钮用极淡的刻线。
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: theme.radiusCtl
-                anchors.rightMargin: theme.radiusCtl
-                height: 1
-                color: button.primary ? theme.accentEdge : theme.edgeLight
-                visible: button.enabled && !button.quiet
-                opacity: button.primary ? (button.down ? 0.35 : 0.9)
-                        : (button.down ? 0.25 : 0.85)
-
-                Behavior on opacity {
-                    NumberAnimation { duration: button.motionDur }
-                }
-            }
-
-            // 独立焦点环：2px 间隙 + 2px 描边，不挤压文字。
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -4
-                visible: opacity > 0.01
-                opacity: button.enabled && button.visualFocus ? 1 : 0
-                radius: theme.radiusCtl + 4
-                color: theme.transparent
-                border.width: theme.focusRingWidth
-                border.color: theme.focus
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: button.motionDur
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-        }
-
-        contentItem: Text {
-            text: button.displayText
-            font: button.font
-
-            color: !button.enabled
-                ? theme.textDisabled
-                : button.primary
-                  ? theme.onAccent
-                  : button.selected
-                    ? theme.accent
-                    : theme.textPrimary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-
-            Behavior on color {
-                ColorAnimation { duration: button.motionDur }
-            }
-
-            // 按下时文字随按钮下沉 1px。
-            transform: Translate {
-                y: button.enabled && button.down ? theme.pressShift : 0
-
-                Behavior on y {
-                    NumberAnimation {
-                        duration: button.motionDur
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-        }
-    }
-
-    component HelpButton: B {
-        implicitWidth: 28
-
-        text: "?"
-        quiet: true
-
-        leftPadding: 4
-        rightPadding: 4
-
-        hint: "查看说明"
-
-        Accessible.name: "查看说明"
-    }
-
-    component BodyLabel: Label {
-        color: theme.textPrimary
-        font.pixelSize: root.px(theme.fBody, 13)
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
-
-    component Muted: Label {
-        color: theme.textSecondary
-        font.pixelSize: root.px(theme.fCaption, 12)
-        verticalAlignment: Text.AlignVCenter
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-    }
-
-    component Warning: Label {
-        color: theme.warn
-        font.pixelSize: root.px(theme.fCaption, 12)
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-    }
-
-    component SectionTitle: Label {
-        color: theme.textPrimary
-        font.pixelSize: root.px(theme.fSectionTitle, 14)
-        font.weight: Font.DemiBold
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
-
-    component Rule: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
-        Layout.minimumHeight: 1
-        Layout.maximumHeight: 1
-
-        color: theme.borderSubtle
-    }
-
-    component VerticalRule: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.minimumWidth: 1
-        Layout.maximumWidth: 1
-
-        Layout.preferredHeight: 20
-        Layout.alignment: Qt.AlignVCenter
-
-        color: theme.borderSubtle
-    }
-
-    component Field: LgTextField {
-        id: field
-
-        implicitHeight: theme.inputHeight
-
-        leftPadding: 10
-        rightPadding: 10
-
-        selectByMouse: true
-        hoverEnabled: true
-
-        color: enabled ? theme.textPrimary : theme.textDisabled
-        placeholderTextColor: theme.textTertiary
-
-        font.pixelSize: root.px(theme.fControl, 13)
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: field.enabled
-                ? theme.surfaceInput
-                : theme.disabledBg
-
-            border.width: 1
-
-            border.color: field.activeFocus
-                ? theme.focus
-                : field.hovered
-                  ? theme.borderStrong
-                  : theme.border
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-
-                anchors.leftMargin: 2
-                anchors.rightMargin: 2
-
-                height: 2
-                radius: 1
-
-                visible: field.activeFocus
-                color: theme.accent
-            }
-        }
-    }
-
-    component Choice: LgCombo {
-        implicitHeight: theme.controlHeight
-
-        font.pixelSize: root.px(theme.fControl, 13)
-
-        hoverEnabled: true
-
-        wheelEnabled: false
-    }
-
-    component Check: LgCheck {
-        implicitHeight: theme.controlHeight
-
-        font.pixelSize: root.px(theme.fControl, 13)
-
-        hoverEnabled: true
-
-        leftPadding: 0
-        rightPadding: 2
-    }
-
-    component ColorChip: Button {
-        id: chip
-
-        property color chipColor: "white"
-        property string hint: ""
-
-        implicitWidth: 28
-        implicitHeight: 26
-
-        padding: 0
-
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-
-        ToolTip.visible: hovered && hint.length > 0
-        ToolTip.text: hint + " · " + String(chipColor)
-        ToolTip.delay: 350
-
-        Accessible.name: hint
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: chip.chipColor
-
-            border.width: chip.hovered || chip.visualFocus ? 2 : 1
-
-            border.color: chip.hovered || chip.visualFocus
-                ? theme.accent
-                : theme.borderStrong
-        }
-    }
-
-    component ScopeButtons: RowLayout {
-        id: scopeButtons
-
-        required property string kind
-
-        Layout.fillWidth: true
-
-        spacing: 3
-
-        B {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            compactButton: true
-            leftPadding: 3
-            rightPadding: 3
-
-            text: "应用至当前"
-
-            enabled: root.hasCurrent
-
-            onClicked: root.scopeApply(
-                scopeButtons.kind, "current"
-            )
-        }
-
-        B {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            compactButton: true
-            leftPadding: 3
-            rightPadding: 3
-
-            text: "应用至勾选"
-
-            onClicked: root.scopeApply(
-                scopeButtons.kind, "selected"
-            )
-        }
-
-        B {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            compactButton: true
-            leftPadding: 3
-            rightPadding: 3
-
-            text: "应用至全部"
-
-            onClicked: root.scopeApply(
-                scopeButtons.kind, "all"
-            )
-        }
-
-        B {
-            Layout.preferredWidth: 36
-
-            compactButton: true
-            quiet: true
-
-            leftPadding: 2
-            rightPadding: 2
-
-            text: "撤销"
-
-            onClicked: root.run(
-                scopeButtons.kind === "mult"
-                ? "undoMult" : "undoBill"
-            )
-        }
-    }
-
-    component TemplateEditor: ColumnLayout {
-        id: editor
-
-        required property string operation
-        required property string heading
-        required property string currentValue
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-
-        spacing: 7
-
-        BodyLabel {
-            Layout.fillWidth: true
-
-            text: editor.heading
-            font.weight: Font.DemiBold
-        }
-
-        Muted {
-            Layout.fillWidth: true
-
-            text: "变量：{表号} {年月} {资产} {工作表}"
-        }
-
-        Field {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            text: editor.currentValue
-
-            onTextEdited: {
-                root.run(editor.operation, {value: text})
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            spacing: 6
-
-            B {
-                Layout.fillWidth: true
-
-                text: "表号-年月"
-
-                onClicked: root.run(editor.operation, {
-                    value: root.defaultTemplate
-                })
-            }
-
-            B {
-                Layout.fillWidth: true
-
-                text: "年月"
-
-                onClicked: root.run(editor.operation, {
-                    value: root.monthTemplate
-                })
-            }
-        }
-    }
-
-    component InspectionTab: TabButton {
-        id: inspectionTab
-
-        implicitHeight: 35
-
-        leftPadding: 12
-        rightPadding: 12
-
-        hoverEnabled: true
-
-        font.pixelSize: root.px(theme.fControl, 13)
-        font.weight: checked ? Font.DemiBold : Font.Normal
-
-        background: Rectangle {
-            color: inspectionTab.hovered
-                ? theme.surfaceHover
-                : theme.transparent
-
-            Behavior on color {
-                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-
-                height: theme.indicatorHeight
-                radius: theme.indicatorRadius
-
-                // 选中下划线：从中间向两侧展开 + 淡入，不再硬切。
-                visible: opacity > 0.01
-                opacity: inspectionTab.checked ? 1 : 0
-                scale: inspectionTab.checked ? 1 : 0.6
-                transformOrigin: Item.Bottom
-
-                color: theme.accentTop
-
-                Behavior on opacity {
-                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
-                }
-
-                Behavior on scale {
-                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-
-                visible: inspectionTab.visualFocus
-
-                color: theme.transparent
-                radius: theme.radiusCtl
-
-                border.width: 1
-                border.color: theme.focus
-            }
-        }
-
-        contentItem: Text {
-            text: inspectionTab.text
-            font: inspectionTab.font
-
-            color: inspectionTab.checked
-                ? theme.accent
-                : theme.textSecondary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
 
     // ---------------------------------------------------------------------
     // Context-sensitive shortcuts
@@ -1540,12 +982,14 @@ ApplicationWindow {
             spacing: 10
 
             BodyLabel {
+                host: root
                 text: inputDialog.operation === "newFolder"
                     ? "输入文件夹名称:"
                     : "输入模板名称:"
             }
 
             Field {
+                host: root
                 id: inputField
 
                 Layout.fillWidth: true
@@ -1583,10 +1027,11 @@ ApplicationWindow {
             spacing: 8
 
             BodyLabel {
+                host: root
                 text: "勾选表号:"
             }
 
-            Rule {}
+            Rule { host: root }
 
             ListView {
                 id: assetList
@@ -1604,6 +1049,7 @@ ApplicationWindow {
                 ScrollBar.vertical: ScrollBar {}
 
                 delegate: Check {
+                    host: root
                     required property int index
                     required property string modelData
 
@@ -1772,6 +1218,7 @@ ApplicationWindow {
                             }
 
                             BodyLabel {
+                                host: root
                                 text: step.modelData
 
                                 color: step.index === 1
@@ -1865,6 +1312,7 @@ ApplicationWindow {
                     }
 
                     B {
+                        host: root
                         text: "←"
                         displayText: "←  上一组"
 
@@ -1878,6 +1326,7 @@ ApplicationWindow {
                     }
 
                     BodyLabel {
+                        host: root
                         Layout.preferredWidth: 78
 
                         text: root.v.indexText || "0 / 0"
@@ -1890,6 +1339,7 @@ ApplicationWindow {
                     }
 
                     B {
+                        host: root
                         text: "→"
                         displayText: "下一组  →"
 
@@ -1903,11 +1353,13 @@ ApplicationWindow {
                     }
 
                     VerticalRule {
+                        host: root
                         Layout.leftMargin: 4
                         Layout.rightMargin: 4
                     }
 
                     B {
+                        host: root
                         text: "专业分析"
 
                         hint: "进入专业分析模式（需量管理/峰谷套利/光伏消纳）　Ctrl+P"
@@ -1916,6 +1368,7 @@ ApplicationWindow {
                     }
 
                     B {
+                        host: root
                         text: "设置"
 
                         displayText: root.settingsExpanded && !root.exportView
@@ -2027,6 +1480,7 @@ ApplicationWindow {
                                     spacing: 8
 
                                     SectionTitle {
+                                        host: root
                                         text: "分组"
                                     }
 
@@ -2060,11 +1514,13 @@ ApplicationWindow {
                                     }
 
                                     Muted {
+                                        host: root
                                         text: "状态"
                                     }
                                 }
 
                                 Field {
+                                    host: root
                                     id: searchField
 
                                     Layout.fillWidth: true
@@ -2093,6 +1549,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         id: clearSearch
 
                                         anchors.right: parent.right
@@ -2129,11 +1586,13 @@ ApplicationWindow {
                                     spacing: 8
 
                                     BodyLabel {
+                                        host: root
                                         text: "排序:"
                                         color: theme.textSecondary
                                     }
 
                                     Choice {
+                                        host: root
                                         id: sortCombo
 
                                         Layout.fillWidth: true
@@ -2152,7 +1611,7 @@ ApplicationWindow {
                                 }
                             }
 
-                            Rule {}
+                            Rule { host: root }
 
                             ListView {
                                 id: treeList
@@ -2271,6 +1730,7 @@ ApplicationWindow {
                                             Layout.fillHeight: true
 
                                             B {
+                                                host: root
                                                 anchors.centerIn: parent
 
                                                 visible: row.parentRow
@@ -2506,6 +1966,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     BodyLabel {
+                                        host: root
                                         width: parent.width
 
                                         text: searchField.text.length > 0
@@ -2516,6 +1977,7 @@ ApplicationWindow {
                                     }
 
                                     Muted {
+                                        host: root
                                         width: parent.width
 
                                         text: searchField.text.length > 0
@@ -2527,7 +1989,7 @@ ApplicationWindow {
                                 }
                             }
 
-                            Rule {}
+                            Rule { host: root }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -2540,6 +2002,7 @@ ApplicationWindow {
                                 spacing: 5
 
                                 Muted {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     visible: (root.v.search || "").length > 0
@@ -2556,6 +2019,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     B {
+                                        host: root
                                         text: "全选"
 
                                         hint: "勾选全部可用分组"
@@ -2570,6 +2034,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         id: selectionButton
 
                                         text: "选择"
@@ -2627,6 +2092,7 @@ ApplicationWindow {
                                     }
 
                                     Muted {
+                                        host: root
                                         text: "已选 "
                                             + (root.v.checkedCount || 0)
 
@@ -2676,6 +2142,7 @@ ApplicationWindow {
                                     spacing: 4
 
                                     B {
+                                        host: root
                                         text: "适应窗口"
 
                                         quiet: true
@@ -2698,11 +2165,13 @@ ApplicationWindow {
                                     }
 
                                     VerticalRule {
+                                        host: root
                                         Layout.leftMargin: 2
                                         Layout.rightMargin: 2
                                     }
 
                                     B {
+                                        host: root
                                         Layout.preferredWidth: 30
 
                                         text: "−"
@@ -2726,6 +2195,7 @@ ApplicationWindow {
                                     }
 
                                     BodyLabel {
+                                        host: root
                                         Layout.preferredWidth: 54
 
                                         text: Math.round(
@@ -2743,6 +2213,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         Layout.preferredWidth: 30
 
                                         text: "+"
@@ -2771,6 +2242,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         text: root.exportView
                                             ? "退出查看" : "查看导出效果"
 
@@ -2791,6 +2263,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         id: chartMenuButton
 
                                         Layout.preferredWidth: 30
@@ -3127,6 +2600,7 @@ ApplicationWindow {
                                     }
 
                                     BodyLabel {
+                                        host: root
                                         Layout.alignment: Qt.AlignHCenter
 
                                         text: "正在生成预览…"
@@ -3232,12 +2706,14 @@ ApplicationWindow {
                                         spacing: 8
 
                                         B {
+                                            host: root
                                             text: "重新映射"
 
                                             onClicked: root.showRemap()
                                         }
 
                                         B {
+                                            host: root
                                             visible: root.imageProblem.length > 0
                                                      && root.v.count > 1
 
@@ -3281,7 +2757,7 @@ ApplicationWindow {
 
                                     spacing: 0
 
-                                    Rule {}
+                                    Rule { host: root }
 
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -3310,6 +2786,7 @@ ApplicationWindow {
                                             }
 
                                             InspectionTab {
+                                                host: root
                                                 width: 95
 
                                                 text: "数据摘要"
@@ -3321,6 +2798,7 @@ ApplicationWindow {
                                             }
 
                                             InspectionTab {
+                                                host: root
                                                 width: 95
 
                                                 text: "日期状态"
@@ -3338,6 +2816,7 @@ ApplicationWindow {
                                         }
 
                                         B {
+                                            host: root
                                             Layout.preferredWidth: 30
 
                                             compactButton: true
@@ -3544,12 +3023,14 @@ ApplicationWindow {
                             spacing: 6
 
                             SectionTitle {
+                                host: root
                                 Layout.fillWidth: true
 
                                 text: "图表与输出设置"
                             }
 
                             B {
+                                host: root
                                 Layout.preferredWidth: 30
 
                                 quiet: true
@@ -3567,7 +3048,7 @@ ApplicationWindow {
                             }
                         }
 
-                        Rule {}
+                        Rule { host: root }
 
                         ScrollView {
                             id: paramScroll
@@ -3609,6 +3090,7 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "倍率设置"
@@ -3620,6 +3102,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     BodyLabel {
+                                        host: root
                                         text: "倍率:"
                                     }
 
@@ -3648,15 +3131,18 @@ ApplicationWindow {
                                     }
 
                                     HelpButton {
+                                        host: root
                                         onClicked: root.help("multiplier")
                                     }
                                 }
 
                                 ScopeButtons {
+                                    host: root
                                     kind: "mult"
                                 }
 
                                 Warning {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     visible: !!root.v.customMult
@@ -3665,6 +3151,7 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
@@ -3674,12 +3161,14 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "计费容量线"
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "允许编辑容量线"
@@ -3699,6 +3188,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     BodyLabel {
+                                        host: root
                                         text: "容量值:"
                                     }
 
@@ -3728,11 +3218,13 @@ ApplicationWindow {
                                     }
 
                                     HelpButton {
+                                        host: root
                                         onClicked: root.help("bill_capacity")
                                     }
                                 }
 
                                 ScopeButtons {
+                                    host: root
                                     kind: "bill"
                                 }
 
@@ -3742,6 +3234,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     B {
+                                        host: root
                                         id: peakButton
 
                                         Layout.fillWidth: true
@@ -3797,11 +3290,13 @@ ApplicationWindow {
                                     }
 
                                     HelpButton {
+                                        host: root
                                         onClicked: root.help("show_max_demand")
                                     }
                                 }
 
                                 Warning {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     visible: !!root.v.customBill
@@ -3810,6 +3305,7 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
@@ -3819,6 +3315,7 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "曲线显示"
@@ -3830,6 +3327,7 @@ ApplicationWindow {
                                     spacing: 8
 
                                     Check {
+                                        host: root
                                         Layout.fillWidth: true
 
                                         text: "每日曲线"
@@ -3845,6 +3343,7 @@ ApplicationWindow {
                                     }
 
                                     Check {
+                                        host: root
                                         Layout.fillWidth: true
 
                                         text: "平均曲线"
@@ -3861,6 +3360,7 @@ ApplicationWindow {
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "显示最大需量"
@@ -3882,6 +3382,7 @@ ApplicationWindow {
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "标记异常值（零/负）"
@@ -3901,10 +3402,12 @@ ApplicationWindow {
                                     spacing: 6
 
                                     BodyLabel {
+                                        host: root
                                         text: "日期突出:"
                                     }
 
                                     Choice {
+                                        host: root
                                         id: highlightCombo
 
                                         Layout.fillWidth: true
@@ -3954,11 +3457,13 @@ ApplicationWindow {
                                     }
 
                                     HelpButton {
+                                        host: root
                                         onClicked: root.help("highlight_mode")
                                     }
                                 }
 
                                 Muted {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "Ctrl+1～4 日期突出"
@@ -3988,12 +3493,14 @@ ApplicationWindow {
                                         spacing: 8
 
                                         Warning {
+                                            host: root
                                             Layout.fillWidth: true
 
                                             text: root.bridge.installText || ""
                                         }
 
                                         B {
+                                            host: root
                                             Layout.alignment: Qt.AlignLeft
 
                                             text: root.bridge.installing
@@ -4020,10 +3527,12 @@ ApplicationWindow {
                                     spacing: 4
 
                                     Muted {
+                                        host: root
                                         text: "工作日:"
                                     }
 
                                     ColorChip {
+                                        host: root
                                         chipColor:
                                             root.opts.weekday_color
                                             || "#FFFFFF"
@@ -4042,10 +3551,12 @@ ApplicationWindow {
                                     }
 
                                     Muted {
+                                        host: root
                                         text: "周末:"
                                     }
 
                                     ColorChip {
+                                        host: root
                                         chipColor:
                                             root.opts.weekend_color
                                             || "#E8F4FF"
@@ -4064,10 +3575,12 @@ ApplicationWindow {
                                     }
 
                                     Muted {
+                                        host: root
                                         text: "节假日:"
                                     }
 
                                     ColorChip {
+                                        host: root
                                         chipColor:
                                             root.opts.holiday_color
                                             || "#FFE8E8"
@@ -4087,6 +3600,7 @@ ApplicationWindow {
                                     spacing: 8
 
                                     BodyLabel {
+                                        host: root
                                         Layout.preferredWidth: 90
 
                                         text: "周末线宽:"
@@ -4120,6 +3634,7 @@ ApplicationWindow {
                                     spacing: 8
 
                                     BodyLabel {
+                                        host: root
                                         Layout.preferredWidth: 90
 
                                         text: "节假日线宽:"
@@ -4148,6 +3663,7 @@ ApplicationWindow {
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "周末浅灰背景"
@@ -4167,10 +3683,12 @@ ApplicationWindow {
                                     spacing: 8
 
                                     BodyLabel {
+                                        host: root
                                         text: "图例位置:"
                                     }
 
                                     Choice {
+                                        host: root
                                         id: legendCombo
 
                                         Layout.fillWidth: true
@@ -4193,6 +3711,7 @@ ApplicationWindow {
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "暗色图表背景"
@@ -4207,6 +3726,7 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
@@ -4216,6 +3736,7 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "省份与策略"
@@ -4227,10 +3748,12 @@ ApplicationWindow {
                                     spacing: 6
 
                                     BodyLabel {
+                                        host: root
                                         text: "省份:"
                                     }
 
                                     Choice {
+                                        host: root
                                         id: provinceCombo
 
                                         Layout.fillWidth: true
@@ -4248,6 +3771,7 @@ ApplicationWindow {
                                     }
 
                                     HelpButton {
+                                        host: root
                                         onClicked: root.help("province")
                                     }
                                 }
@@ -4258,6 +3782,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4267,6 +3792,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4279,6 +3805,7 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
@@ -4288,16 +3815,19 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "输出设置"
                                 }
 
                                 BodyLabel {
+                                    host: root
                                     text: "输出目录:"
                                 }
 
                                 Field {
+                                    host: root
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -4318,6 +3848,7 @@ ApplicationWindow {
                                     spacing: 5
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4329,6 +3860,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4346,6 +3878,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4358,6 +3891,7 @@ ApplicationWindow {
                                 }
 
                                 Check {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "按表号创建子文件夹"
@@ -4372,6 +3906,7 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
@@ -4381,6 +3916,7 @@ ApplicationWindow {
                                 // -----------------------------------------
 
                                 TemplateEditor {
+                                    host: root
                                     id: titleEdit
 
                                     operation: "title"
@@ -4391,6 +3927,7 @@ ApplicationWindow {
                                 }
 
                                 Muted {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     visible: text.length > 0
@@ -4399,11 +3936,13 @@ ApplicationWindow {
                                 }
 
                                 Rule {
+                                    host: root
                                     Layout.topMargin: 3
                                     Layout.bottomMargin: 3
                                 }
 
                                 TemplateEditor {
+                                    host: root
                                     id: filenameEdit
 
                                     operation: "filename"
@@ -4414,6 +3953,7 @@ ApplicationWindow {
                                 }
 
                                 Warning {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: root.v.filenameWarning || ""
@@ -4461,6 +4001,7 @@ ApplicationWindow {
                     spacing: 10
 
                     BodyLabel {
+                        host: root
                         text: "已选择 "
                             + (root.v.checkedCount || 0)
                             + " 组"
@@ -4469,6 +4010,7 @@ ApplicationWindow {
                     }
 
                     VerticalRule {
+                        host: root
                         Layout.leftMargin: 2
                         Layout.rightMargin: 2
                     }
@@ -4478,6 +4020,7 @@ ApplicationWindow {
                     // -----------------------------------------------------
 
                     B {
+                        host: root
                         id: templateButton
 
                         text: "模板"
@@ -4527,12 +4070,14 @@ ApplicationWindow {
                                 spacing: 9
 
                                 SectionTitle {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "参数模板:"
                                 }
 
                                 Choice {
+                                    host: root
                                     id: templateCombo
 
                                     Layout.fillWidth: true
@@ -4553,9 +4098,10 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rule {}
+                                Rule { host: root }
 
                                 B {
+                                    host: root
                                     Layout.fillWidth: true
 
                                     text: "保存为模板"
@@ -4577,6 +4123,7 @@ ApplicationWindow {
                                     spacing: 6
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4589,6 +4136,7 @@ ApplicationWindow {
                                     }
 
                                     B {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -4609,6 +4157,7 @@ ApplicationWindow {
                     // -----------------------------------------------------
 
                     B {
+                        host: root
                         id: dataButton
 
                         text: "数据工具"
@@ -4686,6 +4235,7 @@ ApplicationWindow {
                     }
 
                     Muted {
+                        host: root
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
 
@@ -4699,6 +4249,7 @@ ApplicationWindow {
                     }
 
                     Muted {
+                        host: root
                         visible: root.width >= 1180 && !root.busy
 
                         text: "下一步：生成确认"
@@ -4711,6 +4262,7 @@ ApplicationWindow {
                     // -----------------------------------------------------
 
                     B {
+                        host: root
                         Layout.preferredWidth: 82
 
                         text: "上一步"
@@ -4725,6 +4277,7 @@ ApplicationWindow {
                     }
 
                     B {
+                        host: root
                         Layout.preferredWidth: 82
 
                         text: "取消"
@@ -4733,6 +4286,7 @@ ApplicationWindow {
                     }
 
                     B {
+                        host: root
                         id: generateButton
 
                         Layout.preferredWidth: 112
