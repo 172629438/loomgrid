@@ -24,6 +24,7 @@
   余下：SAM 详细电池模型（BatteryStateful，显式效率参数）、Pvsamv1/grid、HOMER Grid（无授权）。—— 最高优先。
 - ⬜ **不确定性进报告**：tornado/MC 接进 GUI 与报告模板（现在是算法层能力）。
 - ✅ **8760 点月度需量耗时**（v3.2.13 实测）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.2–82.7 s，optimal=True**（两次实测都是求解器最优，非时限可行）。
+  2026-12-30：**LP 松弛优先精确加速**上线 —— 松弛解满足充放/购售互补条件时即为 MILP 最优解直接采用，冲突才回退 MILP；8760 点月度需量+变压器案例 **2.2 s、optimal=True**，96 点典型日 ~20ms→4.7ms。
   若未来更慢 → 按日分块 + 日间 SOC 边界衔接。
 
 ## P2 · 数据护城河（电价）
@@ -45,7 +46,7 @@
 ## P4 · 交付层
 
 - ⬜ 报告：METHODOLOGY 引用、假设列表、敏感性、可溯源数字。
-- ⬜ 批量测算（CLI 已起步：demo / run）。
+- ✅ 批量测算 CLI（2026-12-30）：`demo / run / sweep / sensitivity / trace / npv / batch`；`batch pro|pro_max <files...> --out DIR` 直接走无头出图管线（Pro / Pro Max 实测各出图 1 张 + HTML 报告）；`sweep` 输出容量 Pareto 前沿，`sensitivity` 输出 tornado + Monte Carlo。
 - ✅ PyPI 发布：`loomgrid-algos` 3.2.4 已上架（2026-12-24），3.2.5 已发（2026-12-28）→ https://pypi.org/project/loomgrid-algos/
 - ⬜ 桌面版（Ultra/Fusion）接入新算法能力。
 

@@ -1043,6 +1043,12 @@ ApplicationWindow {
                              ? Font.DemiBold
                              : Font.Normal
 
+                Behavior on color {
+                    ColorAnimation {
+                        duration: theme.motionOn ? (theme.motionHover || theme.dur1) : 0
+                    }
+                }
+
                 textFormat: Text.PlainText
                 verticalAlignment: Text.AlignVCenter
             }
@@ -1067,6 +1073,12 @@ ApplicationWindow {
                      ? theme.surfaceHover
                      : theme.transparent
 
+            Behavior on color {
+                ColorAnimation {
+                    duration: theme.motionOn ? (theme.motionHover || theme.dur1) : 0
+                }
+            }
+
             border.width: tab.visualFocus ? 1 : 0
             border.color: theme.focus
 
@@ -1078,11 +1090,28 @@ ApplicationWindow {
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
 
-                height: 3
-                radius: 1.5
+                height: theme.indicatorHeight
+                radius: theme.indicatorRadius
 
-                visible: tab.checked
-                color: theme.accent
+                visible: opacity > 0.01
+                opacity: tab.checked ? 1 : 0
+                scale: tab.checked ? 1 : 0.6
+                transformOrigin: Item.Bottom
+                color: theme.accentTop
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
     }
@@ -3246,9 +3275,31 @@ ApplicationWindow {
                 color: theme.bg
 
                 StackLayout {
+                    id: pageStack
                     anchors.fill: parent
 
                     currentIndex: win.currentPage
+
+                    opacity: 1
+
+                    // 页面切换只做一次 140ms 淡入，避免硬切；不移动整页造成布局抖动。
+                    onCurrentIndexChanged: {
+                        if (!theme.motionOn) {
+                            opacity = 1
+                            return
+                        }
+                        pageReveal.restart()
+                    }
+
+                    NumberAnimation {
+                        id: pageReveal
+                        target: pageStack
+                        property: "opacity"
+                        from: 0.35
+                        to: 1
+                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                        easing.type: Easing.OutCubic
+                    }
 
                     // ═══════════════════════════════════════════════════
                     // 业务视图 1：导入数据
@@ -3630,6 +3681,7 @@ ApplicationWindow {
                                     spacing: 10
 
                                     StackLayout {
+                                        id: mainTabStack
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
 
@@ -3637,6 +3689,26 @@ ApplicationWindow {
                                         Layout.minimumHeight: 0
 
                                         currentIndex: mainTabs.currentIndex
+
+                                        opacity: 1
+
+                                        onCurrentIndexChanged: {
+                                            if (!theme.motionOn) {
+                                                opacity = 1
+                                                return
+                                            }
+                                            mainTabReveal.restart()
+                                        }
+
+                                        NumberAnimation {
+                                            id: mainTabReveal
+                                            target: mainTabStack
+                                            property: "opacity"
+                                            from: 0.35
+                                            to: 1
+                                            duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                            easing.type: Easing.OutCubic
+                                        }
 
                                         // ───────── 月度汇总 ─────────
 

@@ -42,6 +42,9 @@ from dataclasses import dataclass
 
 
 
+# 仅测试/对拍用：置 True 强制完整 MILP 路径（不走 LP 松弛优先），默认关闭。
+_FORCE_MILP = False
+
 BESS_SOC_MIN = 0.05
 
 
@@ -551,10 +554,36 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         (np.concatenate(_v_parts), (np.concatenate(_r_parts), np.concatenate(_c_parts))),
         shape=(n_rows, n_vars),
     ).tocsr()
-    res = _milp(c=c, integrality=integrality,
-                bounds=Bounds(lb, ub),
-                constraints=LinearConstraint(_A, con_lb, con_ub),
-                options={'time_limit': 120})   # v2.22fix: 防止大问题挂死GUI   # v2.22fix: 防止大问题挂死GUI
+    _bounds = Bounds(lb, ub)
+    _constraints = LinearConstraint(_A, con_lb, con_ub)
+
+    # 2026-12-30: LP 松弛优先（精确加速，不改可行域）。
+    # 整型变量放宽后得到 MILP 最优值的上界；若松弛解本身满足「充放互斥」
+    # 与「购售互斥」（同一时段没有同时充放/同时购售），它就是一个 MILP
+    # 可行解 —— 上界由可行解达到，必为最优，无需进入 8760 个二值变量的
+    # 分支定界（月度需量 8760 点曾实测 82s）。只有出现互斥冲突时才退回
+    # 完整 MILP；因此结果与直接解 MILP 一致，不是启发式近似。
+    res = None
+    if not _FORCE_MILP:
+        _lp_res = _milp(c=c, integrality=np.zeros(n_vars),
+                        bounds=_bounds, constraints=_constraints,
+                        options={'time_limit': 120})
+        if _lp_res.status == 0 and _lp_res.x is not None:
+            _x = _lp_res.x
+            _tol = 1e-7 * max(1.0, float(Pmax),
+                               (float(np.max(max_in)) if T else 0.0))
+            _ch0, _dis0 = _x[:T], _x[T:2 * T]
+            _gi0, _go0 = _x[gi:go], _x[go:gm]
+            _clean = bool(
+                np.all(np.minimum(_ch0, _dis0) <= _tol)
+                and np.all(np.minimum(_gi0, _go0) <= _tol)
+            )
+            if _clean:
+                res = _lp_res
+    if res is None:
+        res = _milp(c=c, integrality=integrality,
+                    bounds=_bounds, constraints=_constraints,
+                    options={'time_limit': 120})   # v2.22fix: 防止大问题挂死GUI
 
     if res.x is not None and res.status in (0, 1):
         x = res.x
@@ -574,7 +603,10 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         baseline_demand_cost = 0.0
         demand_cost = 0.0
 
-        extra = {'grid_in': grid_in, 'grid_out': grid_out}
+        # allow_export 进结果：trace.dispatch_breakdown 对账时要知道无储能基准
+        # 是否允许反送售电（False 时基准不能计售电抵扣，见 CORE-P2-4）。
+        extra = {'grid_in': grid_in, 'grid_out': grid_out,
+                 'allow_export': allow_export}
         peak = float(grid_in.max())
         if n_peak:
             groups = _midx if _midx is not None else np.zeros(T, dtype=int)

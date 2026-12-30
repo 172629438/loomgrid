@@ -13,6 +13,8 @@ MenuBar {
     required property bool canStart
 
     required property bool darkMode
+    // 配色套件：obsidian / jade / copper / steel（默认曜石黄铜）
+    property string paletteName: "obsidian"
     required property bool compactMode
     required property bool logExpanded
     // -1 跟随设计系统 / 0 标准 / 1 紧凑（三档菜单的勾选态要靠它）
@@ -28,6 +30,7 @@ MenuBar {
 
     signal toggleThemeRequested()
     signal followSystemThemeRequested()
+    signal paletteRequested(string key)
     signal toggleLogRequested()
     signal densityRequested(bool compact)
     signal densityFollowRequested()
@@ -223,6 +226,44 @@ MenuBar {
                 onTriggered: {
                     if (!root.darkMode)
                         root.toggleThemeRequested()
+                }
+            }
+
+            MenuSeparator {}
+
+            Menu {
+                title: "配色"
+
+                MenuItem {
+                    text: "曜石黄铜"
+                    checkable: true
+                    autoExclusive: true
+                    checked: root.paletteName === "obsidian"
+                    onTriggered: root.paletteRequested("obsidian")
+                }
+
+                MenuItem {
+                    text: "墨玉青"
+                    checkable: true
+                    autoExclusive: true
+                    checked: root.paletteName === "jade"
+                    onTriggered: root.paletteRequested("jade")
+                }
+
+                MenuItem {
+                    text: "赤铜岩"
+                    checkable: true
+                    autoExclusive: true
+                    checked: root.paletteName === "copper"
+                    onTriggered: root.paletteRequested("copper")
+                }
+
+                MenuItem {
+                    text: "冷钢蓝"
+                    checkable: true
+                    autoExclusive: true
+                    checked: root.paletteName === "steel"
+                    onTriggered: root.paletteRequested("steel")
                 }
             }
         }

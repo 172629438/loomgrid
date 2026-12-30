@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import math
 import logging
 from enum import Enum
 
@@ -691,7 +690,6 @@ def calc_pv_hourly_output(city: str, month: int, capacity_kw: float = 0,
     elif algorithm == PVAlgorithm.PVLIB:
         # v3.2fix: pvlib 工程级光伏建模(CEC单二极管)
         try:
-            import pvlib
             from pvlib.location import Location
             from pvlib.pvsystem import PVSystem, retrieve_sam
             from pvlib.modelchain import ModelChain

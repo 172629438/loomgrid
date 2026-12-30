@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import copy
 import logging
+import re
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
+
+import numpy as np
 
 from PySide6.QtCore import (
     QObject,
@@ -31,8 +34,8 @@ from pro_max.professional.exports import (
 )
 from pro_max.professional.model import (
     ProfessionalModel,
-    ProfessionalOptions,
     SourceGroup,
+    resample_load,
 )
 from pro_max.professional.presentation import (
     daily_table,
@@ -73,6 +76,18 @@ class _JobSignals(QObject):
     finished = Signal(int, object)
     failed = Signal(int, str)
     progress = Signal(int, int, int)
+
+
+def _dialog_month_key(key: Any, item: Any = None) -> str:
+    """work_data/work_dict 的键（asset|YYYY-MM）→ 弹窗模型使用的 YYYY-MM。"""
+    month = str(getattr(item, "month", "") or "").strip()
+    if not month:
+        month = str(key or "").strip()
+    month = month.rsplit("|", 1)[-1].strip().replace("/", "-")
+    match = re.match(r"^(\d{4})-(\d{1,2})", month)
+    if match:
+        return f"{int(match.group(1)):04d}-{int(match.group(2)):02d}"
+    return month
 
 
 class _Worker(QRunnable):
@@ -165,6 +180,7 @@ class ProfessionalBridge(QObject):
         self._pending_options: dict[str, Any] = {}
         self._pending_sync: dict[str, Any] = {}
         self._pending_reload = False
+        self._pending_actions: list[tuple[str, dict[str, Any]]] = []
 
         self._settings_cache: dict[int, dict] = {}
 
@@ -450,6 +466,7 @@ class ProfessionalBridge(QObject):
         self._set_progress(-1)
 
         if cancelled:
+            self._pending_actions.clear()
             self._set_status("已取消")
         else:
             self._model = result.model
@@ -487,6 +504,14 @@ class ProfessionalBridge(QObject):
             self._param_timer.start()
             return
 
+        if not cancelled and self._pending_actions:
+            auto_demand_after = self._job_auto_demand
+            if self._start_pending_action():
+                if auto_demand_after and self._busy:
+                    # reload 的需量统计没来得及启动：动作进行中/完成后补上
+                    self._demand_timer.start()
+                return
+
         if not cancelled and self._job_auto_econ:
             self._econ_timer.start()
 
@@ -504,6 +529,7 @@ class ProfessionalBridge(QObject):
 
         self._active_token = 0
         self._cancel_event = None
+        self._pending_actions.clear()
 
         self._set_busy(False)
         self._set_progress(-1)
@@ -522,7 +548,7 @@ class ProfessionalBridge(QObject):
             self._param_timer.start()
 
     @Slot(str)
-    def open(self, mode: str) -> None:
+    def open(self, mode: str, pending_action: dict | None = None) -> None:
         if mode not in {"A", "B", "C"}:
             self._warn("专业模式必须是 A、B 或 C")
             return
@@ -540,6 +566,10 @@ class ProfessionalBridge(QObject):
         self._model = ProfessionalModel(mode, self._services)
         self._state = {}
         self._last_proposal = ""
+        self._pending_actions = []
+        queued = self._normalise_pending_action(pending_action)
+        if queued is not None:
+            self._pending_actions.append(queued)
 
         self._opened = True
 
@@ -549,6 +579,26 @@ class ProfessionalBridge(QObject):
 
         self._cap_timer.start()
         self.reload()
+
+        # reload 没提交（例如预览快照读取失败，已 message error）→ 不执行排队动作
+        if self._pending_actions and not self._busy:
+            self._pending_actions = []
+
+    @staticmethod
+    def _normalise_pending_action(value) -> tuple[str, dict[str, Any]] | None:
+        if not value:
+            return None
+        if isinstance(value, dict):
+            name = str(value.get("name") or "").strip()
+            payload = value.get("payload") or {}
+        elif isinstance(value, (tuple, list)):
+            name = str(value[0] if value else "").strip()
+            payload = value[1] if len(value) > 1 else {}
+        else:
+            return None
+        if not name:
+            return None
+        return name, copy.deepcopy(dict(payload or {}))
 
     @Slot()
     def reload(self) -> None:
@@ -641,6 +691,7 @@ class ProfessionalBridge(QObject):
 
         self._pending_sync.clear()
         self._pending_reload = False
+        self._pending_actions.clear()
 
         if self._save_settings:
             try:
@@ -934,6 +985,18 @@ class ProfessionalBridge(QObject):
 
         payload = copy.deepcopy(payload or {})
 
+        if not self._opened:
+            return
+
+        if self._busy:
+            # P1-5：打开/重载/参数刷新尚未结束时提交的动作排队，
+            # 当前任务收尾后由 _on_finished 自动执行，不再撞 busy 被丢弃。
+            self._pending_actions.append((name, payload))
+            return
+
+        self._execute_action(name, payload)
+
+    def _execute_action(self, name: str, payload: dict[str, Any]) -> None:
         def calculate(candidate, progress, cancel):
             result = run_action(
                 candidate,
@@ -950,6 +1013,17 @@ class ProfessionalBridge(QObject):
             calculate,
             cancellable=name == "monteCarlo",
         )
+
+    def _start_pending_action(self) -> bool:
+        while self._pending_actions and self._opened and not self._busy:
+            name, payload = self._pending_actions.pop(0)
+            if name not in ACTION_LABELS:
+                self._warn(f"未知操作：{name}")
+                continue
+            self._execute_action(name, payload)
+            return True
+
+        return False
 
     @Slot()
     def cancel(self) -> None:
@@ -1147,23 +1221,28 @@ class ProfessionalBridge(QObject):
         """G-13：选 PV 文件 → 读表 → 开 PVMonthMatchDialog（Ultra _on_import_pv 的流程）。"""
         try:
             from pro_max.dialog_models import PVMonthMatchModel
+            from pro_max.analysis.month_keys import year_month_key
             from pro_max.professional.extra_actions4 import _payload_path, _read_pv_table
 
             url_text = url.toString() if hasattr(url, "toString") else str(url)
             path = _payload_path({"url": url_text})
             if not path:
+                self._warn("请选择光伏数据文件")
                 return
 
             dates, values = _read_pv_table(path)
             self._pv_import = {"dates": dates, "values": values, "path": path}
 
-            pv_months = sorted({d[:7] if len(d) >= 7 else d[:5] for d in dates})
+            # P1-8：'2025/01/01'、'2025-01-01 00:00:00' 统一成 YYYY-MM。
+            pv_months = sorted({year_month_key(d) for d in dates})
             model = getattr(self, "_model", None)
             load_months = sorted(model.work_data().keys()) if model is not None else []
 
             self._auxiliary.present_match(PVMonthMatchModel(load_months, pv_months))
-        except Exception:
-            pass
+        except Exception as exc:
+            # P1-8：不再吞异常；月份/文件错误要能透传到界面。
+            log.exception("导入光伏数据匹配失败")
+            self.message.emit("error", str(exc) or type(exc).__name__)
 
     def _on_simulation_accepted(self, configs) -> None:
         """G-13：SimulationConfigDialog 确认 → 把模拟月数据写回 model 并重算。"""
@@ -1207,21 +1286,66 @@ class ProfessionalBridge(QObject):
             current_idx=0,
         )
 
+    def _monthly_dialog_data(self) -> dict[str, dict[str, Any]]:
+        """把 model.work_data() 的 asset|YYYY-MM 归一/合并成弹窗用的 YYYY-MM 数据。
+
+        P1-7：PreviewProfessionalContext 没有 monthly_data，旧实现读 ctx 恒为空；
+        真实数据在 ProfessionalModel.work_data()（键带 asset 前缀），必须拆分合并。
+        """
+        model = getattr(self, "_model", None)
+        if model is None:
+            return {}
+        try:
+            work = model.work_data()
+        except Exception:
+            log.exception("读取专业分析月度数据失败")
+            return {}
+
+        monthly: dict[str, dict[str, Any]] = {}
+        for key, item in work.items():
+            month = _dialog_month_key(key, item)
+            if not month:
+                continue
+            try:
+                array = np.asarray(item.load_array, dtype=float)
+                times = [str(t) for t in item.time_labels]
+                dates = [str(d) for d in item.date_labels]
+            except Exception:
+                continue
+            entry = monthly.get(month)
+            if entry is None:
+                monthly[month] = {
+                    "load_array": np.array(array, dtype=float, copy=True),
+                    "time_labels": times,
+                    "date_labels": dates,
+                }
+                continue
+            if entry["time_labels"] != times:
+                try:
+                    array = resample_load(array, times, entry["time_labels"])
+                except Exception:
+                    continue
+            entry["load_array"] = np.vstack([entry["load_array"], array])
+            entry["date_labels"].extend(dates)
+        return monthly
+
     def _make_simulation_dialog(self):
         try:
             from pro_max.dialog_models import SimulationConfigModel
             from pro_max.bridge.auxiliary import SimulationSession
         except Exception:
             return None
-        ctx = self._aux_context()
-        if ctx is None:
-            return None
+        monthly = self._monthly_dialog_data()
+        years = sorted({
+            int(month[:4])
+            for month in monthly
+            if re.match(r"^\d{4}-\d{2}$", month)
+        })
         try:
-            monthly = getattr(ctx, "monthly_data", None) or {}
-            years = sorted({str(k)[:4] for k in monthly}) if monthly else []
             model = SimulationConfigModel(years, monthly, None)
             return SimulationSession(model=model, use_simulation=False, restore_original=lambda: None)
         except Exception:
+            log.exception("创建负荷模拟配置模型失败")
             return None
 
     def _make_feedback_dialog(self):
@@ -1229,15 +1353,18 @@ class ProfessionalBridge(QObject):
             from pro_max.dialog_models import PVFeedbackModel
         except Exception:
             return None
-        ctx = self._aux_context()
-        if ctx is None:
-            return None
+        monthly = self._monthly_dialog_data()
         try:
             from core.timegrid import _parse_min, _normalize_time_column_name
+            multiplier = float(getattr(self._model, "global_multiplier", 1.0) or 1.0)
             return PVFeedbackModel(
-                monthly_data=getattr(ctx, "monthly_data", None) or {},
-                global_multiplier=float(ctx.global_multiplier),
-                minute_of=lambda v: _parse_min(_normalize_time_column_name(str(v))) / 60.0,
+                monthly_data=monthly,
+                global_multiplier=multiplier,
+                # PVFeedbackModel 内部再 /60 换小时；这里必须传分钟（P1-7 的 60 倍差）
+                minute_of=lambda v: float(
+                    _parse_min(_normalize_time_column_name(str(v)))
+                ),
             )
         except Exception:
+            log.exception("创建光伏返送模型失败")
             return None

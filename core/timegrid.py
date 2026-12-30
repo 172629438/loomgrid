@@ -98,6 +98,7 @@ TIME_CACHE = LRUCache(maxsize=TIME_CACHE_MAXSIZE)
 _CLEAN_RE = re.compile(r'[\x00-\x1f\x7f]')
 _TIME_HHMM_RE = re.compile(r'(\d{1,2}:\d{2})')
 _TIME_T_SLOT_RE = re.compile(r'[TtPp](\d{1,2})')
+_TIME_AMPM_RE = re.compile(r'(\d{1,2}):(\d{2})(?:\s*)(AM|PM|am|pm)', re.IGNORECASE)
 
 
 def _clean_plot(s):
@@ -228,6 +229,23 @@ def _parse_min(t) -> int:
     cached = TIME_CACHE.get(key)
     if cached is not None:
         return cached[0]
+
+    # CORE-P2-3: 12 小时制 AM/PM 与 algorithms/_common._parse_min 同口径。
+    # 旧实现落到下面的 HH:MM.search：'8:00 PM' 被读成 480、'12:00 AM' 读成 720。
+    amp_match = _TIME_AMPM_RE.search(key)
+    if amp_match:
+        h = int(amp_match.group(1))
+        m_val = int(amp_match.group(2))
+        is_pm = amp_match.group(3).upper() == 'PM'
+        if is_pm and h != 12:
+            h += 12
+        elif not is_pm and h == 12:
+            h = 0
+        if 0 <= h < 24 and 0 <= m_val < 60:
+            minutes = h * 60 + m_val
+            lbl = f"{h:02d}:{m_val:02d}"
+            TIME_CACHE.put(key, (minutes, lbl))
+            return minutes
 
     if re.fullmatch(r'\d{1,2}:\d{2}', key):
         parts = key.split(':')

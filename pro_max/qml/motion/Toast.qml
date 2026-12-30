@@ -1,253 +1,240 @@
 import QtQuick
 import QtQuick.Controls.Basic as B
 
+// 通知条：中性表面 + 3px 语义色侧条；入场只滑 10px，不使用回弹。
 Rectangle {
     id: root
 
     required property Motion motion
-
     required property string message
     required property string kind
     required property int lifetime
 
     readonly property var tk: motion.tokens
-
     readonly property color accentColor: {
         switch (kind) {
-        case "success":
-            return "#5A9E6F"
-        case "warning":
-            return "#D4915E"
-        case "error":
-            return tk.danger
-        default:
-            return tk.accent
+        case "success": return tk.ok
+        case "warning": return tk.warn
+        case "error": return tk.danger
+        default: return tk.accent
         }
     }
 
     readonly property string symbol: {
         switch (kind) {
-        case "success":
-            return "✓"
-        case "warning":
-            return "⚠"
-        case "error":
-            return "✕"
-        default:
-            return "i"
+        case "success": return "✓"
+        case "warning": return "!"
+        case "error": return "×"
+        default: return "i"
         }
     }
 
     property bool dismissing: false
     property bool completed: false
     property real offsetY: 0
+    property bool hovered: hoverHandler.hovered
 
     signal closed()
 
-    implicitWidth: 460
-    implicitHeight: Math.max(52, body.implicitHeight + 24)
-
+    implicitWidth: 440
+    implicitHeight: Math.max(48, body.implicitHeight + 22)
     height: implicitHeight
-
-    radius: tk.rad3
-
-    color: Qt.tint(
-        tk.bgPanel,
-        Qt.rgba(
-            accentColor.r,
-            accentColor.g,
-            accentColor.b,
-            0.13
-        )
-    )
-
+    radius: tk.radiusMenu || tk.rad2
+    color: tk.surfaceRaised
     border.width: 1
-    border.color: accentColor
+    border.color: tk.borderSubtle
 
-    transform: Translate {
-        y: root.offsetY
+    // 顶边 1px 受光刻线：跟随配色的材质高光。
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: root.radius
+        anchors.rightMargin: root.radius
+        height: 1
+        color: root.tk.edgeLight || root.tk.transparent
     }
+
+    transform: Translate { y: root.offsetY }
 
     function dismiss() {
         if (dismissing || completed)
             return
-
         dismissing = true
-
         timeout.stop()
         entrance.stop()
-
         if (!motion.animated) {
             complete()
             return
         }
-
         leave.start()
     }
 
     function complete() {
         if (completed)
             return
-
         completed = true
-
         timeout.stop()
-
+        entrance.stop()
+        leave.stop()
         closed()
     }
 
     Component.onCompleted: {
         if (motion.animated) {
             opacity = 0
-            offsetY = -40
+            offsetY = -10
             entrance.start()
         }
-
         timeout.start()
+    }
+
+    HoverHandler {
+        id: hoverHandler
+        onHoveredChanged: {
+            if (root.dismissing || root.completed)
+                return
+            if (hovered)
+                timeout.stop()
+            else
+                timeout.restart()
+        }
     }
 
     Timer {
         id: timeout
-
         repeat: false
         interval: Math.max(1, root.lifetime)
-
         onTriggered: root.dismiss()
     }
 
     ParallelAnimation {
         id: entrance
-
         NumberAnimation {
             target: root
             property: "opacity"
-
             to: 1
-
-            duration: root.motion.d3
+            duration: root.motion.stateMs
             easing.type: Easing.OutCubic
         }
-
         NumberAnimation {
             target: root
             property: "offsetY"
-
             to: 0
-
-            duration: root.motion.d4
-            easing.type: Easing.OutBack
+            duration: root.motion.enterMs
+            easing.type: Easing.OutCubic
         }
     }
 
-    NumberAnimation {
+    ParallelAnimation {
         id: leave
-
-        target: root
-        property: "opacity"
-
-        to: 0
-
-        duration: root.motion.d2
-        easing.type: Easing.InOutCubic
-
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            to: 0
+            duration: root.motion.exitMs
+            easing.type: Easing.InCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "offsetY"
+            to: -6
+            duration: root.motion.exitMs
+            easing.type: Easing.InCubic
+        }
         onFinished: root.complete()
     }
 
     Connections {
         target: root.motion
-
-        function onReduceMotionChanged() {
-            if (!root.motion.reduceMotion)
+        function settleForNoMotion() {
+            if (root.motion.animated)
                 return
-
             entrance.stop()
             leave.stop()
-
-            if (root.dismissing) {
+            if (root.dismissing)
                 root.complete()
-            } else {
+            else {
                 root.opacity = 1
                 root.offsetY = 0
             }
         }
+        function onReduceMotionChanged() { settleForNoMotion() }
+        function onAnimatedChanged() { settleForNoMotion() }
     }
 
-    Text {
-        id: icon
-
+    Rectangle {
+        id: accentBar
         anchors.left: parent.left
-        anchors.leftMargin: 16
-
-        anchors.verticalCenter: parent.verticalCenter
-
-        width: 24
-
-        text: root.symbol
-
-        font.pixelSize: root.tk.fs5
-        font.bold: true
-
+        anchors.leftMargin: 1
+        anchors.top: parent.top
+        anchors.topMargin: 10
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 10
+        width: 3
+        radius: 1.5
         color: root.accentColor
+    }
 
-        horizontalAlignment: Text.AlignHCenter
+    Rectangle {
+        id: iconBadge
+        anchors.left: accentBar.right
+        anchors.leftMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        width: 20
+        height: 20
+        radius: 10
+        color: Qt.rgba(root.accentColor.r, root.accentColor.g,
+                       root.accentColor.b, 0.14)
+        Text {
+            anchors.centerIn: parent
+            text: root.symbol
+            color: root.accentColor
+            font.pixelSize: 12
+            font.bold: true
+        }
     }
 
     Text {
         id: body
-
-        anchors.left: icon.right
+        anchors.left: iconBadge.right
         anchors.leftMargin: 10
-
         anchors.right: closeButton.left
-        anchors.rightMargin: 10
-
+        anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-
         text: root.message
         textFormat: Text.PlainText
-
         wrapMode: Text.Wrap
-
         color: root.tk.textPrimary
-
         font.pixelSize: root.tk.fs3
-        font.bold: true
+        font.weight: Font.Medium
     }
 
     B.ToolButton {
         id: closeButton
-
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-
-        width: 24
-        height: 24
-
-        text: "×"
-
-        focusPolicy: Qt.NoFocus
-
+        width: 28
+        height: 28
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
         Accessible.name: "关闭通知"
-
+        background: Rectangle {
+            radius: root.tk.rad1
+            color: closeButton.hovered ? root.tk.surfaceHover
+                                         : root.tk.transparent
+            border.width: closeButton.visualFocus ? 1 : 0
+            border.color: root.tk.focus
+        }
         contentItem: Text {
-            text: closeButton.text
-
-            color: root.tk.textSecondary
-            font.pixelSize: root.tk.fs4
-
+            text: "×"
+            color: closeButton.hovered ? root.tk.textPrimary
+                                        : root.tk.textTertiary
+            font.pixelSize: 16
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
-
-        background: Rectangle {
-            color: closeButton.hovered
-                   ? root.tk.bgRaised
-                   : "transparent"
-
-            radius: width / 2
-        }
-
         onClicked: root.dismiss()
     }
 }

@@ -676,6 +676,13 @@ Item {
 
             color: theme.surface
 
+            // 面板顶部极轻的受光渐变：让表面像材质，不像平涂色块。
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.surfaceTop }
+                GradientStop { position: 0.16; color: theme.surface }
+                GradientStop { position: 1.0; color: theme.surface }
+            }
+
             radius: theme.radiusWork
 
             border.width: 1
@@ -1049,6 +1056,29 @@ Item {
 
                         border.width: focused ? 1 : 0
                         border.color: theme.focus
+
+                        // 选中行左侧内嵌轨：颜色/宽度随配色，像镶嵌进面板的金属条。
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.leftMargin: 1
+                            anchors.topMargin: 5
+                            anchors.bottomMargin: 5
+
+                            width: theme.selectionRailWidth
+                            radius: width / 2
+                            color: theme.selectionRail
+                            visible: opacity > 0.01
+                            opacity: fileDelegate.selected ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
 
                         Row {
                             anchors.left: parent.left

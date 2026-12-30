@@ -20,6 +20,15 @@ ApplicationWindow {
            + (workspaceModified ? " *" : "")
 
     color: theme.bg
+
+    // 工作区环境光：极轻的纵向明暗过渡，给纸面/石墨底一点深度，不抢内容。
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: theme.bgTop }
+            GradientStop { position: 1.0; color: theme.bgBottom }
+        }
+    }
+
     font.pixelSize: theme.fBody
 
     palette.window: theme.surface
@@ -103,8 +112,10 @@ ApplicationWindow {
 
         tokens: theme
 
-        // 跟随系统「减少动态效果」（theme.motionOn，见 lgui.theme.system_animations_enabled）。
+        // 跟随系统「减少动态效果」与设置里的界面动画开关。
         reduceMotion: !theme.motionOn
+        enabled: app.settings.enable_particles !== false
+        skipIntro: app.settings.skip_animation === true
     }
 
     Fx.Effects {
@@ -120,6 +131,12 @@ ApplicationWindow {
         value: fx.animator.surfaceOpacity
     }
 
+    Binding {
+        target: win.contentItem
+        property: "scale"
+        value: fx.animator.surfaceScale
+    }
+
     // ------------------------------------------------------------
     // 本窗口共用的 Fluent 控件
     // ------------------------------------------------------------
@@ -130,9 +147,11 @@ ApplicationWindow {
         property bool destructive: false
         property bool primary: false
 
-        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+        readonly property int motionDur: theme.motionOn
+            ? (theme.motionHover || theme.dur1) : 0
 
         hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
         padding: 0
 
         leftPadding: primary ? 22 : flat ? 10 : 14
@@ -145,15 +164,7 @@ ApplicationWindow {
         font.pixelSize: theme.fControl
         font.weight: primary ? Font.DemiBold : Font.Normal
 
-        // 按下：0.985 轻缩，松手 dur1 回弹（transform，不触发布局）。
-        scale: enabled && down ? 0.985 : 1
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: control.motionDur
-                easing.type: Easing.OutCubic
-            }
-        }
+        // 按压只改表面明度 + 文字下沉 1px；整按钮缩放会让 13px 文字发糊。
 
         background: Rectangle {
             radius: theme.radiusCtl
@@ -162,13 +173,9 @@ ApplicationWindow {
                 if (!control.enabled)
                     return control.flat ? theme.transparent : theme.disabledBg
 
-                if (control.primary) {
-                    if (control.down)
-                        return theme.accentPressed
-                    if (control.hovered)
-                        return theme.accentHover
-                    return theme.accent
-                }
+                // 主按钮由下方渐变层绘制（上亮下暗）；这里只负责其余变体。
+                if (control.primary)
+                    return theme.transparent
 
                 if (control.down)
                     return theme.surfacePressed
@@ -180,14 +187,73 @@ ApplicationWindow {
                 return control.flat ? theme.transparent : theme.surfaceRaised
             }
 
-            border.width: control.visualFocus
-                          ? 2 : control.flat || control.primary ? 0 : 1
+            border.width: control.flat || control.primary ? 0 : 1
 
-            border.color: control.visualFocus
-                          ? theme.focus
-                          : control.destructive && control.enabled
+            border.color: control.destructive && control.enabled
                             ? theme.danger : control.hovered && control.enabled
                               ? theme.borderStrong : theme.border
+
+            // 主按钮材质：竖向强调色渐变 + 悬停提亮/按下压暗覆层。
+            Rectangle {
+                anchors.fill: parent
+                radius: theme.radiusCtl
+                visible: control.enabled && control.primary
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: theme.accentTop }
+                    GradientStop { position: 1.0; color: theme.accentBottom }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: theme.radiusCtl
+                    color: control.down ? theme.accentPressed : theme.accentHover
+                    opacity: control.down ? theme.accentPressAlpha
+                           : control.hovered ? theme.accentHoverAlpha : 0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: control.motionDur
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+            }
+
+            // 顶部 1px 高光：主按钮用强调色亮光，次按钮用极淡的刻线。
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: theme.radiusCtl
+                anchors.rightMargin: theme.radiusCtl
+                height: 1
+                color: control.primary ? theme.accentEdge : theme.edgeLight
+                visible: control.enabled && !control.flat && !control.destructive
+                opacity: control.primary ? (control.down ? 0.35 : 0.9)
+                        : (control.down ? 0.25 : 0.85)
+
+                Behavior on opacity {
+                    NumberAnimation { duration: control.motionDur }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -4
+                visible: opacity > 0.01
+                opacity: control.enabled && control.visualFocus ? 1 : 0
+                radius: theme.radiusCtl + 4
+                color: theme.transparent
+                border.width: theme.focusRingWidth
+                border.color: theme.focus
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: control.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
 
             Behavior on color {
                 ColorAnimation { duration: control.motionDur }
@@ -1005,6 +1071,48 @@ ApplicationWindow {
 
                 MenuItem {
                     action: themeAction
+                }
+
+                MenuSeparator {}
+
+                Menu {
+                    title: "配色"
+
+                    MenuItem {
+                        text: "曜石黄铜"
+                        checkable: true
+                        autoExclusive: true
+                        checked: app.paletteName === "obsidian"
+                        enabled: !win.modalOpen
+                        onTriggered: app.setPalette("obsidian")
+                    }
+
+                    MenuItem {
+                        text: "墨玉青"
+                        checkable: true
+                        autoExclusive: true
+                        checked: app.paletteName === "jade"
+                        enabled: !win.modalOpen
+                        onTriggered: app.setPalette("jade")
+                    }
+
+                    MenuItem {
+                        text: "赤铜岩"
+                        checkable: true
+                        autoExclusive: true
+                        checked: app.paletteName === "copper"
+                        enabled: !win.modalOpen
+                        onTriggered: app.setPalette("copper")
+                    }
+
+                    MenuItem {
+                        text: "冷钢蓝"
+                        checkable: true
+                        autoExclusive: true
+                        checked: app.paletteName === "steel"
+                        enabled: !win.modalOpen
+                        onTriggered: app.setPalette("steel")
+                    }
                 }
             }
 

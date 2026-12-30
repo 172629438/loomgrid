@@ -7,6 +7,14 @@ Rectangle {
     id: root
 
     color: theme.surface
+
+    // 面板顶部极轻的受光渐变：让表面像材质，不像平涂色块。
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: theme.surfaceTop }
+        GradientStop { position: 0.16; color: theme.surface }
+        GradientStop { position: 1.0; color: theme.surface }
+    }
+
     clip: true
 
     // ------------------------------------------------------------
@@ -731,7 +739,19 @@ Rectangle {
                             visible: !progress.indeterminate
 
                             radius: 2.5
-                            color: theme.accent
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: theme.accentBottom }
+                                GradientStop { position: 1.0; color: theme.accentTop }
+                            }
+
+                            Behavior on width {
+                                enabled: theme.motionOn
+                                NumberAnimation {
+                                    duration: theme.motionState || theme.dur2
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
 
                         Rectangle {
@@ -739,17 +759,23 @@ Rectangle {
 
                             visible: progress.indeterminate
 
-                            width: parent.width * 0.3
+                            width: parent.width * 0.24
                             height: parent.height
 
                             radius: 2.5
-                            color: theme.accent
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: theme.accentBottom }
+                                GradientStop { position: 1.0; color: theme.accentTop }
+                            }
 
-                            // 无确定进度时使用移动短条，不伪造完成百分比。
+                            // 无确定进度时使用移动短条，不伪造完成百分比；
+                            // reduced-motion 时停在起点，不持续振荡。
                             SequentialAnimation on x {
                                 running: progress.indeterminate
                                          && progress.visible
                                          && root.visible
+                                         && theme.motionOn
 
                                 loops: Animation.Infinite
 
@@ -760,14 +786,14 @@ Rectangle {
                                             progress.availableWidth
                                             - indeterminateBar.width)
 
-                                    duration: 850
-                                    easing.type: Easing.InOutSine
+                                    duration: 1100
+                                    easing.type: Easing.InOutCubic
                                 }
 
                                 NumberAnimation {
                                     to: 0
-                                    duration: 850
-                                    easing.type: Easing.InOutSine
+                                    duration: 1100
+                                    easing.type: Easing.InOutCubic
                                 }
                             }
                         }

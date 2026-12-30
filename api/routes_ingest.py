@@ -449,8 +449,9 @@ def inspect(payload: dict):
                 _INSPECT_CACHE[_ikey] = _hit
                 return copy.deepcopy(_hit)
 
+    _is_delimited = ext in (".csv", ".tsv")
     try:
-        sheets = [None] if ext == ".csv" else (_safe_excel_sheets(path) or [None])
+        sheets = [None] if _is_delimited else (_safe_excel_sheets(path) or [None])
     except Exception as e:
         return _err("INGEST_READ_FAILED", f"读工作表列表失败：{e}")
 
@@ -460,9 +461,9 @@ def inspect(payload: dict):
         # 对 CSV 用「CSV文件」当虚拟表名；对 Excel 不能这么叫——
         # 用户的文件叫「假.xlsx」，提示却说「读 CSV文件 失败」，他会以为程序
         # 认错了文件类型（虽然从内容上看它确实不是 xlsx）。
-        sheet_name = sh or ("CSV文件" if ext == ".csv" else "工作表")
+        sheet_name = sh or ("CSV文件" if _is_delimited else "工作表")
         try:
-            df = _read_file_full(path, None if ext == ".csv" else sh)
+            df = _read_file_full(path, None if _is_delimited else sh)
         except Exception as e:
             # 带文件名：用户一次拖十个文件时要知道是哪个坏了。
             # 底层异常原话保留（排障要看原话），但补一句人话在前。
@@ -650,7 +651,10 @@ def list_groups(session_id: str):
                      date_count=int(g.get("date_count", 0)),
                      time_points=int(g.get("time_points", 0)),
                      min_val=g.get("min_val"), max_val=g.get("max_val"),
-                     dates=_build_days(g.get("month_str", ""), g.get("dates") or []))
+                     dates=_build_days(g.get("month_str", ""), g.get("dates") or []),
+                     # API-P2-2: 必须带上扫描阶段记录的 yearless_samples，
+                     # 否则 _hints_from_groups 永远拿不到无年份样本、hints 恒为空。
+                     yearless_samples=g.get("yearless_samples") or [])
            for g in raw]
     return Envelope(ok=True, data={
         "session_id": session_id,

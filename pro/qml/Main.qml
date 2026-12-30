@@ -17,6 +17,14 @@ ApplicationWindow {
     title: "LoomGrid Pro — 负荷曲线批量生成"
     color: theme.bg
 
+    // 工作区环境光：极轻的纵向明暗过渡，给纸面/石墨底一点深度，不抢内容。
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: theme.bgTop }
+            GradientStop { position: 1.0; color: theme.bgBottom }
+        }
+    }
+
     palette.window: theme.surface
     palette.windowText: theme.textPrimary
     palette.base: theme.surfaceInput
@@ -364,6 +372,7 @@ ApplicationWindow {
         canStart: win.canStart
 
         darkMode: app.themeName === "deep"
+        paletteName: app.paletteName
         compactMode: win.compactMode
         densityOverride: win.densityOverride
         logExpanded: win.logExpanded
@@ -379,6 +388,7 @@ ApplicationWindow {
 
         onToggleThemeRequested: app.toggleTheme()
         onFollowSystemThemeRequested: app.followSystemTheme()
+        onPaletteRequested: function(key) { app.setPalette(key) }
         onToggleLogRequested: win.toggleLog()
 
         onDensityRequested: function(compact) {
@@ -902,10 +912,10 @@ ApplicationWindow {
                     id: progressTrack
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 4
+                    Layout.preferredHeight: 3
 
                     color: theme.borderSubtle
-                    radius: 2
+                    radius: 1.5
 
                     clip: true
 
@@ -918,13 +928,18 @@ ApplicationWindow {
 
                         width: parent.width * win.progressRatio
 
-                        radius: 2
-                        color: theme.accent
+                        radius: 1.5
+                        // 进度填充用强调色横向渐变：从左端深到右端亮，读作“能量在前进”。
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: theme.accentBottom }
+                            GradientStop { position: 1.0; color: theme.accentTop }
+                        }
 
-                        // 进度推进平滑跟随（dur2），不逐格跳动。
+                        // 进度推进平滑跟随，不逐格跳动；只动宽度的小轨道。
                         Behavior on width {
                             NumberAnimation {
-                                duration: theme.motionOn ? theme.dur2 : 0
+                                duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
                                 easing.type: Easing.OutCubic
                             }
                         }
@@ -938,8 +953,12 @@ ApplicationWindow {
                         width: Math.max(48, progressTrack.width * 0.22)
                         height: progressTrack.height
 
-                        radius: 2
-                        color: theme.accent
+                        radius: 1.5
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: theme.accentBottom }
+                            GradientStop { position: 1.0; color: theme.accentTop }
+                        }
 
                         NumberAnimation on x {
                             running: win.running && !win.progressKnown && theme.motionOn
@@ -947,10 +966,10 @@ ApplicationWindow {
                             from: -indeterminateIndicator.width
                             to: progressTrack.width
 
-                            duration: 1300
+                            duration: 1500
                             loops: Animation.Infinite
 
-                            easing.type: Easing.InOutQuad
+                            easing.type: Easing.InOutCubic
                         }
                     }
                 }

@@ -5,7 +5,7 @@
 
 每个脚本末尾打印 `PASS n / FAIL m`，**退出码 0 = 全过**。
 
-注意：有 9 个脚本依赖 `baseline/_inputs/` 的样例 xlsx（已被 .gitignore 排除，不入库）——干净 clone 上它们会打印 `找不到 W1/L2 输入` 而退出 1（`run_all_tests.py --core` 标 ENV）。
+注意：有 14 个测试/探针脚本引用 `baseline/_inputs/` 的样例 xlsx（13 个 `verify_*.py` + `probe_preview_payload.py`；已被 .gitignore 排除，不入库）——干净 clone 上缺样例的脚本会打印 `找不到 … 输入` / `文件不存在：` 而退出 1（`run_all_tests.py --core` 标 ENV）。
 
 ## 三层结构
 
@@ -23,7 +23,7 @@
 刚 clone 下来，想确认「这套代码在我机器上是好的」：
 
 ```bash
-pip install numpy pandas scipy loguru
+pip install numpy pandas scipy
 python tests/verify_invariants.py
 python tests/verify_algorithms_math.py
 python tests/verify_pipeline.py
@@ -54,7 +54,7 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 
 合计 64 项断言，每个脚本退出码 0 才叫过。
 
-另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`，当前 **1454 passed**。pytest 套件与上面的 121 个独立脚本并存，互不替代。
+另有 pytest 套件（含 `test_*.py` 与 `verify_*.py` 之外的新增回归）：`python -m pytest tests -q`（总数随用例增删变化，以实跑输出为准）。pytest 套件与上面的 121 个独立脚本并存，互不替代。
 
 这三个的共同点是：**从不 import 主程序**。前两个直接 `import`
 `algorithms/` 下的模块，`alg_parity` 只对源码做 `ast.parse`。
@@ -76,7 +76,7 @@ python tools/run_all_tests.py --core    # 跳过需要 HTTP/真实窗口的
 | `verify_wiring.py` | 16 | 接线：upload → inspect → mapping，真实 uvicorn + 真实 HTTP | 需 fastapi/uvicorn |
 | `verify_excel_e2e.py` | 23 | Excel 端到端：真 datetime 日期列 → upload / inspect / mapping / spaces / export → PNG。验证 Excel 读取路径，以及 C8 补年份不被 datetime 误触发 | 需 openpyxl / fastapi / uvicorn |
 | `verify_wiring_e2e.py` | 11 | 端到端：upload → inspect → mapping → export/run → WebSocket → PNG 落盘（校验魔数） | 需 fastapi/uvicorn/websockets |
-| `verify_capacity.py` | 18 | 容量口径：min_feasible / full_load 定义、日吞吐量、段选择、占位零影响 | 无（纯 numpy） |
+| `verify_capacity.py` | 20 | 容量口径：min_feasible / full_load 定义、日吞吐量、段选择、占位零影响 | 无（纯 numpy） |
 | `verify_segment_filter.py` | 9 | 占位零过滤：two_two 过滤后非零、one_one 不被破坏、选错方向边界 | PySide6（offscreen） |
 | `verify_api.py` | 34 | API 层：起真实 uvicorn，验证 health / ingest / preview(含 bin) / calc 两端点 / 错误路径 | fastapi + uvicorn + matplotlib |
 | `verify_export_async.py` | 16 | 异步导出：立即返回 task_id、WebSocket 四阶段事件、状态轮询、真实 PNG 与报告 | fastapi + uvicorn + websockets + matplotlib |
@@ -108,11 +108,18 @@ PY
 `.github/workflows/ci.yml` 的 algorithms job 跑上表「纯算法」那 3 个，两个 Python 版本
 （3.10 / 3.12）各一遍；unit job 用 `tools/run_all_tests.py --core` 跑 121 个 verify 中的
 **106 个**（ubuntu、offscreen、装 PySide6 与图形库）；另有 lint + doc numbers、
-pytest（windows, offscreen）与 wheel 构建/内容检查 job。
+pytest（windows, offscreen）与 wheel 构建/内容检查 job。pytest job 另用
+`python tools/coverage_audit.py --report-only --check 50` 把八包总覆盖率 50% 设为硬门槛。
 
 剩下 15 个（`run_all_tests.py` 的 `NEEDS_ENV` 名单）**不进 CI**：要真窗口/显示器或
 起 HTTP 服务（uvicorn），无头 runner 上容易因环境差异飘红——一个会训练人忽略红叉的 CI，
 比没有 CI 更糟。本地要跑它们：`python tools/run_all_tests.py`（不带 `--core`）。
+
+## 打包产物验证（v0.8 Pro / Pro Max）
+
+`python tools/pack_ui_exe.py pro` / `pro_max` 打包后会自动把 `assets/fonts` 复制到产物根 `fonts/`，并做启动冒烟（出窗、存活、WM_CLOSE、退出码 0）；任一失败返回非 0。
+发行包默认不含 e2e 脚本；本地要做冻结包 e2e，先用 `python tools/pack_ui_exe.py pro --with-e2e` 重打开发包，再跑 `python tools/exe_deep_test.py pro --with-e2e`。
+`python tests/verify_packaged_exe.py [pro|pro_max|all] [--with-e2e]` 是产物闸门入口（内部复用 `tools/exe_deep_test.py`）；旧 Fusion 产物检查已随 Fusion 线退出主入口而移除。
 
 ## 加新脚本的约定
 

@@ -36,10 +36,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r .github/workflows/requirements-ci.txt
 
-      # 只有三个脚本不依赖 PySide6。判据是实测，不是看名字：
+      # algorithms job 不装 PySide6，这里固定跑 3 个核心校验：
       #   invariants / algorithms_math  直接 import algorithms/ 下的模块
       #   alg_parity                   只对源码做 ast.parse，不 import 主程序
-      # 其余脚本都用 importlib.exec_module 加载主程序，而主程序顶层就 import Qt。
+      # 其它无 Qt 的 verify 脚本在 unit job / 本地 run_all_tests --core 覆盖。
       - name: Verify invariants
         run: python tests/verify_invariants.py
 
@@ -64,8 +64,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r .github/workflows/requirements-ci.txt ruff mypy
 
-      - name: Ruff (algorithms)
-        run: ruff check algorithms
+      - name: Ruff (all packages)
+        run: ruff check algorithms core services api plotting lgui pro pro_max
 
       - name: Layering (AST)
         run: python tools/check_layering.py
@@ -124,7 +124,7 @@ jobs:
           python -m pip install --no-deps dist/*.whl
           cd /tmp
           python -c "import loomgrid_algos; print('lazy import OK, version', loomgrid_algos.__version__)"
-          python -m pip install --quiet numpy pandas loguru
+          python -m pip install --quiet numpy pandas
           python -c "from loomgrid_algos import periods, spaces, dispatch, milp, finance, loadgen, diagnostics; print('all 7 submodules importable from an unrelated cwd')"
 
       - uses: actions/upload-artifact@v4
@@ -154,4 +154,4 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: |
           python -m coverage run --source=algorithms,core,services,api,plotting,pro,pro_max,lgui -m pytest tests -q -p no:cacheprovider
-          python tools/coverage_audit.py --report-only
+          python tools/coverage_audit.py --report-only --check 50

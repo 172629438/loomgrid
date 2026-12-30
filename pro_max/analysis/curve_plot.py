@@ -187,7 +187,7 @@ def _plot_curves(
 
 
 __all__ = [
-    "PlotOptions",
+    "PlotOptions",  # noqa: F822  # 由模块 __getattr__ 惰性解析
     "_draw_curves_core",
     "_plot_curves",
 ]

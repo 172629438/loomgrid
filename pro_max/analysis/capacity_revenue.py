@@ -45,7 +45,17 @@ def calc_capacity_revenue(
         }
 
     if coal_price is None:
-        coal_price = COAL_CAPACITY_PRICE.get(province, 165) if province else 165
+        if province:
+            # P1-1：UI 省名（“云南省”“四川省”）走 canonical 短名再查煤电基准价。
+            from .province_names import canonical_tariff_name
+
+            raw_key = str(province).strip()
+            key = canonical_tariff_name(province)
+            coal_price = COAL_CAPACITY_PRICE.get(
+                raw_key, COAL_CAPACITY_PRICE.get(key, 165)
+            )
+        else:
+            coal_price = 165
     if peak_duration is None or peak_duration <= 0:
         peak_duration = PEAK_DURATION_DEFAULT
 

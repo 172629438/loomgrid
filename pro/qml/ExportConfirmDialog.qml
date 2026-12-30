@@ -2567,15 +2567,40 @@ ApplicationWindow {
                         // 不套用批量 SpinBox 的两位小数限制。
                         var value = Number(raw)
 
-                        return !Number.isFinite(value) || value <= 0
+                        return !Number.isFinite(value)
+                               || value < 0.01
+                               || value > 10000000
+                    }
+
+                    readonly property bool badBilling: {
+                        if (!editing
+                                || !dirty
+                                || editingField !== "billing") {
+                            return false
+                        }
+
+                        var raw = text.trim()
+
+                        // 留空表示删除容量，是合法输入。
+                        if (raw.length === 0)
+                            return false
+
+                        var value = Number(raw)
+
+                        return !Number.isFinite(value)
+                               || value < 0
+                               || value > 10000000
                     }
 
                     readonly property bool invalid:
-                        editing && (badMultiplier || rejected)
+                        editing && (badMultiplier || badBilling || rejected)
 
                     readonly property string errorText: {
                         if (badMultiplier)
-                            return "倍率必须是大于 0 的有效数字"
+                            return "倍率必须在 0.01 到 10000000 之间"
+
+                        if (badBilling)
+                            return "容量必须在 0 到 10000000 之间"
 
                         if (rejected) {
                             return editingField === "multiplier"

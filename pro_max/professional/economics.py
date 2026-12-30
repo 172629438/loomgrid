@@ -102,9 +102,119 @@ def _net_demand_saving(model, monthly, demand_charge):
     return total
 
 
+def _as_fraction(value, default: float) -> float:
+    """把比例参数归一成 (0, 1]；>1 视为百分比；非法/<=0 回退 default。"""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return float(default)
+    if not np.isfinite(number) or number <= 0:
+        return float(default)
+    if number > 1:
+        number = number / 100.0
+    return min(max(number, 1e-6), 1.0)
+
+
+def _segment_direction(seg) -> str | None:
+    """返回时段方向 'charge' / 'discharge'；无法识别返回 None。"""
+    if not isinstance(seg, dict):
+        return None
+    raw_type = seg.get("type")
+    text = str(getattr(raw_type, "value", raw_type)).strip().lower()
+    if "discharge" in text or "放电" in text or "peak" in text:
+        return "discharge"
+    if (
+        "charge" in text or "充电" in text
+        or "valley" in text or "低谷" in text or "深谷" in text
+    ):
+        return "charge"
+    return None
+
+
+def _constrained_energy_totals(
+    spaces,
+    capacity: float,
+    dod: float,
+    rated_power: float,
+    charge_eff: float,
+    discharge_eff: float,
+) -> tuple[float, float]:
+    """场景容量/功率/效率约束下的数据覆盖期充放电量合计。
+
+    生产 SpaceResult 的 charge/discharge 列表与 segments 同长（N4），
+    反向段是补零占位数组；按 segments 方向取真实数组（对不上时退回全数组，
+    补零数组不影响 nansum，只是没有逐段功率上限）。每个真实段数组与
+    容量×DOD（充电侧除以 η_ch，放电侧乘 η_dis）及 额定功率×段时长 取小后求和。
+    """
+    usable = max(float(capacity), 0.0) * max(float(dod), 0.0)
+    if usable <= 0 or rated_power is None or rated_power <= 0:
+        return 0.0, 0.0
+
+    charge_limit = usable / max(charge_eff, 1e-6)
+    discharge_limit = usable * max(discharge_eff, 0.0)
+    total_charge = 0.0
+    total_discharge = 0.0
+
+    for res in spaces.values():
+        charge_arrays = list(getattr(res, "charge", None) or [])
+        discharge_arrays = list(getattr(res, "discharge", None) or [])
+        segments = getattr(res, "segments", None) or []
+        aligned = len(segments) == len(charge_arrays) == len(discharge_arrays)
+
+        if aligned:
+            for index, seg in enumerate(segments):
+                direction = _segment_direction(seg)
+                if direction is None:
+                    continue
+                try:
+                    start = float(seg.get("start", 0.0))
+                    end = float(seg.get("end", 0.0))
+                except (TypeError, ValueError):
+                    start = end = 0.0
+                duration = max(end - start, 0.0)
+                if direction == "charge":
+                    limit = charge_limit
+                    if rated_power > 0 and duration > 0:
+                        limit = min(limit, rated_power * duration)
+                    values = np.asarray(charge_arrays[index], dtype=float)
+                    total_charge += float(np.nansum(np.minimum(values, limit)))
+                else:
+                    limit = discharge_limit
+                    if rated_power > 0 and duration > 0:
+                        limit = min(limit, rated_power * duration)
+                    values = np.asarray(discharge_arrays[index], dtype=float)
+                    total_discharge += float(
+                        np.nansum(np.minimum(values, limit))
+                    )
+        else:
+            for arr in charge_arrays:
+                values = np.asarray(arr, dtype=float)
+                total_charge += float(np.nansum(np.minimum(values, charge_limit)))
+            for arr in discharge_arrays:
+                values = np.asarray(arr, dtype=float)
+                total_discharge += float(
+                    np.nansum(np.minimum(values, discharge_limit))
+                )
+
+    return total_charge, total_discharge
+
+
 def economic_summary(model, **overrides) -> dict:
-    """全投资财务模型（Ultra 同名口径）。overrides 最高优先级。"""
+    """全投资财务模型（Ultra 同名口径）。overrides 最高优先级。
+
+    P1-2 场景对比扩展：除价格/成本/年限外还接受 rated_power（kW）、
+    capacity/config_capacity（kWh）、efficiency（单向，0~1 或百分比）、
+    charge_efficiency / discharge_efficiency。只要给出这些参数之一，年充放电量
+    就按 空间曲线 / 容量×DOD / 额定功率×时段时长 / 充放电效率 逐段取最小重算，
+    使功率、容量、效率同时进入年收益、需量与投资；不传时保持原口径。
+    """
     opts = model.options
+
+    flow_override_keys = (
+        "capacity", "config_capacity", "rated_power", "power",
+        "efficiency", "charge_efficiency", "discharge_efficiency",
+    )
+    flow_constrained = any(key in overrides for key in flow_override_keys)
 
     peak_price, valley_price = model.price_params()
     peak_price = float(overrides.get("peak_price", peak_price))
@@ -116,7 +226,36 @@ def economic_summary(model, **overrides) -> dict:
     project_years = int(overrides.get("project_years", 10))
     discount_rate = float(overrides.get("discount_rate", 0.06))
     rated_cycle_life = float(overrides.get("rated_cycle_life", 6000))
-    dod = float(overrides.get("dod", (opts.dod or 90) / 100.0))
+    dod = _as_fraction(overrides.get("dod", (opts.dod or 90) / 100.0), 0.9)
+
+    if "capacity" in overrides:
+        cap = float(overrides["capacity"] or 0.0)
+    elif "config_capacity" in overrides:
+        cap = float(overrides["config_capacity"] or 0.0)
+    else:
+        cap = float(opts.config_capacity or 0.0)
+
+    if "rated_power" in overrides:
+        rated_power = float(overrides["rated_power"] or 0.0)
+    elif "power" in overrides:
+        rated_power = float(overrides["power"] or 0.0)
+    else:
+        try:
+            rated_power = float(model.rated_power or 100.0)
+        except Exception:
+            rated_power = float(opts.rated_power or 100.0)
+
+    services = getattr(model, "services", None)
+    base_charge_eff = _as_fraction(getattr(services, "charge_efficiency", 0.93), 0.93)
+    base_discharge_eff = _as_fraction(getattr(services, "discharge_efficiency", 0.93), 0.93)
+    charge_eff = _as_fraction(overrides.get("charge_efficiency", base_charge_eff), base_charge_eff)
+    discharge_eff = _as_fraction(
+        overrides.get("discharge_efficiency", base_discharge_eff), base_discharge_eff
+    )
+    if "efficiency" in overrides:
+        shared_eff = _as_fraction(overrides["efficiency"], base_charge_eff)
+        charge_eff = shared_eff
+        discharge_eff = shared_eff
 
     # ---- 总量（模型 spaces：逐段数组，nansum） ----
     total_charge_kwh = 0.0
@@ -134,6 +273,11 @@ def economic_summary(model, **overrides) -> dict:
     _n_days = max(_n_days, 1)
     _year_scale = 365.0 / _n_days   # 数据覆盖 N 天 → 年化用 365/N（gpt-6.3-astra 评审选 C）
 
+    if flow_constrained:
+        total_charge_kwh, total_discharge_kwh = _constrained_energy_totals(
+            model.spaces, cap, dod, rated_power, charge_eff, discharge_eff,
+        )
+
     # ---- 峰谷套利 ----
     if opts.mode == "B":
         annual_arbitrage = total_discharge_kwh * peak_price * _year_scale
@@ -142,16 +286,9 @@ def economic_summary(model, **overrides) -> dict:
     else:
         annual_arbitrage = (total_discharge_kwh * peak_price - total_charge_kwh * valley_price) * _year_scale
 
-    cap = float(opts.config_capacity)
-
     monthly = _work_as_dict(model)
     demand = _analyze_demand_characteristics(monthly) if monthly else {}
     reducible_kw = demand.get("reducible", 0)
-
-    try:
-        rated_power = model.rated_power or 100.0
-    except Exception:
-        rated_power = opts.rated_power or 100.0
 
     effective_kw = min(reducible_kw, rated_power)
 
@@ -288,4 +425,8 @@ def economic_summary(model, **overrides) -> dict:
         "annual_cycles": round(annual_cycles, 0),
         "battery_life_years": round(battery_life_years, 1),
         "replacement_year": replacement_year,
+        "rated_power_kw": round(rated_power, 2),
+        "capacity_kwh": round(cap, 2),
+        "charge_efficiency": round(charge_eff, 4),
+        "discharge_efficiency": round(discharge_eff, 4),
     }

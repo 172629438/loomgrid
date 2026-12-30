@@ -878,6 +878,10 @@ RunPanelWindow {
                    ? root.accentWash
                    : "transparent"
 
+            Behavior on color {
+                ColorAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0 }
+            }
+
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -885,11 +889,22 @@ RunPanelWindow {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
 
-                height: 2
-                radius: 1
+                height: theme.indicatorHeight
+                radius: theme.indicatorRadius
 
-                visible: mappingTab.checked
-                color: root.accent
+                visible: opacity > 0.01
+                opacity: mappingTab.checked ? 1 : 0
+                scale: mappingTab.checked ? 1 : 0.6
+                transformOrigin: Item.Bottom
+                color: theme.accentTop
+
+                Behavior on opacity {
+                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
+                }
+
+                Behavior on scale {
+                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
+                }
             }
         }
     }
@@ -2059,6 +2074,25 @@ RunPanelWindow {
                             Layout.minimumHeight: 0
 
                             currentIndex: mappingTabs.currentIndex
+                            opacity: 1
+
+                            onCurrentIndexChanged: {
+                                if (!theme.motionOn) {
+                                    opacity = 1
+                                    return
+                                }
+                                workspaceReveal.restart()
+                            }
+
+                            NumberAnimation {
+                                id: workspaceReveal
+                                target: workspaceStack
+                                property: "opacity"
+                                from: 0.35
+                                to: 1
+                                duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                easing.type: Easing.OutCubic
+                            }
 
                             // =============================================
                             // 页签 1：可操作字段映射表

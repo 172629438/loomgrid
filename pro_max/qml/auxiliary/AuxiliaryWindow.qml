@@ -107,17 +107,12 @@ Window {
         bottomPadding: 0
 
         hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
 
-        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+        readonly property int motionDur: theme.motionOn
+            ? (theme.motionHover || theme.dur1) : 0
 
-        // 按下：0.985 轻缩，松手回弹。
-        scale: enabled && down ? 0.985 : 1
-        Behavior on scale {
-            NumberAnimation {
-                duration: actionControl.motionDur
-                easing.type: Easing.OutCubic
-            }
-        }
+        // 只有表面明度与 1px 内容下沉，不缩放整颗按钮。
 
         font.pixelSize: theme.fControl
         font.weight: highlighted ? Font.DemiBold : Font.Normal

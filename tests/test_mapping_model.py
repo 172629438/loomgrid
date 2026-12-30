@@ -674,13 +674,13 @@ def test_has_supported_unsupported_only(tmp_path):
     assert not has_supported([str(tmp_path)])
 
 
-def test_probe_does_not_recurse(tmp_path):
+def test_probe_recurses_like_walk_dir(tmp_path):
     sub = tmp_path / "nested"
     sub.mkdir()
 
     (sub / "A.csv").touch()
 
-    assert not has_supported([str(tmp_path)])
+    assert has_supported([str(tmp_path)])
 
     found, limit = walk_dir(str(tmp_path))
 

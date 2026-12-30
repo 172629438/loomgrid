@@ -246,6 +246,23 @@ def _ensure_render_worker():
     return rw
 
 
+def cjk_font_missing() -> bool:
+    """启动时探测中文字体是否缺失（幂等，只读字体表，不绘图）。
+
+    `plotting.fonts.CJK_FONT_MISSING` 只有在 `_find_cjk_font()` 调过之后才会置位；
+    Pro Max 启动时还没有开始绘图，所以这里主动探测一次再读标记（不改 plotting/fonts.py）。
+    """
+    try:
+        from plotting import fonts as _fonts
+
+        if not getattr(_fonts, "CJK_FONT_MISSING", False):
+            _fonts._find_cjk_font()
+
+        return bool(getattr(_fonts, "CJK_FONT_MISSING", False))
+    except Exception:
+        return False
+
+
 def _process_render(*args):
     """`preview_render_full` 用的 Ultra 渲染函数（签名同 `_process_render_in_subprocess`）。"""
     rw = _ensure_render_worker()

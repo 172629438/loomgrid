@@ -169,7 +169,7 @@ def _find_child_visible(root, cls_sub, title=None):
 
 
 # ─────────────────────────── Pro ───────────────────────────
-def run_pro(app, out_dir, theme='deep', compact=False):
+def run_pro(app, out_dir, theme='deep', compact=False, palette=None):
     from e2e_pro import EngineBundle
 
     sh = Shooter(app, out_dir)
@@ -194,6 +194,12 @@ def run_pro(app, out_dir, theme='deep', compact=False):
     if theme == 'light':
         try:
             bridge.setTheme('light')
+            sh.pump(20)
+        except Exception:  # noqa: BLE001
+            pass
+    if palette:
+        try:
+            bridge.setPalette(palette)
             sh.pump(20)
         except Exception:  # noqa: BLE001
             pass
@@ -417,6 +423,11 @@ def main(argv):
     compact = '--compact' in args
     if compact:
         suffix += '_compact'
+    palette = ''
+    if '--palette' in args:
+        palette = args[args.index('--palette') + 1]
+    if palette and palette != 'obsidian':
+        suffix += '_' + palette
     out_dir = os.path.join(ROOT, 'build_release', 'ui_review', which + suffix)
     if '--out' in args:
         out_dir = args[args.index('--out') + 1]
@@ -425,10 +436,10 @@ def main(argv):
     _install_fonts(app)
 
     if which == 'pro':
-        m = run_pro(app, out_dir, theme, compact)
+        m = run_pro(app, out_dir, theme, compact, palette)
     elif which == 'promax':
         import ui_review_shots_promax as pm
-        m = pm.run(app, out_dir, theme, compact)
+        m = pm.run(app, out_dir, theme, compact, palette)
     else:
         print('unknown app:', which)
         return 2

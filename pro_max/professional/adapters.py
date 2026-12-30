@@ -71,41 +71,97 @@ def bind_engineer(
     services.actions["margin"] = margin
 
 
+def _strategy_periods_for_month(strategy_periods: dict, month: int) -> list:
+    """按月份取策略：'1'/'01' 优先，其次任意可解析为该月的键。"""
+    if not strategy_periods:
+        return []
+    for key in (str(month), f"{month:02d}"):
+        periods = strategy_periods.get(key)
+        if periods:
+            return periods
+    from pro_max.analysis.month_keys import try_month_from_value
+
+    for key, periods in strategy_periods.items():
+        if periods and try_month_from_value(key) == month:
+            return periods
+    return []
+
+
 def bind_dispatch(
     services: ProfessionalServices,
     simulate_daily_dispatch: Any,
 ) -> None:
     def dispatch(model, payload, progress, cancel):
-        first = next(iter(model.work_data().values()))
+        from .model import month_number
 
-        # COMPAT：旧窗口取第一个月的数据与1月策略。
-        periods = model.strategy_periods.get("1", [])
+        work = model.work_data()
+        if not work:
+            raise ValueError("无可用负荷数据")
 
-        result = simulate_daily_dispatch(
-            first.load_array,
-            first.time_labels,
-            periods,
-            model.options.config_capacity,
-            model.rated_power or 100.0,
-            transformer_capacity=(
-                model.options.transformer_capacity or None
-            ),
-        )
+        # P1-3：按每个工作月键（asset|YYYY-MM 或 asset|YYYY/MM）的月份取策略，
+        # 逐月仿真；任何一个月没有策略都明确报错，不再静默给出全零结果。
+        plans = []
+        missing = []
+        for key in sorted(work):
+            item = work[key]
+            month = month_number(key)
+            periods = _strategy_periods_for_month(model.strategy_periods, month)
+            if not periods:
+                missing.append(str(key))
+            plans.append((key, item, periods))
 
-        charge = np.asarray(result["charge_kwh"])
-        discharge = np.asarray(result["discharge_kwh"])
-        trajectory = np.asarray(result["soc_trajectory"])
+        if missing:
+            raise ValueError(
+                "未配置充放电策略：%s。请在策略编辑中为对应月份设置充电/放电时段。"
+                % "、".join(missing)
+            )
+
+        capacity = float(model.options.config_capacity)
+        power = float(model.rated_power or 100.0)
+        transformer = model.options.transformer_capacity or None
+
+        charge_parts = []
+        discharge_parts = []
+        trajectory_parts = []
+        limit_events = 0
+        final_soc = 0.0
+        initial_soc = 0.5
+
+        for key, item, periods in plans:
+            result = simulate_daily_dispatch(
+                item.load_array,
+                item.time_labels,
+                periods,
+                capacity,
+                power,
+                initial_soc=initial_soc,
+                transformer_capacity=transformer,
+            )
+            charge_parts.append(np.asarray(result["charge_kwh"], dtype=float).reshape(-1))
+            discharge_parts.append(np.asarray(result["discharge_kwh"], dtype=float).reshape(-1))
+            trajectory_parts.append(
+                np.asarray(result["soc_trajectory"], dtype=float).reshape(-1)
+            )
+            limit_events += int(result.get("transformer_limit_events", 0) or 0)
+            final_soc = float(result["final_soc"])
+            # 多月连续：上月末 SOC 作为下月初始 SOC（夹在 5%~95% 内）。
+            initial_soc = min(max(final_soc / 100.0, 0.05), 0.95)
+
+        charge = np.concatenate(charge_parts)
+        discharge = np.concatenate(discharge_parts)
+        trajectory = np.concatenate(trajectory_parts)
 
         return {
             "title": "调度仿真",
             "text": (
+                f"参与月份：{len(plans)} 个月\n"
                 f"月均充电量：{charge.mean():.0f} kWh\n"
                 f"月均放电量：{discharge.mean():.0f} kWh\n"
-                f"终态SOC：{result['final_soc']:.1f}%\n"
+                f"终态SOC：{final_soc:.1f}%\n"
                 f"最大SOC：{trajectory.max():.1f}%\n"
                 f"最小SOC：{trajectory.min():.1f}%\n"
                 f"变压器限功率事件："
-                f"{result.get('transformer_limit_events', 0)} 次"
+                f"{limit_events} 次"
             ),
             "chart": {
                 "type": "line",
@@ -279,6 +335,32 @@ def bind_monte_carlo(
 
         peak, valley = model.price_params()
 
+        # PM-P2-2：基准值取模型当前参数与当前省份电价，不再硬编码 750/0.015/30。
+        opts = getattr(model, "options", None)
+        raw_cost = getattr(opts, "system_cost_per_kwh", 750.0)
+        base_cost = float(750.0 if raw_cost is None else raw_cost)
+        if base_cost < 0:
+            base_cost = 750.0
+        raw_degradation = getattr(opts, "degradation", 0.015)
+        base_degradation = float(0.015 if raw_degradation is None else raw_degradation)
+        province = getattr(model, "province", "") or ""
+        try:
+            from pro_max.analysis.tariff import get_tariff_demand_price
+
+            base_demand = float(get_tariff_demand_price(province, 30.0))
+        except Exception:
+            base_demand = 30.0
+
+        cost_std = max(base_cost * (100.0 / 750.0), 1e-6)
+        cost_min = max(0.0, base_cost - 1.5 * cost_std)
+        degradation_std = max(0.005, abs(base_degradation) / 3.0)
+        degradation_min = max(0.0, base_degradation - 2.0 * degradation_std)
+        degradation_max = min(0.04, base_degradation + 2.0 * degradation_std)
+        if degradation_max <= degradation_min:
+            degradation_max = degradation_min + 0.005
+        demand_std = max(base_demand / 6.0, 1e-6)
+        demand_min = max(0.0, base_demand * 0.5)
+
         def evaluate(**overrides):
             return economic(
                 model,
@@ -286,15 +368,15 @@ def bind_monte_carlo(
                 valley_price=overrides.get("valley_price", valley),
                 annual_degradation=overrides.get(
                     "annual_degradation",
-                    0.015,
+                    base_degradation,
                 ),
                 system_cost_per_kwh=overrides.get(
                     "system_cost_per_kwh",
-                    750.0,
+                    base_cost,
                 ),
                 demand_charge=overrides.get(
                     "demand_charge",
-                    30.0,
+                    base_demand,
                 ),
             )
 
@@ -312,23 +394,23 @@ def bind_monte_carlo(
                 "min": valley * 0.5,
             },
             "annual_degradation": {
-                "base": 0.015,
-                "std": 0.005,
+                "base": base_degradation,
+                "std": degradation_std,
                 "type": "normal",
-                "min": 0.005,
-                "max": 0.04,
+                "min": degradation_min,
+                "max": degradation_max,
             },
             "system_cost_per_kwh": {
-                "base": 750.0,
-                "std": 100.0,
+                "base": base_cost,
+                "std": cost_std,
                 "type": "normal",
-                "min": 600.0,
+                "min": cost_min,
             },
             "demand_charge": {
-                "base": 30.0,
-                "std": 5.0,
+                "base": base_demand,
+                "std": demand_std,
                 "type": "normal",
-                "min": 15.0,
+                "min": demand_min,
             },
         }
 

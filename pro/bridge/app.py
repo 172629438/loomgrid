@@ -20,7 +20,7 @@ from PySide6.QtCore import (
 )
 
 from lgui.requests import ReplyChannel
-from lgui.theme import theme_map, system_theme
+from lgui.theme import theme_map, system_theme, normalize_palette
 
 from pro.bridge.strategy import StrategyBridge
 from pro.bridge.file_input import FileInputBridge
@@ -104,6 +104,13 @@ class AppBridge(QObject):
             self._theme_name = saved_theme
         else:
             self._theme_name = system_theme('light')
+        # 可选配色套件（obsidian / jade / copper / steel）；非法或旧值回退曜石黄铜。
+        saved_palette = "obsidian"
+        if strategy_cfg is not None and callable(
+            getattr(strategy_cfg, "app_set", None)
+        ):
+            saved_palette = strategy_cfg.app_set("ui_palette", "obsidian")
+        self._palette_name = normalize_palette(saved_palette)
         # 2026-12-27 第 7 轮：紧凑密度由 QML 的 workspaceSettings.density 恢复后
         # 调 setCompact(True) 回推 theme_map(name, compact)（theme.compact 与 A5.1 度量才真的变）
         self._compact = False
@@ -223,6 +230,10 @@ class AppBridge(QObject):
     def themeName(self):
         return self._theme_name
 
+    @Property(str, notify=themeChanged)
+    def paletteName(self):
+        return self._palette_name
+
     @Property(bool, notify=busyChanged)
     def busy(self):
         return self._busy
@@ -257,7 +268,7 @@ class AppBridge(QObject):
         if self._engine is not None:
             self._engine.rootContext().setContextProperty(
                 "theme",
-                theme_map(name, self._compact),
+                theme_map(name, self._compact, self._palette_name),
             )
 
         if persist:
@@ -283,8 +294,33 @@ class AppBridge(QObject):
         if self._engine is not None:
             self._engine.rootContext().setContextProperty(
                 "theme",
-                theme_map(self._theme_name, self._compact),
+                theme_map(self._theme_name, self._compact, self._palette_name),
             )
+
+        self.themeChanged.emit()
+
+    @Slot(str)
+    def setPalette(self, key):
+        """切换配色套件并写入配置；只改 ui_palette，不覆盖跟随系统主题偏好。"""
+        key = normalize_palette(key)
+        if key == self._palette_name:
+            return
+
+        self._palette_name = key
+
+        if self._engine is not None:
+            self._engine.rootContext().setContextProperty(
+                "theme",
+                theme_map(self._theme_name, self._compact, self._palette_name),
+            )
+
+        cfg = getattr(self, "_cfg", None)
+        setter = getattr(cfg, "set_app", None)
+        if callable(setter):
+            try:
+                setter("ui_palette", key)
+            except Exception:
+                pass
 
         self.themeChanged.emit()
 
@@ -661,10 +697,23 @@ class AppBridge(QObject):
         self.stateChanged.emit()
         self.finished.emit(result)
 
-        self.logLine.emit(
-            f"完成：生成 {len(result.get('paths') or [])} 张图表"
-            f" → {result.get('output_dir')}"
-        )
+        paths = list(result.get('paths') or [])
+        failed = list(result.get('failed') or [])
+
+        if paths:
+            self.logLine.emit(
+                f"完成：生成 {len(paths)} 张图表"
+                f" → {result.get('output_dir')}"
+            )
+        elif failed:
+            self.logLine.emit(
+                f"失败：{len(failed)} 项图表未生成"
+                f" → {result.get('output_dir')}"
+            )
+        else:
+            self.logLine.emit(
+                f"未生成任何图表 → {result.get('output_dir')}"
+            )
 
     @Property(bool, notify=stateChanged)
     def canRetryFailed(self):

@@ -27,8 +27,8 @@ import pandas as pd
 
 from core.ingest import (
     _extract_asset_from_name, _extract_ym, _mapping_is_long_shape, _normalize_asset,
-    _parse_long_to_standard, _read_file_full, _time_labels_for_cols, _valid_time_cols,
-    _wide_row_accumulated_to_power,
+    _parse_long_to_standard, _read_file_full, _resolve_col, _time_labels_for_cols,
+    _valid_time_cols, _wide_row_accumulated_to_power,
 )
 from core.models import GroupSummary
 from core.timegrid import _clean_series, _fmt_date, _fmt_time, _parse_min
@@ -41,6 +41,18 @@ __all__ = ["DataProvider", "MemoryLimitedCache"]
 DATA_CACHE_MAXSIZE = 60
 
 FILE_CACHE_MAX_MEMORY = 512 * 1024 * 1024
+
+class _InFlight:
+    """一次单飞加载的共享结果：成功 data / 失败 error / 未捕获异常 exc。"""
+    __slots__ = ("event", "data", "error", "exc", "waiters")
+
+    def __init__(self):
+        self.event = threading.Event()
+        self.data = None
+        self.error = None
+        self.exc = None
+        self.waiters = 0
+
 
 class MemoryLimitedCache:
     """基于内存占用的 LRU 缓存，用于存储 DataFrame 等大对象"""
@@ -189,21 +201,25 @@ class DataProvider:
         key = self._group_key(summary)
         # 单飞（v0.6.1）：缓存未命中时同一 key 只让一个线程去读大 xlsx，其余等它写完缓存。
         # 旧实现里 /preview 与 /calc/* 并发首访同一文件会各读一遍（几十 MB 的 xlsx 双份）。
-        while True:
-            with self._lock:
-                if key in self._group_cache:
-                    self._group_cache.move_to_end(key)
-                    return self._group_cache[key]
-                flight = self._inflight.get(key)
-                if flight is None:
-                    flight = threading.Event()
-                    self._inflight[key] = flight
-                    owner = True
-                else:
-                    owner = False
-            if owner:
-                break
-            flight.wait()
+        # v0.7 CORE-P2-6：失败/无数据也由这一次飞行共享（等待者不再醒来后逐个
+        # 重新成为 owner 重读），异常同样传给所有等待者。
+        with self._lock:
+            if key in self._group_cache:
+                self._group_cache.move_to_end(key)
+                return self._group_cache[key]
+            flight = self._inflight.get(key)
+            if flight is None:
+                flight = _InFlight()
+                self._inflight[key] = flight
+                owner = True
+            else:
+                flight.waiters += 1
+                owner = False
+        if not owner:
+            flight.event.wait()
+            if flight.exc is not None:
+                raise flight.exc
+            return flight.data
         try:
             data, error_msg = self._load_group_data(summary)
             if data:
@@ -212,16 +228,22 @@ class DataProvider:
                         self._group_cache.popitem(last=False)
                     self._group_cache[key] = data
                     self._load_errors.pop(key, None)
+                flight.data = data
                 return data
             if error_msg:
                 with self._lock:
                     self._load_errors[key] = error_msg
+                flight.error = error_msg
             return None
+        except BaseException as exc:
+            flight.exc = exc
+            raise
         finally:
+            # 先唤醒等待者、再摘掉 inflight：摘掉前新来的调用者仍会挂到这次飞行上，
+            # 不会出现「owner 刚 pop、新线程又成为 owner 重读」的窗口。
+            flight.event.set()
             with self._lock:
-                _ev = self._inflight.pop(key, None)
-            if _ev is not None:
-                _ev.set()
+                self._inflight.pop(key, None)
 
     def get_load_error(self, summary: GroupSummary):
         key = self._group_key(summary)
@@ -315,8 +337,10 @@ class DataProvider:
                     load_cols = [str(load_cols)]
                 if mapping.get('transpose'):
                     trans_time_col = mapping.get('time_col')
-                    if trans_time_col not in df.columns:
+                    resolved_time_col = _resolve_col(df, trans_time_col) if trans_time_col else None
+                    if resolved_time_col is None:
                         return None, f"缺少时间列 {trans_time_col}"
+                    trans_time_col = resolved_time_col
                     df_for_trans = df.copy(deep=True)
                     if df_for_trans[trans_time_col].duplicated().any():
                         log.warning(f"转置宽表时间列 {trans_time_col} 存在重复值，将聚合取均值。文件: {s.file_path}, 工作表: {s.sheet_name}")
@@ -350,19 +374,35 @@ class DataProvider:
                             'month_str': s.month_str, 'table_no': s.asset_value or '未命名',
                             'asset': s.asset_value, 'sheet': s.sheet_name}, None
                 else:
-                    needed = [date_col] + ([time_col] if time_col else []) + ([asset_col] if asset_col else []) + load_cols
-                    if any(c not in df.columns for c in needed):
-                        missing = [c for c in needed if c not in df.columns]
+                    needed = [date_col]
+                    if time_col:
+                        needed.append(time_col)
+                    if asset_col:
+                        needed.append(asset_col)
+                    needed += list(load_cols)
+                    resolved = {}
+                    for c in needed:
+                        if c not in resolved:
+                            resolved[c] = _resolve_col(df, c)
+                    missing = [c for c in needed if resolved.get(c) is None]
+                    if missing:
                         return None, f"缺少列: {missing}"
-                    dser = _clean_series(df[date_col])
-                    sub_df = df[load_cols].copy().apply(pd.to_numeric, errors='coerce')
-                    _tl_cols = list(load_cols)   # v2.3.9fix(P2-15): 差分前的列，用于推算标签
+                    r_date = resolved[date_col]
+                    r_load_cols = list(dict.fromkeys(resolved[c] for c in load_cols))
+                    dser = _clean_series(df[r_date])
+                    sub_df = df[r_load_cols].copy().apply(pd.to_numeric, errors='coerce')
+                    vcols = _valid_time_cols(list(sub_df.columns))
+                    if not vcols:
+                        return None, "没有有效的时间列（无法识别 HH:MM 格式的列头）"
+                    # CORE-P2-1: 标签必须由「排序后的有效时间列」生成，与 vcols 同源同序；
+                    # 旧实现用请求顺序的 load_cols（乱序/夹非时间列 'x' 时标签与数据错位）。
+                    _tl_cols = list(vcols)
                     if mapping.get('format_type') == 'accumulated':
-                        sub_df = _wide_row_accumulated_to_power(sub_df, load_cols)
-                        load_cols = list(sub_df.columns)
+                        sub_df = _wide_row_accumulated_to_power(sub_df[vcols], vcols)
+                        vcols = list(sub_df.columns)
                     yms = dser.apply(_extract_ym)
-                    if asset_col and asset_col in df.columns:
-                        asset_ser = df[asset_col].apply(lambda x: _normalize_asset(x))
+                    if asset_col:
+                        asset_ser = df[resolved[asset_col]].apply(lambda x: _normalize_asset(x))
                     else:
                         # v2.3.1fix: 必须与 _scan_wide_chunk 的兜底保持同源。
                         # 扫描阶段用的是 _extract_asset_from_name，这里旧代码写死 '未命名'，
@@ -378,9 +418,6 @@ class DataProvider:
                         return None, f"未找到月份 '{s.month_str}' 且资产 '{s.asset_value}' 的数据"
                     dates = [_fmt_date(value) for value in dser.iloc[idxs]]
                     sub = sub_df.iloc[idxs]
-                    vcols = _valid_time_cols(sub.columns)
-                    if not vcols:
-                        return None, "没有有效的时间列（无法识别 HH:MM 格式的列头）"
                     time_labels, _tl_err = _time_labels_for_cols(_tl_cols)
                     if _tl_err:
                         return None, _tl_err
@@ -397,10 +434,20 @@ class DataProvider:
                         return None, "负荷列列表为空"
                     load_col = load_col[0]
                 needed = [date_col, load_col] + ([time_col] if time_col else []) + ([asset_col] if asset_col else [])
-                if any(c not in df.columns for c in needed):
-                    missing = [c for c in needed if c not in df.columns]
+                resolved = {}
+                for c in needed:
+                    if c not in resolved:
+                        resolved[c] = _resolve_col(df, c)
+                missing = [c for c in needed if resolved.get(c) is None]
+                if missing:
                     return None, f"缺少列: {missing}"
-                sub_df = df[needed].copy()
+                # 用解析后的真实列名取数（同日/时间同列时去重），再由 parser 归一。
+                sel = []
+                for c in needed:
+                    r_c = resolved[c]
+                    if r_c not in sel:
+                        sel.append(r_c)
+                sub_df = df[sel].copy()
                 convert_accumulated = mapping.get('convert_accumulated', False) or mapping.get('format_type') == 'accumulated'
                 parser = self._long_parser or _parse_long_to_standard
                 df_clean, dropped_ratio = parser(

@@ -1,15 +1,17 @@
 import QtQuick
 
-// 顶层窗口的进场 / 退场：只动 contentItem 的 opacity/scale（合成器友好，
-// 不依赖平台窗口透明合成）。窗口底色先铺好，内容 0.985→1 淡入；退场 150ms 淡出。
-// reduced-motion 时 enter() 直接到位、leave() 直接发 finished()（调用方照常 hide）。
+// 顶层窗口进出场：内容淡入 + 0.8% 轻缩放。缩放只用于消除窗口突然出现的硬切，
+// 不移动窗口几何（由系统/用户控制），也不做回弹。
+// reduced-motion 时 enter/leave 立即到位。
 QtObject {
     id: fade
 
     property Item target: null
-    property int inDuration: 260
-    property int outDuration: 150
-    property real enterScale: 0.985
+    // 跟随配色套件的过渡节奏（jade 更舒缓、steel 更利落）；缺省回退原值。
+    property int inDuration: (typeof theme !== 'undefined' && theme.motionEnter) ? theme.motionEnter : 220
+    property int outDuration: (typeof theme !== 'undefined' && theme.motionExit) ? theme.motionExit : 120
+    property real enterScale: 0.992
+    property real exitScale: 0.997
 
     signal finished()
 
@@ -47,7 +49,6 @@ QtObject {
         }
     }
 
-    // QtObject 没有默认属性：动画对象挂在具名属性上。
     property ParallelAnimation enterAnim: ParallelAnimation {
         NumberAnimation {
             target: fade.target
@@ -76,11 +77,10 @@ QtObject {
         NumberAnimation {
             target: fade.target
             property: "scale"
-            to: 0.99
+            to: fade.exitScale
             duration: theme.motionOn ? fade.outDuration : 0
             easing.type: Easing.InCubic
         }
-
         onFinished: fade.finished()
     }
 }

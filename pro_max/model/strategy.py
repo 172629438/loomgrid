@@ -342,11 +342,9 @@ class GroupDraft:
             "index": index,
             "start": self.rules.fmt_hour(period["start"]),
             "end": self.rules.fmt_hour(period["end"]),
-
-            # Ultra v3.2.10 原始行为：
-            # 已有放电时段没有显式设置 currentIndex(1)。
-            "typeIndex": 0,
-
+            # P1-6：按存储的时段类型回填（充电=0，放电=1）。
+            # 旧实现恒返回 0，重开放电时段后不改类型直接保存会变成充电。
+            "typeIndex": 0 if self.rules.is_charge(period["type"]) else 1,
             "labels": self.rules.labels,
         }
 

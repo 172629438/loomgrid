@@ -13,13 +13,14 @@ import numpy as np
 
 from . import tariff_data as _builtin
 from .tariff_periods import (
-    _canon_period_type,
-    _expand_overnight,
+    _canon_period_type,  # noqa: F401  # UltraAPI 兼容再导出
+    _expand_overnight,  # noqa: F401
     _is_seasonal_periods,
-    _normalize_periods,
-    _to_hour,
-    _valid_periods,
+    _normalize_periods,  # noqa: F401
+    _to_hour,  # noqa: F401
+    _valid_periods,  # noqa: F401
 )
+from .province_names import canonical_tariff_name
 
 
 log = logging.getLogger(__name__)
@@ -90,9 +91,75 @@ def _safe_update_tariff_db(entries: dict):
         PROVINCE_TARIFF_DB.update(entries)
 
 
+def canonical_province_name(province) -> str:
+    """UI 省名 / 别名 → tariff_data 规范键（如 浙江省→浙江、冀北→河北）。"""
+    return canonical_tariff_name(province)
+
+
+def _resolve_entry_locked(province):
+    """在 live 库中解析省份条目：精确名优先，未命中再按 canonical 名查。"""
+    raw = str(province or "").strip()
+    if not raw:
+        return "", {}
+
+    entry = PROVINCE_TARIFF_DB.get(raw)
+    if isinstance(entry, dict):
+        return raw, entry
+
+    key = canonical_tariff_name(raw)
+    entry = PROVINCE_TARIFF_DB.get(key)
+    if isinstance(entry, dict):
+        return key, entry
+    return key, {}
+
+
 def _safe_get_tariff_province(province: str):
     with _tariff_db_lock:
-        return PROVINCE_TARIFF_DB.get(province, {}).copy()
+        return _resolve_entry_locked(province)[1].copy()
+
+
+def get_tariff_entry(province: str) -> dict:
+    """返回 live 电价库中该省的条目副本（省名 canonical 解析；查不到返回 {}）。"""
+    return _safe_get_tariff_province(province)
+
+
+def get_tariff_prices(province: str):
+    """返回 (peak, valley) 元/kWh；查不到或缺字段返回 None。"""
+    info = _safe_get_tariff_province(province)
+    if not isinstance(info, dict):
+        return None
+    peak = info.get("peak")
+    valley = info.get("valley")
+    if peak is None or valley is None:
+        return None
+    try:
+        return float(peak), float(valley)
+    except (TypeError, ValueError):
+        return None
+
+
+def get_tariff_periods(province: str, month: int | None = None) -> list:
+    """返回该省指定月份的原始时段列表（live 库、canonical 省名、季节按月选择）。"""
+    info = _safe_get_tariff_province(province)
+    raw = info.get("periods") if isinstance(info, dict) else None
+    if not raw or not isinstance(raw, list):
+        return []
+    if _is_seasonal_periods(raw):
+        selected = _select_month_periods(raw, month)
+        return list(selected or [])
+    return list(raw)
+
+
+def get_tariff_demand_price(province: str, default: float = 30.0) -> float:
+    """该省需量电价（元/kW/月）；缺省或非法时返回 default。"""
+    info = _safe_get_tariff_province(province)
+    try:
+        value = float(info.get("demand"))
+    except (TypeError, ValueError):
+        return float(default)
+    if value <= 0:
+        return float(default)
+    return value
 
 
 def _select_month_periods(raw_periods, month=None):

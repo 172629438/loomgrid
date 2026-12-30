@@ -86,18 +86,123 @@ def _replacement_years(replace_months: int, lifecycle: int) -> list[int]:
     return list(range(step, lifecycle, step))
 
 
-def _pv_month_number(key):
-    """从 pv_data 的键里取月份数字：'1' / '1月' / '2025-01' / '202501' 都能认。"""
+def _month_number(key):
+    """从月份键里取 1..12 的月份数字。
+
+    v0.7 P1-8: 旧桥接用 month_str.split('-')[1]，资产名带连字符
+    ('A-1|2025-01') 或斜杠日期 ('2025/01') 都解析失败/落错月。
+    这里统一支持：'1' / '1月' / '2025-01' / '2025/01' / '202501' /
+    '20250101' / 'A-1|2025-01'。无法识别或越界直接抛 ValueError。
+    """
     s = str(key).strip()
-    if s.isdigit():
-        if len(s) == 6:      # 202501
-            return int(s[4:6]) or None
-        return int(s)
-    parts = re.findall(r"\d+", s)
-    if not parts:
+    if "|" in s:
+        # work_dict 的键是 asset|YYYY-MM；资产名本身可以含 '-'，只取最后一个 '|' 之后。
+        s = s.rsplit("|", 1)[-1].strip()
+    if not s:
+        raise ValueError(f"无法从月份键 {key!r} 解析月份")
+    if re.fullmatch(r"\d+", s):
+        if len(s) in (6, 8):          # YYYYMM / YYYYMMDD
+            month = int(s[4:6])
+        elif len(s) <= 2:             # '1' / '01'
+            month = int(s)
+        else:
+            month = None
+        if month is not None and 1 <= month <= 12:
+            return month
+        raise ValueError(f"无法从月份键 {key!r} 解析月份（需为 1..12）")
+    m = re.match(r"^(\d{4})\s*[-/.年]\s*(\d{1,2})(?!\d)", s)
+    if m:
+        month = int(m.group(2))
+        if 1 <= month <= 12:
+            return month
+        raise ValueError(f"无法从月份键 {key!r} 解析月份（需为 1..12）")
+    m = re.fullmatch(r"(\d{1,2})\s*月(?:份)?", s)
+    if m:
+        month = int(m.group(1))
+        if 1 <= month <= 12:
+            return month
+    raise ValueError(
+        f"无法从月份键 {key!r} 解析月份（支持 '2025-01'、'2025/01'、"
+        f"'202501'、'A-1|2025-01' 等）")
+
+
+def _pv_month_number(key):
+    """从 pv_data 的键里取月份数字；认不出返回 None（PV 键找不到只是不匹配）。"""
+    try:
+        return _month_number(key)
+    except (TypeError, ValueError):
         return None
-    last = parts[-1]
-    return int(last) if len(last) <= 2 else int(last[-2:])
+
+
+def _normalize_demands_price(raw) -> dict[int, float]:
+    """把 demands_price 的月键统一成 1..12 的 int，值转成有限 float。
+
+    v0.7 P1-11: GUI 传 {'1': 30.0}，而目标函数按 int 月查表，键型不一致时
+    需量电费与无储能基准同时落 0。入口统一归一，非法月键/非数值直接报错。
+    """
+    if not raw:
+        return {}
+    out: dict[int, float] = {}
+    for key, val in raw.items():
+        month = None
+        if isinstance(key, bool):
+            month = None
+        elif isinstance(key, (int, np.integer)):
+            month = int(key)
+        elif isinstance(key, (float, np.floating)):
+            if np.isfinite(key) and float(key).is_integer():
+                month = int(key)
+        else:
+            s = str(key).strip()
+            if re.fullmatch(r"[+-]?\d+", s):
+                month = int(s)
+        if month is None or not 1 <= month <= 12:
+            raise ValueError(
+                f"demands_price 的月键必须是 1..12 的整数或数字字符串，收到 {key!r}")
+        try:
+            price = float(val)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"demands_price[{key!r}] 必须为数值，收到 {val!r}") from None
+        if not np.isfinite(price):
+            raise ValueError(f"demands_price[{key!r}] 必须为有限数值，收到 {val!r}")
+        if month in out and out[month] != price:
+            raise ValueError(
+                f"demands_price 月键归一后冲突：第 {month} 月有多个不同价格")
+        out[month] = price
+    return out
+
+
+def _periods_for_month(periods, month: int):
+    """按月份取时段配置：兼容 int 键、'1'/'01'、以及 '2025-01' / 'asset|2025-01'。"""
+    if not periods:
+        return []
+    if month in periods:
+        return periods[month]
+    for key in (str(month), f"{month:02d}"):
+        if key in periods:
+            return periods[key]
+    for key, val in periods.items():
+        if _pv_month_number(key) == month:
+            return val
+    return []
+
+
+def _demand_price_for(month_prices: dict, month_val) -> float:
+    """按 df['month'] 的实际值取归一后的需量电价（缺省 0）。"""
+    try:
+        if month_val in month_prices:
+            return month_prices[month_val]
+    except TypeError:
+        pass
+    try:
+        key = _month_number(month_val)
+    except (TypeError, ValueError):
+        try:
+            key = int(month_val)
+        except (TypeError, ValueError):
+            return 0.0
+    return float(month_prices.get(key, 0.0))
 
 
 def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
@@ -126,6 +231,9 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
            for d in devices):
         raise ValueError("设备充放电效率必须在 (0, 1] 内")
 
+    # P1-11: 月键统一成 1..12 的 int（不再受 int/str 键型影响），非法键报错。
+    demands_price = _normalize_demands_price(config.demands_price)
+
     if dt is None:
         if "datetime" in df.columns and len(df) >= 2:
             ts = pd.to_datetime(df["datetime"], errors="raise")
@@ -140,6 +248,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     if not np.isfinite(dt) or dt <= 0:
         raise ValueError("dt 必须为正数（小时）")
     months = sorted(df["month"].unique())
+    month_price = {m: _demand_price_for(demands_price, m) for m in months}
     n = len(df)
     n_to_M = df["month"].tolist()
     UB = float(df[["consume", "produce"]].max().max())  # 决策变量上界
@@ -173,7 +282,10 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
             pass
 
     # ── 决策变量 ──
-    D = {m: solver.NumVar(0, UB, f"d_{m}") for m in months}
+    # P1-10: D 是「月最大购电功率」，电网购电可覆盖负荷+充电，上界必须与
+    # X_IN 同为 FLOW_UB；旧 UB=max(consume,produce) 把购电充电锁死在负荷以下。
+    # demand_limit 约束仍在下方单独保留（真正封顶由配置的 demand_limit 决定）。
+    D = {m: solver.NumVar(0, FLOW_UB, f"d_{m}") for m in months}
     X_IN = [solver.NumVar(0, FLOW_UB, f"xi_{i}") for i in range(n)]
     X_OUT = [solver.NumVar(0, FLOW_UB, f"xo_{i}") for i in range(n)]
     Y_CH = [solver.NumVar(0, FLOW_UB, f"yc_{i}") for i in range(n)]
@@ -191,7 +303,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     sell0 = (-net0).clip(lower=0)
     benefit0 = float(
         ((sell0 * df["FiT"] - buy0 * df["price"]) * dt).sum()
-        - sum(float(peak) * (config.demands_price or {}).get(m, 0)
+        - sum(float(peak) * month_price.get(m, 0.0)
               for m, peak in buy0.groupby(df["month"]).max().items())
     )
 
@@ -201,7 +313,7 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
     purchase_cost = solver.Sum(
         float(price_values[i]) * X_IN[i] * dt for i in range(n)
     )
-    demand_cost = solver.Sum(D[m] * (config.demands_price or {}).get(m, 0) for m in months)
+    demand_cost = solver.Sum(D[m] * month_price[m] for m in months)
     shell_cost = solver.Sum(Z[j] * devices[j].price * 0.4 for j in range(device_n))  # 壳体≈40%总价
     cell_cost = solver.Sum(Z[j] * devices[j].price * 0.6 for j in range(device_n))   # 电芯≈60%总价
 
@@ -318,8 +430,15 @@ def solve_milp_capacity(df: pd.DataFrame, config: MilpConfig, *, dt=None,
         result.capacity_kwh = C_expr.solution_value()
         result.power_kw = P_expr.solution_value()
         result.device_count = int(round(sum(Z[j].solution_value() for j in range(device_n))))
-        result.demands = [D[m].solution_value() for m in months]
-        result.purchase = np.array([x.solution_value() for x in X_IN])
+        purchase_values = np.array([x.solution_value() for x in X_IN])
+        result.purchase = purchase_values
+        # D 是松弛上界：需量价 > 0 时最优解会把 D 压到实际峰值；= 0 时 D 可以
+        # 停在 FLOW_UB 任意值。对外回报的月需量按解出的逐时购电复算（= 月最大购电）。
+        result.demands = [
+            float(purchase_values[df["month"].to_numpy() == m].max())
+            if bool((df["month"].to_numpy() == m).any()) else 0.0
+            for m in months
+        ]
         result.export = np.array([x.solution_value() for x in X_OUT])
         result.charge = np.array([y.solution_value() for y in Y_CH])
         result.discharge = np.array([y.solution_value() for y in Y_DIS])
@@ -355,7 +474,7 @@ def bridge_ultra_to_milp(monthly_data: dict, province: Optional[str] = None,
         dates = data.get('date_labels', [])
         if arr.size == 0:
             continue
-        m = int(month_str.split('-')[1]) if '-' in month_str else 1
+        m = _month_number(month_str)
         n_pts = arr.shape[1]
         n_days = arr.shape[0]
 
@@ -374,8 +493,8 @@ def bridge_ultra_to_milp(monthly_data: dict, province: Optional[str] = None,
                 pv_arr = np.asarray(pv_data[pv_key])
 
         # 获取当月时段: tariff_periods(尖峰平谷,优先) / strategy_periods(充放电,兼容)
-        month_periods = strategy_periods.get(str(m), []) if strategy_periods else []
-        month_tariff = tariff_periods.get(str(m), []) if tariff_periods else []
+        month_periods = _periods_for_month(strategy_periods, m)
+        month_tariff = _periods_for_month(tariff_periods, m)
 
         def _iter_period_slots(items):
             """v3.2fix: 兼容 (start,end,type) 元组与 {'start','end','type'} 字典两种时段格式."""

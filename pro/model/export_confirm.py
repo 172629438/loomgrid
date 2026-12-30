@@ -11,14 +11,41 @@ import os
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
+from .preview_settings import (
+    MULTIPLIER_MAX,
+    MULTIPLIER_MIN,
+    valid_capacity,
+    valid_multiplier,
+)
+
 
 FilenameGenerator = Callable[[str, dict[str, Any]], str]
 NameSanitizer = Callable[[str], str]
 
 DUPLICATE_STATUS = "同名，将自动加序号"
 
-BATCH_MULT_MIN = 0.01
-BATCH_MULT_MAX = 10_000_000.0
+# 与模板/预览输入共用同一边界（pro.model.preview_settings）。
+BATCH_MULT_MIN = MULTIPLIER_MIN
+BATCH_MULT_MAX = MULTIPLIER_MAX
+
+
+def _clean_billing_map(value: Mapping | None) -> dict[int, dict]:
+    result: dict[int, dict] = {}
+
+    for key, billing in int_key_map(value).items():
+        if not isinstance(billing, Mapping):
+            continue
+
+        number = valid_capacity(billing.get("value"))
+
+        if number is None:
+            continue
+
+        item = dict(billing)
+        item["value"] = number
+        result[key] = item
+
+    return result
 
 
 def int_key_map(value: Mapping | None) -> dict[int, Any]:
@@ -98,30 +125,29 @@ class ExportConfirmSession:
             payload.get("classify_by_asset", payload.get("classify", False))
         )
 
-        self.global_multiplier = float(payload.get("global_multiplier", 1.0))
+        global_multiplier = valid_multiplier(
+            payload.get("global_multiplier", 1.0)
+        )
+        self.global_multiplier = (
+            1.0 if global_multiplier is None else global_multiplier
+        )
 
-        self.per_group_multiplier = {
-            k: float(v)
-            for k, v in int_key_map(
-                payload.get("per_group_multiplier")
-            ).items()
-        }
+        self.per_group_multiplier = {}
 
-        self.per_group_billing = {
-            k: dict(v)
-            for k, v in int_key_map(
-                payload.get("per_group_billing")
-            ).items()
-            if v is not None
-        }
+        for key, value in int_key_map(
+            payload.get("per_group_multiplier")
+        ).items():
+            number = valid_multiplier(value)
 
-        self.billing_dict = {
-            k: dict(v)
-            for k, v in int_key_map(
-                payload.get("billing_dict")
-            ).items()
-            if v is not None
-        }
+            if number is not None:
+                self.per_group_multiplier[key] = number
+
+        self.per_group_billing = _clean_billing_map(
+            payload.get("per_group_billing")
+        )
+        self.billing_dict = _clean_billing_map(
+            payload.get("billing_dict")
+        )
 
         flags = payload.get("highlight_flags")
 
@@ -371,13 +397,9 @@ class ExportConfirmSession:
         row = self.row(idx)
 
         if field == "multiplier":
-            try:
-                value = float(text)
-            except (ValueError, TypeError):
-                row.multiplier_text = self._formatted_multiplier(idx)
-                return False
+            value = valid_multiplier(text)
 
-            if not math.isfinite(value):
+            if value is None:
                 row.multiplier_text = self._formatted_multiplier(idx)
                 return False
 
@@ -394,13 +416,9 @@ class ExportConfirmSession:
                 row.custom_billing = False
 
             else:
-                try:
-                    value = float(text)
-                except (ValueError, TypeError):
-                    row.billing_text = self._formatted_billing(idx)
-                    return False
+                value = valid_capacity(text)
 
-                if not math.isfinite(value):
+                if value is None:
                     row.billing_text = self._formatted_billing(idx)
                     return False
 
@@ -437,11 +455,15 @@ class ExportConfirmSession:
         rows = self._marked_rows()
 
         try:
+            if isinstance(value, bool):
+                raise TypeError
             value = float(value)
         except (ValueError, TypeError) as exc:
             raise ValueError("请输入有效的倍率值") from exc
 
-        if not BATCH_MULT_MIN <= value <= BATCH_MULT_MAX:
+        if not math.isfinite(value) or not (
+            BATCH_MULT_MIN <= value <= BATCH_MULT_MAX
+        ):
             raise ValueError("倍率必须在 0.01 到 10000000.00 之间")
 
         # 对应旧 QDoubleSpinBox 的默认两位小数精度。
@@ -460,13 +482,10 @@ class ExportConfirmSession:
         text = str(text).strip()
 
         if text:
-            try:
-                value = float(text)
-            except (ValueError, TypeError):
-                # 旧版批量容量遇到非法输入时跳过，不写入。
-                return False
+            value = valid_capacity(text)
 
-            if not math.isfinite(value):
+            if value is None:
+                # 旧版批量容量遇到非法输入时跳过，不写入。
                 return False
         else:
             value = None
@@ -528,9 +547,14 @@ class ExportConfirmSession:
             idx = row.idx
             indices.append(idx)
 
-            try:
-                multiplier = float(row.multiplier_text)
-            except (ValueError, TypeError):
+            multiplier = valid_multiplier(row.multiplier_text)
+
+            if multiplier is None:
+                multiplier = valid_multiplier(
+                    self.effective_multiplier(idx)
+                )
+
+            if multiplier is None:
                 multiplier = self.global_multiplier
 
             multipliers[idx] = multiplier
@@ -538,9 +562,9 @@ class ExportConfirmSession:
             text = row.billing_text.strip()
 
             if text:
-                try:
-                    bill_value = float(text)
-                except (ValueError, TypeError):
+                bill_value = valid_capacity(text)
+
+                if bill_value is None:
                     continue
 
                 billings[idx] = {

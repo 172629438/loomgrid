@@ -2,7 +2,41 @@
 
 本文件记录现役版本的变更。历史快照（v1.1 ~ v2.3.0、v2.29）见 [Releases](https://github.com/172629438/loomgrid/releases)。
 
-> **编号约定（2026-12-23 起，见下）**：`site v3.2.x` = 站点 / README 迭代版本（v3.2.15 起；v3.2.11–14 为算法层版本）。`Ultra v3.2.10` / `Fusion v2.3.40` = 桌面程序版本——Ultra 的 3.2.x（v3.2.0–v3.2.10）与 site 的 3.2.x 是两套独立编号。`loomgrid-algos 3.2.4` = 算法包版本（pyproject）。
+> **编号约定（2026-12-23 起，见下）**：`site v3.2.x` = 站点 / README 迭代版本（v3.2.15 起；v3.2.11–14 为算法层版本）。`Ultra v3.2.10` / `Fusion v2.3.40` = 桌面程序版本——Ultra 的 3.2.x（v3.2.0–v3.2.10）与 site 的 3.2.x 是两套独立编号。`loomgrid-algos 3.2.5` = 算法包版本（pyproject）。
+
+---
+
+## pro v0.8 Beta / pro max v0.8 Beta — 界面重做 + 四套配色 + 算法优化 — 2026-12-30
+
+> 在 v0.7 Beta（审计修复季）之上的 UI/算法/CLI 版本：pro/pro_max `0.8.0-beta`、窗口版本 `0.8 Beta`；算法包 `loomgrid-algos 3.2.5` 未变。
+
+### 这版改了什么
+- **界面与主题**：Obsidian & Brass 深/浅双主题升级为四套完整配色（曜石黄铜 / 墨玉青 / 赤铜岩 / 冷钢蓝），每套有独立设计语言（材质渐变、圆角 4–14、过渡节奏 75–260ms、选中轨 2/3px、指示条 2/3px、主窗环境光）；所有按钮/页签/进度/Toast/面板/文件选中行接入配色化材质；Pro Max 设置顶部提供「界面配色」选择（气质标签 + 色样）；四套 × 深浅对比度全部 ≥ 4.5。
+- **交互与动效（Motion 2.0）**：删除 Pro Max 旧 11 个粒子/波纹/Canvas 转场文件；窗口淡入 + 微缩放 + 单次光缝；弹层 0.985；按钮不再整颗缩放，改表面明度 + 1px 下沉 + 外扩 4px 焦点环；Toast 悬停暂停/去重/最多 3 条；设置页签单一滑动指示条 + ←/→/Home/End；页面/标签切换 140ms 淡入；进度条渐变；减弱动态全链路归零。
+- **算法**：`optimal_dispatch_lp` LP 松弛优先精确加速（8760 点月度需量+变压器 2.2s / optimal=True；96 点 19.7→4.7ms）；`periods_to_price_series` 时间索引向量化（43→2.7ms）；Pro Max 需求模块去重/向量化并修复跨月基本电费漏算（各月最大需量之和）；详见下节。
+- **CLI**：`tools/loomgrid_cli.py` 新增 `sweep / sensitivity / trace / npv / batch`（演示 case、容量 Pareto、tornado+Monte Carlo、账单对账、NPV 拆解、无头批量出图 + HTML 报告）。
+- **文档/门禁**：README/ROADMAP/METHODOLOGY/站点首页同步 0.8；`doc_numbers --check`、mypy 43 文件、ruff 8 包保持全绿；新增 `tests/test_deep_optimization_20261230.py`（10 条）。
+
+### 验收（2026-12-30）
+- pytest **1625 passed / 57 subtests**；mypy 43 文件 0 错；ruff 全过；`doc_numbers --check` 一致；源码 e2e Pro 9/9、Pro Max 8/8；四套配色深浅实拍全无错；本机生产包启动 Pro 2.28s / Pro Max 2.53s，WM_CLOSE 退出 0。
+
+---
+
+## 0.8 Beta 明细 — 算法层深度优化 + CLI 扩展（2026-12-30）
+
+### 优化
+- **`optimal_dispatch_lp` LP 松弛优先精确加速**：先解 LP 松弛（MILP 最优值上界），若同一时段无同时充放/同时购售（互补条件），松弛解本身即 MILP 可行解、上界达到即最优，直接采用；有冲突才回退完整 MILP。8760 点月度需量+变压器案例 **2.2s / optimal=True**（旧全 MILP 120s 时限仍只有可行解）；96 点典型日约 **19.7ms → 4.7ms**。新增模块级 `_FORCE_MILP` 仅供测试对拍切换完整 MILP。
+- **`periods_to_price_series` 时间索引向量化**：整列 `pd.to_timedelta` 替代逐标签 `pd.Timedelta`（8 成耗时）；8760 标签基准 **43ms → 2.7ms**（`tools/bench_algorithms.py`）。
+- **Pro Max 需求模块去重与向量化**：`pro_max.analysis.demand.periods_to_price_series` 委托 `algorithms.periods` 单一实现（同时修 24:00 标签 `DateParseError`）；`load_array_to_series` 整块构造 DatetimeIndex（365×96 约 2.4ms）；`compare_demand` 滑窗均值由 Python 双循环改累积和向量化。
+
+### 修正
+- **跨月基本电费漏算**：`pro_max.analysis.demand.calc_demand_charge` 旧实现用全局最大需量×单价，跨月数据只算峰值最高月；改为各月最大需量之和×单价（单月数据结果不变）；`extra_actions2` 降需分析文案同步为「基本电费（各月最大需量合计）」。
+
+### 功能扩展（`tools/loomgrid_cli.py`）
+- 新增 `sweep <case>`（容量扫描 + Pareto 前沿）、`sensitivity <case>`（tornado + Monte Carlo）、`trace <case>`（调度账单逐项对账）、`npv`（NPV 逐年拆解）、`batch pro|pro_max <files...> --out DIR`（无头批量出图 + HTML 报告，实测两端各 1 张图）。
+
+### 验收
+- 新增 `tests/test_deep_optimization_20261230.py`（10 条回归）；`pytest` 与静态门禁结果见本轮报告。
 
 ---
 

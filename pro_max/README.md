@@ -1,6 +1,6 @@
-# LoomGrid Pro Max（v0.7 Beta）
+# LoomGrid Pro Max（v0.8 Beta）
 
-> 2026-12-28 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `0.7.0-beta`，`pro_max/app.py` 的窗口版本为 `0.7 Beta`。
+> 2026-12-30 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `0.8.0-beta`，`pro_max/app.py` 的窗口版本为 `0.8 Beta`。
 > Pro Max 是 Ultra v3.2.10 的 QML + Qt Quick 重构体，入口 `python -m pro_max`。`apps/负荷曲线批量生成Ultra.py` 与 `legacy/` 仅作历史、回滚与对拍参考。
 > 架构背景见 `docs/adr/0003-pro-max-architecture.md`（2026-12-24 设计稿）。**§D2 的 18 文件表是设计稿，不是现状**；接手先读该文顶部的「2026-12-27 实施现状」。
 
@@ -39,7 +39,7 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 
 - 已通：入口 → 选文件 → 映射 → 扫描 → 预览（`PreviewBridge` + 预览家族 QML）→ 导出确认 → PNG/报告；专业分析已接 `ProfessionalBridge` → `ProfessionalWindow.qml`，生产服务由 `professional/wiring.py` 装配（`diagnostic_summary`、`economic_summary`、`demand_summary`、`pv` 与 `extra_actions*` 等）。
 - 长表解析改为**按实例注入**：`pro_max/pipeline/ultra_provider.py` 不再修改 `services.provider._parse_long_to_standard` 全局；`get_parser()` 返回 Ultra 口径解析器，`install()` 只是兼容旧调用的空操作。`pro_max/pipeline/runner.py`、`headless.py`、`pro_max/app_services._scan_health` 构造 `DataProvider` 时传 `long_parser=get_parser()`；`tools/parity_pro_max.py` 的 Pro Max 侧也按实例注入。`DataProvider.__init__(enc='auto', long_parser=None)` 默认仍走 `core.ingest` 口径，因此同进程里 Pro/Fusion 与 Pro Max 不再互相污染解析口径。
-- 共享 Config（2026-12-27 核对）：入口把同一个 `services.config.Config` 实例传给 `build_app_services`、策略桥和预览/专业上下文；`provinces` / `price_periods` 从该 Config 读取，策略保存/改名/删除/换省后 `PreviewBridge` 通过 `StrategyBinding` 刷新预览。**边界**：专业服务里 `professional/wiring.py::_tariff_prices` 与 `extra_actions3.py` 仍直接读 `PROVINCE_TARIFF_DB` 静态快照，不能说所有口径已统一。
+- 共享 Config（2026-12-27 核对）：入口把同一个 `services.config.Config` 实例传给 `build_app_services`、策略桥和预览/专业上下文；`provinces` / `price_periods` 从该 Config 读取，策略保存/改名/删除/换省后 `PreviewBridge` 通过 `StrategyBinding` 刷新预览。**边界**：电价查询统一经 `analysis/tariff.py` 的 live canonical 接口（省名先规范化，策略桥与专业服务共享 live 库）；预览侧策略时段仍由 Config 提供，两套配置来源的差异需继续观察。
 - 输入格式：`pro_max/ui_logic.py::SUPPORTED_SUFFIXES` 与 `Main.qml` 文件过滤器包含 `.xlsm` / `.xlsb`；底层 `core/ingest.py` 按扩展名选引擎（`.xlsb` → `pyxlsb`）。
 - 健康评分：`pro_max/app_services.py::_scan_health` 已注册为服务 `health`，`AppBridge.scanHealth` 返回 `grade/score/detail/warnings`，`capabilities.health` 为真。
 - 批处理：未注册 `batch` 服务，`capabilities.batch` 为假；QML 入口按该能力位禁用/隐藏，不再显示为可用。

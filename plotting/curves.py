@@ -11,23 +11,11 @@ _draw_curves_core 208 行，2026-10 审查确认过以下边界，搬移勿动�
 from __future__ import annotations
 
 import logging
-import gc
 import os
 import threading
 
 import matplotlib
-
-# 服务端出图必须用无界面后端。
-# 不设的话，uvicorn 的同步端点跑在线程池而非主线程，matplotlib 会警告
-# 「Starting a Matplotlib GUI outside of the main thread」；换台机器或
-# 后端解析顺序一变就可能挂或泄漏。
-# 本模块只做 fig.savefig，不显示窗口，Agg 完全够用。
-# 必须在 import pyplot 之前设置。
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
-log = logging.getLogger(__name__)
-from matplotlib import patches as mpatches
 
 from core.models import (
     ColorConst, CurveLabel, PeriodType, PlotOptions,
@@ -37,11 +25,23 @@ from core.models import (
 from core.timegrid import (
     _clean_plot, _expand_overnight, _get_day_type, _hour_x, _is_holiday_available,
 )
-from plotting.fonts import _get_cached_font, _setup_font
 from plotting.naming import (
     MAX_FILENAME_ATTEMPTS, _sanitize_name, generate_default_title,
     generate_filename, parse_title_template,
 )
+
+# 服务端出图必须用无界面后端。
+# 不设的话，uvicorn 的同步端点跑在线程池而非主线程，matplotlib 会警告
+# 「Starting a Matplotlib GUI outside of the main thread」；换台机器或
+# 后端解析顺序一变就可能挂或泄漏。
+# 本模块只做 fig.savefig，不显示窗口，Agg 完全够用。
+# 必须在 import pyplot 之前设置。
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import patches as mpatches  # noqa: E402
+from plotting.fonts import _get_cached_font, _setup_font  # noqa: E402
+
+log = logging.getLogger(__name__)
 
 __all__ = ["_draw_curves_core", "_plot_curves", "_plot_single_worker",
            "_compute_fits", "_downsample"]
@@ -373,11 +373,11 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
     # 图例整理
     handles, labels = ax.get_legend_handles_labels()
     filtered_handles, filtered_labels = [], []
-    for h, l in zip(handles, labels):
-        if l == '_nolegend_':
+    for h, label in zip(handles, labels):
+        if label == '_nolegend_':
             continue
         filtered_handles.append(h)
-        filtered_labels.append(l)
+        filtered_labels.append(label)
 
     if show_daily and too_many and highlight_mode != 'none':
         filtered_handles.append(mpatches.Patch(color=weekday_color, alpha=0.75, label=f'每日曲线({n_dates}条)'))

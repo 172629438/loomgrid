@@ -21,6 +21,7 @@ from pro.model.preview_settings import (
     PreviewSession,
     capacity_input,
     date_panel_html,
+    load_template_json,
     mult_input,
     periods_fingerprint,
     render_fingerprint,
@@ -530,13 +531,22 @@ class PreviewBridge(QObject):
             self._token = int(token)
             self._channel = self.app._channel
 
+            # 显式 initial_multiplier / global_multiplier 优先；
+            # 普通预览两者都没给时，从配置恢复上次的 last_multiplier。
+            initial_multiplier = payload.get(
+                "initial_multiplier",
+                payload.get("global_multiplier"),
+            )
+
+            if initial_multiplier is None:
+                initial_multiplier = self.services.cfg.app_set(
+                    "last_multiplier", 1.0
+                )
+
             self.session = PreviewSession(
                 summaries,
                 self.services.cfg,
-                initial_multiplier=payload.get(
-                    "initial_multiplier",
-                    payload.get("global_multiplier", 1.0),
-                ),
+                initial_multiplier=initial_multiplier,
                 initial_show_max_demand=payload.get(
                     "initial_show_max_demand",
                     payload.get("show_max_demand", False),
@@ -1063,6 +1073,9 @@ class PreviewBridge(QObject):
 
         self._title_timer.stop()
         self._invalidate()
+        # 已开的专业窗口还持有旧的 PerGroupSettings；把新 settings 推过去，
+        # 它的轮询/重算就能看到新模板，而不是等下次重开。
+        self._sync_professional()
 
     def _save_template(self, name, imported=False):
         name = name.strip()
@@ -1097,8 +1110,8 @@ class PreviewBridge(QObject):
             )
 
     def _read_template(self, path):
-        with open(path, "r", encoding="utf-8") as stream:
-            settings = json.load(stream)
+        self._pending_template = None
+        settings = load_template_json(path)
 
         if not isinstance(settings, dict) or "show_daily" not in settings:
             raise ValueError("无效的模板文件格式")

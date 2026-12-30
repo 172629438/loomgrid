@@ -1,816 +1,270 @@
+# -*- coding: utf-8 -*-
+"""v0.7 动效重构回归：静默、确定、可降级。
+
+覆盖：
+- 粒子/波纹/旧 Canvas 转场已从 Pro Max motion 目录移除；
+- Motion 只保留开关、语义时长与 reduced-motion；
+- WindowAnimator 只做 opacity/微缩放 + 单次顶部光缝；
+- Toast 悬停暂停、同文案去重、满三上限、无回弹；
+- 在离屏 QQmlEngine 中真实加载 Motion/Effects/Toast 并跑进入/退出/降级。
+"""
 from __future__ import annotations
 
-import importlib.util
 import os
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-QML_ROOT = ROOT / "pro_max" / "qml"
-MOTION_ROOT = QML_ROOT / "motion"
-
-HAS_QT = importlib.util.find_spec("PySide6") is not None
+QML_ROOT = ROOT / 'pro_max' / 'qml'
+MOTION_ROOT = QML_ROOT / 'motion'
 
 
-class TestProMaxMotionSources(unittest.TestCase):
-    def test_required_components_exist(self):
-        files = (
-            "Motion.qml",
-            "Ink.js",
-            "RippleButton.qml",
-            "GlowProgressBar.qml",
-            "ParticleOverlay.qml",
-            "WindowAnimator.qml",
-            "AnimatedDialog.qml",
-            "Toast.qml",
-            "ToastManager.qml",
-            "Stage.qml",
-            "MappingProgressTransition.qml",
-            "BlueprintTransition.qml",
-            "Splash.js",
-            "SplashAnimation.qml",
-            "TourOverlay.qml",
-            "Effects.qml",
-        )
+class TestMotionSources(unittest.TestCase):
+    def test_active_components_exist(self):
+        for name in ('Motion.qml', 'Effects.qml', 'WindowAnimator.qml',
+                     'Toast.qml', 'ToastManager.qml'):
+            self.assertTrue((MOTION_ROOT / name).is_file(), name)
 
-        for name in files:
-            with self.subTest(name=name):
-                path = MOTION_ROOT / name
+    def test_old_particle_stack_is_removed(self):
+        for name in ('ParticleOverlay.qml', 'Ink.js', 'RippleButton.qml',
+                     'AnimatedDialog.qml', 'SplashAnimation.qml',
+                     'GlowProgressBar.qml', 'MappingProgressTransition.qml',
+                     'BlueprintTransition.qml', 'TourOverlay.qml', 'Stage.qml'):
+            self.assertFalse((MOTION_ROOT / name).exists(), name)
 
-                self.assertTrue(path.is_file(), path)
-                self.assertTrue(
-                    path.read_text(encoding="utf-8").strip()
-                )
+    def test_motion_has_no_particle_language(self):
+        text = (MOTION_ROOT / 'Motion.qml').read_text(encoding='utf-8')
+        for key in ('enabled', 'reduceMotion', 'animated', 'introEnabled',
+                    'hoverMs', 'stateMs', 'enterMs', 'exitMs'):
+            self.assertIn(key, text)
+        self.assertNotIn('allowParticles', text)
+        self.assertNotIn('particleLimit', text)
 
-    def test_no_widget_or_python_dependency_in_motion(self):
-        forbidden = (
-            "PySide6",
-            "QWidget",
-            "QPainter",
-            "QOpenGLWidget",
-            "QEventLoop",
-            "processEvents(",
-            "gc.disable(",
-        )
+    def test_window_animator_is_quiet(self):
+        text = (MOTION_ROOT / 'WindowAnimator.qml').read_text(encoding='utf-8')
+        for key in ('surfaceOpacity', 'surfaceScale', 'enterWindow',
+                    'leaveWindow', 'exitReady', 'seamSweep', 'motion.enterMs',
+                    'motion.exitMs'):
+            self.assertIn(key, text)
+        self.assertNotIn('ParticleOverlay', text)
+        self.assertNotIn('Canvas', text)
+        self.assertNotIn('OutBack', text)
 
-        for path in MOTION_ROOT.iterdir():
-            if path.suffix not in {".qml", ".js"}:
-                continue
+    def test_effects_only_wires_window_and_toast(self):
+        text = (MOTION_ROOT / 'Effects.qml').read_text(encoding='utf-8')
+        self.assertIn('WindowAnimator', text)
+        self.assertIn('ToastManager', text)
+        for old in ('MappingProgressTransition', 'BlueprintTransition', 'TourOverlay'):
+            self.assertNotIn(old, text)
 
-            text = path.read_text(encoding="utf-8")
+    def test_toast_is_polite(self):
+        text = (MOTION_ROOT / 'Toast.qml').read_text(encoding='utf-8')
+        for key in ('HoverHandler', 'timeout.stop()', 'timeout.restart()',
+                    'motion.enterMs', 'motion.exitMs'):
+            self.assertIn(key, text)
+        self.assertNotIn('OutBack', text)
 
-            for token in forbidden:
-                with self.subTest(file=path.name, token=token):
-                    self.assertNotIn(token, text)
+    def test_manager_dedupes_identical_toasts(self):
+        text = (MOTION_ROOT / 'ToastManager.qml').read_text(encoding='utf-8')
+        self.assertIn('existing.toastMessage === message', text)
+        self.assertIn('existing.toastKind === category', text)
 
-    def test_particle_budget_declared(self):
-        text = (
-            MOTION_ROOT / "Motion.qml"
-        ).read_text(encoding="utf-8")
+    def test_main_motion_wiring_uses_settings(self):
+        text = (QML_ROOT / 'Main.qml').read_text(encoding='utf-8')
+        for key in ('enabled: app.settings.enable_particles !== false',
+                    'skipIntro: app.settings.skip_animation === true',
+                    'fx.animator.surfaceScale', 'fx.animator.surfaceOpacity',
+                    'fx.animator.enterWindow()'):
+            self.assertIn(key, text)
 
-        self.assertIn("particleLimit: 70", text)
-        self.assertIn("toastLimit: 3", text)
-
-    def test_no_extra_qml_effects_dependency(self):
-        for path in MOTION_ROOT.glob("*.qml"):
-            text = path.read_text(encoding="utf-8")
-
-            with self.subTest(file=path.name):
-                self.assertNotIn(
-                    "import Qt5Compat.GraphicalEffects",
-                    text,
-                )
-
-                self.assertNotIn(
-                    "import QtQuick.Particles",
-                    text,
-                )
+    def test_buttons_no_longer_scale_on_press(self):
+        for path in (ROOT / 'pro/qml/LgBtn.qml',
+                     ROOT / 'pro_max/qml/LgButton.qml',
+                     ROOT / 'pro_max/qml/Main.qml'):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('scale: enabled && down ? 0.985 : 1', text, path.name)
+            self.assertIn('theme.pressShift', text, path.name)
 
 
-@unittest.skipUnless(HAS_QT, "UI 测试需要现有 PySide6")
-class TestProMaxMotionQml(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        os.environ.setdefault("QSG_RHI_BACKEND", "software")
+HAS_QT = False
+try:
+    import shiboken6  # noqa: F401
+    from PySide6.QtCore import QCoreApplication, QEvent, QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+    from PySide6.QtTest import QTest
+    HAS_QT = True
+except Exception:  # pragma: no cover
+    pass
 
-        from PySide6.QtCore import QCoreApplication
-        from PySide6.QtWidgets import QApplication
 
-        existing = QCoreApplication.instance()
-
-        if existing is not None and not isinstance(
-            existing, QApplication
-        ):
-            from PySide6.QtGui import QGuiApplication
-
-            if not isinstance(existing, QGuiApplication):
-                raise unittest.SkipTest(
-                    "当前测试进程只有 QCoreApplication，"
-                    "请独立执行 UI 测试"
-                )
-
-        cls.app = existing or QApplication(
-            ["test_promax_ui7"]
-        )
-
-        cls.app.setQuitOnLastWindowClosed(False)
-
-    def setUp(self):
-        from PySide6.QtCore import QUrl
-        from PySide6.QtQml import QQmlComponent, QQmlEngine
-
-        self.engine = QQmlEngine()
-        self.warnings = []
-
-        def collect_warnings(errors):
-            self.warnings.extend(
-                error.toString() for error in errors
-            )
-
-        self.engine.warnings.connect(collect_warnings)
-
-        self.component = QQmlComponent(self.engine)
-
-        source = r"""
+HARNESS = r'''
 import QtQuick
 import QtQuick.Controls
 import "motion" as Fx
-import "motion/Splash.js" as Splash
 
 ApplicationWindow {
     id: win
-
     visible: true
+    width: 900
+    height: 640
 
-    width: 1000
-    height: 720
+    property var tokens: ({
+        "bg": "#1B1B1B", "surface": "#232323", "surfaceRaised": "#2D2D2D",
+        "surfaceHover": "#343434", "surfacePressed": "#3E3E3E",
+        "borderSubtle": "#333333", "borderStrong": "#858585",
+        "border": "#404040", "textPrimary": "#F2F2F2",
+        "textSecondary": "#C5C5C5", "textTertiary": "#A6A6A6",
+        "accent": "#60B6FF", "onAccent": "#101820",
+        "ok": "#79D99A", "warn": "#FFD078", "danger": "#FF9991",
+        "focus": "#8ACBFF", "selection": "#153C58",
+        "selectionHover": "#1B4C6C", "selectionInactive": "#353535",
+        "transparent": "#00000000",
+        "rad1": 4, "rad2": 8, "rad3": 12, "rad4": 16,
+        "fs3": 14, "fControl": 13,
+        "dur1": 50, "dur2": 60, "dur3": 80, "dur4": 100,
+        "motionHover": 20, "motionState": 30,
+        "motionEnter": 80, "motionExit": 50, "motionLift": 6
+    })
 
-    property int mappingFinished: 0
-    property int mappingAborted: 0
-    property int splashFinished: 0
-    property int blueprintFinished: 0
-    property int tourFinished: 0
-    property int acceptedCount: 0
-    property int rejectedCount: 0
-
-    property int lastTicket: -1
-
-    property bool firstTour: false
-    property bool duplicateTour: false
-
-    property bool firstReport: false
-    property bool staleReport: true
-
-    property real sampledProgress: -1
-    property real sampledSoc: -1
-
-    property int curveCount: -1
-    property int pointCount: -1
-    property int pulseCount: -1
-    property int particleBudget: -1
-
-    property int crystalNodes: -1
-    property int crystalEdges: -1
-
+    property int exitReadyCount: 0
     property int sampledToastCount: -1
-    property int sampledParticleCount: -1
-
-    property bool sampledPlaying: false
-    property bool sampledFlowing: false
-
-    property real sampledRatio: -1
-
-    QtObject {
-        id: theme
-
-        property color bgBase: "#F3F6FA"
-        property color bgPanel: "#FFFFFF"
-        property color bgRaised: "#E6EDF5"
-
-        property color textPrimary: "#152030"
-        property color textSecondary: "#52657B"
-        property color textTertiary: "#8795A8"
-
-        property color accent: "#3478D5"
-        property color accentInk: "#FFFFFF"
-
-        property color lineSubtle: "#DCE3EC"
-        property color danger: "#C74747"
-
-        property int fs1: 10
-        property int fs2: 12
-        property int fs3: 14
-        property int fs4: 16
-        property int fs5: 18
-        property int fs6: 21
-        property int fs7: 25
-        property int fs8: 32
-
-        property int dur1: 40
-        property int dur2: 60
-        property int dur3: 80
-        property int dur4: 100
-
-        property int rad1: 4
-        property int rad2: 6
-        property int rad3: 10
-        property int rad4: 14
-    }
+    property real sampledOpacity: -1
+    property real sampledScale: -1
 
     Fx.Motion {
         id: motion
-
-        tokens: theme
+        tokens: win.tokens
     }
 
     Fx.Effects {
         id: fx
-
         parent: win.Overlay.overlay
-
         motion: motion
-    }
-
-    Fx.RippleButton {
-        id: ripple
-
-        x: 80
-        y: 100
-
-        width: 160
-        height: 44
-
-        motion: motion
-
-        text: "测试按钮"
-    }
-
-    Fx.GlowProgressBar {
-        id: progress
-
-        x: 80
-        y: 180
-
-        width: 320
-        height: 24
-
-        motion: motion
-
-        value: 50
-    }
-
-    Fx.AnimatedDialog {
-        id: dialog
-
-        motion: motion
-        animator: fx.animator
-
-        width: 360
-        height: 220
-
-        onAccepted: ++win.acceptedCount
-        onRejected: ++win.rejectedCount
-    }
-
-    Fx.SplashAnimation {
-        id: splash
-
-        motion: motion
-
-        seed: 42
-
-        onFinished: ++win.splashFinished
     }
 
     Connections {
-        target: fx.mapping
-
-        function onFinished() {
-            ++win.mappingFinished
-        }
-
-        function onAborted() {
-            ++win.mappingAborted
-        }
+        target: fx.animator
+        function onExitReady() { win.exitReadyCount += 1 }
     }
 
-    Connections {
-        target: fx.blueprint
-
-        function onFinished() {
-            ++win.blueprintFinished
-        }
+    function resetWindow() { fx.animator.resetWindow() }
+    function enterWindow() { fx.animator.enterWindow() }
+    function leaveWindow() { fx.animator.leaveWindow() }
+    function sampleWindow() {
+        win.sampledOpacity = fx.animator.surfaceOpacity
+        win.sampledScale = fx.animator.surfaceScale
     }
-
-    Connections {
-        target: fx.tour
-
-        function onFinished() {
-            ++win.tourFinished
-        }
+    function setReduced(value) { motion.reduceMotion = value }
+    function setEnabled(value) { motion.enabled = value }
+    function setSkipIntro(value) { motion.skipIntro = value }
+    function triggerToast(text, lifetime) {
+        return fx.toast(text, "info", lifetime === undefined ? 3000 : lifetime)
     }
-
-    function reduced() {
-        motion.reduceMotion = true
+    function burstToasts() {
+        for (var i = 0; i < 4; ++i)
+            fx.toast("提示 " + i, "info", 3000)
     }
-
-    function animated() {
-        motion.reduceMotion = false
-        motion.particles = true
+    function duplicateToasts() {
+        fx.toast("重复提示", "info", 3000)
+        fx.toast("重复提示", "info", 3000)
     }
-
-    function toastBurst() {
-        for (var i = 0; i < 8; ++i)
-            fx.toast("通知 " + i, "info", 10000)
-
-        sampledToastCount = fx.toasts.count
-    }
-
-    function shortToast() {
-        fx.toasts.clear()
-        fx.toast("短通知", "success", 30)
-    }
-
-    function sampleToastCount() {
-        sampledToastCount = fx.toasts.count
-    }
-
-    function startMapping() {
-        lastTicket = fx.startMapping(true)
-    }
-
-    function reportProgress() {
-        firstReport = fx.mapping.report(lastTicket, 70)
-
-        fx.mapping.report(lastTicket, 20)
-
-        sampledProgress = fx.mapping.percentage
-    }
-
-    function finishMapping() {
-        fx.mapping.report(lastTicket, 100)
-        fx.mapping.report(lastTicket, 100)
-    }
-
-    function abortMapping() {
-        fx.mapping.fail(lastTicket)
-    }
-
-    function checkStaleMapping() {
-        var oldTicket = lastTicket
-
-        lastTicket = fx.startMapping(true)
-
-        staleReport = fx.mapping.report(oldTicket, 100)
-
-        sampledProgress = fx.mapping.percentage
-    }
-
-    function startTour() {
-        firstTour = fx.showTourGuide({
-            "file_list": ripple
-        })
-
-        duplicateTour = fx.showTourGuide({
-            "file_list": ripple
-        })
-    }
-
-    function finishTour() {
-        fx.tour.skip()
-        fx.tour.skip()
-    }
-
-    function testTourFallback() {
-        fx.tour.nextStep()
-        fx.tour.nextStep()
-        fx.tour.nextStep()
-        fx.tour.nextStep()
-    }
-
-    function startSplash() {
-        splash.startAnimation()
-    }
-
-    function finishSplash() {
-        splash.finishEarly()
-        splash.finishEarly()
-    }
-
-    function testBlueprint() {
-        fx.blueprint.buildCrystal()
-
-        crystalNodes = fx.blueprint.nodes.length
-        crystalEdges = fx.blueprint.edges.length
-
-        fx.startBlueprint([])
-    }
-
-    function startParticles() {
-        fx.animator.startAssembly(
-            Qt.rect(0, 0, 5000, 5000),
-            theme.accent
-        )
-
-        sampledParticleCount = fx.animator.particleCount
-        sampledPlaying = fx.animator.playing
-    }
-
-    function sampleParticles() {
-        sampledParticleCount = fx.animator.particleCount
-        sampledPlaying = fx.animator.playing
-    }
-
-    function disableParticles() {
-        motion.particles = false
-    }
-
-    function sampleProgressBar() {
-        sampledRatio = progress.ratio
-        sampledFlowing = progress.flowing
-    }
-
-    function zeroRange() {
-        progress.from = 0
-        progress.to = 0
-
-        sampledRatio = progress.ratio
-    }
-
-    function openDialog() {
-        dialog.open()
-    }
-
-    function acceptDialog() {
-        dialog.accept()
-    }
-
-    function rejectDialog() {
-        dialog.reject()
-    }
-
-    function inspectSplashScene() {
-        var scene = Splash.createScene(
-            42,
-            999,
-            false,
-            new Date(2025, 5, 1)
-        )
-
-        curveCount = scene.curves.length
-        pointCount = scene.curves[0].length
-        pulseCount = scene.pulses.length
-        particleBudget = scene.particles.length
-
-        sampledSoc = Splash.timeline(6100).soc
-    }
-
-    function cleanup() {
-        motion.reduceMotion = true
-
-        fx.reset()
-
-        if (splash.running)
-            splash.finishEarly()
-
-        if (dialog.visible)
-            dialog.close()
-
-        close()
-    }
+    function sampleToastCount() { win.sampledToastCount = fx.toasts.count }
 }
-"""
+'''
 
-        base_url = QUrl.fromLocalFile(
-            str(QML_ROOT / "_motion_test_harness.qml")
-        )
 
-        self.component.setData(
-            source.encode("utf-8"),
-            base_url,
-        )
+@unittest.skipUnless(HAS_QT, '需要 PySide6 与离屏 QML')
+class TestMotionQml(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        os.environ.setdefault('QSG_RHI_BACKEND', 'software')
+        from PySide6.QtGui import QGuiApplication
+        app = QCoreApplication.instance()
+        if app is None:
+            app = QGuiApplication(['test_promax_ui7'])
+        if not isinstance(app, QGuiApplication):
+            raise unittest.SkipTest('当前测试进程没有 QGuiApplication')
+        cls.app = app
+        cls.app.setQuitOnLastWindowClosed(False)
 
-        self.assertFalse(
-            self.component.isError(),
-            "\n".join(
-                error.toString()
-                for error in self.component.errors()
-            ),
-        )
-
+    def setUp(self):
+        self.engine = QQmlEngine()
+        self.warnings = []
+        self.engine.warnings.connect(
+            lambda errors: self.warnings.extend(e.toString() for e in errors))
+        self.component = QQmlComponent(self.engine)
+        base = QUrl.fromLocalFile(str(QML_ROOT / '_motion_test_harness.qml'))
+        self.component.setData(HARNESS.encode('utf-8'), base)
+        self.assertFalse(self.component.isError(),
+                         '\n'.join(e.toString() for e in self.component.errors()))
         self.window = self.component.create()
-
-        self.assertIsNotNone(
-            self.window,
-            "\n".join(
-                error.toString()
-                for error in self.component.errors()
-            ),
-        )
-
-        self.wait(40)
+        self.assertIsNotNone(self.window)
+        QTest.qWait(20)
 
     def tearDown(self):
-        from PySide6.QtCore import QCoreApplication, QEvent
-
-        window = getattr(self, "window", None)
-
-        if window is not None:
-            window.cleanup()
-            window.deleteLater()
-
+        if self.window is not None:
+            self.window.close()
+            self.window.deleteLater()
             self.app.processEvents()
-
         self.engine.deleteLater()
-
-        QCoreApplication.sendPostedEvents(
-            None,
-            QEvent.Type.DeferredDelete,
-        )
-
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         super().tearDown()
 
-    def wait(self, milliseconds):
-        from PySide6.QtTest import QTest
-
-        QTest.qWait(milliseconds)
-
-    def value(self, name):
-        return self.window.property(name)
-
-    def test_all_components_load(self):
-        self.assertIsNotNone(self.window)
-
-        relevant = [
-            warning
-            for warning in self.warnings
-            if "/motion/" in warning.replace("\\", "/")
-        ]
-
+    def test_components_load_without_motion_warnings(self):
+        relevant = [w for w in self.warnings if '/motion/' in w.replace('\\', '/')]
         self.assertEqual(relevant, [])
 
-    def test_toast_limit(self):
-        self.window.reduced()
-        self.window.toastBurst()
+    def test_enter_and_exit_settle_to_rest_and_emit_once(self):
+        self.window.resetWindow()
+        self.window.enterWindow()
+        QTest.qWait(140)
+        self.window.sampleWindow()
+        self.assertAlmostEqual(self.window.property('sampledOpacity'), 1.0, places=2)
+        self.assertAlmostEqual(self.window.property('sampledScale'), 1.0, places=2)
+        self.window.leaveWindow()
+        QTest.qWait(110)
+        self.assertEqual(self.window.property('exitReadyCount'), 1)
 
-        self.assertEqual(
-            self.value("sampledToastCount"),
-            3,
-        )
+    def test_skip_intro_snaps_in(self):
+        self.window.resetWindow()
+        self.window.setSkipIntro(True)
+        self.window.enterWindow()
+        self.window.sampleWindow()
+        self.assertEqual(self.window.property('sampledOpacity'), 1.0)
+        self.assertEqual(self.window.property('sampledScale'), 1.0)
 
-    def test_toast_dismisses_without_animation(self):
-        self.window.reduced()
-        self.window.shortToast()
+    def test_disabled_motion_leaves_immediately(self):
+        self.window.resetWindow()
+        self.window.setEnabled(False)
+        self.window.leaveWindow()
+        QTest.qWait(20)
+        self.assertEqual(self.window.property('exitReadyCount'), 1)
 
-        self.wait(120)
+    def test_reduced_motion_snaps_enter(self):
+        self.window.resetWindow()
+        self.window.setReduced(True)
+        self.window.enterWindow()
+        self.window.sampleWindow()
+        self.assertEqual(self.window.property('sampledOpacity'), 1.0)
 
+    def test_toast_limit_is_three(self):
+        self.window.burstToasts()
         self.window.sampleToastCount()
+        self.assertEqual(self.window.property('sampledToastCount'), 3)
 
-        self.assertEqual(
-            self.value("sampledToastCount"),
-            0,
-        )
+    def test_duplicate_toast_is_collapsed(self):
+        self.window.duplicateToasts()
+        self.window.sampleToastCount()
+        self.assertEqual(self.window.property('sampledToastCount'), 1)
 
-    def test_progress_monotonic_and_finish_once(self):
-        self.window.reduced()
+    def test_toast_dismisses_when_motion_off(self):
+        self.window.setReduced(True)
+        self.window.triggerToast('短通知', 30)
+        QTest.qWait(120)
+        self.window.sampleToastCount()
+        self.assertEqual(self.window.property('sampledToastCount'), 0)
 
-        self.window.startMapping()
-        self.window.reportProgress()
 
-        self.assertTrue(
-            self.value("firstReport")
-        )
-
-        self.assertEqual(
-            self.value("sampledProgress"),
-            70,
-        )
-
-        self.assertEqual(
-            self.value("mappingFinished"),
-            0,
-        )
-
-        self.window.finishMapping()
-        self.wait(40)
-
-        self.assertEqual(
-            self.value("mappingFinished"),
-            1,
-        )
-
-    def test_old_mapping_ticket_is_ignored(self):
-        self.window.reduced()
-
-        self.window.startMapping()
-        self.window.abortMapping()
-
-        self.wait(30)
-
-        self.assertEqual(
-            self.value("mappingAborted"),
-            1,
-        )
-
-        self.window.checkStaleMapping()
-
-        self.assertFalse(
-            self.value("staleReport")
-        )
-
-        self.assertEqual(
-            self.value("sampledProgress"),
-            0,
-        )
-
-    def test_mapping_reduce_motion_mid_operation(self):
-        self.window.animated()
-        self.window.startMapping()
-
-        self.window.reportProgress()
-        self.window.reduced()
-
-        self.wait(50)
-
-        self.assertEqual(
-            self.value("mappingFinished"),
-            0,
-        )
-
-        self.window.finishMapping()
-        self.wait(40)
-
-        self.assertEqual(
-            self.value("mappingFinished"),
-            1,
-        )
-
-    def test_tour_lock_and_cleanup(self):
-        self.window.reduced()
-
-        self.window.startTour()
-        self.wait(30)
-
-        self.assertTrue(
-            self.value("firstTour")
-        )
-
-        self.assertFalse(
-            self.value("duplicateTour")
-        )
-
-        self.window.finishTour()
-        self.wait(40)
-
-        self.assertEqual(
-            self.value("tourFinished"),
-            1,
-        )
-
-        self.window.startTour()
-        self.wait(30)
-
-        self.assertTrue(
-            self.value("firstTour")
-        )
-
-    def test_tour_missing_target_fallback(self):
-        self.window.reduced()
-
-        self.window.startTour()
-        self.wait(40)
-
-        self.window.testTourFallback()
-        self.wait(40)
-
-        self.assertEqual(
-            self.value("tourFinished"),
-            1,
-        )
-
-    def test_splash_reduced_motion_finishes_once(self):
-        self.window.reduced()
-
-        self.window.startSplash()
-        self.window.finishSplash()
-
-        self.wait(40)
-
-        self.assertEqual(
-            self.value("splashFinished"),
-            1,
-        )
-
-    def test_splash_curve_structure(self):
-        self.window.inspectSplashScene()
-
-        self.assertEqual(self.value("curveCount"), 6)
-        self.assertEqual(self.value("pointCount"), 96)
-        self.assertEqual(self.value("pulseCount"), 25)
-        self.assertEqual(self.value("particleBudget"), 36)
-
-        self.assertAlmostEqual(
-            self.value("sampledSoc"),
-            0.05,
-            places=5,
-        )
-
-    def test_blueprint_geometry(self):
-        self.window.reduced()
-        self.window.testBlueprint()
-
-        self.assertEqual(
-            self.value("crystalNodes"),
-            19,
-        )
-
-        self.assertEqual(
-            self.value("crystalEdges"),
-            28,
-        )
-
-        self.assertEqual(
-            self.value("blueprintFinished"),
-            1,
-        )
-
-    def test_particle_limit(self):
-        self.window.animated()
-        self.window.startParticles()
-
-        self.assertEqual(
-            self.value("sampledParticleCount"),
-            70,
-        )
-
-        self.assertTrue(
-            self.value("sampledPlaying")
-        )
-
-    def test_disable_particles_while_playing(self):
-        self.window.animated()
-        self.window.startParticles()
-
-        self.window.disableParticles()
-        self.window.sampleParticles()
-
-        self.assertFalse(
-            self.value("sampledPlaying")
-        )
-
-        self.assertEqual(
-            self.value("sampledParticleCount"),
-            0,
-        )
-
-    def test_progress_reduce_motion(self):
-        self.window.reduced()
-        self.window.sampleProgressBar()
-
-        self.assertAlmostEqual(
-            self.value("sampledRatio"),
-            0.5,
-        )
-
-        self.assertFalse(
-            self.value("sampledFlowing")
-        )
-
-    def test_progress_zero_range(self):
-        self.window.zeroRange()
-
-        self.assertEqual(
-            self.value("sampledRatio"),
-            0,
-        )
-
-    def test_dialog_accept_reject(self):
-        self.window.reduced()
-
-        self.window.openDialog()
-        self.wait(30)
-
-        self.window.acceptDialog()
-        self.wait(30)
-
-        self.assertEqual(
-            self.value("acceptedCount"),
-            1,
-        )
-
-        self.window.openDialog()
-        self.wait(30)
-
-        self.window.rejectDialog()
-        self.wait(30)
-
-        self.assertEqual(
-            self.value("rejectedCount"),
-            1,
-        )
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

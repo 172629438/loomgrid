@@ -117,25 +117,17 @@ def bind_milp(services):
 
         peak, valley = model.price_params()
 
-        # 分时电价时段（Ultra v3.2fix：按月份取 PROVINCE_TARIFF_DB 的 periods）
+        # 分时电价时段：按月份取 live tariff 库的 periods（canonical 省名 + 当前导入价）。
         tariff_periods = {}
         try:
-            from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
+            from pro_max.analysis.month_keys import try_month_from_value
+            from pro_max.analysis.tariff import get_tariff_periods
 
-            entry = PROVINCE_TARIFF_DB.get(str(model.province or ""))
-            raw_periods = (entry or {}).get("periods") or []
             for mk in work:
-                try:
-                    mnum = int(str(mk).split("-")[-1])
-                except (IndexError, ValueError):
+                mnum = try_month_from_value(mk)
+                if mnum is None:
                     continue
-                sel = None
-                for months, plist in raw_periods:
-                    if mnum in months:
-                        sel = plist
-                        break
-                if sel is None and raw_periods:
-                    sel = raw_periods[0][1]
+                sel = get_tariff_periods(model.province, mnum)
                 if sel:
                     tariff_periods[str(mnum)] = sel
         except Exception:
@@ -164,9 +156,15 @@ def bind_milp(services):
                 price=unit_price,
             )
         ]
+        try:
+            from pro_max.analysis.tariff import get_tariff_demand_price
+
+            demand_price = float(get_tariff_demand_price(model.province, 30.0))
+        except Exception:
+            demand_price = 30.0
         config = m.MilpConfig(
             devices=devices,
-            demands_price={str(k): 30.0 for k in sorted(df["month"].unique())},
+            demands_price={int(k): demand_price for k in sorted(df["month"].unique())},
             discount_rate=0.06,
             lifecycle=25,
         )
@@ -316,7 +314,20 @@ def bind_pareto(services):
                 total_ch += float(np.nansum(seg))
             for seg in res.discharge:
                 total_dis += float(np.nansum(seg))
-        annual_revenue = total_dis * float(peak_p) - total_ch * float(valley_p)
+
+        # P1-4：按数据覆盖天数年化（与 economics.py 的 365/_n_days 口径一致）。
+        n_days = 0
+        for res in model.spaces.values():
+            try:
+                n_days += int(res.days)
+            except Exception:
+                pass
+        if n_days <= 0:
+            n_days = sum(int(getattr(item, "days", 0) or 0) for item in work.values())
+        year_scale = 365.0 / max(n_days, 1)
+        annual_revenue = (
+            total_dis * float(peak_p) - total_ch * float(valley_p)
+        ) * year_scale
 
         original_estimate = model.options.estimate
         original_cap = model.options.config_capacity

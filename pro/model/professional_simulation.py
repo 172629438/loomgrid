@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 
-MONTH_KEY = re.compile(r"^(\d{4})-(\d{2})$")
+MONTH_KEY = re.compile(r"^(\d{4})-(\d{2})(?:#.*)?$")
 
 STRATEGIES = ("不模拟", "循环复制", "平均曲线")
 ALL_YEARS = "补全所有年份"
@@ -229,6 +229,26 @@ class SimulationDraft:
         }
 
 
+def find_month_key(monthly_data: dict, year: int, month: int) -> str | None:
+    """按年月找键：优先普通 `YYYY-MM`，否则匹配同月多工作表的复合键。"""
+    plain = f"{year}-{month:02d}"
+
+    if plain in monthly_data:
+        return plain
+
+    for key in sorted(monthly_data, key=lambda value: str(value)):
+        match = MONTH_KEY.fullmatch(str(key))
+
+        if (
+            match
+            and int(match[1]) == int(year)
+            and int(match[2]) == int(month)
+        ):
+            return str(key)
+
+    return None
+
+
 def simulate(monthly_data: dict, configs: dict) -> dict:
     result = dict(monthly_data)
 
@@ -243,15 +263,16 @@ def simulate(monthly_data: dict, configs: dict) -> dict:
 
             target = f"{year}-{month:02d}"
 
-            if target in monthly_data:
+            if find_month_key(monthly_data, year, month) is not None:
                 continue
 
             source = int(str(cfg["src"]).removesuffix("月"))
-            source_key = f"{year}-{source:02d}"
-            src = monthly_data.get(source_key)
+            source_key = find_month_key(monthly_data, year, source)
 
-            if src is None:
-                raise ValueError(f"源月份不存在：{source_key}")
+            if source_key is None:
+                raise ValueError(f"源月份不存在：{year}-{source:02d}")
+
+            src = monthly_data[source_key]
 
             load = np.asarray(src["load_array"], dtype=float)
 

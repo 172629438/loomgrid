@@ -15,7 +15,7 @@ from .services import ProfessionalServices, ServiceUnavailable
 
 def month_number(key: str) -> int:
     text = str(key).rsplit("|", 1)[-1].strip()
-    match = re.fullmatch(r"(?:\d{4}-)?(\d{1,2})", text)
+    match = re.fullmatch(r"(?:\d{4}[-/])?(\d{1,2})", text)
 
     if not match:
         raise ValueError(f"无效月份：{key}")
@@ -30,7 +30,7 @@ def month_number(key: str) -> int:
 
 def month_year(key: str) -> int | None:
     text = str(key).rsplit("|", 1)[-1].strip()
-    match = re.fullmatch(r"(\d{4})-\d{1,2}", text)
+    match = re.fullmatch(r"(\d{4})[-/]\d{1,2}", text)
     return int(match.group(1)) if match else None
 
 
@@ -1023,6 +1023,19 @@ class ProfessionalModel:
             if value is not None:
                 return float(value[0]), float(value[1])
 
+            # P1-1：兼容只按短名精确匹配的 tariff_prices 实现（“浙江省”→“浙江”）。
+            try:
+                from pro_max.analysis.province_names import canonical_tariff_name
+
+                key = canonical_tariff_name(self.province)
+            except Exception:
+                key = ""
+
+            if key and key != self.province:
+                value = self.services.tariff_prices(key)
+                if value is not None:
+                    return float(value[0]), float(value[1])
+
         return 1.0, 0.3
 
     def _fitted_load(
@@ -1306,8 +1319,47 @@ class ProfessionalModel:
         # COMPAT：旧 _get_relevant_segments_for_month 实际返回全部段。
         return result.charge, result.discharge
 
-    def static_daily_needs(self, key: str) -> list[float]:
+    def _direction_arrays(
+        self, key: str
+    ) -> tuple[list[np.ndarray], list[np.ndarray]]:
+        """按方向取真实充/放段数组，剔除 N4 双向占位补零数组。
+
+        生产 compute_segmented_spaces 返回的 charge/discharge 列表与 segments
+        同长，反向段是补零数组；若直接拿它们做 min/配对，结果恒为 0。
+        仅当 segments 与两侧数组同长且每段方向可识别时过滤，否则原样返回。
+        """
         charge, discharge = self.relevant_segments(key)
+        result = self.spaces.get(key)
+        segments = getattr(result, "segments", None) or []
+
+        if not (
+            result is not None
+            and segments
+            and len(segments) == len(charge) == len(discharge)
+        ):
+            return charge, discharge
+
+        charge_parts: list[np.ndarray] = []
+        discharge_parts: list[np.ndarray] = []
+
+        for index, seg in enumerate(segments):
+            raw_type = seg.get("type") if isinstance(seg, dict) else None
+            text = str(getattr(raw_type, "value", raw_type)).strip().lower()
+
+            if "discharge" in text or "放电" in text or "peak" in text:
+                discharge_parts.append(discharge[index])
+            elif (
+                "charge" in text or "充电" in text
+                or "valley" in text or "低谷" in text or "深谷" in text
+            ):
+                charge_parts.append(charge[index])
+            else:
+                return charge, discharge
+
+        return charge_parts, discharge_parts
+
+    def static_daily_needs(self, key: str) -> list[float]:
+        charge, discharge = self._direction_arrays(key)
 
         if not charge and not discharge:
             return []
@@ -1319,35 +1371,37 @@ class ProfessionalModel:
 
         for day in range(n_days):
             if self.options.estimate == "minimum":
-                values = [
+                # 最小可行容量：当日总充电空间与总放电空间取小；缺任一侧为 0。
+                charge_day = sum(
                     float(arr[day])
-                    for arr in charge + discharge
-                    if day < len(arr)
-                ]
-
-                value = min(values) if values else 0.0
+                    for arr in charge
+                    if day < len(arr) and math.isfinite(float(arr[day]))
+                )
+                discharge_day = sum(
+                    float(arr[day])
+                    for arr in discharge
+                    if day < len(arr) and math.isfinite(float(arr[day]))
+                )
+                value = min(charge_day, discharge_day)
 
             else:
                 value = 0.0
 
-                for i in range(max(len(charge), len(discharge))):
-                    c = (
-                        float(charge[i][day])
-                        if i < len(charge) and day < len(charge[i])
-                        else float("inf")
-                    )
+                for i in range(min(len(charge), len(discharge))):
+                    # PM-P2-1(full)：两侧都有该段才是有效配对。旧实现缺侧补 inf，
+                    # min(c, inf) 会把单侧有限值当配对值（缺侧被误判为满足）。
+                    if day >= len(charge[i]) or day >= len(discharge[i]):
+                        continue
 
-                    d = (
-                        float(discharge[i][day])
-                        if i < len(discharge)
-                        and day < len(discharge[i])
-                        else float("inf")
-                    )
+                    c = float(charge[i][day])
+                    d = float(discharge[i][day])
+
+                    if not (math.isfinite(c) and math.isfinite(d)):
+                        continue
 
                     paired = min(c, d)
-
-                    if paired != float("inf"):
-                        value = max(value, paired)
+                    if paired > value:
+                        value = paired
 
             needs.append(value)
 

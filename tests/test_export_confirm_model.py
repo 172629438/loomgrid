@@ -378,17 +378,15 @@ class ExportConfirmModelTest(unittest.TestCase):
         )
         self.assertEqual(session.row(2).billing_text, before)
 
-    def test_single_multiplier_keeps_legacy_float_range(self):
+    def test_single_multiplier_rejects_negative(self):
         session = self.make_session()
 
-        self.assertTrue(
+        self.assertFalse(
             session.edit(2, "multiplier", "-2.5")
         )
 
-        self.assertEqual(
-            session.per_group_multiplier[2],
-            -2.5,
-        )
+        self.assertNotIn(2, session.per_group_multiplier)
+        self.assertEqual(session.row(2).multiplier_text, "2.0000")
 
     def test_edit_billing(self):
         session = self.make_session()

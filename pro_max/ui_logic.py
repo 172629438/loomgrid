@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from core.conventions import conventions_snapshot
+from lgui.theme import PALETTE_NAMES, normalize_palette
 
 
 def _generation_conventions_snapshot(settings):
@@ -71,11 +72,13 @@ def defaults() -> dict[str, Any]:
     return {
         "quick_mode": False,
         "dark_theme": True,
+        "ui_palette": "obsidian",   # 界面配色：obsidian 曜石黄铜 / jade 墨玉青 / copper 赤铜岩 / steel 冷钢蓝
         "density_mode": -1,   # 界面密度：-1 跟随设计系统 / 0 标准 / 1 紧凑（第 7 轮：原来只在 QML 局部变量，重启丢）
         "chart_dark_theme": False,
         "engine_mode": "basic",
         "scan_workers": 4,
         "plot_processes": 2,
+        # 兼容旧配置键：v0.7 起它表示“启用界面动效”（粒子系统已移除）。
         "enable_particles": True,
         "skip_animation": False,
         "show_welcome": True,
@@ -441,6 +444,10 @@ def validated_settings(raw: dict) -> dict[str, Any]:
 
     if result["density_mode"] not in (-1, 0, 1):
         raise ValueError("无效的界面密度模式（只允许 -1 / 0 / 1）")
+
+    if result["ui_palette"] not in PALETTE_NAMES:
+        # 配色是外观偏好：非法/旧版本值回退默认，不拖累整份配置校验失败。
+        result["ui_palette"] = normalize_palette(result["ui_palette"])
 
     if result["last_csv_encoding"] not in ENCODINGS:
         raise ValueError("无效的 CSV 编码")

@@ -84,6 +84,7 @@ class ProfessionalOwner(QObject):
             context["province_name"],
             context["plot_options"],
             context["global_multiplier"],
+            context.get("settings_model"),
         )
 
     def close(self):

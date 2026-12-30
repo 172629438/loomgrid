@@ -26,9 +26,18 @@ def _full_load(model):
     return arr, list(times), list(dates)
 
 
-def _demand_price(payload) -> float:
+def _demand_price(model, payload=None) -> float:
+    """需量电价：payload 显式值 > 当前省份电价库 demand > 30。"""
+    data = payload or {}
+    if "demand_price" in data:
+        try:
+            return float(data["demand_price"])
+        except (TypeError, ValueError):
+            pass
     try:
-        return float((payload or {}).get("demand_price", 30.0))
+        from pro_max.analysis.tariff import get_tariff_demand_price
+
+        return float(get_tariff_demand_price(getattr(model, "province", ""), 30.0))
     except Exception:
         return 30.0
 
@@ -39,7 +48,7 @@ def bind_demand_reduction(services):
 
         full, times, dates = _full_load(model)
         series = load_array_to_series(full, times, dates)
-        price = _demand_price(payload)
+        price = _demand_price(model, payload)
 
         res = analyze_from_series(series, window_minutes=15, demand_price=price)
         d = res["demand_result"]
@@ -53,7 +62,7 @@ def bind_demand_reduction(services):
         text = (
             "全局最大需量: %.1f kW\n"
             "发生时刻: %s\n"
-            "月基本电费: ¥%s（按 %s 元/kW/月）\n"
+            "基本电费（各月最大需量合计）: ¥%s（按 %s 元/kW/月）\n"
             "滑动 vs 固定窗口: 滑动 %.1f / 固定 %.1f kW（Δ %+.1f）\n"
             "月度最大需量:\n%s"
             % (
@@ -86,7 +95,7 @@ def bind_algorithm_compare(services):
 
         full, times, dates = _full_load(model)
         res = compare_demand(
-            full, times, dates, window_minutes=15, demand_price=_demand_price(payload)
+            full, times, dates, window_minutes=15, demand_price=_demand_price(model, payload)
         )
         return {"title": "算法对比", "text": format_demand_comparison(res)}
 
@@ -95,14 +104,22 @@ def bind_algorithm_compare(services):
 
 def bind_scenario_compare(services):
     def scenario_compare(model, payload, progress, cancel):
-        from pro_max.analysis.comparison import compare_scenarios, default_scenarios
+        from pro_max.analysis.comparison import (
+            GlobalEconomics,
+            compare_scenarios,
+            default_scenarios,
+        )
         from pro_max.professional.economics import economic_summary
 
         def econ_fn(power, capacity, dod, efficiency, system_cost, demand_charge, project_years):
             dod_frac = dod / 100.0 if dod > 1 else dod
+            eff_frac = efficiency / 100.0 if efficiency > 1 else efficiency
             return economic_summary(
                 model,
+                rated_power=power,
+                capacity=capacity,
                 dod=dod_frac,
+                efficiency=eff_frac,
                 system_cost_per_kwh=system_cost,
                 demand_charge=demand_charge,
                 project_years=project_years,
@@ -115,7 +132,14 @@ def bind_scenario_compare(services):
             "efficiency": round(float(services.charge_efficiency) * 100),
         }
         scenarios = default_scenarios(base_config)
-        out = compare_scenarios(econ_fn, scenarios=scenarios)
+        global_economics = GlobalEconomics(
+            system_cost_per_kwh=float(model.options.system_cost_per_kwh),
+            demand_charge=_demand_price(model),
+            project_years=10,
+        )
+        out = compare_scenarios(
+            econ_fn, scenarios=scenarios, global_economics=global_economics
+        )
 
         rows = []
         best_text = ""

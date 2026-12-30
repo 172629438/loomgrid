@@ -18,6 +18,9 @@ Window {
     readonly property bool hasData:
         (s.months || []).length > 0 || Number(s.availableDays || 0) > 0
 
+    // 满足天数必须有可用容量；容量为 0 时任何一天都不该算“满足”。
+    readonly property bool hasCapacity: Number(s.capacity || 0) > 0
+
     readonly property bool simulated: !!s.simulated
 
     readonly property bool limitedData:
@@ -262,6 +265,9 @@ Window {
 
     function beginCalculation(action) {
         if (calculating || !hasData)
+            return
+
+        if (action === "days" && !hasCapacity)
             return
 
         calculationNotice = ""
@@ -1933,6 +1939,11 @@ Window {
 
                                             enabled: root.hasData
                                                      && !root.calculating
+                                                     && root.hasCapacity
+
+                                            ToolTip.visible: hovered && !enabled
+                                            ToolTip.text: "配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」"
+                                            ToolTip.delay: 350
 
                                             onClicked: {
                                                 root.beginCalculation("days")
@@ -1943,6 +1954,18 @@ Window {
                                             Layout.fillWidth: true
                                             Layout.minimumWidth: 0
                                         }
+                                    }
+
+                                    SmallText {
+                                        Layout.columnSpan: 2
+                                        Layout.fillWidth: true
+
+                                        visible: root.hasData && !root.hasCapacity
+
+                                        text: "配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」。"
+
+                                        color: theme.warn
+                                        wrapMode: Text.Wrap
                                     }
                                 }
                             }

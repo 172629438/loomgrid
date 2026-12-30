@@ -26,7 +26,7 @@ import logging
 
 import numpy as np
 
-from core.timegrid import _parse_min
+from core.timegrid import INVALID_MINUTES, _parse_min
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +60,10 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
         times = [_parse_min(t) for t in labels]
         minutes = np.asarray(times, dtype=float)
 
+        # CORE-P2-2: 非法标签返回 INVALID_MINUTES=9999，是有限数，旧的
+        # np.isfinite 判据放它过门（会被当成 166.65 小时）。必须显式判定。
+        if any(int(m) == INVALID_MINUTES for m in times):
+            raise ValueError("存在非法时间标签")
         if not np.isfinite(minutes).all():
             raise ValueError("存在非法时间标签")
 
@@ -79,6 +83,8 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
                 [_parse_min(t) for t in labels],
                 dtype=float,
             )
+            if any(int(m) == INVALID_MINUTES for m in minutes):
+                raise ValueError("存在非法时间标签")
             if not np.isfinite(minutes).all():
                 raise ValueError("存在非法时间标签")
 
@@ -97,10 +103,24 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
         if np.any(delta == 0):
             raise ValueError("时间标签存在重复时刻")
 
+        # 标签语义是「区间起点」时，尾部的 24:00 只是日终点边界（没有以它为
+        # 起点的区间），不能当成第 97 个采样点占一个间隔：去掉它，电量才守恒
+        # （恒 100kW 的 00:00..24:00 表应折成 96 点 = 2400kWh，而不是 2425）。
+        # 终点标记模式（end）的 24:00 已在上方回移成一个周期，不受影响。
+        if timestamp_position != "end" and len(minutes) > 1 and minutes[-1] >= 1440.0:
+            arr = arr[:, :-1]
+            labels = labels[:-1]
+            minutes = minutes[:-1]
+
         return arr, labels, minutes
 
     def _edges(minutes):
         # 标签作为区间起点，末区间沿用末个采样间隔。
+        # 但 24:00 本身就是日终点（最后一个采样点代表边界，不是新间隔），
+        # 再加一个间隔会把 97 点月电量多算 1 个间隔（+1/96，实测 2425 vs 2400）。
+        # 此时最后补一个同值边缘 → 末列宽度为 0，不占电量。
+        if minutes[-1] >= 1440.0:
+            return np.r_[minutes, minutes[-1]]
         return np.r_[
             minutes,
             minutes[-1] + minutes[-1] - minutes[-2],
@@ -195,11 +215,18 @@ def unify_time_resolution(monthly_data: dict, *, timestamp_position: str = "star
                         target - source[-1], 0.0
                     ) * good[-1]
 
-                complete = np.diff(m) <= 1e-9
+                positive = target_widths > 1e-9
+                complete = (np.diff(m) <= 1e-9) & positive
                 new_arr[i, complete] = (
                     np.diff(e)[complete]
                     / target_widths[complete]
                 )
+                if (~positive).any():
+                    # 0 宽目标列（24:00 边界点）：不占区间电量，取周期回绕的
+                    # 00:00 值（非周期网格取末个有效值），不留 NaN。
+                    _good = row[valid]
+                    fill = float(_good[0]) if periodic else float(_good[-1])
+                    new_arr[i, ~positive] = fill
 
         data["load_array"] = new_arr
         data["time_labels"] = list(ref_labels)

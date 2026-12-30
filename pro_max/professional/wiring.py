@@ -20,22 +20,15 @@ from __future__ import annotations
 
 
 def _tariff_prices(province):
-    """(peak, valley) 元/kWh —— 取自 PROVINCE_TARIFF_DB（live 副本；importPrice 导入会写它）；查不到返回 None。"""
+    """(peak, valley) 元/kWh —— 取自 live tariff 库（importPrice 会写它）。
+
+    P1-1：通过 tariff.get_tariff_prices 做 canonical 省名解析（“浙江省”→浙江，
+    “冀北”/“河北南网”→河北，“内蒙古（蒙西）”→蒙西）；查不到返回 None。
+    """
     try:
-        from pro_max.analysis.tariff import PROVINCE_TARIFF_DB
+        from pro_max.analysis.tariff import get_tariff_prices
 
-        entry = PROVINCE_TARIFF_DB.get(str(province or ""))
-
-        if not isinstance(entry, dict):
-            return None
-
-        peak = entry.get("peak")
-        valley = entry.get("valley")
-
-        if peak is None or valley is None:
-            return None
-
-        return float(peak), float(valley)
+        return get_tariff_prices(province)
     except Exception:
         return None
 

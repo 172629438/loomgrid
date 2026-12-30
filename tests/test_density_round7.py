@@ -216,7 +216,7 @@ def test_promax_follow_system_theme_changes_state(tmp_path, monkeypatch):
 def test_pro_bridge_has_set_compact():
     src = (ROOT / "pro" / "bridge" / "app.py").read_text(encoding="utf-8")
     assert "def setCompact(self, compact)" in src
-    assert "theme_map(name, self._compact)" in src
+    assert "theme_map(name, self._compact, self._palette_name)" in src
     main = (ROOT / "pro" / "qml" / "Main.qml").read_text(encoding="utf-8")
     assert "app.setCompact(compact === true)" in main
     assert "app.setCompact(compactMode)" in main

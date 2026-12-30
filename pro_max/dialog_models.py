@@ -575,21 +575,17 @@ class PVMonthMatchModel:
 
     @staticmethod
     def _load_number(value: str) -> int:
-        return (
-            int(value.split("-")[1])
-            if "-" in value
-            else int(value)
-        )
+        # P1-8：工作数据键可能是 'A-1|2025-01'（资产名含 '-'）或 '2025/01'；
+        # 旧 split('-')[1] 会把 '1|2025' 丢给 int()。走统一月份解析。
+        from pro_max.analysis.month_keys import month_from_value
+
+        return int(month_from_value(value))
 
     @staticmethod
     def _pv_number(value: Any) -> int:
-        text = str(value)
+        from pro_max.analysis.month_keys import month_from_value
 
-        return (
-            int(text.split("-")[1])
-            if "-" in text
-            else int(value)
-        )
+        return int(month_from_value(value))
 
     def auto_match(self) -> None:
         self._match_map.clear()

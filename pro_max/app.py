@@ -16,6 +16,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
 
 
+def strategy_tariff_db():
+    """策略编辑器使用的省份电价库：必须是 live 副本。
+
+    `pro_max.analysis.tariff.PROVINCE_TARIFF_DB` 才是 importPrice / import_market_prices
+    写入的那一份；`analysis.tariff_data.PROVINCE_TARIFF_DB` 只是导入期的静态快照，
+    直接传它会让策略编辑器看不到导入后的电价（P1-1 关联问题）。
+    """
+    from pro_max.analysis.tariff import PROVINCE_TARIFF_DB
+
+    return PROVINCE_TARIFF_DB
+
+
 def main(argv=None):
     # 冻结包里 multiprocessing spawn 的 worker 会重新跑本入口：
     # 必须最先把 `--multiprocessing-fork` 参数交给 freeze_support()（PyInstaller rth 钩子会接管并 exit）。
@@ -84,7 +96,7 @@ def main(argv=None):
     strategy_cfg = _StrategyConfig()
     bridge = AppBridge(
         services=build_app_services(config_manager=strategy_cfg),
-        version='0.7 Beta',
+        version='0.8 Beta',
     )
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
@@ -95,6 +107,7 @@ def main(argv=None):
         theme_map(
             getattr(bridge, 'themeName', 'light'),
             getattr(bridge, 'densityMode', -1) == 1,
+            getattr(bridge, 'paletteName', 'obsidian'),
         ),
     )
     from pro_max.imaging.provider import PreviewImageProvider
@@ -103,7 +116,6 @@ def main(argv=None):
     from pro_max.bridge.strategy_bridge import install_strategy_bridge
     from core.timegrid import parse_flexible_time, _fmt_hour, _valid_periods
     from core.models import PeriodType
-    from pro_max.analysis.tariff_data import PROVINCE_TARIFF_DB
 
     strategy_bridge = install_strategy_bridge(
         engine,
@@ -112,7 +124,7 @@ def main(argv=None):
         fmt_hour=_fmt_hour,
         valid_periods=_valid_periods,
         period_type=PeriodType,
-        tariff_db=PROVINCE_TARIFF_DB,
+        tariff_db=strategy_tariff_db(),
     )
     bridge.bind_strategy_bridge(strategy_bridge)
 

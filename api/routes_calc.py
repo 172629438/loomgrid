@@ -91,8 +91,13 @@ def _to_internal_segments(req: SpacesRequest):
     if req.segments:
         out = []
         for i, s in enumerate(req.segments):
-            t = s.type.lower()
-            ptype = PeriodType.CHARGE if t.startswith("c") else PeriodType.DISCHARGE
+            # API-P2-1: type 只接受 charge / discharge。旧实现 startswith('c')
+            # 判充电、其余（valley/flat/充电…）全当放电，充电段会被算成放电段。
+            t = str(s.type).strip().lower()
+            if t not in ("charge", "discharge"):
+                raise ValueError(
+                    f"segments[{i}].type 必须为 charge 或 discharge，收到 {s.type!r}")
+            ptype = PeriodType.CHARGE if t == "charge" else PeriodType.DISCHARGE
             out.append({"start": s.start, "end": s.end, "type": ptype,
                         "label": s.label or f"{'充电' if ptype is PeriodType.CHARGE else '放电'}{i + 1}",
                         "sub_periods": []})
@@ -101,6 +106,36 @@ def _to_internal_segments(req: SpacesRequest):
         # 原始时段用产品自己的切分逻辑，保持与界面一致
         return _segment_periods(req.periods)
     return []
+
+
+def _segments_or_error(req: SpacesRequest):
+    """_to_internal_segments 的校验异常 → Envelope 业务错误（不再直冒 500）。"""
+    try:
+        return _to_internal_segments(req), None
+    except (ValueError, KeyError, TypeError) as exc:
+        return None, _err("CALC_INVALID_SEGMENT", f"时段配置无效：{exc}",
+                          {"type": type(exc).__name__})
+
+
+def _segment_output_type(seg_type) -> str:
+    """内部段类型 → 对外 type：charge / discharge / flat（平段不冒充放电）。"""
+    text = str(getattr(seg_type, "value", seg_type)).strip().lower()
+    if seg_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL) or text in (
+            "charge", "充电(低谷)"):
+        return "charge"
+    if seg_type in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL) or text in (
+            "discharge", "放电(高峰)"):
+        return "discharge"
+    return "flat"
+
+
+def _valid_dod(value) -> bool:
+    """dod_percent 必须满足 0 < dod <= 100（0/负数/>100/NaN 全部拒绝）。"""
+    try:
+        dod = float(value)
+    except (TypeError, ValueError):
+        return False
+    return bool(np.isfinite(dod) and 0.0 < dod <= 100.0)
 
 
 @router.post("/spaces", response_model=Envelope,
@@ -132,7 +167,9 @@ def spaces(req: SpacesRequest):
     那是 compute_segmented_spaces 的实现约定（等长、按索引对齐），
     固化进 API 会把实现细节变成协议。
     """
-    segs = _to_internal_segments(req)
+    segs, seg_err = _segments_or_error(req)
+    if seg_err:
+        return seg_err
     if not segs:
         # v2.3.15fix: 分清「没传参数」与「传了但无效」——原来两种都报
         # 「没有有效时段」，而真正原因可能是 segments/periods 压根没传。
@@ -168,12 +205,11 @@ def spaces(req: SpacesRequest):
         c = np.asarray(ch[i], dtype=float)
         d = np.asarray(dis[i], dtype=float)
         seg_type = segs[i].get('type') if i < len(segs) else None
-        is_charge = (seg_type in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL)
-                     or str(seg_type) in ('charge', '充电(低谷)'))
+        seg_kind = _segment_output_type(seg_type)
         by_segment.append({
             "label": lab,
             # 段类型来自请求本身，不能从空间数值反推（缺参/全零时会把充电段标成放电）
-            "type": "charge" if is_charge else "discharge",
+            "type": seg_kind,
             "charge": [round(float(x), 6) for x in c],
             "discharge": [round(float(x), 6) for x in d],
         })
@@ -232,11 +268,16 @@ def satisfied_days(req: SatisfiedDaysRequest):
     mode = _norm_mode(req.mode)
     if mode is None:
         return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
+    if not _valid_dod(req.dod_percent):
+        return _err("CALC_INVALID_DOD", "dod_percent 必须满足 0 < dod_percent <= 100",
+                    {"dod_percent": req.dod_percent})
     sp = SpacesRequest(session_id=req.session_id, group=req.group,
                        segments=req.segments, periods=req.periods,
                        billing=req.billing, mode=mode,
                        rated_power=req.rated_power, ignore_negative=req.ignore_negative)
-    segs = _to_internal_segments(sp)
+    segs, seg_err = _segments_or_error(sp)
+    if seg_err:
+        return seg_err
     if not segs:
         return _err("CALC_INVALID_SEGMENT", "没有有效时段，请传 segments 或 periods")
 
@@ -265,7 +306,7 @@ def satisfied_days(req: SatisfiedDaysRequest):
     ch_nz = [np.asarray(a, dtype=float) for a in ch if float(np.nansum(a)) != 0.0]
     dis_nz = [np.asarray(a, dtype=float) for a in dis if float(np.nansum(a)) != 0.0]
 
-    dod = req.dod_percent if req.dod_percent and req.dod_percent > 0 else 95.0
+    dod = float(req.dod_percent)
     usable_cap = req.capacity_kwh * dod / 100.0
 
     # 口径①：与 Fusion 界面一致（DOD 折算 + 逐对；任一对充放都够就算这天满足）
@@ -342,7 +383,9 @@ def monthly_spaces(req: MonthlySpacesRequest):
     sp = SpacesRequest(session_id="", group=0, segments=req.segments,
                        periods=req.periods, billing=req.billing, mode=mode,
                        rated_power=req.rated_power, ignore_negative=req.ignore_negative)
-    segs = _to_internal_segments(sp)
+    segs, seg_err = _segments_or_error(sp)
+    if seg_err:
+        return seg_err
     if not segs:
         return _err("CALC_INVALID_SEGMENT", "没有有效时段，请传 segments 或 periods")
 
@@ -496,7 +539,12 @@ def capacity(req: CapacityCalcRequest):
     mode = _norm_mode(req.mode)
     if mode is None:
         return _err("CALC_INVALID_MODE", "mode 必须为 A / B / C")
-    segs = _to_internal_segments(SpacesRequest(**req.model_dump()))
+    if not _valid_dod(req.dod_percent):
+        return _err("CALC_INVALID_DOD", "dod_percent 必须满足 0 < dod_percent <= 100",
+                    {"dod_percent": req.dod_percent})
+    segs, seg_err = _segments_or_error(SpacesRequest(**req.model_dump()))
+    if seg_err:
+        return seg_err
     if not segs:
         return _err("CALC_INVALID_SEGMENT", "没有有效时段，请传 segments 或 periods")
 
@@ -533,7 +581,7 @@ def capacity(req: CapacityCalcRequest):
     # 不再回退 np.max(series)（那会和 note「无法满足」自相矛盾）。
     value = float(summary.get("value_kwh") or 0.0)
 
-    dod = req.dod_percent if req.dod_percent and req.dod_percent > 0 else 95.0
+    dod = float(req.dod_percent)
     installed = value / (dod / 100.0) if value > 0 else 0.0
 
     by_segment = []

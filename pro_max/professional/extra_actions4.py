@@ -230,6 +230,7 @@ def _payload_path(payload) -> str:
 def bind_import_pv(services):
     def import_pv(model, payload, progress, cancel):
         from pro_max.analysis.pv_month_match import auto_match_pv_months
+        from pro_max.analysis.month_keys import year_month_key
 
         path = _payload_path(payload)
         if not path:
@@ -246,16 +247,18 @@ def bind_import_pv(services):
 
         dates, values = _read_pv_table(path)
 
-        pv_months = sorted({d[:7] if len(d) >= 7 else d[:5] for d in dates})
+        # P1-8：日期文本统一规范成 YYYY-MM（兼容 2025/01/01、2025-1-1、时间戳）。
+        pv_keys = [year_month_key(d) for d in dates]
+        pv_months = sorted(set(pv_keys))
         work = model.work_data()
-        load_months = sorted(work.keys())
+        load_months = list(work.keys())
 
         match_map = auto_match_pv_months(load_months, pv_months)
 
         applied = 0
         profile = {}
         for load_month, pv_month in (match_map or {}).items():
-            idx = [i for i, d in enumerate(dates) if d[:7] == pv_month or d[:5] == pv_month]
+            idx = [i for i, key in enumerate(pv_keys) if key == pv_month]
             if not idx:
                 continue
             arr = values[idx]
@@ -281,9 +284,13 @@ def apply_pv_match(model, dates, values, match_map):
 
     返回应用到的月份数（0 表示拿不到匹配）。
     """
+    from pro_max.analysis.month_keys import year_month_key
+
+    pv_keys = [year_month_key(d) for d in dates]
     profile = {}
     for load_month, pv_month in (match_map or {}).items():
-        idx = [i for i, d in enumerate(dates) if d[:7] == pv_month or d[:5] == pv_month]
+        target = year_month_key(pv_month)
+        idx = [i for i, key in enumerate(pv_keys) if key == target]
         if idx:
             profile[load_month] = values[idx]
     if not profile:

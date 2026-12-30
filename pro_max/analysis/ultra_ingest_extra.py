@@ -13,12 +13,16 @@ import logging
 import os
 import re
 import time
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from core.timegrid import _normalize_time_column_name, _parse_min, INVALID_MINUTES
 from core.ingest import _extract_ym
 from pro_max.plot.ultra_ingest import _get_pd, _clean_series, _to_dt
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 log = logging.getLogger(__name__)
 
@@ -84,7 +88,10 @@ def _detect_wide_matrix(df: 'pd.DataFrame', cols, max_sample=100):
     if len(time_cols) - cur_seg_start >= 2 and (cur_seg_start < best_start or cur_seg_start >= best_start + best_len):
         other_segments.append((cur_seg_start, len(time_cols) - cur_seg_start))
     if other_segments:
-        seg_names = [f"列{time_cols[s][0]}({l}个时间点)" for s, l in other_segments]
+        seg_names = [
+            f"列{time_cols[s][0]}({length}个时间点)"
+            for s, length in other_segments
+        ]
         log.warning(f"宽表检测到多组独立的时间列段:{', '.join(seg_names)}."
                     f"当前仅取最长段(列{load_candidates[0]},{best_len}个点),其他段数据将被忽略."
                     f"如需完整数据,请拆分为多个文件分别导入.")
@@ -333,7 +340,7 @@ def _read_excel_full(fp, sheet, hrow, engine, ext):
     pd_lib = _get_pd()
     try:
         df = pd_lib.read_excel(fp, sheet_name=sheet, header=hrow, engine=engine) if sheet else pd_lib.read_excel(fp, header=hrow, engine=engine)
-    except Exception as e:
+    except Exception:
         if engine == 'openpyxl' and ext == '.xls':
             try:
                 df = pd_lib.read_excel(fp, sheet_name=sheet, header=hrow, engine='xlrd') if sheet else pd_lib.read_excel(fp, header=hrow, engine='xlrd')

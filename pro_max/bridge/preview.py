@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import copy
-import html
 import importlib.util
-import json
 import os
 import re
 
@@ -575,9 +573,9 @@ class PreviewBridge(QObject):
         return self._professional_link.bridge
 
     @Slot(str)
-    def openProfessional(self, mode):
+    def openProfessional(self, mode, pending_action=None):
         try:
-            self._professional_link.bridge.open(str(mode))
+            self._professional_link.bridge.open(str(mode), pending_action)
         except Exception as exc:
             self.message.emit("专业分析", str(exc))
 

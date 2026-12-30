@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+from .month_keys import month_from_value
+
 
 def _month_number(value) -> int:
     """提取月份数字，忽略年份。
 
-    兼容 '2025-07'、'07'、7。
+    兼容 '2025-07'、'2025/07'、'07'、7，以及工作数据键 'A-1|2025-01'。
     """
-    text = str(value)
+    return month_from_value(value)
 
-    if "-" in text:
-        return int(text.split("-")[1])
 
-    return int(text)
+def _month_sort_key(value):
+    """按月份数值排序；同月用原文打破平局（混合 int/str 不再 TypeError）。"""
+    return (month_from_value(value), str(value))
 
 
 def auto_match_pv_months(
@@ -28,8 +30,8 @@ def auto_match_pv_months(
     4. 距离相同时保留排序后的第一个。
     5. 不按跨年环形距离计算。
     """
-    loads = sorted(load_months)
-    pvs = sorted(pv_months)
+    loads = sorted(load_months, key=_month_sort_key)
+    pvs = sorted(pv_months, key=_month_sort_key)
 
     result = {}
 
@@ -65,8 +67,8 @@ class PVMonthMatchModel:
     """PVMonthMatchDialog 的非 UI 状态及计算。"""
 
     def __init__(self, load_months, pv_months):
-        self.load_months = sorted(load_months)
-        self.pv_months = sorted(pv_months)
+        self.load_months = sorted(load_months, key=_month_sort_key)
+        self.pv_months = sorted(pv_months, key=_month_sort_key)
 
         self._match_map = {}
         self._checked = set(self.load_months)

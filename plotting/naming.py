@@ -11,13 +11,12 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
-
-log = logging.getLogger(__name__)
 
 from core.timegrid import _CLEAN_RE, _clean_plot
 from core.timegrid import _clean_series  # noqa: F401  （已归位到 core，此处保留兼容旧引用）
+
+log = logging.getLogger(__name__)
 
 __all__ = ["_sanitize_name", "generate_filename",
            "generate_default_title", "parse_title_template"]

@@ -7,6 +7,7 @@ Runner、pipeline、报告依赖保持延迟加载。
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import logging
 import os
 import sys
@@ -25,7 +26,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
 from lgui.requests import ReplyChannel
-from lgui.theme import theme_map, system_theme
+from lgui.theme import theme_map, system_theme, normalize_palette
 from pro_max.contracts import (
     RunSpec, KIND_MAPPING, KIND_PREVIEW, KIND_EXPORT_CONFIRM,
 )
@@ -68,19 +69,21 @@ _TOOL_ACTION_MAP = {
 
 
 def _tool_fallback_route(name, preview_ui) -> bool:
-    """G-12：主窗工具菜单在 app_services 里没 service 时，改走「打开专业分析窗口（A 模式）+ 跑对应 action」。"""
+    """G-12：主窗工具菜单在 app_services 里没 service 时，改走「打开专业分析窗口（A 模式）+ 跑对应 action」。
+
+    P1-5：open 会立即提交 reload（busy=True），以前紧跟着 runAction 必撞 busy 被拒。
+    现在把 action 作为 pending_action 交给 openProfessional，等 reload 完成后再执行；
+    不支持 pending_action 的旧对象（含测试桩）保持「打开后立即 runAction」的原调用方式。
+    """
     if name not in _TOOL_FALLBACK_ROUTES or preview_ui is None:
         return False
     opener = getattr(preview_ui, "openProfessional", None)
     if not callable(opener):
         return False
-    try:
-        opener("A")
-    except Exception:
-        return False
 
     action = _TOOL_ACTION_MAP.get(name)
-    if action:
+
+    def _run_action_now():
         try:
             pb = getattr(preview_ui, "professional", None)
             runner = getattr(pb, "runAction", None) if pb is not None else None
@@ -89,7 +92,36 @@ def _tool_fallback_route(name, preview_ui) -> bool:
         except Exception:
             pass
 
+    if action and _opener_accepts_pending_action(opener):
+        try:
+            opener("A", pending_action={"name": action, "payload": {}})
+        except Exception:
+            return False
+        return True
+
+    try:
+        opener("A")
+    except Exception:
+        return False
+
+    if action:
+        _run_action_now()
+
     return True
+
+
+def _opener_accepts_pending_action(opener) -> bool:
+    """openProfessional 是否支持 pending_action 关键字（兼容只收 mode 的旧桩）。"""
+    try:
+        params = inspect.signature(opener).parameters.values()
+    except (TypeError, ValueError):
+        return False
+
+    return any(
+        param.name == "pending_action"
+        or param.kind == inspect.Parameter.VAR_KEYWORD
+        for param in params
+    )
 
 
 class _BridgeGeometryStore:
@@ -180,6 +212,7 @@ class AppBridge(QObject):
         self._last_context = {}
         self._last_preview = {}
         self._price_warned = False
+        self._cjk_font_noticed = False
 
         self._closing = False
         self._closed = False
@@ -220,6 +253,11 @@ class AppBridge(QObject):
             self._config_warning = f"配置读取失败，已使用默认值：{exc}"
 
         self._theme_name = "deep" if self._cfg["dark_theme"] else "light"
+        # 可选配色套件：obsidian / jade / copper / steel；坏值回退默认并写回。
+        self._palette_name = normalize_palette(
+            self._cfg.get("ui_palette", "obsidian")
+        )
+        self._cfg["ui_palette"] = self._palette_name
 
         out = self._cfg["last_output_dir"]
         if not out or not os.path.isdir(out):
@@ -377,6 +415,10 @@ class AppBridge(QObject):
     def themeName(self):
         return self._theme_name
 
+    @Property(str, notify=themeChanged)
+    def paletteName(self):
+        return self._palette_name
+
     @Property(str, notify=settingsChanged)
     def outputDir(self):
         return self._output_dir
@@ -399,8 +441,12 @@ class AppBridge(QObject):
         return int(self._cfg.get("density_mode", -1)) == 1
 
     def _theme_tokens(self):
-        """theme_map 带密度：紧凑时 A5.1 度量（行高/工具条/输入框…）全部变紧。"""
-        return theme_map(self._theme_name, self._density_compact())
+        """theme_map 带密度与配色：紧凑时 A5.1 度量全部变紧，配色跟随 ui_palette。"""
+        return theme_map(
+            self._theme_name,
+            self._density_compact(),
+            self._palette_name,
+        )
 
     @Property("QVariantMap", notify=settingsChanged)
     def settings(self):
@@ -709,7 +755,26 @@ class AppBridge(QObject):
 
         if self._engine is not None:
             self._engine.rootContext().setContextProperty(
-                "theme", theme_map(name, self._density_compact()),
+                "theme", self._theme_tokens(),
+            )
+
+        self._save()
+        self.themeChanged.emit()
+        self.settingsChanged.emit()
+
+    @Slot(str)
+    def setPalette(self, key):
+        """切换配色套件并写盘（obsidian / jade / copper / steel）。"""
+        key = normalize_palette(key)
+        if key == self._palette_name:
+            return
+
+        self._palette_name = key
+        self._cfg["ui_palette"] = key
+
+        if self._engine is not None:
+            self._engine.rootContext().setContextProperty(
+                "theme", self._theme_tokens(),
             )
 
         self._save()
@@ -786,7 +851,7 @@ class AppBridge(QObject):
         allowed = {
             "scan_workers", "plot_processes", "enable_particles",
             "skip_animation", "debug", "show_welcome", "log_dir",
-            "auto_open_dir", "chart_dark_theme",
+            "auto_open_dir", "chart_dark_theme", "ui_palette",
         }
 
         try:
@@ -800,6 +865,7 @@ class AppBridge(QObject):
             if merged["log_dir"]:
                 Path(merged["log_dir"]).mkdir(parents=True, exist_ok=True)
 
+            old_palette = self._palette_name
             self._cfg = merged
             if old_log != merged["log_dir"]:
                 self._open_session_log()
@@ -807,6 +873,18 @@ class AppBridge(QObject):
             self._logger.setLevel(
                 logging.DEBUG if merged["debug"] else logging.INFO
             )
+
+            palette_changed = (
+                merged.get("ui_palette", "obsidian") != old_palette
+            )
+            self._palette_name = normalize_palette(
+                merged.get("ui_palette", "obsidian")
+            )
+            if palette_changed and self._engine is not None:
+                self._engine.rootContext().setContextProperty(
+                    "theme", self._theme_tokens(),
+                )
+                self.themeChanged.emit()
 
             self._save()
             self.settingsChanged.emit()
@@ -2366,6 +2444,7 @@ class AppBridge(QObject):
     def startup(self):
         self.enableUiDialogs()
         self._log("程序启动，等待操作…")
+        self._notify_cjk_font_once()
 
         if self._config_warning:
             self._log(self._config_warning, "warning")
@@ -2375,6 +2454,31 @@ class AppBridge(QObject):
             self.welcomeRequested.emit()
         else:
             self.afterWelcome()
+
+    def _notify_cjk_font_once(self) -> None:
+        """启动时若缺中文字体，发一次 warning toast（每个 bridge 实例只提示一次）。"""
+        if self._cjk_font_noticed:
+            return
+
+        self._cjk_font_noticed = True
+
+        try:
+            from pro_max.app_services import cjk_font_missing
+
+            missing = bool(cjk_font_missing())
+        except Exception:
+            missing = False
+
+        if not missing:
+            return
+
+        self._log("警告：未找到中文字体，图表中文可能显示为方块。", "warning")
+        self.toast.emit(
+            "未找到可用的中文字体，图表中的中文可能显示为方块。"
+            "请安装中文字体（如微软雅黑、思源黑体、Noto Sans SC），"
+            "或把字体文件放到程序目录的 fonts/ 目录后重启。",
+            "warning",
+        )
 
     @Slot(bool)
     def setWelcomeVisible(self, value):

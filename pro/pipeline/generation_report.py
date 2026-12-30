@@ -17,6 +17,13 @@ def completion_text(
     success_count: int,
     report_path: str | None,
 ) -> str:
+    if success_count <= 0:
+        # 没有成功产物时不得出现“成功生成 / 共 0 张”这类完成文案。
+        return (
+            "未能生成任何图表。\n"
+            f"输出目录:\n{output_dir}"
+        )
+
     if report_path:
         tail = f"\n报告: {report_path}"
     else:
@@ -37,3 +44,15 @@ def failure_text(
     )
 
     return f"以下图表生成失败:\n{lines}"
+
+
+def all_failed_text(
+    output_dir: str,
+    failed: Sequence[Any],
+) -> str:
+    """全部失败（0 张成功）时的完成提示：只讲失败，不给成功文案。"""
+    return (
+        "图表生成失败，未生成任何图表。\n"
+        f"输出目录:\n{output_dir}\n\n"
+        f"失败 {len(failed)} 项\n{failure_text(failed)}"
+    )

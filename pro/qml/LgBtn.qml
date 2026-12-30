@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 // LoomGrid Pro 统一按钮：Fluent 四变体 × 三尺寸，六态齐备。
-//   rest → hover（底色/描边过渡）→ press（下沉 1px + 缩放 0.985）→ 松手回弹
+//   rest → hover（底色/描边过渡）→ press（表面压暗 + 内容下沉 1px）
 //   focus-visible（2px 焦点环淡入）· disabled · busy（内嵌旋转指示）
 // 动效只动 transform/opacity（合成器友好），reduced-motion 时 duration 归 0。
 Button {
@@ -30,20 +30,13 @@ Button {
                                             ? theme.primaryHeight
                                             : theme.controlHeight
 
-    readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+    readonly property int motionDur: theme.motionOn
+        ? (theme.motionHover || theme.dur1) : 0
 
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
 
-    // 按下：整体 0.985 轻缩，松手 dur1 回弹（不触发布局）。
-    scale: enabled && down ? 0.985 : 1
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: b.motionDur
-            easing.type: Easing.OutCubic
-        }
-    }
+    // 按下不缩放整颗按钮：保持 13px 字体锐利，只改表面明度并让内容下沉 1px。
 
     implicitHeight: preferredHeight
     implicitWidth: Math.max(
@@ -77,15 +70,9 @@ Button {
                     ? theme.transparent
                     : theme.disabledBg
 
-            if (b.isPrimary) {
-                if (b.down)
-                    return theme.accentPressed
-
-                if (b.hoverActive)
-                    return theme.accentHover
-
-                return theme.accent
-            }
+            // 主按钮由下方渐变层绘制（上亮下暗）；这里只负责其余变体。
+            if (b.isPrimary)
+                return theme.transparent
 
             if (b.isDanger) {
                 if (b.down || b.hoverActive)
@@ -135,15 +122,61 @@ Button {
             }
         }
 
-        // 外扩 2px，避免焦点框侵占按钮内部空间；淡入而非忽然出现。
+        // 主按钮材质：竖向强调色渐变 + 悬停提亮/按下压暗覆层。
+        Rectangle {
+            id: primaryFill
+            anchors.fill: parent
+            radius: theme.radiusCtl
+            visible: b.enabled && b.isPrimary
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.accentTop }
+                GradientStop { position: 1.0; color: theme.accentBottom }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: theme.radiusCtl
+                color: b.down ? theme.accentPressed : theme.accentHover
+                opacity: b.down ? theme.accentPressAlpha
+                       : b.hoverActive ? theme.accentHoverAlpha : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: b.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+        }
+
+        // 顶部 1px 高光：主按钮用强调色亮光，次按钮用极淡的刻线。
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: theme.radiusCtl
+            anchors.rightMargin: theme.radiusCtl
+            height: 1
+            color: b.isPrimary ? theme.accentEdge : theme.edgeLight
+            visible: b.enabled && !b.isGhost && !b.isDanger
+            opacity: b.isPrimary ? (b.down ? 0.35 : 0.9)
+                    : (b.down ? 0.25 : 0.85)
+
+            Behavior on opacity {
+                NumberAnimation { duration: b.motionDur }
+            }
+        }
+
+        // 外扩 4px = 2px 间隙 + 2px 描边；焦点环画在按钮材质之上。
         Rectangle {
             anchors.fill: parent
-            anchors.margins: -2
+            anchors.margins: -4
 
             visible: opacity > 0.01
             opacity: b.enabled && b.visualFocus ? 1 : 0
 
-            radius: theme.radiusCtl + 2
+            // 外扩 4px = 2px 间隙 + 2px 描边：主按钮（黄铜）上的焦点环也能看清。
+            radius: theme.radiusCtl + 4
             color: theme.transparent
 
             border.width: theme.focusRingWidth

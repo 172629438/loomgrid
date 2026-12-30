@@ -320,7 +320,7 @@ class TestStrategyModel(unittest.TestCase):
             ["充电", "放电"],
         )
 
-    def test_ultra_original_discharge_form_default(self):
+    def test_existing_discharge_form_backfills_discharge(self):
         draft = GroupDraft(
             self.cfg,
             self.rules,
@@ -330,8 +330,8 @@ class TestStrategyModel(unittest.TestCase):
 
         form = draft.period_form(0)
 
-        # 锁定本单提供的 Ultra 字面默认行为。
-        self.assertEqual(form["typeIndex"], 0)
+        # 编辑已有放电时段时，下拉必须回填放电，不得在保存时翻成充电。
+        self.assertEqual(form["typeIndex"], 1)
 
         # 列表仍必须正确识别原始放电时段。
         self.assertFalse(

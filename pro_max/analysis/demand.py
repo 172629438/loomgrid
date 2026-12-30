@@ -19,28 +19,32 @@ def load_array_to_series(
     date_labels: list[str],
     power_unit: str = "kW",
 ) -> pd.Series:
+    """二维负荷数组 → DatetimeIndex Series（2026-12-30：整块构造，不再逐点建 Timestamp）。
+
+    语义与旧实现一致：逐日拼接、按时间排序、重复时间戳保留；形状不符时显式报错。
+    全年 365×96 由约 4.5 万次 Python 循环降为一次时间轴广播。
+    """
     arr = np.asarray(load_array, dtype=float)
-    records = []
+    if arr.ndim != 2:
+        raise ValueError("load_array 必须是二维数组")
+    if arr.shape[0] != len(date_labels) or arr.shape[1] != len(time_labels):
+        raise ValueError("load_array 形状与日期/时间标签数量不一致")
 
-    for day_idx, date_str in enumerate(date_labels):
-        for time_idx, time_str in enumerate(time_labels):
-            ts = pd.Timestamp(f"{date_str} {time_str}")
-            value = float(arr[day_idx, time_idx])
+    if power_unit == "MW":
+        arr = arr * 1000.0
 
-            if power_unit == "MW":
-                value *= 1000.0
-
-            records.append((ts, value))
-
-    df = pd.DataFrame(
-        records,
-        columns=["timestamp", "power"],
+    dates = pd.to_datetime(pd.Index(date_labels), errors="raise")
+    minutes = np.asarray(
+        [_parse_time_min(str(t)) for t in time_labels], dtype=int
+    )
+    offsets = pd.to_timedelta(minutes, unit="m").to_numpy()
+    index = pd.DatetimeIndex(
+        (dates.to_numpy()[:, None] + offsets[None, :]).ravel(),
+        name="timestamp",
     )
 
-    return (
-        df.sort_values("timestamp")
-        .set_index("timestamp")["power"]
-    )
+    series = pd.Series(arr.reshape(-1), index=index)
+    return series.sort_index(kind="stable")
 
 
 def load_dict_to_series(
@@ -110,58 +114,19 @@ def periods_to_price_series(
     default_price: float = 0.0,
     date_str: str = "2025-01-01",
 ) -> tuple[pd.Series, pd.Series]:
+    """时段 → 购电价格/类型序列（2026-12-30：委托 algorithms.periods 单一实现）。
+
+    旧副本用 `pd.Timestamp(f'{date_str} {time}')`，遇到合法的 24:00 标签会抛
+    DateParseError，且与算法层的 24:00 修复、向量化索引渐行渐远；保留同名函数
+    以兼容既有导入路径，实现统一到 algorithms.periods.periods_to_price_series。
+    """
+    from algorithms.periods import periods_to_price_series as _canonical
+
     if price_map is None:
-        price_map = {
-            "充电": 0.3,
-            "平时": 0.7,
-            "放电": 1.2,
-        }
-
-    timestamps = [
-        pd.Timestamp(f"{date_str} {time}")
-        for time in time_labels
-    ]
-
-    minutes = np.asarray(
-        [_parse_time_min(time) for time in time_labels],
-        dtype=int,
-    )
-
-    prices = np.full(
-        len(time_labels),
-        default_price,
-        dtype=float,
-    )
-    types = np.full(
-        len(time_labels),
-        "flat",
-        dtype=object,
-    )
-
-    for kind, intervals in periods.items():
-        price = price_map.get(kind, default_price)
-
-        for start_str, end_str in intervals:
-            start = _parse_time_min(start_str)
-            end = _parse_time_min(end_str)
-
-            if start <= end:
-                mask = (
-                    (minutes >= start)
-                    & (minutes < end)
-                )
-            else:
-                mask = (
-                    (minutes >= start)
-                    | (minutes < end)
-                )
-
-            prices[mask] = price
-            types[mask] = kind
-
-    return (
-        pd.Series(prices, index=timestamps, dtype=float),
-        pd.Series(types, index=timestamps),
+        price_map = {"充电": 0.3, "平时": 0.7, "放电": 1.2}
+    return _canonical(
+        time_labels, periods, price_map=price_map,
+        default_price=default_price, date_str=date_str,
     )
 
 
@@ -335,16 +300,28 @@ def calc_demand_charge(
     result: DemandResult,
     demand_price: float | None = None,
 ) -> dict:
+    """计费期基本电费（按需量）：逐月最大需量 × 单价，再求和。
+
+    v0.7-fix（2026-12-30）：旧实现用「全局最大需量 × 单价」，跨月数据只算了峰值
+    最高的那一个月，其它月份全被漏掉（年账单被低估）。单月数据两者相等，旧测试保持。
+    月度最大需量为空时（空序列/全 NaN）回退 0。
+    """
     price = (
         demand_price
         if demand_price is not None
         else result.config.demand_price
     )
+    monthly = getattr(result, "monthly_max", None)
+    if monthly is not None and len(monthly) > 0:
+        monthly_sum = float(monthly.sum())
+    else:
+        monthly_sum = 0.0
 
     return {
         "max_demand_kw": result.max_demand,
         "demand_price": price,
-        "demand_charge": result.max_demand * price,
+        "monthly_max_sum_kw": monthly_sum,
+        "demand_charge": monthly_sum * price,
     }
 
 
@@ -422,7 +399,7 @@ def analyze_from_series(
         "summary": (
             f"最大需量: {result.max_demand:.1f} kW\n"
             f"发生时刻: {result.peak_timestamp}\n"
-            f"月基本电费: ¥{charge['demand_charge']:,.0f} "
+            f"基本电费(各月最大需量合计): ¥{charge['demand_charge']:,.0f} "
             f"(按 {demand_price} 元/kW/月)\n"
             "滑动 vs 固定: "
             f"+{comparison['delta_kw']:.1f} kW "
@@ -487,25 +464,18 @@ def compare_demand(
         int(round(window_minutes / dt_minutes)),
     )
 
-    means = []
-
-    for day in range(n_days):
-        row = arr[day, :]
-
-        padded = np.pad(
-            row,
-            (steps // 2, steps // 2),
-            mode="edge",
-        )
-
-        for index in range(n_points):
-            means.append(
-                np.mean(padded[index:index + steps])
-            )
-
-    result.original_max_kw = (
-        float(np.max(means)) if means else 0.0
+    # v0.7-fix（2026-12-30）：逐日滑窗均值整块向量化（原为 n_days×n_points 次
+    # np.mean 的 Python 双循环，全年 35k 次）；窗口定义与旧实现逐项一致。
+    pad = steps // 2
+    padded = np.pad(arr, ((0, 0), (pad, pad)), mode="edge")
+    csum = np.concatenate(
+        [np.zeros((n_days, 1)), np.cumsum(padded, axis=1)], axis=1,
     )
+    means = (
+        csum[:, steps:steps + n_points] - csum[:, :n_points]
+    ) / float(steps)
+
+    result.original_max_kw = float(np.max(means)) if means.size else 0.0
 
     series = load_array_to_series(
         arr,

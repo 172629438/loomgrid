@@ -29,6 +29,7 @@ from pro.model.export_confirm import (
     int_key_map,
     wire_map,
 )
+from pro.model.preview_settings import mult_input
 from services.config import _default_scan_workers
 
 
@@ -306,7 +307,15 @@ class Runner(QThread):
         except Exception as e:
             self._log(f'报告生成失败: {e}')
 
+        # 一张都没生成出来且确有失败项：日志明确失败，但仍走完成/重试握手。
+        # 不能把状态设为 failed：完成页的「重试失败项」依赖 finishedRun；
+        # 成功 0 张时的文案由 MainWindowTools/generation_report 按失败渲染。
+        if not paths and self.failed_tasks:
+            self._log(
+                f'图表生成失败：共 {len(self.failed_tasks)} 项失败'
+            )
         self._set_state('done')
+
         self.finishedRun.emit({
             'paths': paths,
             'failed': list(self.failed_tasks),
@@ -314,6 +323,18 @@ class Runner(QThread):
             'output_dir': self.output_dir,
             'summaries': [stages.summary_to_dict(s) for s in self.summaries],
         })
+
+    def _initial_preview_multiplier(self):
+        """普通预览的初始倍率：恢复上次持久化的 last_multiplier。"""
+        if self.config_manager is None:
+            return 1.0
+
+        try:
+            return mult_input(
+                self.config_manager.app_set('last_multiplier', 1.0)
+            )
+        except Exception:
+            return 1.0
 
     def _run_retry(self, ctx):
         """重试失败项：装回上一次的上下文，只对失败的分组跑 _generate_charts（不弹映射/预览）。"""
@@ -378,6 +399,8 @@ class Runner(QThread):
                     'summaries': summaries,
                     'output_dir': self.output_dir,
                     'resume_preview': resume_preview,
+                    # 普通预览也恢复上次倍率（显式 initial_multiplier 优先）。
+                    'initial_multiplier': self._initial_preview_multiplier(),
                 }
                 if resume_preview:
                     preview_payload['highlight_flags'] = wire_map(self._highlight_flags)
@@ -511,14 +534,51 @@ class Runner(QThread):
             self.output_dir = decision['output_dir']
 
     # ---- 生成 ----
+    def _retry_snapshot(self):
+        return {
+            'summaries': list(self.summaries),
+            'data_provider': self.data_provider,
+            'plot_options': self.plot_options,
+            'highlight_flags': dict(self._highlight_flags),
+            'global_multiplier': self.global_multiplier,
+            'per_group_multiplier': dict(self.per_group_multiplier),
+            'per_group_billing': dict(self.per_group_billing),
+            'billing_dict': dict(self.billing_dict),
+            'title_template': self.title_template,
+            'filename_template': self.filename_template,
+            'output_dir': self.output_dir,
+            'classify_by_asset': self.classify_by_asset,
+            'price_periods': self.price_periods,
+            'selected_indices': list(self.failed_indices),
+            'prior_paths_by_index': dict(self.paths_by_index),
+        }
+
+    def _set_failed_indices(self, indices):
+        """记录失败分组并刷新可重放快照；加载失败与绘图失败同等对待。"""
+        self.failed_indices = sorted({
+            int(i) for i in indices if i is not None
+        })
+        self.retry_context = (
+            self._retry_snapshot() if self.failed_indices else None
+        )
+
+    def _kept_paths(self):
+        return dict(getattr(self, '_retry_prior', None) or {})
+
     def _generate_charts(self):
         provider = self.data_provider
         tasks = []
+        load_failed_indices = []
+
         for orig_idx in self.selected_indices:
             if self.cancelled():
+                self.paths_by_index = self._kept_paths()
+                self._set_failed_indices(load_failed_indices)
                 return [], []
+
             summary = self.summaries[orig_idx]
             data = provider.get_group_data(summary)
+
             if data:
                 mult = self.per_group_multiplier.get(orig_idx, self.global_multiplier)
                 bill = self.per_group_billing.get(orig_idx) or self.billing_dict.get(orig_idx)
@@ -527,11 +587,13 @@ class Runner(QThread):
                 err = provider.get_load_error(summary)
                 self.failed_tasks.append(
                     f"{summary.asset_value or '未命名'} - {summary.month_str} ({err or '无数据'})")
+                load_failed_indices.append(int(orig_idx))
 
         if not tasks:
             self._log('无有效数据，流程结束')
-            # 加载失败已直接写入 self.failed_tasks；
-            # 返回值只携带本次绘图 worker 新产生的失败项。
+            # 加载失败同样要能「重试失败项」；返回值只携带绘图 worker 新产生的失败项。
+            self.paths_by_index = self._kept_paths()
+            self._set_failed_indices(load_failed_indices)
             return [], []
 
         worker_args = []
@@ -546,6 +608,8 @@ class Runner(QThread):
             indices.append(orig_idx)
 
         if self.cancelled():
+            self.paths_by_index = self._kept_paths()
+            self._set_failed_indices(load_failed_indices)
             return [], []
 
         total = len(worker_args)
@@ -568,6 +632,8 @@ class Runner(QThread):
         try:
             # 先发布进程事件，再检查线程事件，覆盖 Manager 创建期间的取消。
             if self.cancelled():
+                self.paths_by_index = self._kept_paths()
+                self._set_failed_indices(load_failed_indices)
                 return [], []
 
             paths, failed, failed_indexed, path_by_index = workers.run_plot_tasks(
@@ -592,24 +658,10 @@ class Runner(QThread):
             self.paths_by_index = {**self._retry_prior, **self.paths_by_index}
 
         # 重试失败项（GPT 设计）：带 index 的失败项 + 可重放快照（AppBridge 缓存）
-        self.failed_indices = sorted({int(i) for i, _ in failed_indexed if i is not None})
-        self.retry_context = None
-        if self.failed_indices:
-            self.retry_context = {
-                'summaries': list(self.summaries),
-                'data_provider': self.data_provider,
-                'plot_options': self.plot_options,
-                'highlight_flags': dict(self._highlight_flags),
-                'global_multiplier': self.global_multiplier,
-                'per_group_multiplier': dict(self.per_group_multiplier),
-                'per_group_billing': dict(self.per_group_billing),
-                'billing_dict': dict(self.billing_dict),
-                'title_template': self.title_template,
-                'filename_template': self.filename_template,
-                'output_dir': self.output_dir,
-                'classify_by_asset': self.classify_by_asset,
-                'price_periods': self.price_periods,
-                'selected_indices': list(self.failed_indices),
-                'prior_paths_by_index': dict(self.paths_by_index),
-            }
+        # 加载阶段失败（load_failed_indices）同样计入，重试时才不会遗漏。
+        failed_set = set(load_failed_indices)
+        failed_set.update(
+            int(i) for i, _ in failed_indexed if i is not None
+        )
+        self._set_failed_indices(failed_set)
         return paths, failed

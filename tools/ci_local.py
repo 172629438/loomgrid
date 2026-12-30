@@ -7,11 +7,11 @@
   1. 7 套 verify 脚本（invariants / algorithms_math / alg_parity / algos_package /
      properties / accuracy / tariff_ledger）
   2. doc_numbers --check（README/站点的数字与实算一致）
-  3. ruff check algorithms
-  4. mypy（5 个新模块）
+  3. ruff check 8 个包（algorithms/core/services/api/plotting/lgui/pro/pro_max）
+  4. mypy（algorithms/core/services/api 四包）
   5. pytest（tests 下 test_*.py 全量；Windows 本地，offscreen）
 
-CI 只跑 3 个 verify（无头 runner 的限制）+ wheel 构建；这一条是本地全量门。
+CI 的 algorithms job 另跑 3 个无 Qt verify（3.10/3.12 矩阵）+ wheel 构建；这一条是本地全量门。
 """
 import os
 import subprocess
@@ -31,7 +31,9 @@ STEPS = [
     # T-04（v0.6.1）：把 CI unit job 的同一道命令并进本地门（旧：只跑 7/121 个 verify）
     ("run_all_tests --core", [sys.executable, os.path.join("tools", "run_all_tests.py"), "--core"]),
     ("doc_numbers --check", [sys.executable, os.path.join("tools", "doc_numbers.py"), "--check"]),
-    ("ruff", [sys.executable, "-m", "ruff", "check", "algorithms"]),
+    ("ruff", [sys.executable, "-m", "ruff", "check",
+              "algorithms", "core", "services", "api",
+              "plotting", "lgui", "pro", "pro_max"]),
     ("mypy", [sys.executable, "-m", "mypy"]),
     ("pytest", [sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"]),
 ]

@@ -1,20 +1,19 @@
-#-*- coding: utf-8 -*-
-"""发版脚本：参数化，取代之前每次重写的 release_23xx.py。
+# -*- coding: utf-8 -*-
+"""发版脚本：参数化（fusion / pro / pro_max），取代之前每次重写的 release_23xx.py。
 
-之前 16 个版本每次都复制一份 release_23xx.py 改版本号，
-16 份几乎一样的文件散在 _tmp 里，删了就没了。
-这个脚本把公共逻辑固化下来，以后发版只需：
+用法：
     python tools/publish_release.py --version 2.3.40 --title "..." --notes-file body.md
+    python tools/publish_release.py --product pro --version 0.8-beta --notes-file body.md
+    python tools/publish_release.py --product pro_max --version 0.7-beta
 
 它做的事：
   ① 校验 zip 存在、算 SHA-256、打印体积
   ② 校验本地 HEAD == origin/main（不许用未推送的代码发版）
-  ③ 用 release_hints.compose() 拼正文（下载提示 + 版本指引）
+  ③ 用 release_hints 拼正文（下载提示 + 版本指引；按 product 选 Fusion 或 Pro/Pro Max 指引）
   ④ 建 draft → 传 zip → 转正 → 标 latest
-  ⑤ 回读核验：isDraft / 资产 uploaded / digest 与本地一致 / 正文含 SHA
+  ⑤ 回读核验：isDraft / 资产 digest 与本地一致 / 正文含 SHA；gh release view 失败返回非 0
 
-正文里的 `{sha256}` `{zip_size}` `{version}` `{tag}` 会被替换，
-写 notes-file 时直接用占位符即可。
+正文里的 `{sha256}` `{zip_size}` `{version}` `{tag}` 会被替换。
 """
 from __future__ import annotations
 
@@ -26,8 +25,34 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GH = os.path.join(os.path.dirname(REPO), "..", "tools", "gh", "bin", "gh.exe")
-GH = os.path.normpath(GH)
+GH = os.path.normpath(os.path.join(os.path.dirname(REPO), "..", "tools", "gh", "bin", "gh.exe"))
+
+PRODUCTS = {
+    'fusion': {
+        'tag_prefix': 'fusion-v',
+        'title_prefix': 'Fusion',
+        'zip_rel': 'dist/LoomGrid-Fusion-v{version}-win64.zip',
+        'folder': 'LoomGrid-Fusion-v{version}',
+        'exe': 'LoomGrid-Fusion-v{version}',
+        'guide': 'legacy',
+    },
+    'pro': {
+        'tag_prefix': 'pro-v',
+        'title_prefix': 'Pro',
+        'zip_rel': 'build_release/ui_exe/pro/dist/LoomGrid-Pro-v{version}-win64.zip',
+        'folder': 'LoomGrid-Pro',
+        'exe': 'LoomGrid-Pro',
+        'guide': 'pro',
+    },
+    'pro_max': {
+        'tag_prefix': 'pro-max-v',
+        'title_prefix': 'Pro Max',
+        'zip_rel': 'build_release/ui_exe/pro_max/dist/LoomGrid-ProMax-v{version}-win64.zip',
+        'folder': 'LoomGrid-ProMax',
+        'exe': 'LoomGrid-ProMax',
+        'guide': 'pro',
+    },
+}
 
 
 def run(args, cwd=None):
@@ -50,24 +75,41 @@ def gh_bin() -> str:
     return "gh"
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="发 Fusion Release")
-    ap.add_argument("--version", required=True, help="如 2.3.40")
+def product_spec(product: str, version: str) -> dict:
+    """按 product 计算 tag / 默认 zip / 标题 / 正文指引；供 main 与单测共用。"""
+    if product not in PRODUCTS:
+        raise ValueError(f"unknown product: {product}")
+    p = PRODUCTS[product]
+    return {
+        'tag': p['tag_prefix'] + version,
+        'title_prefix': p['title_prefix'],
+        'zip_path': os.path.join(REPO, p['zip_rel'].format(version=version)),
+        'folder': p['folder'].format(version=version),
+        'exe': p['exe'].format(version=version),
+        'guide': p['guide'],
+    }
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="发 LoomGrid Release（fusion / pro / pro_max）")
+    ap.add_argument("--version", required=True, help="如 2.3.40 或 0.8-beta")
+    ap.add_argument("--product", default="fusion", choices=sorted(PRODUCTS),
+                    help="产物线（默认 fusion）")
     ap.add_argument("--title", default=None, help="Release 标题（默认自动）")
     ap.add_argument("--notes-file", default=None,
                     help="正文模板文件；支持 {sha256} {zip_size} {version} {tag} 占位符")
-    ap.add_argument("--zip", default=None, help="zip 路径（默认按版本号推）")
+    ap.add_argument("--zip", default=None, help="zip 路径（默认按 product + 版本号推）")
     ap.add_argument("--body-only", action="store_true",
                     help="只生成正文并打印路径，不建 Release")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
-    tag = f"fusion-v{args.version}"
-    zip_path = args.zip or os.path.join(
-        REPO, "dist", f"LoomGrid-Fusion-v{args.version}-win64.zip")
+    spec = product_spec(args.product, args.version)
+    tag = spec['tag']
+    zip_path = args.zip or spec['zip_path']
 
     if not os.path.exists(zip_path):
         print(f"找不到 zip: {zip_path}", file=sys.stderr)
-        print("先跑： python tools/pack_release.py fusion %s" % args.version,
+        print(f"先跑： python tools/pack_ui_exe.py {args.product} 或 tools/pack_release.py",
               file=sys.stderr)
         return 2
 
@@ -88,8 +130,14 @@ def main() -> int:
     import importlib
     import release_hints
     importlib.reload(release_hints)
-    hint = release_hints.download_hint(os.path.basename(zip_path), size_mb)
-    guide = release_hints.version_guide(tag)
+    hint = release_hints.download_hint(
+        os.path.basename(zip_path), size_mb,
+        folder=spec['folder'], exe=spec['exe'],
+    )
+    if spec['guide'] == 'pro':
+        guide = release_hints.version_guide_pro(tag)
+    else:
+        guide = release_hints.version_guide(tag)
 
     if args.notes_file and os.path.exists(args.notes_file):
         tpl = open(args.notes_file, encoding="utf-8").read()
@@ -112,12 +160,10 @@ def main() -> int:
     if args.body_only:
         return 0
 
-    # 标题前缀：v2.3.40 发版时我传了带版本号的标题，绕过了自动前缀，
-    # 结果 Release 列表里只有它一个写「v2.3.40 — …」而其余都是「Fusion v2.3.XX — …」。
-    # 改成不管传不传都保证以 Fusion 开头。
     title = args.title or f"v{args.version}"
-    if not title.startswith("Fusion"):
-        title = f"Fusion {title}"
+    prefix = spec['title_prefix']
+    if not title.startswith(prefix):
+        title = f"{prefix} {title}"
     if args.version not in title:
         print(f"警告：标题里没有版本号 {args.version} —— {title}", file=sys.stderr)
     gh = gh_bin()
@@ -135,20 +181,30 @@ def main() -> int:
 
     r = run([gh, "release", "view", tag,
              "--json", "isDraft,isPrerelease,assets,body"])
-    if r.returncode == 0:
+    if r.returncode != 0:
+        print("回读核验失败（gh release view）:", (r.stderr or r.stdout)[-500:],
+              file=sys.stderr)
+        return 7
+    try:
         d = json.loads(r.stdout)
-        print(f"draft={d.get('isDraft')}  pre={d.get('isPrerelease')}")
-        ok_digest = False
-        for a in d.get("assets", []):
-            rd = (a.get("digest") or "").replace("sha256:", "")
-            ok_digest = rd == digest
-            print(f"  {a.get('name')}  {a.get('size')/1048576:.1f} MB  "
-                  f"state={a.get('state')}  digest一致={ok_digest}")
-        has_sha = digest in (d.get("body") or "")
-        print(f"  正文含 SHA: {has_sha}")
-        if d.get("isDraft") or not ok_digest or not has_sha:
-            print("核验未通过", file=sys.stderr)
-            return 6
+    except Exception as exc:
+        print(f"回读核验失败（JSON 解析）: {exc}", file=sys.stderr)
+        return 7
+    print(f"draft={d.get('isDraft')}  pre={d.get('isPrerelease')}")
+    target_name = os.path.basename(zip_path)
+    asset = next((a for a in d.get("assets", []) if a.get("name") == target_name), None)
+    if asset is None:
+        print(f"核验未通过：Release 里找不到资产 {target_name}", file=sys.stderr)
+        return 6
+    rd = (asset.get("digest") or "").replace("sha256:", "")
+    ok_digest = rd == digest
+    print(f"  {asset.get('name')}  {asset.get('size', 0) / 1048576:.1f} MB  "
+          f"state={asset.get('state')}  digest一致={ok_digest}")
+    has_sha = digest in (d.get("body") or "")
+    print(f"  正文含 SHA: {has_sha}")
+    if d.get("isDraft") or not ok_digest or not has_sha:
+        print("核验未通过", file=sys.stderr)
+        return 6
 
     print(f"\n完成: https://github.com/172629438/loomgrid/releases/tag/{tag}")
     return 0

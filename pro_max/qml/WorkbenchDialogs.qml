@@ -50,12 +50,15 @@ Item {
 
         scanSpin.value = s.scan_workers
         plotSpin.value = s.plot_processes
-        particlesBox.checked = s.enable_particles
+        motionBox.checked = s.enable_particles
         skipBox.checked = s.skip_animation
         debugBox.checked = s.debug
         welcomeBox.checked = s.show_welcome
         chartDarkBox.checked = s.chart_dark_theme
         autoOutputBox.checked = s.auto_open_dir
+        // 界面配色：菜单即时切换，这里显示当前生效值。
+        paletteBox.currentIndex = Math.max(
+                    0, paletteBox.paletteKeys.indexOf(app.paletteName))
         logPath.text = app.logDirectory
 
         settingsDlg.open()
@@ -250,8 +253,8 @@ Item {
 
     Modal {
         id: settingsDlg
-        width: Math.min(570, root.width - 60)
-        height: Math.min(570, root.height - 40)
+        width: Math.min(590, root.width - 60)
+        height: Math.min(620, root.height - 40)
         title: "系统设置"
 
         standardButtons: Dialog.Ok | Dialog.Cancel
@@ -259,12 +262,13 @@ Item {
         onAccepted: app.saveSettings({
             "scan_workers": scanSpin.value,
             "plot_processes": plotSpin.value,
-            "enable_particles": particlesBox.checked,
+            "enable_particles": motionBox.checked,
             "skip_animation": skipBox.checked,
             "debug": debugBox.checked,
             "show_welcome": welcomeBox.checked,
             "chart_dark_theme": chartDarkBox.checked,
             "auto_open_dir": autoOutputBox.checked,
+            "ui_palette": paletteBox.paletteKeys[paletteBox.currentIndex],
             "log_dir": logPath.text.trim()
         })
 
@@ -309,16 +313,51 @@ Item {
                     }
                 }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Label {
+                        text: "界面配色"
+                        color: theme.textPrimary
+                        Layout.fillWidth: true
+                    }
+
+                    // 当前配色的气质标签 + 强调色样，选之前就知道它是什么味道。
+                    Label {
+                        text: theme.paletteMood || ""
+                        color: theme.textTertiary
+                        font.pixelSize: theme.fCaption
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 10
+                        Layout.preferredHeight: 10
+                        radius: 5
+                        color: theme.accent
+                        border.width: 1
+                        border.color: theme.accentEdge
+                    }
+
+                    ComboBox {
+                        id: paletteBox
+                        Layout.preferredWidth: 160
+                        model: ["曜石黄铜", "墨玉青", "赤铜岩", "冷钢蓝"]
+                        property var paletteKeys: [
+                            "obsidian", "jade", "copper", "steel"
+                        ]
+                    }
+                }
                 CheckBox {
                     implicitHeight: theme.ctlSm
-                    id: particlesBox
-                    text: "启用界面动画"
+                    id: motionBox
+                    text: "启用界面动效"
                 }
 
                 CheckBox {
                     implicitHeight: theme.ctlSm
                     id: skipBox
-                    text: "跳过启动动画"
+                    text: "跳过窗口入场动效"
                 }
 
                 CheckBox {
@@ -344,6 +383,7 @@ Item {
                     id: autoOutputBox
                     text: "生成完成后自动打开输出目录"
                 }
+
 
                 Label {
                     text: "日志目录"

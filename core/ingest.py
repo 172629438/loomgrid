@@ -31,12 +31,13 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
-log = logging.getLogger(__name__)
 
 from core.timegrid import (
     INVALID_MINUTES, _clean_series, _fmt_time, _normalize_fullwidth_chars,
     _normalize_time_column_name, _parse_min, resolve_24h_ym,
 )
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "_read_file_full", "_scan_file_worker", "_scan_wide_chunk", "_scan_long_chunk",
@@ -179,6 +180,23 @@ def _extract_ym(d):
     0 与空值一律返回「未知月份」，不再伪造出一个 1970-01。
     """
     raw = str(d).strip()
+    # CORE-P2-5: 先识别纯数字的紧凑日期（YYYYMMDD，兼容 YYYYMM）。旧顺序把
+    # 纯数字一律当 Excel 序列号，8 位日期落在 20000~80000 之外 → 未知月份 →
+    # 整行丢弃（_extract_ym('20260101') 曾返回「未知月份」）。
+    if re.fullmatch(r"\d{8}", raw):
+        try:
+            _dt8 = pd.Timestamp(year=int(raw[0:4]), month=int(raw[4:6]),
+                                day=int(raw[6:8]))
+            if 1900 <= _dt8.year <= 2100:
+                return _dt8.strftime("%Y-%m")
+        except (ValueError, TypeError):
+            pass
+        return UNKNOWN_MONTH
+    if re.fullmatch(r"\d{6}", raw):
+        _y6, _m6 = int(raw[0:4]), int(raw[4:6])
+        if 1900 <= _y6 <= 2100 and 1 <= _m6 <= 12:
+            return "%04d-%02d" % (_y6, _m6)
+        return UNKNOWN_MONTH
     # v2.3.8fix: 原来是 \d{5}，4 位数（如户号 1002）会漏到 pd.to_datetime，
     # 被宽松解析成「公元 1002 年 1 月」。改为任意纯数字都先走区间判断：
     # 只有 20000~80000 才是合法 Excel 序列号，其余一律未知月份。
@@ -269,6 +287,29 @@ def _normalize_asset(val, fallback='未命名'):
         return fallback
     return s
 
+
+def _combine_datetime_text(df, date_col, time_col=None):
+    """把日期列与时间列合成时间戳文本；两列同名（单列时间戳）时只取一次。
+
+    v0.7 P1-13: 单列「采集时间」会被自动映射同时标成 date_col 与 time_col。
+    旧写法把同一列拼两遍 → 无法解析 → 累计示数自动识别恒 False、整表被当功率。
+    """
+    if not date_col or date_col not in df.columns:
+        return None
+    text = df[date_col].astype(str)
+    if time_col and time_col != date_col and time_col in df.columns:
+        text = text + ' ' + df[time_col].astype(str)
+    return text
+
+
+def _combine_timestamp_series(df, date_col, time_col=None):
+    """日期/时间列 → 解析后的时间戳 Series；列不存在返回 None。"""
+    text = _combine_datetime_text(df, date_col, time_col)
+    if text is None:
+        return None
+    return pd.to_datetime(text, errors='coerce')
+
+
 def _detect_accumulated_pattern(df, load_col, date_col, time_col=None, sample_rows=200):
     """判断 load_col 是否像「累计示数」（单调上升的电表读数）。
 
@@ -290,12 +331,7 @@ def _detect_accumulated_pattern(df, load_col, date_col, time_col=None, sample_ro
         if load_col not in sub.columns:
             return False
         if date_col and date_col in sub.columns:
-            sub['__ts__'] = pd.to_datetime(sub[date_col].astype(str), errors='coerce')
-            if time_col and time_col in sub.columns:
-                sub['__ts__'] = pd.to_datetime(
-                    sub[date_col].astype(str) + ' ' + sub[time_col].astype(str),
-                    errors='coerce'
-                )
+            sub['__ts__'] = _combine_timestamp_series(sub, date_col, time_col)
             sub = sub.dropna(subset=['__ts__']).sort_values('__ts__')
         else:
             sub = sub.sort_index()
@@ -332,12 +368,9 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         return df
 
     try:
-        dt_series = df[date_col].astype(str)
-        # 「采集时间」单列同时被自动识别为 date_col 与 time_col 时，不能把同一列拼两次
-        # （v0.6.1：旧写法拼成 '时间戳 时间戳' → 全变 NaT → 示数转换抛错整表丢）。
-        if time_col and time_col != date_col:
-            dt_series = dt_series + ' ' + df[time_col].astype(str)
-        df['__ts__'] = pd.to_datetime(dt_series, errors='coerce')
+        # 「采集时间」单列同时被自动识别为 date_col 与 time_col 时，helper 只取一次
+        # （v0.6.1 修过转换、v0.7 把同一规则抽成 helper 供自动识别共用）。
+        df['__ts__'] = _combine_timestamp_series(df, date_col, time_col)
         df = df.dropna(subset=['__ts__']).sort_values(['__ts__'])
 
         # v2.3.3fix(I3): 移植 Ultra v2.9c 的日重置/月累计判别。
@@ -504,9 +537,7 @@ def _parse_long_to_standard(df, date_col, time_col, load_col, multiplier=1.0,
     if time_col and time_col in df.columns:
         time_series = _safe_get_col(df, time_col)
         df[time_col] = _clean_series(time_series)
-    combined = df[date_col].astype(str)
-    if time_col and time_col != date_col:
-        combined = combined + ' ' + df[time_col].astype(str)
+    combined = _combine_datetime_text(df, date_col, time_col)
     if isinstance(combined, pd.DataFrame):
         combined = combined.iloc[:, 0]
     df['__dt__'] = _to_dt(combined)
@@ -593,7 +624,7 @@ def _get_excel_engine(ext):
     永远 import 失败——calamine 装了也不会被选中。且 .xlsb 会被归到 openpyxl 分支
     （openpyxl 读不了 xlsb）。现改为显式（引擎, 模块名）表 + 扩展名约束。
     """
-    if ext == '.csv':
+    if ext in ('.csv', '.tsv'):
         return None
     for engine, modname in (
         ('calamine', 'python_calamine'),
@@ -644,10 +675,19 @@ def _safe_excel_sheets(fp):
 
 def get_columns_fast(fp, sheet=None, hrow=0, enc=None, delimiter=','):
     ext = os.path.splitext(fp)[1].lower()
-    if ext=='.csv':
+    if ext in ('.csv', '.tsv'):
         e = enc if enc and enc!='auto' else _detect_enc(fp)
+        sep = delimiter
+        if sep == ',':
+            # 与 _read_file_full 同口径：分号 CSV / TSV 未显式给分隔符时自动探测。
+            try:
+                sep = _detect_csv_delimiter(fp) or sep
+            except Exception:
+                pass
+            if ext == '.tsv' and sep == ',':
+                sep = '\t'
         try:
-            df = pd.read_csv(fp, encoding=e, nrows=hrow+1, header=hrow, sep=delimiter, engine='python')
+            df = pd.read_csv(fp, encoding=e, nrows=hrow+1, header=hrow, sep=sep, engine='python')
         except Exception:
             # v2.3.8fix: 回退分支原来没有 try。空文件在 sep=None 时招 pandas
             # `_csv.Error: Could not determine delimiter`，直接逃到 UI 的「无法读取列名」。
@@ -681,7 +721,7 @@ def get_columns_fast(fp, sheet=None, hrow=0, enc=None, delimiter=','):
 
 def _read_file_full(fp, sheet=None, hrow=0, enc=None, delimiter=',', force_chunk=False):
     ext = os.path.splitext(fp)[1].lower()
-    if ext == '.csv':
+    if ext in ('.csv', '.tsv'):
         e = enc if enc and enc != 'auto' else _detect_enc(fp)
         if delimiter == ',':
             # 分号/制表符 CSV：调用方没显式给分隔符时自动探测（旧：_detect_csv_delimiter 定义了没人调）
@@ -689,6 +729,8 @@ def _read_file_full(fp, sheet=None, hrow=0, enc=None, delimiter=',', force_chunk
                 delimiter = _detect_csv_delimiter(fp) or delimiter
             except Exception:
                 pass
+            if ext == '.tsv' and delimiter == ',':
+                delimiter = '\t'
         try:
             fsize = os.path.getsize(fp)
         except Exception:
@@ -1181,9 +1223,19 @@ def _smart_classify_columns(cols, sample_df=None, max_sample=100):
 def _detect_file_format_type(fp, sheet, hrow=0, enc='auto', delimiter=','):
     try:
         ext = os.path.splitext(fp)[1].lower()
-        if ext == '.csv':
+        if ext in ('.csv', '.tsv'):
             e = enc if enc != 'auto' else _detect_enc(fp)
-            sample_df = pd.read_csv(fp, encoding=e, nrows=200, header=hrow, sep=delimiter)
+            sep = delimiter
+            if sep == ',':
+                # CORE-P2-7: inspect 的分隔符必须与 _read_file_full 同源，否则
+                # 分号宽表被读成一列 → format_type 判成 long，与 smart 的 wide 打架。
+                try:
+                    sep = _detect_csv_delimiter(fp) or sep
+                except Exception:
+                    pass
+                if ext == '.tsv' and sep == ',':
+                    sep = '\t'
+            sample_df = pd.read_csv(fp, encoding=e, nrows=200, header=hrow, sep=sep)
         else:
             sample_df = _safe_read_excel(fp, sheet=sheet, nrows=200, header=hrow)
         sample_df.columns = [str(c) for c in sample_df.columns]
@@ -1224,7 +1276,7 @@ def _extract_asset_from_name(file_path, sheet_name):
 
 def _parse_file_meta_worker(fp):
     ext = os.path.splitext(fp)[1].lower()
-    if ext == '.csv':
+    if ext in ('.csv', '.tsv'):
         return fp, ["CSV文件"]
     # v2.3fix: 自动引擎检测 + 降级日志
     sheets = _safe_excel_sheets(fp)
@@ -1235,16 +1287,24 @@ def _parse_file_meta_worker(fp):
 def _scan_wide_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_event=None):
     date_col = mapping['date_col']
     load_cols = mapping['load_col']
+    if isinstance(load_cols, str):
+        load_cols = [load_cols]
     asset_col = mapping.get('asset_col')
     if mapping.get('transpose'):
         time_col = mapping.get('time_col')
-        if time_col not in df.columns:
+        _time_r = _resolve_col(df, time_col) if time_col else None
+        if _time_r is None:
             log.warning(f"转置宽表时间列 {time_col} 不存在，跳过扫描。文件: {fp}, 工作表: {sheet}")
             return
-        df_temp = df.copy(deep=True).set_index(time_col).transpose()
+        df_temp = df.copy(deep=True).set_index(_time_r).transpose()
         # v2.3.4fix(J3): 转置后 index 是日期、columns 是时间。load_cols 存的是转置前的
         # 日期列名，转置后它们变成了 index，不在 columns 里——原逻辑恒为空，整表被跳过。
-        existing = [c for c in load_cols if c in df_temp.index] or list(df_temp.index)
+        _resolved_dates = []
+        for c in load_cols:
+            rc = _resolve_col(df, c)
+            if rc is not None and rc in df_temp.index:
+                _resolved_dates.append(rc)
+        existing = _resolved_dates or list(df_temp.index)
         if not existing:
             log.warning(f"转置宽表负荷列 {load_cols} 在转置后未匹配到任何日期行，跳过扫描。文件: {fp}, 工作表: {sheet}")
             return
@@ -1262,17 +1322,31 @@ def _scan_wide_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
         date_values = pd.Series(df_temp.index)
         raw_vals = None
     else:
-        existing = [c for c in load_cols if c in df.columns]
+        # P1-12 同类：扫描口径也要容忍前后空格/全角括号（与 DataProvider 一致）。
+        _resolved_wide = {}
+        for _c in [date_col] + list(load_cols) + ([asset_col] if asset_col else []):
+            if _c not in _resolved_wide:
+                _resolved_wide[_c] = _resolve_col(df, _c)
+        existing = []
+        for c in load_cols:
+            rc = _resolved_wide.get(c)
+            if rc is not None and rc not in existing:
+                existing.append(rc)
         if not existing:
             log.warning(f"宽表负荷列 {load_cols} 在文件中均未找到，跳过扫描。文件: {fp}, 工作表: {sheet}")
+            return
+        _date_r = _resolved_wide.get(date_col)
+        if _date_r is None:
+            log.warning(f"宽表日期列 {date_col} 不存在，跳过扫描。文件: {fp}, 工作表: {sheet}")
             return
         ldf = df[existing].apply(pd.to_numeric, errors='coerce')
         if mapping.get('format_type') == 'accumulated':
             ldf = _wide_row_accumulated_to_power(ldf, existing)
             existing = list(ldf.columns)
-        yms = df[date_col].apply(_extract_ym)
-        date_values = df[date_col]
-        raw_vals = df[asset_col] if asset_col and asset_col in df.columns else None
+        yms = df[_date_r].apply(_extract_ym)
+        date_values = df[_date_r]
+        _asset_r = _resolved_wide.get(asset_col) if asset_col else None
+        raw_vals = df[_asset_r] if _asset_r is not None else None
 
     # ING-06: 同一张表的时刻列及排序不随行变化。
     # 必须在转置/累计差分完成后识别，避免复用转换前列名。
@@ -1498,7 +1572,7 @@ def _scan_file_worker(args):
             enc_name = mapping.get('encoding')
             enc_arg = (
                 enc_name if isinstance(enc_name, str) and enc_name and enc_name != 'auto'
-                else (_detect_enc(fp) if ext == '.csv' else None)
+                else (_detect_enc(fp) if ext in ('.csv', '.tsv') else None)
             )
             df = _read_file_full(fp, sheet if sheet != "CSV文件" else None, hrow,
                                  enc_arg, delimiter)
@@ -1562,7 +1636,7 @@ def _normalize_mapping(fp, raw_result, sheets):
         if raw_result.get('__apply_to_all_sheets'):
             base = raw_result.get('__base_mapping', raw_result)
             return {'sheets': {s: base.copy() for s in sheets}, 'is_single': False, 'apply_all': True}
-        if os.path.splitext(fp)[1].lower() == '.csv':
+        if os.path.splitext(fp)[1].lower() in ('.csv', '.tsv'):
             return {'sheets': {'CSV文件': raw_result}, 'is_single': True, 'apply_all': False}
         else:
             return {'sheets': {sheets[0] if sheets else 'Sheet1': raw_result}, 'is_single': True, 'apply_all': False}

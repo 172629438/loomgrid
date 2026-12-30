@@ -48,7 +48,8 @@ DEP_HINTS = re.compile(
 ENV_HINTS = re.compile(
     r"ModuleNotFoundError|No module named|qt\.qpa|no Qt platform plugin|"
     r"ConnectionError|Max retries|address already in use|"
-    r"找不到\s*\S+\s*输入|文件不存在：",   # 缺 baseline/_inputs 样例 xlsx（.gitignore 排除）
+    r"找不到\s*\S+\s*输入|文件不存在：|INGEST_READ_FAILED|"  # 缺 baseline/_inputs 样例 xlsx（.gitignore 排除）
+    r"没有\s*xlsx/csv",
     re.I,
 )
 

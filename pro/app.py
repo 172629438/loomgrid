@@ -16,6 +16,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
 
 
+def _cjk_font_missing() -> bool:
+    """Return True when plotting.fonts detected no usable CJK font.
+
+    ``_get_cached_font()`` runs detection on first use and updates
+    ``plotting.fonts.CJK_FONT_MISSING``.  Reading that flag is the real
+    signal: when no font is found ``_find_cjk_font()`` still returns the
+    ``'DejaVu Sans'`` fallback, so ``not bool(_find_cjk_font())`` was never
+    true and the startup warning was unreachable.
+    """
+    try:
+        from plotting import fonts
+        fonts._get_cached_font()
+        return bool(fonts.CJK_FONT_MISSING)
+    except Exception:
+        return False
+
+
 def main(argv=None):
     # 冻结包里 multiprocessing spawn 的 worker 会重新跑本入口：
     # 必须最先把 `--multiprocessing-fork` 参数交给 freeze_support()（PyInstaller rth 钩子会接管并 exit）。
@@ -91,7 +108,14 @@ def main(argv=None):
 
     engine.rootContext().setContextProperty('app', bridge)
     # themeName 已在 AppBridge 构造时按 ui_theme 偏好（system/light/deep）解析。
-    engine.rootContext().setContextProperty('theme', theme_map(bridge.themeName))
+    engine.rootContext().setContextProperty(
+        'theme',
+        theme_map(
+            bridge.themeName,
+            False,
+            getattr(bridge, 'paletteName', 'obsidian'),
+        ),
+    )
     from pro.imaging.provider import PreviewImageProvider
     engine.addImageProvider(PreviewImageProvider.NAME, bridge.image_provider())
 
@@ -109,15 +133,11 @@ def main(argv=None):
     from services.config import _validate_config_schema
     from pro.bridge.main_window import MainWindowTools
     # P-12：把「缺中文字体」真实传进去（旧：cjk_font_missing 从未传、恒 False，启动告警不可达）
-    try:
-        from plotting.fonts import _find_cjk_font
-        _cjk_missing = not bool(_find_cjk_font())
-    except Exception:
-        _cjk_missing = False
+    _cjk_missing = _cjk_font_missing()
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.7 Beta',
+        version='0.8 Beta',
         validate_schema=_validate_config_schema,
         cjk_font_missing=_cjk_missing,
         parent=bridge,

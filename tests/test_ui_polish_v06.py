@@ -23,6 +23,39 @@ def test_motion_tokens_exist():
         assert t['stagger1'] == 24 and t['stagger2'] == 60
 
 
+def test_motion_v2_tokens_exist():
+    from lgui.theme import theme_map
+    for name in ('deep', 'light'):
+        t = theme_map(name)
+        for key in ('motionHover', 'motionState', 'motionEnter',
+                    'motionExit', 'motionLift'):
+            assert key in t, f'{name} 缺 {key}'
+        assert t['motionExit'] < t['motionEnter']
+        assert t['motionHover'] < t['motionState']
+
+
+def _contrast(a, b):
+    def lum(h):
+        h = h.lstrip('#')
+        parts = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+        conv = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        r, g, bl = (conv(c) for c in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_palette_keeps_text_contrast():
+    from lgui.theme import PALETTE_NAMES, theme_map
+    for key in PALETTE_NAMES:
+        for name in ('deep', 'light'):
+            t = theme_map(name, palette=key)
+            for fg in ('textPrimary', 'textSecondary', 'textTertiary'):
+                assert _contrast(t[fg], t['surface']) >= 4.5, (key, name, fg)
+            assert _contrast(t['onAccent'], t['accent']) >= 4.5, (key, name)
+            assert _contrast(t['textPrimary'], t['selection']) >= 4.5, (key, name)
+
+
 def test_motion_env_override(monkeypatch):
     from lgui.theme import system_animations_enabled
 
@@ -98,20 +131,26 @@ def test_window_fade_wiring():
 
 def test_button_feedback_contract():
     lgbtn = _read('pro', 'qml', 'LgBtn.qml')
-    for key in ('property bool busy', 'Behavior on scale', 'RotationAnimator',
-                'visualFocus', 'theme.focusRingWidth'):
+    for key in ('property bool busy', 'RotationAnimator',
+                'visualFocus', 'theme.focusRingWidth', 'theme.pressShift'):
         assert key in lgbtn, 'LgBtn.qml 缺 ' + key
+    assert 'scale: enabled && down' not in lgbtn
     for app in ('pro', 'pro_max'):
         assert (ROOT / app / 'qml' / 'LgWindowFade.qml').is_file()
-    assert (ROOT / 'pro_max' / 'qml' / 'LgButton.qml').is_file()
+    lgbutton = _read('pro_max', 'qml', 'LgButton.qml')
+    assert 'theme.pressShift' in lgbutton and 'focusRingWidth' in lgbutton
+    assert 'scale: enabled && down' not in lgbutton
     wb = _read('pro_max', 'qml', 'Main.qml')
-    assert 'component WorkButton: Button' in wb and 'Behavior on scale' in wb
+    assert 'component WorkButton: Button' in wb and 'theme.pressShift' in wb
+    assert 'scale: enabled && down' not in wb
     aux = _read('pro_max', 'qml', 'auxiliary', 'AuxiliaryWindow.qml')
-    assert 'Behavior on scale' in aux and 'theme.pressShift' in aux
+    assert 'theme.pressShift' in aux and 'scale: enabled && down' not in aux
     pv = _read('pro', 'qml', 'PreviewDialog.qml')
     assert 'readonly property int motionDur' in pv and 'theme.pressShift' in pv
     pt = _read('pro_max', 'qml', 'PreviewDialog.qml')
-    assert 'opacity: tabControl.selected ? 1 : 0' in pt
+    # 设置页签改单一滑动指示条（settingsTabInk），不再每个按钮各画一条下划线。
+    assert 'id: settingsTabInk' in pt and 'Behavior on x' in pt
+    assert 'currentItem.width - 16' in pt
 
 
 def test_promax_dialog_buttons_use_lgbutton():
@@ -121,6 +160,17 @@ def test_promax_dialog_buttons_use_lgbutton():
     sample = _read('pro_max', 'qml', 'MappingSampleDialog.qml')
     assert sample.count('LgButton {') >= 6
     assert sample.count('checkable: true') >= 4, '可勾选按钮保留原生 Button'
+
+
+def test_page_and_tab_switches_are_tweened():
+    pw = _read('pro_max', 'qml', 'ProfessionalWindow.qml')
+    assert 'id: pageStack' in pw and 'pageReveal' in pw
+    assert 'id: mainTabStack' in pw and 'mainTabReveal' in pw
+    assert 'opacity: tab.checked ? 1 : 0' in pw
+    mp = _read('pro_max', 'qml', 'MappingDialog.qml')
+    assert 'workspaceReveal' in mp
+    pv = _read('pro', 'qml', 'PreviewDialog.qml')
+    assert 'inspectionTabs.currentIndex' in pv and 'visible: opacity > 0.01' in pv
 
 
 def test_list_rows_have_color_transition():

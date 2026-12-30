@@ -37,6 +37,16 @@ Item {
             Math.min(2147483647, Math.round(lifetime))
         )
 
+        // 同文案重复触发时只保留最新一条，避免队列被同一提示灌满。
+        for (var i = notificationModel.count - 1; i >= 0; --i) {
+            var existing = notificationModel.get(i)
+            if (existing.toastMessage === message
+                    && existing.toastKind === category) {
+                notificationModel.remove(i)
+                break
+            }
+        }
+
         // 硬上限：不保留正在淡出的第四条。
         while (notificationModel.count >= motion.toastLimit)
             notificationModel.remove(0)
@@ -90,7 +100,7 @@ Item {
             NumberAnimation {
                 properties: "x,y"
 
-                duration: root.motion.ms(root.motion.d2)
+                duration: root.motion.ms(root.motion.stateMs)
                 easing.type: Easing.OutCubic
             }
         }

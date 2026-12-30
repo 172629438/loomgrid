@@ -491,6 +491,7 @@ class ProfessionalBridge(QObject):
         new_province_name,
         new_plot_options,
         new_global_multiplier,
+        settings_model=None,
     ):
         if self._closed:
             return
@@ -503,6 +504,7 @@ class ProfessionalBridge(QObject):
                 new_province_name,
                 new_plot_options,
                 new_global_multiplier,
+                settings_model=settings_model,
             )
 
             self._draft = None

@@ -60,7 +60,7 @@ class _Bundle:
     没传 services，预览渲染会因 core.models.PlotOptions 没有 fit 参数而报「渲染错误」。
     截图要照生产真实状态，所以这里用 build_app_services()。"""
 
-    def __init__(self, config_path, theme='deep'):
+    def __init__(self, config_path, theme='deep', palette=None):
         from PySide6.QtCore import QUrl
         from PySide6.QtQml import QQmlApplicationEngine
         from lgui.theme import theme_map
@@ -98,6 +98,11 @@ class _Bundle:
             self.bridge.setTheme(theme)
         except Exception:  # noqa: BLE001
             pass
+        if palette:
+            try:
+                self.bridge.setPalette(palette)
+            except Exception:  # noqa: BLE001
+                pass
 
     def close(self):
         try:
@@ -107,7 +112,7 @@ class _Bundle:
         del self.engine
 
 
-def run(app, out_dir, theme='deep', compact=False):
+def run(app, out_dir, theme='deep', compact=False, palette=None):
     from ui_review_shots import Shooter, _click_text, _fixtures
 
     sh = Shooter(app, out_dir)
@@ -120,7 +125,7 @@ def run(app, out_dir, theme='deep', compact=False):
     case = fx.make_wide(tmp)
     mapping = case['mapping']
 
-    bundle = _Bundle(config_path, theme)
+    bundle = _Bundle(config_path, theme, palette)
     b = bundle.bridge
     if compact:
         b.setDensityMode(1)

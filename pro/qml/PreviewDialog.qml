@@ -757,16 +757,10 @@ ApplicationWindow {
 
         font.weight: primary ? Font.DemiBold : Font.Medium
 
-        readonly property int motionDur: theme.motionOn ? theme.dur1 : 0
+        readonly property int motionDur: theme.motionOn
+            ? (theme.motionHover || theme.dur1) : 0
 
-        // 按下：0.985 轻缩，松手回弹（预览窗里 30+ 个动作按钮共用这一处）。
-        scale: enabled && down ? 0.985 : 1
-        Behavior on scale {
-            NumberAnimation {
-                duration: button.motionDur
-                easing.type: Easing.OutCubic
-            }
-        }
+        // 预览窗 30+ 个动作按钮共用：只改表面明度 + 文字下沉 1px，不缩放。
 
         ToolTip.visible: hovered && hint.length > 0
         ToolTip.text: hint
@@ -781,14 +775,9 @@ ApplicationWindow {
                         ? theme.transparent
                         : theme.disabledBg
 
-                if (button.primary) {
-                    if (button.down)
-                        return theme.accentPressed
-
-                    return button.hovered
-                        ? theme.accentHover
-                        : theme.accent
-                }
+                // 主按钮由下方渐变层绘制（上亮下暗）；这里只负责其余变体。
+                if (button.primary)
+                    return theme.transparent
 
                 if (button.down)
                     return theme.surfacePressed
@@ -806,12 +795,9 @@ ApplicationWindow {
                     : theme.surfaceRaised
             }
 
-            border.width: button.visualFocus ? 2 : 1
+            border.width: button.primary || button.quiet ? 0 : 1
 
             border.color: {
-                if (button.visualFocus)
-                    return theme.focus
-
                 if (button.primary || button.quiet)
                     return theme.transparent
 
@@ -829,6 +815,69 @@ ApplicationWindow {
 
             Behavior on border.color {
                 ColorAnimation { duration: button.motionDur }
+            }
+
+            // 主按钮材质：竖向强调色渐变 + 悬停提亮/按下压暗覆层。
+            Rectangle {
+                anchors.fill: parent
+                radius: theme.radiusCtl
+                visible: button.enabled && button.primary
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: theme.accentTop }
+                    GradientStop { position: 1.0; color: theme.accentBottom }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: theme.radiusCtl
+                    color: button.down ? theme.accentPressed : theme.accentHover
+                    opacity: button.down ? theme.accentPressAlpha
+                           : button.hovered ? theme.accentHoverAlpha : 0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: button.motionDur
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+            }
+
+            // 顶部 1px 高光：主按钮用强调色亮光，次按钮用极淡的刻线。
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: theme.radiusCtl
+                anchors.rightMargin: theme.radiusCtl
+                height: 1
+                color: button.primary ? theme.accentEdge : theme.edgeLight
+                visible: button.enabled && !button.quiet
+                opacity: button.primary ? (button.down ? 0.35 : 0.9)
+                        : (button.down ? 0.25 : 0.85)
+
+                Behavior on opacity {
+                    NumberAnimation { duration: button.motionDur }
+                }
+            }
+
+            // 独立焦点环：2px 间隙 + 2px 描边，不挤压文字。
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -4
+                visible: opacity > 0.01
+                opacity: button.enabled && button.visualFocus ? 1 : 0
+                radius: theme.radiusCtl + 4
+                color: theme.transparent
+                border.width: theme.focusRingWidth
+                border.color: theme.focus
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: button.motionDur
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
 
@@ -1201,23 +1250,23 @@ ApplicationWindow {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
 
-                height: 2
-                radius: 1
+                height: theme.indicatorHeight
+                radius: theme.indicatorRadius
 
-                // 选中下划线：从中间向两侧展开 + 淡入（dur2），不再硬切。
+                // 选中下划线：从中间向两侧展开 + 淡入，不再硬切。
                 visible: opacity > 0.01
                 opacity: inspectionTab.checked ? 1 : 0
-                scale: inspectionTab.checked ? 1 : 0.5
+                scale: inspectionTab.checked ? 1 : 0.6
                 transformOrigin: Item.Bottom
 
-                color: theme.accent
+                color: theme.accentTop
 
                 Behavior on opacity {
-                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
                 }
 
                 Behavior on scale {
-                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0; easing.type: Easing.OutCubic }
                 }
             }
 
@@ -3325,9 +3374,17 @@ ApplicationWindow {
                                             anchors.rightMargin: 12
                                             anchors.bottomMargin: 6
 
-                                            visible:
+                                            visible: opacity > 0.01
+                                            opacity:
                                                 inspectionTabs.currentIndex
-                                                === 0
+                                                === 0 ? 1 : 0
+
+                                            Behavior on opacity {
+                                                NumberAnimation {
+                                                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
 
                                             clip: true
 
@@ -3374,9 +3431,17 @@ ApplicationWindow {
                                             anchors.rightMargin: 12
                                             anchors.bottomMargin: 6
 
-                                            visible:
+                                            visible: opacity > 0.01
+                                            opacity:
                                                 inspectionTabs.currentIndex
-                                                === 1
+                                                === 1 ? 1 : 0
+
+                                            Behavior on opacity {
+                                                NumberAnimation {
+                                                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
 
                                             clip: true
 
@@ -3431,7 +3496,15 @@ ApplicationWindow {
                 Rectangle {
                     id: settingsPane
 
-                    visible: root.settingsExpanded && !root.exportView
+                    visible: opacity > 0.01
+                    opacity: root.settingsExpanded && !root.exportView ? 1 : 0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Layout.preferredWidth: root.settingsWidth
                     Layout.minimumWidth: root.settingsWidth

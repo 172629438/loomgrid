@@ -327,6 +327,8 @@ class ProfessionalModel:
         self.simulated = {}
         self.spaces: dict[str, MonthSpaces] = {}
         self.index = {}
+        # 每个 summary 的唯一键：同月多工作表时带 index/sheet，避免互相覆盖。
+        self._keys: list[str] = []
 
         self.charge_labels = []
         self.discharge_labels = []
@@ -440,15 +442,53 @@ class ProfessionalModel:
         return result
 
     def _build_index(self):
-        self.index = {
-            (s.asset_value, s.month_str): i
-            for i, s in enumerate(self.settings.summaries)
+        """建立 work 键 -> settings 索引的映射。
+
+        同资产同月可能来自不同工作表/文件；只按 (asset, month) 建索引会让
+        后一张表覆盖前一张。月份唯一时仍沿用 month_str 作键（兼容旧接口），
+        重复时用 `月份#序号:工作表` 的复合键。
+        """
+        settings_summaries = list(
+            getattr(self.settings, "summaries", None) or []
+        )
+        by_id = {
+            id(summary): i
+            for i, summary in enumerate(settings_summaries)
         }
+        counts = Counter(
+            str(getattr(summary, "month_str", ""))
+            for summary in self.summaries
+        )
+
+        self.index = {}
+        self._keys = []
+
+        for i, summary in enumerate(self.summaries):
+            month = str(getattr(summary, "month_str", ""))
+
+            if counts.get(month, 0) > 1:
+                sheet = str(getattr(summary, "sheet_name", "") or "")
+                key = f"{month}#{i}" + (f":{sheet}" if sheet else "")
+            else:
+                key = month
+
+            self._keys.append(key)
+
+            settings_idx = by_id.get(id(summary))
+
+            if settings_idx is None:
+                for j, candidate in enumerate(settings_summaries):
+                    if candidate == summary:
+                        settings_idx = j
+                        break
+
+            if settings_idx is not None:
+                self.index[key] = settings_idx
 
     def _load(self):
         result = {}
 
-        for summary in self.summaries:
+        for position, summary in enumerate(self.summaries):
             raw = self.provider.get_group_data(summary)
 
             if not raw:
@@ -478,7 +518,12 @@ class ProfessionalModel:
             data["time_labels"] = labels
             data["date_labels"] = list(raw.get("date_labels", []))
 
-            result[summary.month_str] = data
+            key = (
+                self._keys[position]
+                if position < len(self._keys)
+                else str(summary.month_str)
+            )
+            result[key] = data
 
         return ports.unify(result)
 
@@ -488,7 +533,12 @@ class ProfessionalModel:
         new_province_name,
         new_plot_options,
         new_global_multiplier,
+        settings_model=None,
     ):
+        # 模板切换会替换 PreviewSession.settings；已开的专业窗必须改用新对象。
+        if settings_model is not None:
+            self.settings = settings_model
+
         self.summaries = list(new_summaries)
         self.province = new_province_name
         self.plot_options = normalize_plot_options(new_plot_options)
@@ -502,7 +552,7 @@ class ProfessionalModel:
         self.recalculate()
 
     def _billing(self, month):
-        idx = self.index.get((self.asset, month))
+        idx = self.index.get(month)
 
         if idx is None:
             return None
@@ -511,8 +561,8 @@ class ProfessionalModel:
         return bill if bill and bill.get("value") else None
 
     def _first_billing(self):
-        for summary in self.summaries:
-            bill = self._billing(summary.month_str)
+        for key in self._keys:
+            bill = self._billing(key)
 
             if bill:
                 return bill
@@ -520,7 +570,7 @@ class ProfessionalModel:
         return None
 
     def multiplier(self, month):
-        idx = self.index.get((self.asset, month))
+        idx = self.index.get(month)
 
         if idx is None:
             return self.global_multiplier
@@ -530,8 +580,8 @@ class ProfessionalModel:
     def capacity_text(self):
         bill = self._billing(self.daily_month)
 
-        if not bill and self.summaries:
-            bill = self._billing(self.summaries[0].month_str)
+        if not bill:
+            bill = self._first_billing()
 
         value = float((bill or {}).get("value") or 0.0)
 
@@ -543,14 +593,14 @@ class ProfessionalModel:
     def billing_signature(self):
         return tuple(
             (
-                s.month_str,
+                key,
                 float(
-                    (self._billing(s.month_str) or {}).get("value")
+                    (self._billing(key) or {}).get("value")
                     or 0.0
                 ),
-                self.multiplier(s.month_str),
+                self.multiplier(key),
             )
-            for s in self.summaries
+            for key in self._keys
         )
 
     def recalculate(self):
@@ -727,6 +777,7 @@ class ProfessionalModel:
             if not c and not d:
                 continue
 
+            # 缺任一侧时 ports.daily_values 返回全 0（不可执行），不参与成容量。
             values = ports.daily_values(c, d, self.p.estimate)
 
             if values.size:
@@ -773,15 +824,17 @@ class ProfessionalModel:
         usable = self.p.capacity * self.k
         count = 0
 
+        # 零（或非法）容量没有任何一天能满足；否则 values >= 0 恒真。
+        if not math.isfinite(usable) or usable <= 0:
+            self.satisfied_days = 0
+            self.has_days_result = True
+            return 0
+
         for month in self.work:
             c, d = self.relevant(month)
 
-            if not c and not d:
-                continue
-
-            # 宽松判据：没有实际的充放配对不能判满足，
-            # 包括配置容量为 0 的情况。
-            if self.p.estimate == "full_load" and (not c or not d):
+            # 充、放两侧缺一不可；min_feasible / full_load 同一口径。
+            if not c or not d:
                 continue
 
             values = ports.daily_values(c, d, self.p.estimate)

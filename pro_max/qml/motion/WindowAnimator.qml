@@ -1,62 +1,41 @@
 import QtQuick
 
-ParticleOverlay {
+// 窗口入场/退场：只做整面淡入 + 极轻缩放 + 一次 1px 顶部光缝。
+// 取代旧版全屏粒子聚合/拆散（随机、昂贵、与高密度工作台无关）。
+Item {
     id: root
 
-    property real surfaceOpacity: 1
+    required property Motion motion
 
+    anchors.fill: parent
+    enabled: false
+
+    readonly property var tk: motion.tokens
+
+    property real surfaceOpacity: 1
+    property real surfaceScale: 1
     property bool exiting: false
 
     signal exitReady()
 
-    function rectFor(item) {
-        if (!item || !item.visible)
-            return Qt.rect(0, 0, width, height)
-
-        return item.mapToItem(
-            root,
-            0,
-            0,
-            item.width,
-            item.height
-        )
-    }
-
-    function appear(item) {
-        if (!motion.allowParticles)
-            return
-
-        startAssembly(rectFor(item), tk.accent)
-    }
-
-    function disappear(item) {
-        if (!motion.allowParticles)
-            return
-
-        startDisassembly(rectFor(item), tk.accent)
-    }
-
     function enterWindow() {
-        fadeOut.stop()
         fadeIn.stop()
-
+        fadeOut.stop()
+        seamSweep.stop()
         exiting = false
+        seam.opacity = 0
 
-        if (!motion.animated) {
+        if (!motion.introEnabled) {
             surfaceOpacity = 1
+            surfaceScale = 1
             return
         }
 
         surfaceOpacity = 0
-
+        surfaceScale = 0.992
         fadeIn.start()
-
-        if (motion.allowParticles) {
-            startAssembly(
-                Qt.rect(0, 0, width, height),
-                tk.accent
-            )
-        }
+        seam.x = -seam.width
+        seamSweep.start()
     }
 
     function leaveWindow() {
@@ -65,19 +44,11 @@ ParticleOverlay {
 
         fadeIn.stop()
         fadeOut.stop()
-
         exiting = true
 
         if (!motion.animated) {
             completeExit()
             return
-        }
-
-        if (motion.allowParticles) {
-            startDisassembly(
-                Qt.rect(0, 0, width, height),
-                tk.accent
-            )
         }
 
         fadeOut.start()
@@ -86,63 +57,122 @@ ParticleOverlay {
     function completeExit() {
         if (!exiting)
             return
-
         exiting = false
         surfaceOpacity = 0
-
+        surfaceScale = 0.996
         exitReady()
     }
 
     function resetWindow() {
         fadeIn.stop()
         fadeOut.stop()
-
-        cancel()
-
+        seamSweep.stop()
         exiting = false
         surfaceOpacity = 1
+        surfaceScale = 1
+        seam.opacity = 0
     }
 
-    NumberAnimation {
+    // 唯一签名动作：入场时顶部一条细光缝横掠一次，不参与后续交互。
+    Rectangle {
+        id: seam
+        y: 0
+        width: Math.max(160, root.width * 0.26)
+        height: 2
+        radius: 1
+        opacity: 0
+        z: 100
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: root.tk.transparent }
+            GradientStop { position: 0.38; color: root.tk.accentGlow || root.tk.accent }
+            GradientStop { position: 0.55; color: root.tk.accentTop || root.tk.accent }
+            GradientStop { position: 0.72; color: root.tk.accentGlow || root.tk.accent }
+            GradientStop { position: 1.0; color: root.tk.transparent }
+        }
+    }
+
+    ParallelAnimation {
         id: fadeIn
-
-        target: root
-        property: "surfaceOpacity"
-
-        to: 1
-
-        duration: root.motion.d3
-        easing.type: Easing.OutCubic
+        NumberAnimation {
+            target: root
+            property: "surfaceOpacity"
+            to: 1
+            duration: root.motion.enterMs
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "surfaceScale"
+            to: 1
+            duration: root.motion.enterMs
+            easing.type: Easing.OutCubic
+        }
     }
 
-    NumberAnimation {
+    ParallelAnimation {
         id: fadeOut
-
-        target: root
-        property: "surfaceOpacity"
-
-        to: 0
-
-        duration: root.motion.d3
-        easing.type: Easing.InOutCubic
-
+        NumberAnimation {
+            target: root
+            property: "surfaceOpacity"
+            to: 0
+            duration: root.motion.exitMs
+            easing.type: Easing.InCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "surfaceScale"
+            to: 0.996
+            duration: root.motion.exitMs
+            easing.type: Easing.InCubic
+        }
         onFinished: root.completeExit()
+    }
+
+    SequentialAnimation {
+        id: seamSweep
+        ParallelAnimation {
+            NumberAnimation {
+                target: seam
+                property: "x"
+                to: root.width
+                duration: root.motion.enterMs + 180
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: seam
+                property: "opacity"
+                from: 0
+                to: 0.85
+                duration: 70
+            }
+        }
+        NumberAnimation {
+            target: seam
+            property: "opacity"
+            to: 0
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
     }
 
     Connections {
         target: root.motion
-
-        function onReduceMotionChanged() {
-            if (!root.motion.reduceMotion)
+        function settleForNoMotion() {
+            if (root.motion.animated)
                 return
-
             fadeIn.stop()
             fadeOut.stop()
-
+            seamSweep.stop()
+            seam.opacity = 0
             if (root.exiting)
                 root.completeExit()
-            else
+            else {
                 root.surfaceOpacity = 1
+                root.surfaceScale = 1
+            }
         }
+        function onReduceMotionChanged() { settleForNoMotion() }
+        function onAnimatedChanged() { settleForNoMotion() }
     }
 }

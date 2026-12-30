@@ -308,6 +308,12 @@ class Runner(QThread):
             break
 
         # ---- 4c generate ----
+        # P1-9：确认后、启动任何绘图 worker 之前再检查一次取消。
+        if self.cancelled():
+            self._log('已取消，跳过图表生成')
+            self._set_state('cancelled')
+            return
+
         self._set_state('generating')
         paths, failed = self._generate_charts()
         self.failed_tasks.extend(failed)
@@ -384,8 +390,14 @@ class Runner(QThread):
 
     # ---- 生成 ----
     def _generate_charts(self):
+        # P1-9：已取消不得启动 worker（确认后 / Manager 前 / run_plot_tasks 前都查）。
+        if self.cancelled():
+            self._log('已取消，跳过图表生成')
+            return [], []
+
         provider = self.data_provider
         tasks = []
+        failed_now = []
         for orig_idx in self.selected_indices:
             summary = self.summaries[orig_idx]
             data = self.data_overrides.get(orig_idx)
@@ -397,12 +409,14 @@ class Runner(QThread):
                 tasks.append((orig_idx, data, mult, bill))
             else:
                 err = provider.get_load_error(summary)
-                self.failed_tasks.append(
+                failed_now.append(
                     f"{summary.asset_value or '未命名'} - {summary.month_str} ({err or '无数据'})")
 
         if not tasks:
             self._log('无有效数据，流程结束')
-            return [], self.failed_tasks
+            # PM-P2-3：只返回本次失败清单，由调用方统一 extend 一次（以前再返回
+            # self.failed_tasks 会被 _run 二次 extend，同一失败出现两遍）。
+            return [], failed_now
 
         worker_args = []
         indices = []
@@ -419,6 +433,10 @@ class Runner(QThread):
         self.progressMax.emit(total)
         self.progress.emit(0)
 
+        if self.cancelled():
+            self._log('已取消，跳过图表生成')
+            return [], failed_now
+
         # Windows 上 mp.Queue / Event 必须经 Manager 代理才能传给子进程（同 Fusion 的做法）
         import multiprocessing as mp
         manager = None
@@ -428,9 +446,27 @@ class Runner(QThread):
             manager = mp.Manager()
             progress_queue = manager.Queue()
             mp_cancel = manager.Event()
+            # P1-9：Manager/Event 创建期间线程取消标志可能已经置位，同步到新建的 mp 事件。
+            if self._cancel.is_set():
+                mp_cancel.set()
         except Exception as e:
             self._log(f'创建进度队列失败（不影响绘图）: {e}')
         self._mp_cancel = mp_cancel
+        # 启动 worker 前最后一次检查：已取消不得调用 run_plot_tasks。
+        if self._cancel.is_set():
+            if mp_cancel is not None:
+                try:
+                    mp_cancel.set()
+                except Exception:
+                    pass
+            self._log('已取消，跳过图表生成')
+            if manager is not None:
+                try:
+                    manager.shutdown()
+                except Exception:
+                    pass
+            self._mp_cancel = None
+            return [], failed_now
         cancel_ev = mp_cancel if mp_cancel is not None else self._cancel
         try:
             paths, failed, _failed_indexed, path_by_index = workers.run_plot_tasks(
@@ -441,6 +477,7 @@ class Runner(QThread):
                 eta=self.eta.emit,
                 indices=indices)
         finally:
+            self._mp_cancel = None
             if manager is not None:
                 try:
                     manager.shutdown()
@@ -448,4 +485,4 @@ class Runner(QThread):
                     pass
         # C2-5：权威的「组 → 实际落盘路径」表（报告不再靠 `_N` 后缀猜）
         self.paths_by_index = dict(path_by_index)
-        return paths, failed
+        return paths, failed_now + list(failed)

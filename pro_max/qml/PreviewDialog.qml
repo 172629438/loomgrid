@@ -295,6 +295,7 @@ ApplicationWindow {
         property bool selected: false
 
         hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
 
         implicitHeight: theme.tabHeight
         implicitWidth: 56
@@ -319,31 +320,6 @@ ApplicationWindow {
 
             border.width: tabControl.visualFocus ? 2 : 0
             border.color: theme.focus
-
-            Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                width: Math.min(parent.width - 12, 32)
-                height: 3
-
-                radius: 1.5
-
-                // 选中下划线：从中间展开 + 淡入（dur2），不硬切。
-                visible: opacity > 0.01
-                opacity: tabControl.selected ? 1 : 0
-                scale: tabControl.selected ? 1 : 0.4
-
-                color: theme.accent
-
-                Behavior on opacity {
-                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
-                }
-
-                Behavior on scale {
-                    NumberAnimation { duration: theme.motionOn ? theme.dur2 : 0; easing.type: Easing.OutCubic }
-                }
-            }
         }
 
         contentItem: Text {
@@ -363,6 +339,37 @@ ApplicationWindow {
 
             textFormat: Text.PlainText
         }
+    }
+
+    function selectSettingsTab(index, focusTab) {
+        var target = Math.max(0, Math.min(3, Number(index)))
+        root.currentTab = target
+        if (focusTab) {
+            var item = settingsTabs.itemAt(target)
+            if (item)
+                item.forceActiveFocus()
+        }
+    }
+
+    onCurrentTabChanged: {
+        if (!stack)
+            return
+        if (!theme.motionOn) {
+            stack.opacity = 1
+            return
+        }
+        tabFadeIn.stop()
+        stack.opacity = 0.35
+        tabFadeIn.start()
+    }
+
+    NumberAnimation {
+        id: tabFadeIn
+        target: stack
+        property: "opacity"
+        to: 1
+        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+        easing.type: Easing.OutCubic
     }
 
     function resetResponsivePanels() {
@@ -1246,7 +1253,15 @@ ApplicationWindow {
 
             z: 10
 
-            visible: root.temporaryPanelOpen
+            visible: opacity > 0.01
+            opacity: root.temporaryPanelOpen ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             color: Qt.rgba(
                 theme.textPrimary.r,
@@ -1275,7 +1290,25 @@ ApplicationWindow {
         Rectangle {
             id: navigationPanel
 
-            visible: root.navigationVisible
+            visible: opacity > 0.01
+            opacity: root.navigationVisible ? 1 : 0
+
+            transform: Translate {
+                x: root.navigationVisible ? 0 : -(theme.motionLift || 6)
+                Behavior on x {
+                    NumberAnimation {
+                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             z: root.navigationFloating ? 20 : 2
 
@@ -1717,7 +1750,25 @@ ApplicationWindow {
         Rectangle {
             id: settingsPanel
 
-            visible: root.settingsVisible
+            visible: opacity > 0.01
+            opacity: root.settingsVisible ? 1 : 0
+
+            transform: Translate {
+                x: root.settingsVisible ? 0 : (theme.motionLift || 6)
+                Behavior on x {
+                    NumberAnimation {
+                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             z: root.settingsFloating ? 20 : 2
 
@@ -1806,36 +1857,76 @@ ApplicationWindow {
                     }
                 }
 
-                RowLayout {
+                Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: theme.tabHeight
 
                     Layout.leftMargin: 6
                     Layout.rightMargin: 6
 
-                    spacing: 2
+                    RowLayout {
+                        id: settingsTabRow
+                        anchors.fill: parent
+                        spacing: 2
 
-                    Repeater {
-                        model: [
-                            "数据",
-                            "曲线",
-                            "策略",
-                            "输出"
-                        ]
+                        Repeater {
+                            id: settingsTabs
+                            model: ["数据", "曲线", "策略", "输出"]
 
-                        delegate: PanelTab {
-                            required property int index
-                            required property var modelData
+                            delegate: PanelTab {
+                                required property int index
+                                required property var modelData
 
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            Layout.preferredWidth: 1
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.preferredWidth: 1
 
-                            text: modelData
+                                text: modelData
+                                selected: root.currentTab === index
 
-                            selected: root.currentTab === index
+                                onClicked: root.selectSettingsTab(index, false)
+                                Keys.onPressed: function(event) {
+                                    if (event.key === Qt.Key_Left) {
+                                        root.selectSettingsTab(index - 1, true)
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_Right) {
+                                        root.selectSettingsTab(index + 1, true)
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_Home) {
+                                        root.selectSettingsTab(0, true)
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_End) {
+                                        root.selectSettingsTab(3, true)
+                                        event.accepted = true
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-                            onClicked: root.currentTab = index
+                    // 单一指示条：在四个标签之间平滑滑移，不在每个按钮里各画一条。
+                    Rectangle {
+                        id: settingsTabInk
+                        property var currentItem: settingsTabs.itemAt(root.currentTab)
+                        x: settingsTabRow.x + (currentItem ? currentItem.x + 8 : 0)
+                        y: parent.height - height
+                        width: currentItem ? Math.max(0, currentItem.width - 16) : 0
+                        height: theme.indicatorHeight
+                        radius: theme.indicatorRadius
+                        color: theme.accentTop
+                        visible: root.currentTab >= 0 && root.currentTab < settingsTabs.count
+
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
+                                easing.type: Easing.OutCubic
+                            }
                         }
                     }
                 }

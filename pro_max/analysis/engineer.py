@@ -331,7 +331,16 @@ class EnergyStorageEngineer:
             province, month
         )
 
-        info = api.PROVINCE_TARIFF_DB.get(province, {})
+        # P1-1：UI 省名（“浙江省”“上海市”“内蒙古（蒙西）”）先精确查，
+        # 未命中再按 canonical 短名查（tariff_data 键是“浙江”等）。
+        from .province_names import canonical_tariff_name
+
+        tariff_db = getattr(api, "PROVINCE_TARIFF_DB", None) or {}
+        info = tariff_db.get(str(province or "").strip())
+        if not isinstance(info, dict):
+            info = tariff_db.get(canonical_tariff_name(province))
+        if not isinstance(info, dict):
+            info = {}
 
         report["tariff"] = {
             "province": province,

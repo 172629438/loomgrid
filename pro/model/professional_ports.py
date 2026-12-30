@@ -1,18 +1,23 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
+# 兼容性再导出：professional.py / professional_plot.py 通过 `ports.<name>` 访问这些符号。
+# 用显式同名别名（PEP 484 re-export）让 ruff 识别为再导出；删掉会破坏调用方。
 from core.spaces import (
-    calc_capacity_for_days,
-    compute_segmented_spaces,
-    integrate_by_segments,
-    space_curves_for_day,
+    calc_capacity_for_days as calc_capacity_for_days,
+    compute_segmented_spaces as compute_segmented_spaces,
+    integrate_by_segments as integrate_by_segments,
+    space_curves_for_day as space_curves_for_day,
 )
-from core.periods import PeriodType, _segment_periods
+from core.periods import (
+    PeriodType as PeriodType,
+    _segment_periods as _segment_periods,
+)
 from services.timeline import unify_time_resolution
 from services.pvfeedback import pv_feedback
 
@@ -34,11 +39,19 @@ def defaults() -> tuple[int, int]:
     )
 
 
+# 复合键：`2024-01#2:Sheet1`（同月多工作表）也必须能取出月份号。
+_MONTH_PREFIX = re.compile(r"^\s*(\d{4})\s*[-/]\s*(\d{1,2})")
+
+
 def month_number(value: str) -> int | None:
     """同 Fusion v2.3.40 `_parse_month_num`（300-321）："YYYY-MM" → 1..12，无法识别→None。"""
     if not value:
         return None
     s = str(value).strip()
+    match = _MONTH_PREFIX.match(s)
+    if match:
+        m = int(match.group(2))
+        return m if 1 <= m <= 12 else None
     if '-' in s:
         parts = s.split('-')
         if len(parts) < 2:
@@ -89,7 +102,8 @@ def daily_values(
 
     n = len((charge or discharge)[0])
 
-    if basis == "full_load" and (not charge or not discharge):
+    # 任何口径下，缺充电侧或缺放电侧都没有可执行的日循环。
+    if not charge or not discharge:
         return np.zeros(n, dtype=float)
 
     # 这里假定 DemandBasis 的枚举值与旧版逻辑值一致，

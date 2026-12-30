@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import copy
 import html
+import json
 import math
 import re
 import time
 from collections import OrderedDict
-from typing import Any
 
 
 DEFAULT_TEMPLATE = "{table_no}_{year_month}_负荷曲线"
@@ -32,18 +32,74 @@ DISPLAY_DEFAULTS = {
 
 INVALID_FILENAME_RE = re.compile(r'[<>:"/\\|?*]')
 
+# 倍率/容量的唯一合法区间（模板、预览输入、确认清单共用）。
+MULTIPLIER_MIN = 0.01
+MULTIPLIER_MAX = 10_000_000.0
+CAPACITY_MIN = 0.0
+CAPACITY_MAX = 10_000_000.0
+
+
+def in_range_number(value, minimum, maximum):
+    """返回落在闭区间内的有限 float；类型不对、NaN/Inf 或越界返回 None。"""
+    try:
+        if isinstance(value, bool):
+            return None
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+    if not math.isfinite(number):
+        return None
+
+    if number < minimum or number > maximum:
+        return None
+
+    return number
+
+
+def valid_multiplier(value):
+    return in_range_number(value, MULTIPLIER_MIN, MULTIPLIER_MAX)
+
+
+def valid_capacity(value):
+    return in_range_number(value, CAPACITY_MIN, CAPACITY_MAX)
+
+
+def load_template_json(path):
+    """读取模板 JSON；标准库 json 默认接受 NaN/Infinity，这里直接拒绝。"""
+    def _reject_constant(token):
+        raise ValueError(f"模板文件包含非法数值: {token}")
+
+    with open(path, "r", encoding="utf-8") as stream:
+        return json.load(stream, parse_constant=_reject_constant)
+
 
 def sanitize_template_settings(settings):
-    """保持 v2.3.40 对缺字段、坏类型的不同处理。"""
+    """保持 v2.3.40 对缺字段、坏类型的不同处理；非有限/越界数值回退默认。"""
     if not isinstance(settings, dict):
         return {}
 
     out = dict(settings)
 
-    def num(key, default):
+    def num(key, default, minimum=None, maximum=None):
         value = out.get(key, default)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             out[key] = default
+            return
+
+        number = float(value)
+
+        if not math.isfinite(number):
+            out[key] = default
+            return
+
+        if minimum is not None and number < minimum:
+            out[key] = default
+            return
+
+        if maximum is not None and number > maximum:
+            out[key] = default
+            return
 
     def boolean(key, default):
         if not isinstance(out.get(key, default), bool):
@@ -53,8 +109,8 @@ def sanitize_template_settings(settings):
         if not isinstance(out.get(key, default), str):
             out[key] = default
 
-    num("multiplier", 1.0)
-    num("capacity_value", 0.0)
+    num("multiplier", 1.0, MULTIPLIER_MIN, MULTIPLIER_MAX)
+    num("capacity_value", 0.0, CAPACITY_MIN, CAPACITY_MAX)
     num("weekend_line_width", 1)
     num("holiday_line_width", 1)
 
@@ -103,11 +159,11 @@ def bounded(value, minimum, maximum, decimals, default):
 
 
 def mult_input(value):
-    return bounded(value, 0.01, 10_000_000.0, 4, 1.0)
+    return bounded(value, MULTIPLIER_MIN, MULTIPLIER_MAX, 4, 1.0)
 
 
 def capacity_input(value):
-    return bounded(value, 0.0, 10_000_000.0, 2, 0.0)
+    return bounded(value, CAPACITY_MIN, CAPACITY_MAX, 2, 0.0)
 
 
 def line_input(value):
@@ -409,7 +465,7 @@ class PreviewSession:
         summaries,
         config,
         *,
-        initial_multiplier=1.0,
+        initial_multiplier=None,
         initial_show_max_demand=False,
         output_dir="",
         no_data_indices=(),
@@ -417,6 +473,12 @@ class PreviewSession:
     ):
         self.summaries = list(summaries)
         self.config = config
+
+        # 普通预览未显式给倍率时，恢复上次持久化的 last_multiplier。
+        if initial_multiplier is None:
+            initial_multiplier = config.app_set("last_multiplier", 1.0)
+
+        initial_multiplier = mult_input(initial_multiplier)
 
         self.selection = GroupSelection(
             self.summaries, no_data_indices

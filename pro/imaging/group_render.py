@@ -155,6 +155,9 @@ def export_midwide(summary, provider, output_dir, provider_lock):
     import os
     import pandas as pd
 
+    from plotting.curves import _reserve_output_path
+    from plotting.naming import _sanitize_name
+
     with provider_lock:
         data = provider.get_group_data(summary)
 
@@ -169,15 +172,28 @@ def export_midwide(summary, provider, output_dir, provider_lock):
 
     os.makedirs(output_dir, exist_ok=True)
 
-    month = summary.month_str.replace("-", "")
-    asset = summary.asset_value or "未命名"
+    # 与 services.export.export_midwide 同款：资产名消毒 + 原子占位防覆盖。
+    month = str(summary.month_str or "").replace("-", "")
+    asset = _sanitize_name(summary.asset_value or "未命名")
 
     path = os.path.join(
         output_dir,
         f"中间宽表_{asset}_{month}.xlsx",
     )
+    path, reserve_error = _reserve_output_path(path)
+
+    if reserve_error or path is None:
+        raise OSError(reserve_error or "无法占用中间宽表文件名")
 
     frame.index.name = "日期"
-    frame.to_excel(path)
+
+    try:
+        frame.to_excel(path)
+    except Exception:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        raise
 
     return path

@@ -8,7 +8,6 @@ configs = {year: {month: {"src": "7月", "strategy": "平均曲线|最大需量�
 from __future__ import annotations
 
 import calendar
-from datetime import date
 
 import numpy as np
 
@@ -22,7 +21,6 @@ def _src_month_number(text) -> int | None:
 
 def _simulate_month(src_load: np.ndarray, target_days: int, strategy: str,
                     time_labels=None, date_labels=None) -> np.ndarray:
-    n_points = src_load.shape[1]
     n_src_days = src_load.shape[0]
 
     if strategy == "平均曲线":

@@ -40,6 +40,19 @@ def _finite_float(value):
     return v if math.isfinite(v) else None
 
 
+def _result_array(value, size):
+    """结果里自带的数组字段：等长、有限的一维数组才采用，否则返回 None。"""
+    if value is None:
+        return None
+    try:
+        arr = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        return None
+    if arr.ndim != 1 or arr.shape != (size,) or not np.isfinite(arr).all():
+        return None
+    return arr
+
+
 def _empty_breakdown(reported=None, *, status: str, message: str,
                      revenue_basis: str | None = None,
                      feasible: bool = False) -> dict:
@@ -123,9 +136,30 @@ def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float =
 
     base_in = np.maximum(load, 0.0)
     base_out = np.maximum(-load, 0.0)
-    net_grid = load + ch - dis
-    grid_in = np.maximum(net_grid, 0.0)
-    grid_out = np.maximum(-net_grid, 0.0)
+    # CORE-P2-4: allow_export=False 时调度解里有弃光/限发 absorbs（curtail 变量），
+    # 实际购售电是 grid_in/grid_out 字段，不等于 max(load+ch-dis, 0)。优先用结果
+    # 字段复算；没有字段时才从负荷与充放重推（旧行为）。
+    result_gi = _result_array(result.get("grid_in"), T)
+    result_go = _result_array(result.get("grid_out"), T)
+    allow_export = result.get("allow_export")
+    if result_gi is not None and result_go is not None:
+        grid_in = np.maximum(result_gi, 0.0)
+        grid_out = np.maximum(result_go, 0.0)
+    else:
+        net_grid = load + ch - dis
+        grid_in = np.maximum(net_grid, 0.0)
+        grid_out = np.maximum(-net_grid, 0.0)
+    if allow_export is False:
+        # 禁止反送：无储能基准也不能计售电抵扣（与 dispatch 口径一致）。
+        base_out = np.zeros_like(base_out)
+    elif allow_export is None and result_gi is not None and np.any(load < 0):
+        # 兼容旧结果（无 allow_export 字段）：baseline_energy_cost 与「只购不售」
+        # 基准一致时按禁反送口径复算基准。
+        _be = _finite_float(result.get("baseline_energy_cost"))
+        if _be is not None:
+            _pure_import = float(np.sum(base_in * buy) * dt_num)
+            if abs(_be - _pure_import) <= 0.02:
+                base_out = np.zeros_like(base_out)
 
     buy_cost = float(np.sum(grid_in * buy) * dt_num)
     sell_revenue = float(np.sum(grid_out * sell) * dt_num)
@@ -135,6 +169,8 @@ def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float =
     pre_net = load + ch
     pre_in = np.maximum(pre_net, 0.0)
     pre_out = np.maximum(-pre_net, 0.0)
+    if allow_export is False:
+        pre_out = np.zeros_like(pre_out)
     cost_without_discharge = float(np.sum(pre_in * buy - pre_out * sell) * dt_num)
     charge_cost = cost_without_discharge - baseline_energy_cost
     discharge_revenue = cost_without_discharge - energy_cost

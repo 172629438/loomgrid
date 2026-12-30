@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """B8-08 主窗动效接线（2026-12-26）。
 
-之前 pro_max/qml/motion/ 的 16 件一直在，但 Main.qml 没 import 也没有实例化 ——
-WindowAnimator / ToastManager / MappingProgressTransition / BlueprintTransition / TourOverlay
-全都没挂上主窗。这里做文本级回归：Motion 根 + Effects 叠层要留在 Main.qml 里。
+v0.7 动效 2.0 后只保留 Motion / Effects（WindowAnimator + ToastManager）。
+这里做文本级回归：Motion 根 + Effects 叠层必须留在 Main.qml，且动效开关、
+入场缩放与 Toast 都经过 Effects，不能再出现旧粒子转场。
 """
 from __future__ import annotations
 
@@ -29,10 +29,19 @@ def test_main_qml_instantiates_motion_root_and_effects():
     assert "motion: motion" in text
 
 
-def test_main_qml_animator_drives_content_opacity():
+def test_main_qml_animator_drives_content_opacity_and_scale():
     text = _text()
     assert "fx.animator.surfaceOpacity" in text
+    assert "fx.animator.surfaceScale" in text
     assert "fx.animator.enterWindow()" in text
+
+
+def test_main_qml_motion_settings_are_wired():
+    text = _text()
+    assert "enabled: app.settings.enable_particles !== false" in text
+    assert "skipIntro: app.settings.skip_animation === true" in text
+    assert "allowParticles" not in text
+    assert "particleLimit" not in text
 
 
 def test_main_qml_toast_goes_through_effects():

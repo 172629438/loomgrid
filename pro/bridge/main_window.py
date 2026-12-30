@@ -43,6 +43,7 @@ from pro.main_support import (
     read_config_candidate,
 )
 from pro.pipeline.generation_report import (
+    all_failed_text,
     completion_text,
     failure_text,
 )
@@ -749,9 +750,10 @@ class MainWindowTools(QObject):
         """
         self.setOutputDir(output_dir)
 
-        self.logRequested.emit(
-            f"成功生成 {len(paths)} 张图表"
-        )
+        if paths:
+            self.logRequested.emit(
+                f"成功生成 {len(paths)} 张图表"
+            )
 
         if failed:
             self.logRequested.emit(
@@ -783,17 +785,25 @@ class MainWindowTools(QObject):
                     f"无法打开输出目录: {exc}"
                 )
 
-        self.statusRequested.emit(
-            f"完成，已生成 {len(paths)} 张图表至 {output_dir}"
-        )
-
-        message = completion_text(
-            output_dir,
-            len(paths),
-            report_path,
-        )
-        if failed:
-            message += f"\n\n失败 {len(failed)} 项\n{failure_text(failed)}"
+        if paths:
+            self.statusRequested.emit(
+                f"完成，已生成 {len(paths)} 张图表至 {output_dir}"
+            )
+            message = completion_text(
+                output_dir,
+                len(paths),
+                report_path,
+            )
+            if failed:
+                message += f"\n\n失败 {len(failed)} 项\n{failure_text(failed)}"
+        elif failed:
+            self.statusRequested.emit(
+                f"生成失败：{len(failed)} 项失败，未生成图表"
+            )
+            message = all_failed_text(output_dir, failed)
+        else:
+            self.statusRequested.emit("未生成任何图表")
+            message = "未生成任何图表。"
 
         self.generationDialogRequested.emit(
             message,

@@ -16,6 +16,10 @@ SUPPORTED_EXTS = (
 
 _SUPPORTED_EXTS_SET = frozenset(SUPPORTED_EXTS)
 
+# 拖入探测与实际收集共用的递归边界。
+MAX_DEPTH = 6
+MAX_FILES = 5000
+
 
 def is_supported_file(path):
     if not path:
@@ -34,8 +38,18 @@ def path_key(path):
     )
 
 
-def has_supported(paths, max_probe=64):
-    """拖入时只做限量探测，不递归。"""
+def has_supported(
+    paths,
+    max_probe=64,
+    max_depth=MAX_DEPTH,
+    max_files=MAX_FILES,
+):
+    """拖入时判断是否存在可收集的文件。
+
+    目录递归深度与文件数上限必须与 walk_dir / collect_paths 完全一致，
+    否则“只含子目录的文件夹”会被 canDrop 拒绝、实际却收得到文件。
+    max_probe 只限制一次传入的顶层路径条数。
+    """
 
     for path in islice(paths or (), max_probe):
         if not path:
@@ -47,13 +61,14 @@ def has_supported(paths, max_probe=64):
                     return True
 
             elif os.path.isdir(path):
-                with os.scandir(path) as entries:
-                    for entry in islice(entries, max_probe):
-                        if (
-                            is_supported_file(entry.name)
-                            and entry.is_file()
-                        ):
-                            return True
+                found, _limited = walk_dir(
+                    path,
+                    max_depth=max_depth,
+                    max_files=max_files,
+                )
+
+                if found:
+                    return True
 
         except OSError:
             continue
@@ -61,7 +76,7 @@ def has_supported(paths, max_probe=64):
     return False
 
 
-def walk_dir(root, max_depth=6, max_files=5000):
+def walk_dir(root, max_depth=MAX_DEPTH, max_files=MAX_FILES):
     """返回 (支持文件列表, 是否触及数量上限)。"""
 
     if max_files <= 0:

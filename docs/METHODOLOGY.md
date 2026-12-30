@@ -128,13 +128,13 @@ dt[n−1]= s_end − (h[n−1] + h[n−2])/2
 
 > 函数名保留历史（LP），实现是 MILP：多一组 0/1 变量 `y[t]`。
 
-**变量**（`4T + n_peak` 个）：`ch[t]`, `dis[t]`, `soc[t]`, `y[t]∈{0,1}`, `peak_m`（需量）
+**变量**（`4T + n_peak` 个 + 购售/弃电）：`ch[t]`, `dis[t]`, `soc[t]`, `y[t]∈{0,1}`, `peak_m`（需量）；购售分开建模 `grid_in[t]`, `grid_out[t]` 与方向 0/1 变量 `grid_mode[t]`（`allow_export=False` 时另加弃电变量吸收负负荷）。
 
-**目标** `max`：
+**目标** `max`（按 `revenue_basis='incremental'` 时为相对无储能基准的增量）：
 ```
-Σ_t ( max(buy[t], sell[t])·dis[t] − buy[t]·ch[t] ) · dt − demand_rate · Σ_m peak_m
+Σ_t ( sell[t]·grid_out[t] − buy[t]·grid_in[t] ) · dt − demand_rate · Σ_m peak_m
 ```
-放电收益取 `max(buy, sell)`：自用省 `buy`，上网得 `sell`。
+购售电通过 `grid_in − grid_out = load − ch + dis` 平衡；禁止同时购售（由 `grid_mode` 二值变量保证，|LP 松弛命中互补条件时可直接取松弛解，见下）。
 
 **约束**：
 ```
@@ -148,7 +148,8 @@ dt[n−1]= s_end − (h[n−1] + h[n−2])/2
 ```
 
 - **`month_index`**（v3.2.11）：给定时按月各一个 `peak_m`（需量电费 = `demand_rate×Σpeaks`，返回 `peak_demands` dict）；**不传**则沿用「整段一个 peak」的旧行为（逐值一致）。
-- **规模与实测**：稀疏矩阵（scipy.sparse），`time_limit=120s`；T=8760 不再 OOM。月度需量求解耗时实测（v3.2.13 起）：744 点 1.0 s / 2160 点 2.9 s / **8760 点 82.2–82.7 s，均 `optimal=True`**（两次实测都求得最优解，非时限可行解；见 ROADMAP）。v3.2.14 起返回 `optimal: bool`（`True`=求解器最优，`False`=时限内可行解）。
+- **规模与实测**：稀疏矩阵（scipy.sparse），`time_limit=120s`；T=8760 不再 OOM。月度需量全 MILP 耗时实测（v3.2.13 起）：744 点 1.0 s / 2160 点 2.9 s / 8760 点 82.2–82.7 s（均 `optimal=True`）。v3.2.14 起返回 `optimal: bool`（`True`=求解器最优，`False`=时限内可行解）。
+- **LP 松弛优先（2026-12-30 起）**：先解去掉整型约束的 LP 松弛（给出 MILP 最优值的上界）。若松弛解同一时段没有「同时充放」且没有「同时购售」（`min(ch,dis)≤tol`、`min(grid_in,grid_out)≤tol`），它就是 MILP 的可行解——上界达到即最优，直接采用、无需分支定界；出现互补冲突才回退完整 MILP。是精确加速不是启发式：同一 8760 点月度需量+变压器案例由全 MILP 的 >120s（时限可行解）变为 2.2s 且 `optimal=True`；96 点典型日约 20ms→4.7ms。
 - **变压器/并网容量**（v3.2.13）：可选参数 `transformer_capacity`（kW）；给定时加约束 `load[t] + ch[t] − dis[t] ≤ transformer_capacity`（净购电不超它，不乘 0.9）；`None` 保持旧行为。注意 `simulate_daily_dispatch` 使用的是 `0.9 × transformer_capacity`（§5.2），两引擎口径不同。
 
 ### 5.4 三引擎的口径对齐
@@ -242,7 +243,7 @@ SOH_y = 1 − (k_cal·y + k_cyc·ΣN)；SOH<70% 记 replacement_year
 ## 11. 已知边界（必须诚实说出的）
 
 1. `optimal_dispatch_lp` 自 v3.2.13 起支持可选 `transformer_capacity`，不给则仍不加；`simulate_daily_dispatch` 的 `transformer_capacity` 采用 `0.9` 折减系数（§5.2），与 MILP 的 `cap` 原值口径不同。
-2. `optimal_dispatch_lp` 的二值互斥使 T=8760 的整年求解较慢：月度需量场景实测 82.2–82.7 s（`optimal=True`，受 `time_limit=120s` 保护；见 §5.3 与 ROADMAP）。
+2. `optimal_dispatch_lp` 的 LP 松弛优先路径对典型价差场景可精确求解（8760 点约 2.2s）；若松弛解出现同时充放/同时购售，会回退完整 MILP，此时 T=8760 仍可能耗时数十秒至 120s 时限（受 `time_limit=120s` 保护；见 §5.3）。
 3. 效率为常数（未做负载率曲线；`battery.efficiency_curve` 提供 helper）。
 4. 退化：`_estimate_degradation` 是经验 Arrhenius+线性循环模型，不是电化学模型。
 5. `algorithms` 的 `compute_segmented_spaces` 与 `core` v2.3.40 几何口径一致；**Ultra v3.2.10 起已同步**（v3.2.9 及以前为旧口径）。
