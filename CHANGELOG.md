@@ -6,6 +6,50 @@
 
 ---
 
+## pro v0.9 Beta / pro max v0.9 Beta — 架构收敛 + 充放策略生成器融合 + 深度测试 — 2026-12-30
+
+> 在 v0.8 Beta 之上：`pro/pro_max __version__ = 0.9.0-beta`，窗口版本 `0.9 Beta`。本版没有新增算法口径，主要是结构重构、功能融合（充放策略生成器）与回归契约。
+
+### 结构重构（P1–P6 路线图）
+- **共享管线 `services/pipeline/`**：`stages.py` / `workers.py` / `headless.py` / `cache.py` 单一实现；`pro/pipeline/*`、`pro_max/pipeline/*` 只剩薄适配（注入各自的扫描 worker / 绘图 submit / long_parser）。Pro Max 顺带拿到扫描取消传播（`_scan_completed`）。
+- **渲染单一来源（Pro Max）**：预览缩略图 `imaging/render.py` 改走 `ultra_plot._draw_curves_core` —— 预览、完整预览（render_worker）、导出、矢量导出全部走同一 Ultra 渲染栈。
+- **`pro_max/model/` 归层**：`preview_model` `dialog_models` `dialog_sessions` `ui_logic` `preview_jobs` `preview_services` 六个顶层模块迁入 `pro_max/model/`。
+- **`professional/actions_extended.py`**：原 `extra_actions.py` / `2` / `3` / `4` 合并为一份（按领域分节）；`analysis/ultra_legacy.py`→`legacy_symbols.py`、`analysis/ultra_ingest_extra.py`→`ingest_helpers.py`。
+- **Pro Max ProfessionalWindow 拆分**：22 个自包含内联组件（Caption/ActionButton/WorkspaceTab/Metric/…）拆到 `pro_max/qml/professional_parts/`；主文件 6,160 → 5,602 行。
+- **统一按钮**：`pro/qml/LgBtn.qml` 与 `pro_max/qml/LgButton.qml` 合并为 `qml_kit/LgButton.qml`（Pro 的 variant/size/busy/hoverActive + Pro Max 的 destructive + Button.highlighted/flat 都兼容）。
+- **`qml_kit/` 共享 QML 套件**：Lg* 控件 11 件 + LgButton + StrategyStudio/StrategyStudioChart 单一真源（40 个引用文件带相对 import；`pack_ui_exe` data 表带 `qml_kit`）。
+- **`services/batch_policy.py`**：并行度策略（可用内存 / 超大文件 / Windows 提交内存余量）迁出 `pro`，两端 Runner 共用；two-line 之间不再互相 import。
+- **预览缓存上限同源**：`PreviewImageProvider.CAPACITY = 64`；`PreviewScheduler(max_cache=None → provider.CAPACITY)`，修掉 Pro Max 的 `max_cache=100`（缓存已淘汰 URL → 空白图）。
+- **架构契约测试**：`tests/test_architecture_contracts.py`（7 条）—— 两端互不 import、batch_policy 归位、qml_kit 单一真源、打包随附、缓存容量同源、共享管线、Pro Max 单一渲染源。
+
+### 功能：充放策略生成器融合（Pro / Pro Max）
+- 生成器不再独立窗口：成为策略管理器第二模式（`generatorMode` / `openGenerator` / `leaveGenerator`），Pro 挂 `app.strategy.studio`、Pro Max 挂 `strategyApi.studio`。
+- 能力：拖拽改时段（30 分钟吸附/跨夜/越中线）、MILP 最优求解 `optimizeDraft`、年度收益预测 `forecastYear`（平段电价可调 + 政策月份标记）、多月仿真、策略预设/对比/跨省复制/撤销重做、导出 PNG/JPEG/SVG/PDF（背景/DPI 可调）。
+- 桥与业务口径：`services/strategy_studio/`（纯逻辑）+ `lgui/strategy_studio_bridge.py`（QObject 桥）+ `lgui/strategy_studio_export.py`。
+
+### 修复与补齐（旧版 Pro 融合版 v1.1–v2.3 特性保持）
+- 回填旧版 v2.3 的「内存自适应并行度」：`windows_commit_free_gb` / `suggest_plot_workers`、`resolve_worker_plan(commit_free_gb=…)`；Pro Max Runner 接回 psutil 可用内存 + 超大文件降并行度；Pro Runner 读回 `Config.get_scan_workers/get_plot_processes`；`_translate_error` 补 BrokenProcessPool / terminated abruptly / 页面文件太小 三条译文。
+- 新增 `tests/test_legacy_fusion_parity.py`（10 条）：旧版 8 个「Pro 融合版」的 4 格式摄取、映射、预览、导出确认、专业分析、策略架构、主窗、共享缓存与提交内存钳制的回归契约。
+- 测试基建：`tests/conftest.py` 会话级 QApplication —— 修 PySide6 6.11 offscreen 下 QML 组件测试的偶发 0xC0000005。
+
+### 验收（2026-12-30）
+- pytest **1694 passed / 57 subtests**；mypy 52 文件 0 错；ruff 全过；`doc_numbers --check` 一致；源码 e2e Pro 9/9、Pro Max 8/8；`parity_pro` / `parity_pro_max` ALL GREEN。
+
+---
+
+## 架构收敛：共享 QML 套件 + 并行度策略归位 + 预览缓存上限同源 — 2026-12-30
+
+### 结构重构（非补丁）
+- **`qml_kit/` 共享 QML 组件单一真源**：两端逐字相同的 13 个 QML 文件（LgCheck / LgRadio / LgCombo / LgSpin / LgSlider / LgTextField / LgMenu / LgMenuItem / LgPopupIn / LgPopupOut / LgWindowFade + StrategyStudio + StrategyStudioChart）从 `pro/qml`、`pro_max/qml` 迁出，两边不再留副本；40 个引用文件加相对目录 import（`../../qml_kit` / `../../../qml_kit`）；`tools/pack_ui_exe.py` 的 data 表加 `('qml_kit','qml_kit')`（冻结包落 `_internal/qml_kit`）。
+- **`services/batch_policy.py`**：`pro/pipeline/batch_policy.py` 迁到共享层（可用内存 / 超大文件 / Windows 提交内存并行度规划 + 映射超时 / 跳过消息），两端 Runner 共用；Pro Max 不再 import `pro`，两条产品线的唯一跨应用 import 清零。
+- **预览缓存上限单一来源**：`PreviewImageProvider.CAPACITY = 64`，两端 `PreviewScheduler` 的 `max_cache` 默认改为 `None`（取 `provider.CAPACITY`）。顺带修掉 Pro Max 的硬编码 `max_cache=100`：它缓存已被 provider 淘汰的 URL → 空白图（Pro 早前已修为 64，Pro Max 漏改）。
+- **新增 `tests/test_architecture_contracts.py`（5 条）**：两端互不 import；`batch_policy` 位于 services；qml_kit 单一真源 + 每个引用文件 import 路径可解析回 qml_kit；打包随附 qml_kit；预览缓存上限同源。
+
+### 验收
+- pytest **1692 passed / 57 subtests**；mypy 52 文件 0 错；ruff 全过；`doc_numbers --check` 一致；源码 e2e Pro 9/9、Pro Max 8/8。
+
+---
+
 ## pro v0.8 Beta / pro max v0.8 Beta — 界面重做 + 四套配色 + 算法优化 — 2026-12-30
 
 > 在 v0.7 Beta（审计修复季）之上的 UI/算法/CLI 版本：pro/pro_max `0.8.0-beta`、窗口版本 `0.8 Beta`；算法包 `loomgrid-algos 3.2.5` 未变。

@@ -51,7 +51,7 @@ def test_theme_map_offers_four_palettes_and_defaults_obsidian():
 
 
 def test_promax_settings_validates_palette():
-    from pro_max.ui_logic import defaults, validated_settings
+    from pro_max.model.ui_logic import defaults, validated_settings
 
     assert defaults()["ui_palette"] == "obsidian"
     for key in ("obsidian", "jade", "copper", "steel"):
@@ -179,13 +179,20 @@ def test_palette_design_language_wired_in_qml():
     def read(*parts):
         return (ROOT.joinpath(*parts)).read_text(encoding='utf-8')
 
+    def read_surface(*parts):
+        text = read(*parts)
+        if parts[-1] == 'ProfessionalWindow.qml':
+            parts_dir = ROOT.joinpath(*parts[:-1]) / 'professional_parts'
+            if parts_dir.is_dir():
+                text += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted(parts_dir.glob('*.qml')))
+        return text
+
     material = (
         'theme.accentTop', 'theme.accentBottom', 'theme.accentEdge',
         'theme.accentHoverAlpha', 'theme.accentPressAlpha', 'theme.edgeLight',
     )
     for parts in (
-        ('pro', 'qml', 'LgBtn.qml'),
-        ('pro_max', 'qml', 'LgButton.qml'),
+        ('qml_kit', 'LgButton.qml'),
         ('pro', 'qml', 'PreviewDialog.qml'),
         ('pro_max', 'qml', 'Main.qml'),
     ):
@@ -215,14 +222,13 @@ def test_palette_design_language_wired_in_qml():
         ('pro_max', 'qml', 'ProfessionalWindow.qml'),
         ('pro_max', 'qml', 'MappingDialog.qml'),
     ):
-        text = read(*parts)
+        text = read_surface(*parts)
         assert 'theme.indicatorHeight' in text and 'theme.indicatorRadius' in text, parts
 
     assert 'theme.paletteMood' in read('pro_max', 'qml', 'WorkbenchDialogs.qml')
     anim = read('pro_max', 'qml', 'motion', 'WindowAnimator.qml')
     assert 'root.tk.accentGlow' in anim and 'root.tk.accentTop' in anim
-    for app in ('pro', 'pro_max'):
-        fade = read(app, 'qml', 'LgWindowFade.qml')
-        assert 'theme.motionEnter' in fade and 'theme.motionExit' in fade, app
+    fade = read('qml_kit', 'LgWindowFade.qml')
+    assert 'theme.motionEnter' in fade and 'theme.motionExit' in fade
     for parts in (('pro', 'qml', 'Main.qml'), ('pro_max', 'qml', 'MonitorPanel.qml')):
         assert 'theme.accentBottom' in read(*parts), parts

@@ -131,7 +131,7 @@ def test_pro_theme_persists_across_restart(cfg):
 
 
 def test_pro_max_file_suffixes_include_excel_binary():
-    from pro_max.ui_logic import SUPPORTED_SUFFIXES
+    from pro_max.model.ui_logic import SUPPORTED_SUFFIXES
 
     assert {".xlsx", ".xls", ".xlsm", ".xlsb", ".csv"} <= SUPPORTED_SUFFIXES
 

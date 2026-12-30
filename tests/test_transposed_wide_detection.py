@@ -9,13 +9,13 @@
 
 两处实现都要覆盖：
 - core.ingest._detect_transposed_wide（Pro 用 / Pro Max 的 MappingDialog 也走它）
-- pro_max.analysis.ultra_ingest_extra._detect_transposed_wide（Ultra 原版）
+- pro_max.analysis.ingest_helpers._detect_transposed_wide（Ultra 原版）
 """
 import pandas as pd
 import pytest
 
 from core.ingest import _detect_transposed_wide as _detect_core
-from pro_max.analysis.ultra_ingest_extra import _detect_transposed_wide as _detect_ultra
+from pro_max.analysis.ingest_helpers import _detect_transposed_wide as _detect_ultra
 
 _DETECTORS = [_detect_ultra, _detect_core]
 

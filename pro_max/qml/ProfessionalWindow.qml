@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
 import "auxiliary" as Aux
+import "../../qml_kit"
+import "professional_parts"
 
 ApplicationWindow {
     id: win
@@ -509,139 +511,12 @@ ApplicationWindow {
 
     // ───────────────────────── 通用控件 ─────────────────────────
 
-    component Caption: Label {
-        color: theme.textSecondary
-        font.pixelSize: theme.fCaption
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component BodyLabel: Label {
-        color: theme.textPrimary
-        font.pixelSize: theme.fBody
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component Heading: Label {
-        color: theme.textPrimary
-        font.pixelSize: theme.fSectionTitle
-        font.weight: Font.DemiBold
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component Description: Caption {
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
 
-        wrapMode: Text.Wrap
-        lineHeight: 1.15
-    }
 
-    component Rule: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
 
-        implicitHeight: 1
-        color: theme.borderSubtle
-    }
-
-    component Spacer: Item {
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-    }
-
-    component ActionButton: Button {
-        id: control
-
-        property bool primary: false
-        property bool subtle: false
-        property string hint: ""
-
-        implicitHeight: primary
-                        ? theme.primaryHeight
-                        : theme.controlHeight
-
-        leftPadding: 13
-        rightPadding: 13
-        topPadding: 4
-        bottomPadding: 4
-
-        hoverEnabled: true
-
-        contentItem: Text {
-            text: control.text
-
-            color: !control.enabled
-                   ? theme.textDisabled
-                   : control.primary
-                     ? theme.onAccent
-                     : control.subtle
-                       ? theme.accent
-                       : theme.textPrimary
-
-            font.pixelSize: theme.fControl
-            font.weight: control.primary
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-        }
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: {
-                if (!control.enabled)
-                    return control.subtle
-                            ? theme.transparent
-                            : theme.disabledBg
-
-                if (control.primary) {
-                    if (control.down)
-                        return theme.accentPressed
-
-                    if (control.hovered)
-                        return theme.accentHover
-
-                    return theme.accent
-                }
-
-                if (control.down)
-                    return theme.surfacePressed
-
-                if (control.hovered)
-                    return theme.surfaceHover
-
-                return control.subtle
-                        ? theme.transparent
-                        : theme.surfaceRaised
-            }
-
-            border.width: control.visualFocus ? 2 : 1
-
-            border.color: {
-                if (control.visualFocus)
-                    return theme.focus
-
-                if (control.primary || control.subtle)
-                    return theme.transparent
-
-                return control.hovered
-                        ? theme.borderStrong
-                        : theme.border
-            }
-        }
-
-        ToolTip.visible: hovered && hint.length > 0
-        ToolTip.delay: 500
-        ToolTip.text: hint
-    }
 
     component ToolAction: ActionButton {
         required property string actionName
@@ -658,72 +533,10 @@ ApplicationWindow {
         onClicked: win.run(actionName)
     }
 
-    component ChoiceBox: ComboBox {
-        id: choice
 
-        implicitHeight: theme.inputHeight
 
-        font.pixelSize: theme.fControl
 
-        hoverEnabled: true
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: !choice.enabled
-                   ? theme.disabledBg
-                   : choice.down
-                     ? theme.surfacePressed
-                     : choice.hovered
-                       ? theme.surfaceHover
-                       : theme.surfaceInput
-
-            border.width: choice.visualFocus ? 2 : 1
-
-            border.color: choice.visualFocus
-                          ? theme.focus
-                          : choice.hovered
-                            ? theme.borderStrong
-                            : theme.border
-        }
-
-        contentItem: Text {
-            leftPadding: 6
-            rightPadding: choice.indicator
-                          ? choice.indicator.width + 6
-                          : 22
-
-            text: choice.displayText
-
-            color: choice.enabled
-                   ? theme.textPrimary
-                   : theme.textDisabled
-
-            font: choice.font
-
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-        }
-    }
-
-    component ParameterCheck: CheckBox {
-        implicitHeight: theme.controlHeight
-
-        font.pixelSize: theme.fControl
-
-        hoverEnabled: true
-    }
-
-    component IntegerField: SpinBox {
-        implicitHeight: theme.inputHeight
-        implicitWidth: 132
-
-        editable: true
-        font.pixelSize: theme.fControl
-    }
-
-    component NumericField: TextField {
+    component NumericField: LgTextField {
         id: numeric
 
         required property string param
@@ -839,282 +652,14 @@ ApplicationWindow {
         }
     }
 
-    component FieldRow: RowLayout {
-        Layout.fillWidth: true
 
-        spacing: 8
-    }
 
-    component FieldLabel: Caption {
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
 
-        font.pixelSize: theme.fControl
 
-        elide: Text.ElideRight
-    }
 
-    component ValueRow: RowLayout {
-        id: valueRow
 
-        required property string label
-        required property string value
 
-        property bool emphasized: false
 
-        Layout.fillWidth: true
-
-        spacing: 12
-
-        Caption {
-            Layout.minimumWidth: 0
-            Layout.preferredWidth: 112
-
-            text: valueRow.label
-            elide: Text.ElideRight
-        }
-
-        BodyLabel {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            text: valueRow.value
-
-            color: valueRow.emphasized
-                   ? theme.accent
-                   : theme.textPrimary
-
-            font.weight: valueRow.emphasized
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            horizontalAlignment: Text.AlignRight
-            wrapMode: Text.Wrap
-        }
-    }
-
-    component SurfacePanel: Rectangle {
-        color: theme.surface
-
-        border.width: 1
-        border.color: theme.borderSubtle
-
-        radius: theme.radiusPanel
-    }
-
-    component StatusPill: Rectangle {
-        id: badge
-
-        required property string text
-        property string tone: "normal"
-
-        implicitWidth: badgeText.implicitWidth + 18
-        implicitHeight: 24
-
-        radius: theme.radiusCtl
-
-        color: tone === "ok"
-               ? theme.okBg
-               : tone === "warn"
-                 ? theme.warnBg
-                 : tone === "info"
-                   ? theme.infoBg
-                   : theme.surfaceSubtle
-
-        Caption {
-            id: badgeText
-
-            anchors.centerIn: parent
-
-            text: badge.text
-
-            color: badge.tone === "ok"
-                   ? theme.ok
-                   : badge.tone === "warn"
-                     ? theme.warn
-                     : badge.tone === "info"
-                       ? theme.info
-                       : theme.textSecondary
-        }
-    }
-
-    component Metric: ColumnLayout {
-        id: metric
-
-        required property string label
-        required property string value
-
-        property bool emphasized: false
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.minimumWidth: 0
-
-        spacing: 5
-
-        Caption {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            text: metric.label
-            elide: Text.ElideRight
-        }
-
-        Label {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            text: metric.value
-
-            color: metric.emphasized
-                   ? theme.accent
-                   : theme.textPrimary
-
-            font.pixelSize: theme.fMetric
-            font.weight: Font.DemiBold
-
-            minimumPixelSize: theme.fCaption
-            fontSizeMode: Text.HorizontalFit
-
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-        }
-    }
-
-    component MetricDivider: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.preferredHeight: 42
-
-        color: theme.borderSubtle
-    }
-
-    component SectionLabel: RowLayout {
-        id: section
-
-        required property string title
-        property string detail: ""
-
-        Layout.fillWidth: true
-
-        spacing: 12
-
-        Heading {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            text: section.title
-            elide: Text.ElideRight
-        }
-
-        Caption {
-            visible: section.detail.length > 0
-            text: section.detail
-        }
-    }
-
-    component WorkspaceTab: TabButton {
-        id: tab
-
-        property bool completed: false
-        property bool secondary: false
-
-        implicitHeight: secondary ? theme.tabHeight : 44
-
-        leftPadding: secondary ? 14 : 17
-        rightPadding: secondary ? 14 : 17
-
-        hoverEnabled: true
-
-        contentItem: Row {
-            spacing: 6
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-
-                text: tab.text
-
-                color: tab.checked
-                       ? theme.accent
-                       : theme.textSecondary
-
-                font.pixelSize: theme.fControl
-
-                font.weight: tab.checked
-                             ? Font.DemiBold
-                             : Font.Normal
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: theme.motionOn ? (theme.motionHover || theme.dur1) : 0
-                    }
-                }
-
-                textFormat: Text.PlainText
-                verticalAlignment: Text.AlignVCenter
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-
-                visible: tab.completed && !tab.secondary
-
-                width: 5
-                height: 5
-
-                radius: 3
-                color: theme.ok
-            }
-        }
-
-        background: Rectangle {
-            color: tab.down
-                   ? theme.surfacePressed
-                   : tab.hovered
-                     ? theme.surfaceHover
-                     : theme.transparent
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: theme.motionOn ? (theme.motionHover || theme.dur1) : 0
-                }
-            }
-
-            border.width: tab.visualFocus ? 1 : 0
-            border.color: theme.focus
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-
-                height: theme.indicatorHeight
-                radius: theme.indicatorRadius
-
-                visible: opacity > 0.01
-                opacity: tab.checked ? 1 : 0
-                scale: tab.checked ? 1 : 0.6
-                transformOrigin: Item.Bottom
-                color: theme.accentTop
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: theme.motionOn ? (theme.motionState || theme.dur2) : 0
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-        }
-    }
 
     // 无大背景卡片的折叠参数组。
     // 只有原有持久化分组才调用 savePanel。
@@ -1227,111 +772,8 @@ ApplicationWindow {
         Rule {}
     }
 
-    component WorkspaceSheet: Flickable {
-        id: sheet
 
-        property int inset: 20
-        property int sectionSpacing: 18
 
-        default property alias entries: sheetBody.data
-
-        clip: true
-
-        contentWidth: width
-        contentHeight: sheetBody.implicitHeight + 2 * inset
-
-        boundsBehavior: Flickable.StopAtBounds
-
-        flickableDirection: Flickable.VerticalFlick
-
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-        }
-
-        ColumnLayout {
-            id: sheetBody
-
-            x: sheet.inset
-            y: sheet.inset
-
-            width: Math.max(
-                0,
-                sheet.width - 2 * sheet.inset - 5
-            )
-
-            spacing: sheet.sectionSpacing
-        }
-    }
-
-    component ReadOnlyText: ScrollView {
-        id: textScroll
-
-        property alias text: textArea.text
-        property alias editor: textArea
-
-        clip: true
-
-        contentWidth: availableWidth
-
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-
-        TextArea {
-            id: textArea
-
-            width: textScroll.availableWidth
-
-            readOnly: true
-            selectByMouse: true
-
-            wrapMode: TextEdit.Wrap
-            textFormat: TextEdit.PlainText
-
-            padding: 12
-
-            color: theme.textPrimary
-            font.pixelSize: theme.fBody
-
-            background: Rectangle {
-                color: theme.surfaceSubtle
-                radius: theme.radiusCtl
-            }
-        }
-    }
-
-    component InlineNotice: Rectangle {
-        id: notice
-
-        required property string message
-        property bool warning: false
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-
-        implicitHeight: noticeLabel.implicitHeight + 22
-
-        radius: theme.radiusCtl
-        color: warning ? theme.warnBg : theme.infoBg
-
-        Label {
-            id: noticeLabel
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-
-            text: notice.message
-
-            color: notice.warning ? theme.warn : theme.info
-
-            font.pixelSize: theme.fCaption
-            textFormat: Text.PlainText
-
-            wrapMode: Text.Wrap
-        }
-    }
 
     component StrategyNotice: Rectangle {
         id: strategyNotice
@@ -2047,7 +1489,7 @@ ApplicationWindow {
                                 visible: win.p.mode === "A"
                                          && !!win.p.demand_reduce
 
-                                Slider {
+                                LgSlider {
                                     id: reductionSlider
 
                                     Layout.fillWidth: true

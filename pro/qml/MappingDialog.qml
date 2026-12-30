@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Dialog {
     id: dlg
@@ -754,7 +755,7 @@ Dialog {
         color: theme.borderSubtle
     }
 
-    component ChoiceBox: ComboBox {
+    component ChoiceBox: LgCombo {
         id: choiceBox
 
         implicitHeight: theme.inputHeight
@@ -809,7 +810,7 @@ Dialog {
         }
     }
 
-    component CompactCheck: CheckBox {
+    component CompactCheck: LgCheck {
         id: compactCheck
 
         font.pixelSize: theme.fControl
@@ -842,7 +843,7 @@ Dialog {
         }
     }
 
-    component FormatRadio: RadioButton {
+    component FormatRadio: LgRadio {
         id: formatRadio
 
         property string formatValue: ""
@@ -1146,7 +1147,7 @@ Dialog {
                     font.weight: Font.DemiBold
                 }
 
-                CheckBox {
+                LgCheck {
                     id: rowLoadCheck
 
                     anchors.centerIn: parent
@@ -1663,7 +1664,7 @@ Dialog {
                         color: theme.textSecondary
                     }
 
-                    SpinBox {
+                    LgSpin {
                         id: headerSpin
 
                         Layout.preferredWidth: 108
@@ -1725,7 +1726,7 @@ Dialog {
                         running: visible
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: dlg.readFailed ? "重试" : "刷新列名"
 
                         variant: "secondary"
@@ -2098,7 +2099,7 @@ Dialog {
                                 wrapMode: Text.Wrap
                             }
 
-                            LgBtn {
+                            LgButton {
                                 Layout.alignment: Qt.AlignLeft
 
                                 text: "查看示例"
@@ -2242,7 +2243,7 @@ Dialog {
                                     }
                                 }
 
-                                LgBtn {
+                                LgButton {
                                     Layout.fillWidth: true
 
                                     text: dlg.pickingLoads
@@ -2391,7 +2392,7 @@ Dialog {
 
                             spacing: 10
 
-                            TextField {
+                            LgTextField {
                                 id: columnSearch
 
                                 Layout.fillWidth: true
@@ -2524,7 +2525,7 @@ Dialog {
                                 Layout.preferredWidth: 1
                             }
 
-                            LgBtn {
+                            LgButton {
                                 visible: !dlg.pickingLoads
 
                                 text: "查看原始数据"
@@ -2543,7 +2544,7 @@ Dialog {
                                     "按工作表原始列顺序查看已读取的样例数据。"
                             }
 
-                            LgBtn {
+                            LgButton {
                                 visible: dlg.pickingLoads
 
                                 text: "完成选择"
@@ -2766,7 +2767,7 @@ Dialog {
                                         color: theme.textSecondary
                                     }
 
-                                    LgBtn {
+                                    LgButton {
                                         Layout.alignment: Qt.AlignHCenter
 
                                         text: "清除筛选"
@@ -2924,7 +2925,7 @@ Dialog {
 
                                         spacing: 8
 
-                                        LgBtn {
+                                        LgButton {
                                             text: "重试"
 
                                             variant: "primary"
@@ -2934,7 +2935,7 @@ Dialog {
                                             onClicked: dlg.refreshColumns()
                                         }
 
-                                        LgBtn {
+                                        LgButton {
                                             text: "跳过此文件"
 
                                             variant: "secondary"
@@ -2949,7 +2950,7 @@ Dialog {
                                                 + "继续处理下一个文件。"
                                         }
 
-                                        LgBtn {
+                                        LgButton {
                                             text: "取消全部"
 
                                             variant: "ghost"
@@ -3092,7 +3093,7 @@ Dialog {
                         ToolTip.text: text
                     }
 
-                    LgBtn {
+                    LgButton {
                         visible: dlg.missingField.length > 0
                                  && dlg.hasColumns
 
@@ -3139,7 +3140,7 @@ Dialog {
                         ToolTip.text: dlg.backendNotes
                     }
 
-                    LgBtn {
+                    LgButton {
                         visible: dlg.backendNotes.length > 0
 
                         text: "查看提示"
@@ -3232,7 +3233,7 @@ Dialog {
 
                     spacing: 8
 
-                    LgBtn {
+                    LgButton {
                         text: "智能识别"
 
                         variant: "secondary"
@@ -3242,7 +3243,7 @@ Dialog {
                         onClicked: dlg.api.recognize()
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "上次配置"
 
                         variant: "secondary"
@@ -3252,7 +3253,7 @@ Dialog {
                         onClicked: dlg.api.useLast()
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "撤销上次映射"
 
                         variant: "ghost"
@@ -3274,7 +3275,7 @@ Dialog {
                         Layout.fillWidth: true
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "跳过此文件"
 
                         variant: "ghost"
@@ -3289,7 +3290,7 @@ Dialog {
                             + "继续处理下一个文件。"
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "取消全部"
 
                         variant: "secondary"
@@ -3297,7 +3298,7 @@ Dialog {
                         onClicked: dlg.cancelAll()
                     }
 
-                    LgBtn {
+                    LgButton {
                         Layout.preferredWidth: 104
 
                         text: "确认"
@@ -3738,7 +3739,7 @@ Dialog {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
 
                     variant: "primary"
@@ -3861,7 +3862,7 @@ Dialog {
                 }
             }
 
-            LgBtn {
+            LgButton {
                 Layout.alignment: Qt.AlignRight
 
                 text: "知道了"

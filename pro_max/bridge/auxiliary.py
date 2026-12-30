@@ -8,7 +8,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Property, Signal, Slot
 
-from pro_max.dialog_models import (
+from pro_max.model.dialog_models import (
     PVFeedbackModel,
     ProfessionalModeModel,
     PVMonthMatchModel,

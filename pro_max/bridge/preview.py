@@ -27,13 +27,13 @@ from PySide6.QtGui import (
     QGuiApplication,
 )
 
-from pro_max.preview_model import (
+from pro_max.model.preview_model import (
     PreviewSession,
     RENDER_FIELDS,
     capacity_value,
     multiplier_value,
 )
-from pro_max.preview_jobs import (
+from pro_max.model.preview_jobs import (
     build_plan,
     calculate_demand,
     clean_asset,
@@ -50,7 +50,7 @@ from pro_max.imaging.preview_queue import (
     PreviewImageBank,
     PreviewQueue,
 )
-from pro_max.ui_logic import (
+from pro_max.model.ui_logic import (
     read_json,
     update_recent,
     write_json,

@@ -18,7 +18,7 @@ from pro.main_support import (
     initial_output_dir,
     read_config_candidate,
 )
-from pro.pipeline.batch_policy import (
+from services.batch_policy import (
     extract_table_number_fallback,
     mapping_timeout_seconds,
     resolve_worker_plan,

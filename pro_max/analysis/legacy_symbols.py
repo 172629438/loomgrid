@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Ultra v3.2.10 分析层残留符号（迁移补全 · 2026-12-25）。
+"""Ultra v3.2.10 分析层迁移补全符号（2026-12-25 迁入；2026-12-30 由 ultra_legacy 更名）。
 
 `UltraAPI` 找不到的几个符号还只存在于 `apps/负荷曲线批量生成Ultra.py`
 （`_compute_data_health_score` / `_recommend_display_params` / `estimate_dr_revenue` /

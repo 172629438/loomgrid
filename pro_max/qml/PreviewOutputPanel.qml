@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 ScrollView {
     id: root
@@ -245,7 +246,7 @@ ScrollView {
         ToolTip.text: text
     }
 
-    component PanelInput: TextField {
+    component PanelInput: LgTextField {
         id: inputControl
 
         property bool invalid: false
@@ -296,7 +297,7 @@ ScrollView {
         }
     }
 
-    component Choice: ComboBox {
+    component Choice: LgCombo {
         id: choice
 
         Layout.fillWidth: true
@@ -508,7 +509,7 @@ ScrollView {
                 onActivated: root.b.setOutputDir(currentText)
             }
 
-            CheckBox {
+            LgCheck {
                 id: classify
 
                 Layout.fillWidth: true

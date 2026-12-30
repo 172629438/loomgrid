@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 ScrollView {
     id: root
@@ -281,7 +282,7 @@ ScrollView {
         }
     }
 
-    component PanelComboBox: ComboBox {
+    component PanelComboBox: LgCombo {
         id: control
 
         Layout.fillWidth: true
@@ -332,7 +333,7 @@ ScrollView {
         }
     }
 
-    component ValueField: TextField {
+    component ValueField: LgTextField {
         id: control
 
         Layout.fillWidth: true
@@ -699,7 +700,7 @@ ScrollView {
 
                 spacing: theme.sp2
 
-                CheckBox {
+                LgCheck {
                     id: billEnabled
 
                     Layout.fillWidth: true
@@ -936,7 +937,7 @@ ScrollView {
 
                     onClicked: demandMenu.popup()
 
-                    Menu {
+                    LgMenu {
                         id: demandMenu
 
                         y: demand.height
@@ -963,7 +964,7 @@ ScrollView {
                             border.color: theme.border
                         }
 
-                        MenuItem {
+                        LgMenuItem {
                             id: demandCurrent
 
                             implicitHeight: theme.rowHeight
@@ -987,7 +988,7 @@ ScrollView {
                             )
                         }
 
-                        MenuItem {
+                        LgMenuItem {
                             id: demandSelected
 
                             implicitHeight: theme.rowHeight
@@ -1011,7 +1012,7 @@ ScrollView {
                             )
                         }
 
-                        MenuItem {
+                        LgMenuItem {
                             id: demandAll
 
                             implicitHeight: theme.rowHeight

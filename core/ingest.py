@@ -1542,6 +1542,13 @@ def _translate_error(exc_type, exc_msg):
         return "数据索引不匹配，可能是日期或时间列存在重复值"
     if "no numeric data" in str(exc_msg).lower():
         return "未找到可绘制的数值数据，请检查负荷列"
+    # 旧版 v2.3 _translate_error：绘图子进程被系统强制终止时给出可操作提示
+    # （内存/提交内存不足；psutil.available 看不到 Windows CommitLimit）。
+    if "BrokenProcessPool" in str_type or "terminated abruptly" in str(exc_msg):
+        return ("绘图子进程被系统强制终止：内存/提交内存不足。"
+                "请降低「绘图进程数」，或把虚拟内存（页文件）改为系统托管")
+    if "页面文件太小" in str(exc_msg):
+        return "系统提交内存耗尽（页文件太小），请加大虚拟内存后重试"
     return f"发生错误：{exc_msg}"
 
 def _mapping_is_long_shape(mapping):

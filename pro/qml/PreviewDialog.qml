@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import "../../qml_kit"
 
 ApplicationWindow {
     id: root
@@ -981,7 +982,7 @@ ApplicationWindow {
         color: theme.borderSubtle
     }
 
-    component Field: TextField {
+    component Field: LgTextField {
         id: field
 
         implicitHeight: theme.inputHeight
@@ -1029,7 +1030,7 @@ ApplicationWindow {
         }
     }
 
-    component Choice: ComboBox {
+    component Choice: LgCombo {
         implicitHeight: theme.controlHeight
 
         font.pixelSize: root.px(theme.fControl, 13)
@@ -1039,7 +1040,7 @@ ApplicationWindow {
         wheelEnabled: false
     }
 
-    component Check: CheckBox {
+    component Check: LgCheck {
         implicitHeight: theme.controlHeight
 
         font.pixelSize: root.px(theme.fControl, 13)
@@ -2299,7 +2300,7 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        CheckBox {
+                                        LgCheck {
                                             id: rowCheck
 
                                             Layout.preferredWidth: 25
@@ -2576,13 +2577,13 @@ ApplicationWindow {
 
                                         onClicked: selectionMenu.open()
 
-                                        Menu {
+                                        LgMenu {
                                             id: selectionMenu
 
                                             y: -height - 5
                                             width: 196
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "全选"
 
                                                 onTriggered: root.run(
@@ -2590,7 +2591,7 @@ ApplicationWindow {
                                                 )
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "全不选"
 
                                                 onTriggered: root.run(
@@ -2598,7 +2599,7 @@ ApplicationWindow {
                                                 )
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "↩ 恢复勾选"
 
                                                 onTriggered: root.run(
@@ -2613,7 +2614,7 @@ ApplicationWindow {
 
                                             MenuSeparator {}
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "按表号多选..."
 
                                                 onTriggered: root.openAssets()
@@ -2807,7 +2808,7 @@ ApplicationWindow {
 
                                         onClicked: chartMenu.open()
 
-                                        Menu {
+                                        LgMenu {
                                             id: chartMenu
 
                                             x: chartMenuButton.width - width
@@ -2815,7 +2816,7 @@ ApplicationWindow {
 
                                             width: 224
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "适应窗口"
 
                                                 enabled: root.chartReady
@@ -2826,7 +2827,7 @@ ApplicationWindow {
                                                 }
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: root.settingsExpanded
                                                       && !root.exportView
                                                     ? "收起设置"
@@ -2835,7 +2836,7 @@ ApplicationWindow {
                                                 onTriggered: root.toggleSettings()
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: root.inspectionExpanded
                                                     ? "折叠数据检查区"
                                                     : "展开数据检查区"
@@ -2850,7 +2851,7 @@ ApplicationWindow {
 
                                             MenuSeparator {}
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "快捷键说明"
 
                                                 onTriggered: root.info(
@@ -3752,7 +3753,7 @@ ApplicationWindow {
 
                                         onClicked: peakMenu.open()
 
-                                        Menu {
+                                        LgMenu {
                                             id: peakMenu
 
                                             y: peakButton.height + 4
@@ -3761,7 +3762,7 @@ ApplicationWindow {
                                                 184, peakButton.width
                                             )
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "应用至当前分组"
 
                                                 enabled: root.hasCurrent
@@ -3773,7 +3774,7 @@ ApplicationWindow {
                                                 }
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "应用至勾选分组"
 
                                                 onTriggered: {
@@ -3783,7 +3784,7 @@ ApplicationWindow {
                                                 }
                                             }
 
-                                            MenuItem {
+                                            LgMenuItem {
                                                 text: "应用至全部分组"
 
                                                 onTriggered: {
@@ -4617,14 +4618,14 @@ ApplicationWindow {
 
                         onClicked: dataMenu.open()
 
-                        Menu {
+                        LgMenu {
                             id: dataMenu
 
                             y: -height - 7
 
                             width: 270
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "扫描摘要"
 
                                 onTriggered: root.run("summary")
@@ -4632,7 +4633,7 @@ ApplicationWindow {
 
                             MenuSeparator {}
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "导出中间宽表 (检查数据透视)"
 
                                 enabled: root.v.index >= 0

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import ".."
+import "../../../qml_kit"
 
 ApplicationWindow {
     id: host
@@ -768,7 +769,7 @@ ApplicationWindow {
                         }
                     }
 
-                    TextField {
+                    LgTextField {
                         id: inputField
 
                         Layout.fillWidth: true
@@ -811,7 +812,7 @@ ApplicationWindow {
                         onAccepted: messageDialog.submit()
                     }
 
-                    ComboBox {
+                    LgCombo {
                         id: choiceField
 
                         Layout.fillWidth: true

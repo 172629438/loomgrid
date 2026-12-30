@@ -23,7 +23,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QDesktopServices
 
-from ..dialog_sessions import (
+from ..model.dialog_sessions import (
     DialogTools,
     ExportSession,
     MappingSession,

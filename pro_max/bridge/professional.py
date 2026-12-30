@@ -1208,7 +1208,7 @@ class ProfessionalBridge(QObject):
         if model is None or not data:
             return
         try:
-            from pro_max.professional.extra_actions4 import apply_pv_match
+            from pro_max.professional.actions_extended import apply_pv_match
 
             n = apply_pv_match(model, data.get("dates") or [], data.get("values"), result)
             if n:
@@ -1220,9 +1220,9 @@ class ProfessionalBridge(QObject):
     def importPvMatch(self, url) -> None:
         """G-13：选 PV 文件 → 读表 → 开 PVMonthMatchDialog（Ultra _on_import_pv 的流程）。"""
         try:
-            from pro_max.dialog_models import PVMonthMatchModel
+            from pro_max.model.dialog_models import PVMonthMatchModel
             from pro_max.analysis.month_keys import year_month_key
-            from pro_max.professional.extra_actions4 import _payload_path, _read_pv_table
+            from pro_max.professional.actions_extended import _payload_path, _read_pv_table
 
             url_text = url.toString() if hasattr(url, "toString") else str(url)
             path = _payload_path({"url": url_text})
@@ -1274,7 +1274,7 @@ class ProfessionalBridge(QObject):
         return self._auxiliary
 
     def _make_mode_dialog(self):
-        from pro_max.dialog_models import ProfessionalModeModel
+        from pro_max.model.dialog_models import ProfessionalModeModel
         ctx = self._aux_context()
         if ctx is None:
             return None
@@ -1331,7 +1331,7 @@ class ProfessionalBridge(QObject):
 
     def _make_simulation_dialog(self):
         try:
-            from pro_max.dialog_models import SimulationConfigModel
+            from pro_max.model.dialog_models import SimulationConfigModel
             from pro_max.bridge.auxiliary import SimulationSession
         except Exception:
             return None
@@ -1350,7 +1350,7 @@ class ProfessionalBridge(QObject):
 
     def _make_feedback_dialog(self):
         try:
-            from pro_max.dialog_models import PVFeedbackModel
+            from pro_max.model.dialog_models import PVFeedbackModel
         except Exception:
             return None
         monthly = self._monthly_dialog_data()

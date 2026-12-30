@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import ".."
+import "../../../qml_kit"
 
 AuxiliaryWindow {
     id: root
@@ -247,7 +249,7 @@ AuxiliaryWindow {
 
                                 spacing: theme.sp1
 
-                                CheckBox {
+                                LgCheck {
                                     id: includeCheck
 
                                     implicitHeight: theme.controlHeight

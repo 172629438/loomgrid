@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 RunPanelWindow {
     id: root
@@ -673,7 +674,7 @@ RunPanelWindow {
         }
     }
 
-    component FormatChoice: RadioButton {
+    component FormatChoice: LgRadio {
         id: formatChoice
 
         Layout.fillWidth: true
@@ -708,7 +709,7 @@ RunPanelWindow {
         ToolTip.text: text
     }
 
-    component FieldCombo: ComboBox {
+    component FieldCombo: LgCombo {
         id: fieldCombo
 
         property bool invalid: false
@@ -971,7 +972,7 @@ RunPanelWindow {
             elide: Text.ElideRight
         }
 
-        RadioButton {
+        LgRadio {
             id: singleRole
 
             anchors.centerIn: parent
@@ -1008,7 +1009,7 @@ RunPanelWindow {
                             + "”设为" + roleCell.labelText
         }
 
-        CheckBox {
+        LgCheck {
             id: multipleRole
 
             anchors.centerIn: parent
@@ -1774,7 +1775,7 @@ RunPanelWindow {
                                         color: root.ink
                                     }
 
-                                    SpinBox {
+                                    LgSpin {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
@@ -2115,7 +2116,7 @@ RunPanelWindow {
 
                                     spacing: 10
 
-                                    TextField {
+                                    LgTextField {
                                         id: columnSearch
 
                                         Layout.fillWidth: true
@@ -2202,7 +2203,7 @@ RunPanelWindow {
                                         }
                                     }
 
-                                    CheckBox {
+                                    LgCheck {
                                         id: selectedFilter
 
                                         implicitHeight: root.controlHeight
@@ -2835,7 +2836,7 @@ RunPanelWindow {
                     enabled: !root.busy
                     spacing: 18
 
-                    CheckBox {
+                    LgCheck {
                         implicitHeight: 28
 
                         text: "保存此配置以便下次自动推荐"
@@ -2850,7 +2851,7 @@ RunPanelWindow {
                         ToolTip.text: "保存本次映射，用于以后自动推荐。"
                     }
 
-                    CheckBox {
+                    LgCheck {
                         visible: !!root.v.multiSheet
 
                         implicitHeight: 28
@@ -2863,7 +2864,7 @@ RunPanelWindow {
                         }
                     }
 
-                    CheckBox {
+                    LgCheck {
                         visible: !!root.v.batchMultiFile
 
                         implicitHeight: 28

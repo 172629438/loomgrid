@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Dialog {
     id: root
@@ -193,7 +194,7 @@ Dialog {
                     text: "目标年份"
                 }
 
-                ComboBox {
+                LgCombo {
                     Layout.preferredWidth: 180
                     Layout.preferredHeight: theme.controlHeight
 
@@ -213,7 +214,7 @@ Dialog {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "自动推荐"
 
                     onClicked: {
@@ -227,7 +228,7 @@ Dialog {
                 Layout.fillWidth: true
                 spacing: 10
 
-                CheckBox {
+                LgCheck {
                     text: "全部缺失月份使用平均曲线"
 
                     checked: !!root.draft.averageAll
@@ -412,7 +413,7 @@ Dialog {
                                         }
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         id: strategy
 
                                         Layout.fillWidth: true
@@ -440,7 +441,7 @@ Dialog {
                                         }
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         Layout.preferredWidth: 148
                                         Layout.minimumWidth: 148
                                         Layout.preferredHeight: theme.controlHeight
@@ -612,7 +613,7 @@ Dialog {
 
             spacing: 10
 
-            LgBtn {
+            LgButton {
                 text: "恢复原始数据"
 
                 enabled: !!root.bridge.state.simulated
@@ -624,13 +625,13 @@ Dialog {
                 Layout.fillWidth: true
             }
 
-            LgBtn {
+            LgButton {
                 text: "取消"
 
                 onClicked: root.reject()
             }
 
-            LgBtn {
+            LgButton {
                 text: "确定"
 
                 onClicked: {
@@ -707,13 +708,13 @@ Dialog {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
 
                     onClicked: restoreConfirm.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "确定"
 
                     onClicked: {

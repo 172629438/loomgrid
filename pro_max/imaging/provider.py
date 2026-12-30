@@ -13,6 +13,7 @@ from PySide6.QtQuick import QQuickImageProvider
 
 class PreviewImageProvider(QQuickImageProvider):
     NAME = 'lgpreview'
+    CAPACITY = 64   # 内存里保留多少张 PNG；PreviewScheduler 的缓存上限与它同源
 
     def __init__(self):
         super().__init__(QQuickImageProvider.ImageType.Image)
@@ -22,7 +23,7 @@ class PreviewImageProvider(QQuickImageProvider):
         """存一张 PNG 字节，返回 key（LRU 上限 64 张）。"""
         key = hashlib.sha1(png).hexdigest()[:16]
         self._store[key] = png
-        while len(self._store) > 64:
+        while len(self._store) > self.CAPACITY:
             self._store.pop(next(iter(self._store)))
         return key
 

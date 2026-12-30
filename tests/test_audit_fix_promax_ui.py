@@ -343,9 +343,9 @@ def test_production_dispatch_without_strategy_reports_bridge_error(qt_app):
 
 def test_feedback_dialog_uses_model_work_data_minutes_and_matches_action(qt_app):
     from pro_max.bridge.professional import ProfessionalBridge
-    from pro_max.dialog_models import PVFeedbackModel
+    from pro_max.model.dialog_models import PVFeedbackModel
     from pro_max.professional.actions import run_action
-    from pro_max.professional.extra_actions4 import bind_pv_feedback
+    from pro_max.professional.actions_extended import bind_pv_feedback
     from pro_max.professional.model import ProfessionalModel
 
     services = _stub_services()
@@ -418,7 +418,7 @@ def test_feedback_dialog_merges_assets_sharing_one_month(qt_app):
 
 def test_simulation_dialog_maps_asset_prefixed_months_and_years(qt_app):
     from pro_max.bridge.professional import ProfessionalBridge
-    from pro_max.dialog_models import ALL_YEARS
+    from pro_max.model.dialog_models import ALL_YEARS
     from pro_max.professional.model import ProfessionalModel
 
     services = _stub_services()
@@ -456,7 +456,7 @@ def test_simulation_dialog_maps_asset_prefixed_months_and_years(qt_app):
 
 
 def test_pv_month_match_model_handles_dash_asset_and_slash_month():
-    from pro_max.dialog_models import PVMonthMatchModel
+    from pro_max.model.dialog_models import PVMonthMatchModel
 
     model = PVMonthMatchModel(["A-1|2025-01"], ["2025/01"])
     assert model.confirm([True]) == {"A-1|2025-01": "2025/01"}

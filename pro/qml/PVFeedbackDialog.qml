@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Dialog {
     id: root
@@ -102,7 +103,7 @@ Dialog {
                 text: "选择月份"
             }
 
-            ComboBox {
+            LgCombo {
                 id: monthSelector
 
                 Layout.preferredWidth: 160
@@ -351,7 +352,7 @@ Dialog {
                 Layout.fillWidth: true
             }
 
-            LgBtn {
+            LgButton {
                 text: "确定"
 
                 onClicked: root.accept()

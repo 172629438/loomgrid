@@ -10,14 +10,14 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from pro_max.preview_model import (
+from pro_max.model.preview_model import (
     GroupInfo,
     GroupSelection,
     GroupSettings,
     PreviewSession,
     multiplier_value,
 )
-from pro_max.preview_jobs import (
+from pro_max.model.preview_jobs import (
     build_plan,
     calculate_demand,
     clean_asset,

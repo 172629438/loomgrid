@@ -139,7 +139,7 @@ def build_professional_services():
     from pro_max.analysis.mpc import MPCConfig, MPCController
     from pro_max.analysis.risk import run_monte_carlo
     from pro_max.analysis.curve_fit import compute_fitted_curves
-    from pro_max.analysis.ultra_legacy import XFMR_POWER_FACTOR
+    from pro_max.analysis.legacy_symbols import XFMR_POWER_FACTOR
     from pro_max.professional.economics import economic_summary
     from core.periods import _segment_periods
     from core.spaces import compute_segmented_spaces
@@ -173,7 +173,7 @@ def build_professional_services():
     )
 
     # G-05 续：三个额外 action（sensitivity / peakCompare / cycle）
-    from pro_max.professional.extra_actions import (
+    from pro_max.professional.actions_extended import (
         bind_cycle,
         bind_peak_compare,
         bind_sensitivity,
@@ -184,7 +184,7 @@ def build_professional_services():
     bind_cycle(services)
 
     # G-05 续二：批 A —— demandReduction / algorithmCompare / scenarioCompare / htmlReport
-    from pro_max.professional.extra_actions2 import (
+    from pro_max.professional.actions_extended import (
         bind_algorithm_compare,
         bind_demand_reduction,
         bind_html_report,
@@ -197,7 +197,7 @@ def build_professional_services():
     bind_html_report(services)
 
     # G-05 续三：批 B —— optimization / milp / simulation / pareto
-    from pro_max.professional.extra_actions3 import (
+    from pro_max.professional.actions_extended import (
         bind_milp,
         bind_optimization,
         bind_pareto,
@@ -210,7 +210,7 @@ def build_professional_services():
     bind_pareto(services)
 
     # G-05 续四：批 C —— battery / deviceCompare / pvFeedback / importPv
-    from pro_max.professional.extra_actions4 import (
+    from pro_max.professional.actions_extended import (
         bind_battery,
         bind_device_compare,
         bind_import_price,

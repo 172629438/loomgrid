@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import ".."
+import "../../../qml_kit"
 
 AuxiliaryWindow {
     id: root
@@ -47,7 +49,7 @@ AuxiliaryWindow {
     }
 
     // 每个分析场景将选项与对应说明组合为一个选择区域。
-    component ModeOption: RadioButton {
+    component ModeOption: LgRadio {
         id: option
 
         required property string description

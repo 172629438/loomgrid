@@ -2,7 +2,7 @@
 """Ultra 残留符号迁移的回归（2026-12-26）：告警静默 / 批量项目。"""
 from __future__ import annotations
 
-from pro_max.analysis.ultra_legacy import (
+from pro_max.analysis.legacy_symbols import (
     _cleanup_orphan_tempfiles,
     batch_process_projects,
     is_warning_muted,

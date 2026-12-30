@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as NativeDialogs
+import "../../qml_kit"
 
 RunPanelWindow {
     id: root
@@ -217,7 +218,7 @@ RunPanelWindow {
         textFormat: Text.PlainText
     }
 
-    component GridCheckBox: CheckBox {
+    component GridCheckBox: LgCheck {
         width: 28
         height: 28
 
@@ -860,7 +861,7 @@ RunPanelWindow {
                 verticalAlignment: Text.AlignVCenter
             }
 
-            TextField {
+            LgTextField {
                 id: directory
 
                 Layout.fillWidth: true
@@ -920,17 +921,17 @@ RunPanelWindow {
 
                 onClicked: folderMenu.open()
 
-                Menu {
+                LgMenu {
                     id: folderMenu
 
                     y: folderMenuButton.height + 4
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "新建文件夹"
                         onTriggered: root.beginNewFolder()
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "打开文件夹"
 
                         onTriggered: {
@@ -960,12 +961,12 @@ RunPanelWindow {
 
                 onClicked: selectionMenu.open()
 
-                Menu {
+                LgMenu {
                     id: selectionMenu
 
                     y: selectionButton.height + 4
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "全选"
 
                         onTriggered: {
@@ -976,7 +977,7 @@ RunPanelWindow {
                         }
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "全不选"
 
                         onTriggered: {
@@ -987,7 +988,7 @@ RunPanelWindow {
                         }
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "反选"
 
                         onTriggered: {
@@ -1048,7 +1049,7 @@ RunPanelWindow {
                 color: root.line
             }
 
-            CheckBox {
+            LgCheck {
                 id: customFilter
 
                 Layout.preferredHeight: root.controlHeight
@@ -1483,7 +1484,7 @@ RunPanelWindow {
 
                     // 只在编辑时显示，不创建逐行常驻 TextField。
                     // 使用固定行高和 ListView.originY 计算可视区中的位置。
-                    TextField {
+                    LgTextField {
                         id: cellEditor
 
                         property bool editing: false
@@ -1766,7 +1767,7 @@ RunPanelWindow {
                       : "输入容量值（留空表示删除容量）:"
             }
 
-            TextField {
+            LgTextField {
                 id: batchInput
 
                 Layout.fillWidth: true
@@ -1885,7 +1886,7 @@ RunPanelWindow {
                 color: root.ink
             }
 
-            TextField {
+            LgTextField {
                 id: folderName
 
                 Layout.fillWidth: true

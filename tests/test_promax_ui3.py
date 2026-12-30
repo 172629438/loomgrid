@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import Mock
 
-from pro_max.dialog_sessions import (
+from pro_max.model.dialog_sessions import (
     DialogTools,
     ExportSession,
     MappingSession,

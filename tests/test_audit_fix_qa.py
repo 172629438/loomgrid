@@ -618,11 +618,11 @@ def test_run_all_tests_env_hints_cover_missing_sample_messages():
 
 def test_docs_version_and_counts():
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert "Pro-v0.8%20Beta" in readme
-    assert "Pro%20Max-v0.8%20Beta" in readme
-    assert "Pro-v0.7%20Beta" not in readme
-    assert "v0.7 仍在 Beta 阶段" not in readme
-    assert "v0.8 仍在 Beta 阶段" in readme
+    assert "Pro-v0.9%20Beta" in readme
+    assert "Pro%20Max-v0.9%20Beta" in readme
+    assert "Pro-v0.8%20Beta" not in readme
+    assert "v0.8 仍在 Beta 阶段" not in readme
+    assert "v0.9 仍在 Beta 阶段" in readme
 
     changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "`loomgrid-algos 3.2.5` = 算法包版本" in changelog

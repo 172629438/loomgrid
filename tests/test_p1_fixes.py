@@ -29,7 +29,7 @@ def _summary(asset, month, file_path, sheet="Sheet1"):
 
 class UiLogicBillingDefaultsTests(unittest.TestCase):
     def test_defaults_has_last_billing(self):
-        from pro_max.ui_logic import defaults
+        from pro_max.model.ui_logic import defaults
 
         d = defaults()
         self.assertIn("last_billing_enabled", d)
@@ -38,7 +38,7 @@ class UiLogicBillingDefaultsTests(unittest.TestCase):
         self.assertEqual(d["last_billing_value"], "")
 
     def test_validated_settings_keeps_last_billing(self):
-        from pro_max.ui_logic import validated_settings
+        from pro_max.model.ui_logic import validated_settings
 
         out = validated_settings({
             "last_billing_enabled": True,
@@ -51,7 +51,7 @@ class UiLogicBillingDefaultsTests(unittest.TestCase):
             validated_settings({"last_billing_enabled": "yes"})
 
     def test_quick_preview_restores_billing(self):
-        from pro_max.ui_logic import default_preview_settings
+        from pro_max.model.ui_logic import default_preview_settings
 
         cfg = {"last_billing_enabled": True, "last_billing_value": "900"}
         out = default_preview_settings(3, "/tmp/out", cfg)
@@ -187,7 +187,7 @@ class K8UiModelTests(unittest.TestCase):
         return [s("A", "2025-01"), s("B", "2025-01")]
 
     def _session(self):
-        from pro_max.preview_model import PreviewSession
+        from pro_max.model.preview_model import PreviewSession
 
         return PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
 
@@ -260,7 +260,7 @@ class ConventionsSnapshotMetaTests(unittest.TestCase):
         import json
         import tempfile
 
-        from pro_max import ui_logic as ui
+        from pro_max.model import ui_logic as ui
 
         with tempfile.TemporaryDirectory() as d:
             result = {"output_dir": d, "paths": ["a.png"], "failed": []}
@@ -294,7 +294,7 @@ class ProfessionalOverrideKeyTests(unittest.TestCase):
     """verify-11-14 P0 #2/#4：专业分析的覆盖数据按 asset|month 键，cleaned 优先、否则 resampled。"""
 
     def _session(self):
-        from pro_max.preview_model import PreviewSession
+        from pro_max.model.preview_model import PreviewSession
 
         return PreviewSession(K8UiModelTests._summaries(), {"output_dir": "/tmp/x"})
 

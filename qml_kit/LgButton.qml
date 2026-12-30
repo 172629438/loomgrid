@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 
-// LoomGrid Pro 统一按钮：Fluent 四变体 × 三尺寸，六态齐备。
+// LoomGrid Pro / Pro Max 统一按钮（qml_kit 单一真源）：Fluent 四变体 × 三尺寸，六态齐备。
+// 兼容两套调用：Pro 的 variant/size/busy/hoverActive；Pro Max 的 destructive + Button.highlighted/flat。
 //   rest → hover（底色/描边过渡）→ press（表面压暗 + 内容下沉 1px）
 //   focus-visible（2px 焦点环淡入）· disabled · busy（内嵌旋转指示）
 // 动效只动 transform/opacity（合成器友好），reduced-motion 时 duration 归 0。
@@ -15,12 +16,15 @@ Button {
     // 加载态：显示小圆弧并拒绝重复点击（调用方只改 busy，不用改逻辑）。
     property bool busy: false
 
+    // Pro Max 侧既有写法（原 LgButton）：danger 变体 + 标准 Button.highlighted / flat。
+    property bool destructive: false
+
     // 默认跟随真实指针状态；设计展示页可覆盖此绑定以预览悬停态。
     property bool hoverActive: hovered
 
-    readonly property bool isPrimary: variant === "primary"
-    readonly property bool isGhost: variant === "ghost"
-    readonly property bool isDanger: variant === "danger"
+    readonly property bool isPrimary: variant === "primary" || highlighted
+    readonly property bool isGhost: variant === "ghost" || flat
+    readonly property bool isDanger: variant === "danger" || destructive
 
     readonly property bool isSmall: size === "sm" || size === "md"
 

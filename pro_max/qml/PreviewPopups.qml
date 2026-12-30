@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import "../../qml_kit"
 
 Item {
     id: root
@@ -392,7 +393,7 @@ Item {
         }
     }
 
-    component DialogTextField: TextField {
+    component DialogTextField: LgTextField {
         id: control
 
         Layout.fillWidth: true
@@ -730,7 +731,7 @@ Item {
                         policy: ScrollBar.AsNeeded
                     }
 
-                    delegate: CheckBox {
+                    delegate: LgCheck {
                         id: assetCheck
 
                         required property string modelData
@@ -984,10 +985,24 @@ Item {
         background: Rectangle {
             radius: theme.radiusPanel
 
-            color: theme.surfaceRaised
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.glassPaneTop }
+                GradientStop { position: 1.0; color: theme.glassPaneBottom }
+            }
 
             border.width: 1
-            border.color: theme.border
+            border.color: theme.glassBorder
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: parent.radius
+                anchors.rightMargin: parent.radius
+                height: 1
+                color: theme.glassHighlight
+                opacity: 0.9
+            }
 
             Rectangle {
                 anchors.left: parent.left

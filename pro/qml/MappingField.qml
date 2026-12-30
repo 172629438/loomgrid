@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 ColumnLayout {
     id: root
@@ -26,7 +27,7 @@ ColumnLayout {
         font.pixelSize: theme.fs2
     }
 
-    ComboBox {
+    LgCombo {
         id: combo
 
         Layout.fillWidth: true
@@ -47,7 +48,7 @@ ColumnLayout {
         }
 
         background: Rectangle {
-            radius: theme.rad2
+            radius: theme.radiusCtl
 
             color: root.highlighted
                    ? "#FFF9C4"

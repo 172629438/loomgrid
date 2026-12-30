@@ -65,14 +65,16 @@ class EngineBundle:
         ctx.setContextProperty('theme', theme_map('deep'))
         self.engine.addImageProvider(
             PreviewImageProvider.NAME, self.bridge.image_provider())
+        strategy_cfg = _StrategyConfig()
         install_strategy_bridge(
-            self.engine, _StrategyConfig(),
+            self.engine, strategy_cfg,
             parse_flexible_time=parse_flexible_time,
             fmt_hour=_fmt_hour,
             valid_periods=_valid_periods,
             period_type=PeriodType,
             tariff_db=PROVINCE_TARIFF_DB,
         )
+
         self.warnings = []
         self.engine.warnings.connect(
             lambda ws: [self.warnings.append(x.toString()) for x in ws])

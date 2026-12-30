@@ -8,7 +8,7 @@ from typing import Any
 
 
 _INGEST_MODULES = (
-    "pro_max.analysis.ultra_ingest_extra",
+    "pro_max.analysis.ingest_helpers",
     "pro_max.plot.ultra_ingest",
     "core.ingest",
 )

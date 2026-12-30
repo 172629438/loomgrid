@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""预览图渲染 —— 照抄 Fusion 的 PreviewRenderTask.run（2793-2869），只是不碰 Qt。
+"""Pro Max 预览图渲染 —— 与导出共用同一渲染源（pro_max.plot.ultra_plot._draw_curves_core）。
+
+以前预览走 plotting.curves（Fusion 口径）、导出走 ultra_plot（Ultra 口径）→ 预览与导出
+可能不一致。现在 Pro Max 的预览缩略图与正式导出都走 Ultra 渲染栈，单一来源。
 
 输入：GroupSummary + provider + PlotOptions + 倍率/账单/时段/标题模板
 输出：PNG 字节（交给 PreviewImageProvider 上屏）
@@ -15,7 +18,7 @@ def render_preview_png(summary, provider, plot_options, multiplier=1.0,
                        billing=None, periods=None, title_tpl=''):
     """把某个分组按给定参数画成 PNG 字节。失败抛异常（给调用方显示文案）。"""
     import matplotlib.pyplot as plt
-    from plotting.curves import _draw_curves_core
+    from pro_max.plot import ultra_plot
     from plotting.fonts import _get_cached_font
     from plotting.naming import parse_title_template, generate_default_title
 
@@ -40,8 +43,8 @@ def render_preview_png(summary, provider, plot_options, multiplier=1.0,
                 'sheet': data.get('sheet', ''),
             }
             title = parse_title_template(title_tpl, ctx) if title_tpl else generate_default_title(ctx)
-            _draw_curves_core(ax, data['date_labels'], load_array, data['time_labels'],
-                              title, opts_dict, billing, periods)
+            ultra_plot._draw_curves_core(ax, data['date_labels'], load_array, data['time_labels'],
+                                         title, opts_dict, billing, periods)
             fig.tight_layout()
             buf = io.BytesIO()
             fig.savefig(buf, format='png', dpi=100)

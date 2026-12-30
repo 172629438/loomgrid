@@ -23,7 +23,7 @@ from services.export import generate_report
 
 from pro_max.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro_max.pipeline import stages, workers
-from pro_max.pipeline.cache import ThreadSafeCache
+from services.pipeline.cache import ThreadSafeCache
 from pro_max.pipeline.ultra_provider import get_parser as _ultra_parser
 from services.config import _default_scan_workers
 
@@ -105,6 +105,9 @@ class Runner(QThread):
         self.data_overrides = {}
         # C2-5：orig_idx → 实际落盘路径（报告按组回填用）
         self.paths_by_index = {}
+        # 旧版 v2.3 内存自适应：本轮按 resolve_worker_plan 收敛后的实际并行度
+        self._run_scan_workers = 0
+        self._run_plot_workers = 0
 
     def set_data_overrides(self, overrides):
         """接收预览侧的数据覆盖（已校验；全量替换）。"""
@@ -224,9 +227,32 @@ class Runner(QThread):
         # ---- 2 scan ----
         self._set_state('scanning')
         shared_cache = ThreadSafeCache()
+        # 旧版 v2.3 _adjust_for_memory/_clamp_workers_by_commit：用户配置 → psutil 可用内存
+        # → 超大文件 → Windows 提交内存余量，逐级收敛并行度（与 Pro 共用同一策略函数）。
+        _scanw = _scan_workers(self.config_manager)
+        _plotw = _plot_workers(self.config_manager)
+        try:
+            from services.batch_policy import (
+                available_memory_bytes, maximum_file_size, resolve_worker_plan,
+                windows_commit_free_gb)
+            _plan = resolve_worker_plan(
+                plot_workers=_plotw,
+                scan_workers=_scanw,
+                maximum_size=maximum_file_size(list(self.mappings or {})),
+                huge_file_size=200 * 1024 * 1024,
+                available_bytes=available_memory_bytes(),
+                commit_free_gb=windows_commit_free_gb())
+            for _msg in _plan.messages:
+                self._log(_msg)
+            _plotw = int(_plan.plot_workers)
+            _scanw = int(_plan.scan_workers)
+        except Exception:
+            self._log('并行度自适应失败，沿用配置值')
+        self._run_scan_workers = _scanw
+        self._run_plot_workers = _plotw
         self.summaries, _notes = stages.scan_all(
             self.mappings, shared_cache=shared_cache,
-            workers=_scan_workers(self.config_manager), cancel_event=self._cancel,
+            workers=_scanw, cancel_event=self._cancel,
             log=self._log, progress=None)
         if self.cancelled():
             self._set_state('cancelled')
@@ -471,7 +497,7 @@ class Runner(QThread):
         try:
             paths, failed, _failed_indexed, path_by_index = workers.run_plot_tasks(
                 worker_args, cancel_ev, progress_queue, total,
-                actual_workers=_plot_workers(self.config_manager),
+                actual_workers=self._run_plot_workers or _plot_workers(self.config_manager),
                 log=self._log,
                 progress=lambda c, t: self.progress.emit(c),
                 eta=self.eta.emit,

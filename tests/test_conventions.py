@@ -506,7 +506,7 @@ class K8WiredTests(unittest.TestCase):
         return [s("A", "2025-01"), s("A", "2025-02"), s("B", "2025-01")]
 
     def test_make_billing_regression(self):
-        from pro_max.preview_model import make_billing
+        from pro_max.model.preview_model import make_billing
 
         self.assertEqual(make_billing(123.456), {"type": "capacity", "value": 123.46})
         self.assertEqual(make_billing("200"), {"type": "capacity", "value": 200.0})
@@ -517,7 +517,7 @@ class K8WiredTests(unittest.TestCase):
             make_billing(2e7)
 
     def test_make_billing_transformer_kva(self):
-        from pro_max.preview_model import make_billing
+        from pro_max.model.preview_model import make_billing
 
         self.assertEqual(
             make_billing(capacity_basis="transformer_kva", transformer_kva=1000,
@@ -535,7 +535,7 @@ class K8WiredTests(unittest.TestCase):
             make_billing(100, capacity_basis="bogus")
 
     def test_preview_session_billing_kva_reaches_result(self):
-        from pro_max.preview_model import PreviewSession
+        from pro_max.model.preview_model import PreviewSession
 
         session = PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
         session.settings.apply(
@@ -552,7 +552,7 @@ class K8WiredTests(unittest.TestCase):
         self.assertEqual(out["per_group_billing"], {1: {"type": "capacity", "value": 500.0}})
 
     def test_apply_bill_none_still_clears_override(self):
-        from pro_max.preview_model import PreviewSession
+        from pro_max.model.preview_model import PreviewSession
 
         session = PreviewSession(self._summaries(), {"output_dir": "/tmp/x"})
         session.settings.apply("bill", [0], 900)
@@ -678,7 +678,7 @@ class P03WiringTests(unittest.TestCase):
     """P0-3 真实入口传参：conventions 进 defaults + K5 mapping 注入 + K4 demand 适配。"""
 
     def test_ui_logic_defaults_has_conventions(self):
-        from pro_max.ui_logic import defaults, validated_settings
+        from pro_max.model.ui_logic import defaults, validated_settings
 
         self.assertEqual(defaults()["conventions"], {})
         out = validated_settings({"conventions": {"midnight_24_belongs_to": "prev_day"}})

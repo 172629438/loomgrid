@@ -90,6 +90,7 @@ class StrategyBridge(QObject):
 
         self._editor = None
         self._editing_province = ""
+        self._studio = None
 
         self._settings = QSettings("LoomGrid", "LoomGrid Pro")
 
@@ -153,6 +154,18 @@ class StrategyBridge(QObject):
             raise StrategyError("提示", "当前没有正在编辑的策略组")
 
         return self._editor
+
+    @Property(QObject, constant=True)
+    def studio(self):
+        """充放策略生成器控制器（与策略管理共用同一 cfg / 同一 QSettings 外的 Config）。
+
+        延迟创建：cfg=None 时待 _storage() 建好本地 StrategyStore 再挂上，避免出现第二份数据。
+        """
+        if self._studio is None:
+            from lgui.strategy_studio_bridge import StrategyStudioBridge
+
+            self._studio = StrategyStudioBridge(self._storage(), parent=self)
+        return self._studio
 
     @Property("QVariantList", notify=treeChanged)
     def tree(self):

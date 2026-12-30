@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
+import ".."
+import "../../../qml_kit"
 
 StrategyWindow {
     id: mgr
@@ -12,6 +14,8 @@ StrategyWindow {
 
     property string selectedProvince: ""
     property int selectedGroup: -1
+    // 「策略管理」/「充放策略生成器」两个模式共用同一窗口与同一策略桥。
+    property bool generatorMode: false
 
     property var expandedProvinces: []
 
@@ -71,7 +75,7 @@ StrategyWindow {
         return count
     }
 
-    title: "充放时段策略管理"
+    title: mgr.generatorMode ? "充放策略生成器" : "充放时段策略管理"
     geometryKey: "ChargeDischargeManagerDialog"
 
     width: 920
@@ -1037,6 +1041,7 @@ StrategyWindow {
     }
 
     function openManager() {
+        generatorMode = false
         resetSelection()
 
         expandedProvinces = []
@@ -1048,6 +1053,46 @@ StrategyWindow {
 
         if (!result.ok)
             report(result)
+    }
+
+    // 从生成器模式回到管理界面：重载策略树并自动选中生成器当前省份/策略组。
+    function leaveGenerator() {
+        generatorMode = false
+        const result = bridge.reload()
+        if (!result.ok) {
+            report(result)
+            return
+        }
+        const studioState = app.strategy.studio.state
+        const province = studioState.province || ""
+        if (!province)
+            return
+        const data = findProvince(province)
+        if (!data)
+            return
+        const wanted = studioState.original || studioState.name || ""
+        let groupIndex = -1
+        for (let i = 0; i < data.groups.length; ++i) {
+            if (data.groups[i].name === wanted) {
+                groupIndex = i
+                break
+            }
+        }
+        if (groupIndex < 0 && data.groups.length)
+            groupIndex = 0
+        selectNode(province, groupIndex)
+    }
+
+    // 从菜单/其他窗口直接进入生成器模式（同一窗口内切换，不新开窗口）。
+    function openGenerator(province) {
+        openManager()
+        generatorMode = true
+        // 生成器面板信息密度高：窗口过小时先放大到舒适尺寸（不缩小用户已有的大窗口）。
+        if (width < 1240)
+            width = 1240
+        if (height < 820)
+            height = 820
+        generatorPanel.openFor(province || "")
     }
 
     function resetSelection() {
@@ -1256,6 +1301,25 @@ StrategyWindow {
                 spacing: 6
 
                 Act {
+                    text: "策略管理"
+                    variant: mgr.generatorMode ? "quiet" : "primary"
+
+                    onClicked: mgr.leaveGenerator()
+                }
+
+                Act {
+                    text: "充放策略生成器"
+                    variant: mgr.generatorMode ? "primary" : "quiet"
+
+                    onClicked: mgr.openGenerator("")
+                }
+
+                VDivider {
+                    Layout.leftMargin: 2
+                    Layout.rightMargin: 2
+                }
+
+                Act {
                     text: "新建省份"
                     variant: "quiet"
                     leadingPlus: true
@@ -1311,7 +1375,7 @@ StrategyWindow {
                                      : theme.textDisabled
                     }
 
-                    Basic.Menu {
+                    LgMenu {
                         id: moreMenu
 
                         x: 0
@@ -1326,14 +1390,14 @@ StrategyWindow {
                             border.color: theme.border
                         }
 
-                        Basic.MenuItem {
+                        LgMenuItem {
                             text: "全部展开"
                             implicitHeight: theme.rowHeight
 
                             onTriggered: mgr.expandAll()
                         }
 
-                        Basic.MenuItem {
+                        LgMenuItem {
                             text: "全部折叠"
                             implicitHeight: theme.rowHeight
 
@@ -1358,6 +1422,7 @@ StrategyWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 0
+            visible: !mgr.generatorMode
 
             spacing: 0
 
@@ -1870,6 +1935,7 @@ StrategyWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 56
             Layout.minimumHeight: 56
+            visible: !mgr.generatorMode
 
             color: theme.surfaceSubtle
 
@@ -1913,6 +1979,29 @@ StrategyWindow {
                     onClicked: mgr.acceptManager()
                 }
             }
+        }
+
+        // --------------------------------------------------------
+        // 充放策略生成器：嵌在同一窗口里的第二模式（同一策略桥）
+        // --------------------------------------------------------
+
+        StrategyStudio {
+            id: generatorPanel
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: mgr.generatorMode
+            bridge: app.strategy.studio
+        }
+    }
+
+    // 生成器保存后同步策略管理器的树（同一份 Config）。
+    Connections {
+        target: app.strategy.studio
+
+        function onSaved(province) {
+            if (!mgr.generatorMode)
+                app.strategy.reload()
         }
     }
 
@@ -2631,7 +2720,7 @@ StrategyWindow {
                             Repeater {
                                 model: 12
 
-                                delegate: Basic.CheckBox {
+                                delegate: LgCheck {
                                     id: monthCheck
 
                                     required property int index
@@ -3308,7 +3397,7 @@ StrategyWindow {
                     textStyle: theme.fBody
                 }
 
-                Basic.ComboBox {
+                LgCombo {
                     id: batchType
 
                     Layout.fillWidth: true
@@ -3506,7 +3595,7 @@ StrategyWindow {
                         onAccepted: timeWin.submit()
                     }
 
-                    Basic.ComboBox {
+                    LgCombo {
                         id: typeInput
 
                         Layout.fillWidth: true

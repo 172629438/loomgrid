@@ -23,7 +23,7 @@ from services.export import generate_report
 
 from pro.contracts import KIND_EXPORT_CONFIRM, KIND_MAPPING, KIND_PREVIEW
 from pro.pipeline import stages, workers
-from pro.pipeline.cache import ThreadSafeCache
+from services.pipeline.cache import ThreadSafeCache
 from pro.model.export_confirm import (
     apply_confirm_billings,
     int_key_map,
@@ -40,6 +40,36 @@ def _scan_workers():
         return max(1, min(4, int(_default_scan_workers())))
     except Exception:
         return 1
+
+
+def _configured_scan_workers(config_manager=None):
+    """旧版 Config.get_scan_workers：用户设置过就按用户的（服务层钳到 1..8），否则默认上限。"""
+    fallback = _scan_workers()
+
+    getter = getattr(config_manager, "get_scan_workers", None)
+
+    if not callable(getter):
+        return fallback
+
+    try:
+        return max(1, min(32, int(getter())))
+    except Exception:
+        return fallback
+
+
+def _configured_plot_workers(config_manager=None):
+    """旧版 Config.get_plot_processes：用户设置过就按用户的，否则 CPU 默认（≤4）。"""
+    fallback = max(1, min(4, os.cpu_count() or 1))
+
+    getter = getattr(config_manager, "get_plot_processes", None)
+
+    if not callable(getter):
+        return fallback
+
+    try:
+        return max(1, min(8, int(getter())))
+    except Exception:
+        return fallback
 
 
 class Runner(QThread):
@@ -143,7 +173,7 @@ class Runner(QThread):
             }
             _timeout = 600.0
             try:
-                from pro.pipeline.batch_policy import mapping_timeout_seconds
+                from services.batch_policy import mapping_timeout_seconds
                 if self.config_manager is not None:
                     _timeout = float(mapping_timeout_seconds(self.config_manager))
             except Exception:
@@ -226,18 +256,22 @@ class Runner(QThread):
         # ---- 2 scan ----
         self._set_state('scanning')
         shared_cache = ThreadSafeCache()
-        # P-04：接回 batch_policy.resolve_worker_plan（内存/超大文件降并行度、超时）
-        self._plot_workers = max(1, min(4, os.cpu_count() or 1))
-        _scanw = _scan_workers()
+        # 内存/超大文件降并行度与超时（共享策略 services.batch_policy）
+        # 旧版 v2.3 _adjust_for_memory/_clamp_workers_by_commit：用户配置 → psutil 可用内存
+        # → 超大文件 → Windows 提交内存余量，逐级收敛并行度。
+        self._plot_workers = _configured_plot_workers(self.config_manager)
+        _scanw = _configured_scan_workers(self.config_manager)
         try:
-            from pro.pipeline.batch_policy import (
-                available_memory_bytes, maximum_file_size, resolve_worker_plan)
+            from services.batch_policy import (
+                available_memory_bytes, maximum_file_size, resolve_worker_plan,
+                windows_commit_free_gb)
             _plan = resolve_worker_plan(
                 plot_workers=self._plot_workers,
                 scan_workers=_scanw,
                 maximum_size=maximum_file_size(list(self.mappings or {})),
                 huge_file_size=200 * 1024 * 1024,
-                available_bytes=available_memory_bytes())
+                available_bytes=available_memory_bytes(),
+                commit_free_gb=windows_commit_free_gb())
             for _msg in _plan.messages:
                 self._log(_msg)
             self._plot_workers = int(_plan.plot_workers)

@@ -24,7 +24,7 @@ def _bridge(config_path):
 
 
 def test_defaults_has_density_mode():
-    from pro_max.ui_logic import defaults
+    from pro_max.model.ui_logic import defaults
 
     assert defaults()["density_mode"] == -1
 
@@ -32,7 +32,7 @@ def test_defaults_has_density_mode():
 def test_validated_settings_accepts_three_modes_and_rejects_others():
     import pytest
 
-    from pro_max.ui_logic import validated_settings
+    from pro_max.model.ui_logic import validated_settings
 
     for mode in (-1, 0, 1):
         assert validated_settings({"density_mode": mode})["density_mode"] == mode

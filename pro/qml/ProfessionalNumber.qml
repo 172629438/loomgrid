@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import "../../qml_kit"
 
-TextField {
+LgTextField {
     id: root
 
     property real value: 0
@@ -35,7 +36,7 @@ TextField {
 
     background: Rectangle {
         color: theme.bgRaised
-        radius: theme.rad2
+        radius: theme.radiusCtl
         border.width: 1
         border.color: root.activeFocus
                       ? theme.accent : theme.lineSubtle

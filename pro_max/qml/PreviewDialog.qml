@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import "strategy" as Strategy
+import "../../qml_kit"
 
 ApplicationWindow {
     id: root
@@ -1050,7 +1051,7 @@ ApplicationWindow {
 
                             spacing: 4
 
-                            SpinBox {
+                            LgSpin {
                                 id: jump
 
                                 Layout.preferredWidth:
@@ -1140,12 +1141,12 @@ ApplicationWindow {
 
                         onClicked: profMenu.open()
 
-                        Menu {
+                        LgMenu {
                             id: profMenu
 
                             y: professionalButton.height + 4
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "分析当前"
 
                                 enabled: root.b.active
@@ -1157,7 +1158,7 @@ ApplicationWindow {
 
                             MenuSeparator {}
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "模式 A · 需量管理"
 
                                 enabled: root.b.active
@@ -1166,7 +1167,7 @@ ApplicationWindow {
                                     root.b.openProfessional("A")
                             }
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "模式 B · 纯光伏消纳"
 
                                 enabled: root.b.active
@@ -1175,7 +1176,7 @@ ApplicationWindow {
                                     root.b.openProfessional("B")
                             }
 
-                            MenuItem {
+                            LgMenuItem {
                                 text: "模式 C · 光伏 + 峰谷"
 
                                 enabled: root.b.active
@@ -1424,7 +1425,7 @@ ApplicationWindow {
                     }
                 }
 
-                TextField {
+                LgTextField {
                     id: navigationSearch
 
                     Layout.fillWidth: true
@@ -1787,12 +1788,16 @@ ApplicationWindow {
                      )
                    : root.settingsWidth
 
-            color: theme.surface
+            // 玻璃面板材质：上亮下深的玻璃渐变 + 亮边；不透明，保证高密度参数可读。
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.glassPaneTop }
+                GradientStop { position: 1.0; color: theme.glassPaneBottom }
+            }
 
             radius: theme.radiusPanel
 
             border.color: root.settingsFloating
-                          ? theme.borderStrong
+                          ? theme.glassBorder
                           : theme.borderSubtle
 
             clip: true
@@ -1979,6 +1984,22 @@ ApplicationWindow {
                             enabled: root.b.active
 
                             onClicked: strategyManager.openManager()
+                        }
+
+                        Strategy.StrategyButton {
+                            Layout.fillWidth: true
+
+                            visible: root.currentTab === 2
+
+                            text: "充放策略生成器"
+
+                            skin: root.host.skin
+
+                            enabled: root.b.active
+
+                            onClicked: strategyManager.openGenerator(
+                                strategyManager.selectedProvince || ""
+                            )
                         }
 
                         WorkButton {
@@ -2274,13 +2295,13 @@ ApplicationWindow {
 
                 onClicked: generationMenu.open()
 
-                Menu {
+                LgMenu {
                     id: generationMenu
 
                     x: generationMore.width - width
                     y: -height - 4
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "脱敏生成"
 
                         enabled: root.b.active
@@ -2293,7 +2314,7 @@ ApplicationWindow {
 
                     MenuSeparator {}
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "恢复默认"
 
                         enabled: root.b.active && !root.b.busy
@@ -2334,4 +2355,5 @@ ApplicationWindow {
 
         transientParent: root
     }
+
 }

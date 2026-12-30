@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Rectangle {
     id: root
@@ -907,10 +908,10 @@ Rectangle {
                                 root.selectRow(rowItem.index, mouse.modifiers)
                             }
 
-                            Menu {
+                            LgMenu {
                                 id: rowMenu
 
-                                MenuItem {
+                                LgMenuItem {
                                     text: "移除选中"
 
                                     enabled: root.interactionEnabled
@@ -920,7 +921,7 @@ Rectangle {
                                     onTriggered: root.deleteSelection()
                                 }
 
-                                MenuItem {
+                                LgMenuItem {
                                     text: "全选"
 
                                     enabled: root.interactionEnabled
@@ -932,7 +933,7 @@ Rectangle {
 
                                 MenuSeparator {}
 
-                                MenuItem {
+                                LgMenuItem {
                                     text: "撤销上一步"
 
                                     enabled: root.interactionEnabled

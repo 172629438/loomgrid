@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQml.Models
 import QtQuick.Dialogs as Native
+import "../../qml_kit"
 
 ApplicationWindow {
     id: dlg
@@ -1025,7 +1026,7 @@ ApplicationWindow {
         ToolTip.delay: 450
     }
 
-    component FormField: TextField {
+    component FormField: LgTextField {
         id: field
 
         implicitHeight: dlg.t.inputHeight
@@ -1425,7 +1426,7 @@ ApplicationWindow {
                         ToolTip.delay: 500
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "浏览"
 
                         enabled: dlg.initialized
@@ -1441,7 +1442,7 @@ ApplicationWindow {
                         }
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "新建文件夹"
                         variant: "ghost"
 
@@ -1459,7 +1460,7 @@ ApplicationWindow {
                         }
                     }
 
-                    LgBtn {
+                    LgButton {
                         text: "打开文件夹"
                         variant: "ghost"
 
@@ -1622,7 +1623,7 @@ ApplicationWindow {
                     ToolTip.delay: 350
                 }
 
-                LgBtn {
+                LgButton {
                     text: "查看文件"
                     variant: "ghost"
 
@@ -1680,7 +1681,7 @@ ApplicationWindow {
                     font.weight: Font.DemiBold
                 }
 
-                LgBtn {
+                LgButton {
                     text: "全选"
                     variant: "ghost"
 
@@ -1695,7 +1696,7 @@ ApplicationWindow {
                     onClicked: dlg.changeCheckRange("all")
                 }
 
-                LgBtn {
+                LgButton {
                     text: "全不选"
                     variant: "ghost"
 
@@ -1710,7 +1711,7 @@ ApplicationWindow {
                     onClicked: dlg.changeCheckRange("none")
                 }
 
-                LgBtn {
+                LgButton {
                     text: "反选"
                     variant: "ghost"
 
@@ -1739,7 +1740,7 @@ ApplicationWindow {
                     font.weight: Font.DemiBold
                 }
 
-                LgBtn {
+                LgButton {
                     text: "倍率…"
                     variant: "ghost"
 
@@ -1752,7 +1753,7 @@ ApplicationWindow {
                     onClicked: dlg.beginBatch("multiplier")
                 }
 
-                LgBtn {
+                LgButton {
                     text: "容量…"
                     variant: "ghost"
 
@@ -1765,7 +1766,7 @@ ApplicationWindow {
                     onClicked: dlg.beginBatch("billing")
                 }
 
-                LgBtn {
+                LgButton {
                     text: "重置自定义"
                     variant: "ghost"
 
@@ -1790,7 +1791,7 @@ ApplicationWindow {
                     Layout.rightMargin: 4
                 }
 
-                CheckBox {
+                LgCheck {
                     id: customFilter
 
                     text: "仅显示自定义项"
@@ -2187,7 +2188,7 @@ ApplicationWindow {
                             width: dlg.checkWidth
                             height: dlg.tableRowHeight
 
-                            CheckBox {
+                            LgCheck {
                                 id: generationCheck
 
                                 anchors.centerIn: parent
@@ -2328,7 +2329,7 @@ ApplicationWindow {
                             width: dlg.highlightWidth
                             height: dlg.tableRowHeight
 
-                            CheckBox {
+                            LgCheck {
                                 anchors.centerIn: parent
 
                                 width: 28
@@ -2538,7 +2539,7 @@ ApplicationWindow {
                 z: 20
                 clip: true
 
-                TextField {
+                LgTextField {
                     id: editor
 
                     property bool editing: false
@@ -2997,7 +2998,7 @@ ApplicationWindow {
                     ToolTip.delay: 400
                 }
 
-                LgBtn {
+                LgButton {
                     text: "返回预览窗口"
                     variant: "ghost"
 
@@ -3007,7 +3008,7 @@ ApplicationWindow {
                     onClicked: dlg.backToPreview()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
                     variant: "secondary"
 
@@ -3033,7 +3034,7 @@ ApplicationWindow {
                     font.weight: Font.DemiBold
                 }
 
-                LgBtn {
+                LgButton {
                     id: generateButton
 
                     text: "确定生成"
@@ -3139,7 +3140,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "确定"
                     variant: "primary"
 
@@ -3346,7 +3347,7 @@ ApplicationWindow {
 
                 spacing: 8
 
-                LgBtn {
+                LgButton {
                     text: "显示全部"
                     variant: "ghost"
 
@@ -3364,7 +3365,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
                     variant: "primary"
 
@@ -3437,7 +3438,7 @@ ApplicationWindow {
             }
 
             // SpinBox 使用整数存储，乘以 100 保持批量倍率两位小数。
-            SpinBox {
+            LgSpin {
                 id: multSpin
 
                 Layout.fillWidth: true
@@ -3504,14 +3505,14 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
                     variant: "secondary"
 
                     onClicked: multDialog.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "确定"
                     variant: "primary"
 
@@ -3595,14 +3596,14 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
                     variant: "secondary"
 
                     onClicked: billDialog.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "确定"
                     variant: "primary"
 
@@ -3677,14 +3678,14 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "否"
                     variant: "secondary"
 
                     onClicked: resetDialog.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "是"
                     variant: "primary"
 
@@ -3767,14 +3768,14 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
                     variant: "secondary"
 
                     onClicked: folderNameDialog.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "确定"
                     variant: "primary"
 

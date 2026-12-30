@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import ".."
+import "../../../qml_kit"
 
 Window {
     id: root
@@ -226,7 +227,7 @@ Window {
     }
 
     // 使用 Basic 原生下拉指示器和弹出列表，仅重绘输入框外观。
-    component FieldCombo: ComboBox {
+    component FieldCombo: LgCombo {
         id: fieldControl
 
         implicitHeight: theme.inputHeight

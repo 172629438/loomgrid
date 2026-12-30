@@ -31,7 +31,7 @@ Rectangle {
 
     color: theme.bgPanel
     border.color: theme.lineSubtle
-    radius: theme.rad2
+    radius: theme.radiusCtl
     clip: true
 
     Flickable {

@@ -81,7 +81,7 @@ def main(argv=None):
 
     # v2.27：启动时清理上次崩溃残留的 loadcurve_* 临时文件（失败不影响启动）
     try:
-        from pro_max.analysis.ultra_legacy import _cleanup_orphan_tempfiles
+        from pro_max.analysis.legacy_symbols import _cleanup_orphan_tempfiles
 
         _cleanup_orphan_tempfiles()
     except Exception:
@@ -96,7 +96,7 @@ def main(argv=None):
     strategy_cfg = _StrategyConfig()
     bridge = AppBridge(
         services=build_app_services(config_manager=strategy_cfg),
-        version='0.8 Beta',
+        version='0.9 Beta',
     )
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)

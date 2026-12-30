@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Ultra v3.2.10 的绘图栈（原样抽自 apps/负荷曲线批量生成Ultra.py，勿手改）。
+"""Pro Max 的唯一渲染源 —— Ultra v3.2.10 绘图栈（原样抽自 apps/负荷曲线批量生成Ultra.py）。
 
 来源：`_draw_curves_core` / `_plot_curves` / `_plot_single_worker` 及其自由依赖（36 个函数 / 95 段）。
 由 tools/extract_ultra_plot.py 生成（重跑可复现）。
+
+2026-12-30 起：Pro Max 的导出、预览缩略图（imaging/render.py）、完整预览（render_worker）
+与矢量导出全部走本模块的 `_draw_curves_core` —— 不再与 plotting.curves 形成两套渲染源。
 """
 # ruff: noqa
 from __future__ import annotations

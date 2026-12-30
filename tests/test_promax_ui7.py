@@ -78,8 +78,7 @@ class TestMotionSources(unittest.TestCase):
             self.assertIn(key, text)
 
     def test_buttons_no_longer_scale_on_press(self):
-        for path in (ROOT / 'pro/qml/LgBtn.qml',
-                     ROOT / 'pro_max/qml/LgButton.qml',
+        for path in (ROOT / 'qml_kit' / 'LgButton.qml',
                      ROOT / 'pro_max/qml/Main.qml'):
             text = path.read_text(encoding='utf-8')
             self.assertNotIn('scale: enabled && down ? 0.985 : 1', text, path.name)

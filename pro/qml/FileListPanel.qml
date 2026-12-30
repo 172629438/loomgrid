@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
+import "../../qml_kit"
 
 Item {
     id: root
@@ -642,7 +643,7 @@ Item {
                     maximumLineCount: 1
                 }
 
-                LgBtn {
+                LgButton {
                     text: "查看详情"
 
                     variant: "ghost"
@@ -651,7 +652,7 @@ Item {
                     onClicked: root.errorDetailsRequested()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
 
                     variant: "ghost"
@@ -1321,12 +1322,12 @@ Item {
     // 文件行右键菜单
     // ============================================================
 
-    Menu {
+    LgMenu {
         id: itemMenu
 
         parent: root
 
-        MenuItem {
+        LgMenuItem {
             text: "打开文件所在位置"
 
             enabled: root.contextPath.length > 0
@@ -1334,7 +1335,7 @@ Item {
             onTriggered: root.openLocation(root.contextPath)
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "文件详情..."
 
             enabled: root.contextPath.length > 0
@@ -1344,7 +1345,7 @@ Item {
 
         MenuSeparator {}
 
-        MenuItem {
+        LgMenuItem {
             text: "全选"
 
             enabled: root.rows.length > 0
@@ -1352,7 +1353,7 @@ Item {
             onTriggered: root.selectAll()
         }
 
-        MenuItem {
+        LgMenuItem {
             text: root.selectedPaths.length > 1
                   ? "移除选中的 "
                     + root.selectedPaths.length
@@ -1370,12 +1371,12 @@ Item {
     // 空白区域右键菜单
     // ============================================================
 
-    Menu {
+    LgMenu {
         id: emptyMenu
 
         parent: root
 
-        MenuItem {
+        LgMenuItem {
             text: "添加文件..."
 
             enabled: root.editable
@@ -1383,7 +1384,7 @@ Item {
             onTriggered: root.addRequested()
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "添加文件夹..."
 
             enabled: root.editable
@@ -1393,7 +1394,7 @@ Item {
 
         MenuSeparator {}
 
-        MenuItem {
+        LgMenuItem {
             text: "全选"
 
             enabled: root.rows.length > 0
@@ -1401,7 +1402,7 @@ Item {
             onTriggered: root.selectAll()
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "清空列表"
 
             enabled: root.editable && root.rows.length > 0
@@ -1551,7 +1552,7 @@ Item {
 
                 spacing: theme.sp2
 
-                LgBtn {
+                LgButton {
                     text: "打开所在位置"
 
                     variant: "secondary"
@@ -1564,7 +1565,7 @@ Item {
                     }
                 }
 
-                LgBtn {
+                LgButton {
                     text: "复制路径"
 
                     variant: "secondary"
@@ -1580,7 +1581,7 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
 
                     variant: "primary"
@@ -1663,7 +1664,7 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
 
                     variant: "secondary"
@@ -1671,7 +1672,7 @@ Item {
                     onClicked: confirmClear.close()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "清空"
 
                     variant: "danger"

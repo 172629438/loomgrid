@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
 import QtCore as Core
+import QtQuick.Effects
+import "../../qml_kit"
 
 Item {
     id: root
@@ -12,6 +14,8 @@ Item {
     property var result: ({})
     property var batchDirs: []
     property int tourStep: 0
+    // 主窗工作区（不含弹层）：模态玻璃背景的取景源，由 Main.qml 注入。
+    property Item backdropSource: null
 
     readonly property bool closeQuestionActive:
         noticeDialog.visible && currentNotice.title === "确认退出"
@@ -179,6 +183,78 @@ Item {
         }
     }
 
+    // Apple 式毛玻璃弹层背景：真实取景主窗工作区 → MultiEffect 模糊 → 半透明玻璃渐变 + 亮边 + 顶边高光。
+    // 没有 backdropSource（单测/预览）时退化为纯玻璃渐变，不影响布局与交互。
+    component GlassBackground: Item {
+        id: glass
+
+        property real panelRadius: theme.radiusPanel
+
+        // 取景矩形必须随弹层定位/尺寸刷新（mapToItem 的结果不是响应式绑定）。
+        function refreshBackdrop() {
+            if (!root.backdropSource)
+                return
+            var p = glass.mapToItem(root.backdropSource, 0, 0)
+            backdropShot.sourceRect = Qt.rect(p.x, p.y, glass.width, glass.height)
+            backdropShot.scheduleUpdate()
+        }
+
+        onVisibleChanged: {
+            if (visible)
+                Qt.callLater(refreshBackdrop)
+        }
+        onXChanged: { if (visible) refreshBackdrop() }
+        onYChanged: { if (visible) refreshBackdrop() }
+        onWidthChanged: { if (visible) refreshBackdrop() }
+        onHeightChanged: { if (visible) refreshBackdrop() }
+
+        ShaderEffectSource {
+            id: backdropShot
+
+            anchors.fill: parent
+            z: 1
+            sourceItem: root.backdropSource
+            live: false
+            visible: root.backdropSource !== null
+            sourceRect: Qt.rect(0, 0, glass.width, glass.height)
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            z: 2
+            source: backdropShot
+            visible: root.backdropSource !== null
+            blurEnabled: true
+            blur: theme.glassBlur || 1.0
+            blurMax: 64
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            z: 3
+            radius: glass.panelRadius
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.glassTop }
+                GradientStop { position: 1.0; color: theme.glassBottom }
+            }
+
+            border.width: 1
+            border.color: theme.glassBorder
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: parent.radius
+                anchors.rightMargin: parent.radius
+                height: 1
+                color: theme.glassHighlight
+                opacity: 0.9
+            }
+        }
+    }
+
     component Modal: Dialog {
         enter: LgPopupIn {}
         exit: LgPopupOut {}
@@ -188,11 +264,9 @@ Item {
         focus: true
         padding: 18
 
-        background: Rectangle {
-            color: theme.bgPanel
-            radius: theme.rad3
-            border.color: theme.lineSubtle
-        }
+        Overlay.modal: Rectangle { color: theme.glassScrim }
+
+        background: GlassBackground { }
     }
 
     Modal {
@@ -288,7 +362,7 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    SpinBox {
+                    LgSpin {
                         id: scanSpin
                         editable: true
                         from: 1
@@ -305,7 +379,7 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    SpinBox {
+                    LgSpin {
                         id: plotSpin
                         editable: true
                         from: 1
@@ -339,7 +413,7 @@ Item {
                         border.color: theme.accentEdge
                     }
 
-                    ComboBox {
+                    LgCombo {
                         id: paletteBox
                         Layout.preferredWidth: 160
                         model: ["曜石黄铜", "墨玉青", "赤铜岩", "冷钢蓝"]
@@ -348,37 +422,37 @@ Item {
                         ]
                     }
                 }
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: motionBox
                     text: "启用界面动效"
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: skipBox
                     text: "跳过窗口入场动效"
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: debugBox
                     text: "调试模式"
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: welcomeBox
                     text: "启动时显示欢迎对话框"
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: chartDarkBox
                     text: "默认使用暗色图表（独立于界面主题）"
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: autoOutputBox
                     text: "生成完成后自动打开输出目录"
@@ -393,7 +467,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
 
-                    TextField {
+                    LgTextField {
                         id: logPath
                         Layout.fillWidth: true
                         selectByMouse: true
@@ -542,13 +616,7 @@ Item {
             })
         }
 
-        background: Rectangle {
-            color: theme.bgPanel
-            radius: theme.rad3
-
-            border.width: 1
-            border.color: theme.lineSubtle
-        }
+        background: GlassBackground { }
 
         contentItem: ScrollView {
             id: welcomeScroll
@@ -739,7 +807,7 @@ Item {
                 }
 
                 // 首次默认不勾选；后续由已保存的显示偏好初始化。
-                CheckBox {
+                LgCheck {
                     id: welcomeAgain
 
                     Layout.fillWidth: true
@@ -876,7 +944,7 @@ Item {
                 color: theme.textPrimary
             }
 
-            TextField {
+            LgTextField {
                 Layout.fillWidth: true
                 readOnly: true
                 selectByMouse: true
@@ -994,7 +1062,7 @@ Item {
                 color: theme.textPrimary
             }
 
-            ComboBox {
+            LgCombo {
                 id: retryEncoding
                 Layout.fillWidth: true
 

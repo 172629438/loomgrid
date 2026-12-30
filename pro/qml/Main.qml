@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs as NativeDialogs
 import QtCore as Core
 import "strategy"
+import "../../qml_kit"
 
 ApplicationWindow {
     id: win
@@ -401,6 +402,8 @@ ApplicationWindow {
 
         onStrategyRequested: strategyManager.openManager()
 
+        onStrategyStudioRequested: strategyManager.openGenerator("")
+
         onManualRequested: win.showManual()
         onShortcutsRequested: win.showShortcuts()
 
@@ -532,7 +535,7 @@ ApplicationWindow {
                 onClicked: win.requestAddFiles()
             }
 
-            LgBtn {
+            LgButton {
                 text: "移除选中"
                 variant: "ghost"
 
@@ -541,7 +544,7 @@ ApplicationWindow {
                 onClicked: filePanel.removeSelection()
             }
 
-            LgBtn {
+            LgButton {
                 text: "清空列表"
                 variant: "ghost"
 
@@ -559,7 +562,7 @@ ApplicationWindow {
                 color: theme.border
             }
 
-            LgBtn {
+            LgButton {
                 text: "打开输出目录"
                 variant: "ghost"
 
@@ -710,7 +713,7 @@ ApplicationWindow {
 
                 visible: !win.running
 
-                CheckBox {
+                LgCheck {
                     id: quickModeCheck
 
                     text: "快速模式"
@@ -787,7 +790,7 @@ ApplicationWindow {
                     ToolTip.text: resultSummary.text
                 }
 
-                LgBtn {
+                LgButton {
                     visible: win.hasGenerationResult
 
                     text: "查看结果"
@@ -796,7 +799,7 @@ ApplicationWindow {
                     onClicked: win.showGenerationResult()
                 }
 
-                LgBtn {
+                LgButton {
                     visible: win.hasGenerationResult
                              && app.canRetryFailed
 
@@ -808,7 +811,7 @@ ApplicationWindow {
                     onClicked: win.retryFailed()
                 }
 
-                LgBtn {
+                LgButton {
                     visible: win.hasGenerationResult
                              && !app.canRetryFailed
 
@@ -818,7 +821,7 @@ ApplicationWindow {
                     onClicked: win.openResultDirectory()
                 }
 
-                LgBtn {
+                LgButton {
                     id: startButton
 
                     Layout.preferredWidth: 116
@@ -898,7 +901,7 @@ ApplicationWindow {
                         font.weight: Font.DemiBold
                     }
 
-                    LgBtn {
+                    LgButton {
                         visible: !win.cancellationRequested
 
                         text: "取消处理"
@@ -1363,7 +1366,7 @@ ApplicationWindow {
 
                 spacing: theme.sp2
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.directory
 
@@ -1373,7 +1376,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("openDirectory")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.directory
 
@@ -1383,7 +1386,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("copyDirectory")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.report
 
@@ -1393,7 +1396,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("openReport")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.generation
                              && app.canRetryFailed
 
@@ -1408,7 +1411,7 @@ ApplicationWindow {
                     }
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.canReturn
 
@@ -1418,7 +1421,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("returnPreview")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.errorNotice
                              || (
                                  noticeDialog.generation
@@ -1437,7 +1440,7 @@ ApplicationWindow {
                     }
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.question
 
                     text: "确认"
@@ -1446,7 +1449,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("yes")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: noticeDialog.question
 
                     text: "取消"
@@ -1455,7 +1458,7 @@ ApplicationWindow {
                     onClicked: notices.resolve("no")
                 }
 
-                LgBtn {
+                LgButton {
                     visible: !!noticeDialog.item
                              && !noticeDialog.question
 

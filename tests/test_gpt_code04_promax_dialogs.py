@@ -17,7 +17,7 @@ if ROOT not in sys.path:
 
 
 def test_apm02_invalid_kva_does_not_fall_back_to_other_basis():
-    from pro_max.ui_logic import default_preview_settings
+    from pro_max.model.ui_logic import default_preview_settings
 
     # transformer_kva 非法 → 不得退回去用 last_billing_value（另一种口径）
     s = default_preview_settings(2, 'out', {
@@ -39,7 +39,7 @@ def test_apm02_invalid_kva_does_not_fall_back_to_other_basis():
 
 
 def test_apm03_existing_months_ignores_invalid_month_keys():
-    from pro_max.dialog_models import SimulationConfigModel
+    from pro_max.model.dialog_models import SimulationConfigModel
 
     model = SimulationConfigModel(
         [2026],
@@ -50,7 +50,7 @@ def test_apm03_existing_months_ignores_invalid_month_keys():
 
 
 def test_apm07_pv_month_match_exact_and_nearest_first():
-    from pro_max.dialog_models import PVMonthMatchModel
+    from pro_max.model.dialog_models import PVMonthMatchModel
 
     m = PVMonthMatchModel(
         ['2026-01', '2026-02', '2026-05'],
@@ -64,7 +64,7 @@ def test_apm07_pv_month_match_exact_and_nearest_first():
 
 
 def test_apm08_update_recent_dedupes_and_orders():
-    from pro_max.ui_logic import update_recent
+    from pro_max.model.ui_logic import update_recent
 
     assert update_recent(['a', 'b'], ['b', 'c']) == ['c', 'b', 'a']
     assert update_recent([], ['a', 'b', 'a']) == ['a', 'b']

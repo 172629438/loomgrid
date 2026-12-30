@@ -41,8 +41,13 @@ Rectangle {
     height: implicitHeight
     radius: tk.radiusMenu || tk.rad2
     color: tk.surfaceRaised
+    // 毛玻璃 Toast：玻璃渐变 + 亮边 + 顶边高光（老 token 字典缺玻璃字段时回退）。
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: root.tk.glassPaneTop || root.tk.surfaceRaised }
+        GradientStop { position: 1.0; color: root.tk.glassPaneBottom || root.tk.surfaceRaised }
+    }
     border.width: 1
-    border.color: tk.borderSubtle
+    border.color: root.tk.glassBorder || root.tk.borderSubtle
 
     // 顶边 1px 受光刻线：跟随配色的材质高光。
     Rectangle {
@@ -52,7 +57,8 @@ Rectangle {
         anchors.leftMargin: root.radius
         anchors.rightMargin: root.radius
         height: 1
-        color: root.tk.edgeLight || root.tk.transparent
+        color: root.tk.glassHighlight || root.tk.edgeLight || root.tk.transparent
+        opacity: 0.9
     }
 
     transform: Translate { y: root.offsetY }
@@ -221,7 +227,7 @@ Rectangle {
         focusPolicy: Qt.StrongFocus
         Accessible.name: "关闭通知"
         background: Rectangle {
-            radius: root.tk.rad1
+            radius: root.tk.radiusCtl || root.tk.rad1
             color: closeButton.hovered ? root.tk.surfaceHover
                                          : root.tk.transparent
             border.width: closeButton.visualFocus ? 1 : 0

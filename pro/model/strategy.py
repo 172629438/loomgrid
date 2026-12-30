@@ -407,6 +407,9 @@ class StrategyEditor:
         if index == -1:
             candidate.append(value)
         else:
+            # 保留生成器写入的可选电价时段标注（旧编辑器没有这一列，不能丢）。
+            if "price_type" in self.periods[index]:
+                value["price_type"] = self.periods[index]["price_type"]
             candidate[index] = value
 
         ok, message, _ = self.rules.validate(candidate)

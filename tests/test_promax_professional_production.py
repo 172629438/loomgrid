@@ -277,7 +277,7 @@ def test_all_actions_end_to_end(tmp_path):
 
 def test_import_pv_accepts_url_payload(tmp_path):
     """importPv 的 payload 既可以 path 也可以是 FileDialog 给的 file:// URL。"""
-    from pro_max.professional.extra_actions4 import _payload_path
+    from pro_max.professional.actions_extended import _payload_path
 
     p = tmp_path / "a b.csv"
     p.write_text("x", encoding="utf-8")
@@ -353,7 +353,7 @@ def test_economic_summary_uses_rainflow_when_larger(monkeypatch):
 
 def test_apply_pv_match_sets_pv_profile():
     """G-13：PVMonthMatchDialog confirm 的映射 → apply_pv_match → set_pv_profile。"""
-    from pro_max.professional.extra_actions4 import apply_pv_match
+    from pro_max.professional.actions_extended import apply_pv_match
 
     model = _model()
     dates = ["2025-01-01", "2025-01-02"]

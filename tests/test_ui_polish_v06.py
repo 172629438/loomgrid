@@ -66,14 +66,13 @@ def test_motion_env_override(monkeypatch):
 
 
 def test_motion_tokens_consumed_in_qml():
-    lgbtn = _read('pro', 'qml', 'LgBtn.qml')
+    lgbtn = _read('qml_kit', 'LgButton.qml')
     for key in ('theme.motionOn', 'theme.pressShift', 'theme.focusRingWidth'):
         assert key in lgbtn, 'LgBtn.qml 未消费 ' + key
-    for app in ('pro', 'pro_max'):
-        fade = _read(app, 'qml', 'LgWindowFade.qml')
-        assert 'theme.motionOn' in fade
-        for name in ('LgPopupIn', 'LgPopupOut'):
-            assert 'theme.motionOn' in _read(app, 'qml', name + '.qml')
+    fade = _read('qml_kit', 'LgWindowFade.qml')
+    assert 'theme.motionOn' in fade
+    for name in ('LgPopupIn', 'LgPopupOut'):
+        assert 'theme.motionOn' in _read('qml_kit', name + '.qml')
 
 
 def test_popup_transitions_wired():
@@ -130,14 +129,13 @@ def test_window_fade_wiring():
 
 
 def test_button_feedback_contract():
-    lgbtn = _read('pro', 'qml', 'LgBtn.qml')
+    lgbtn = _read('qml_kit', 'LgButton.qml')
     for key in ('property bool busy', 'RotationAnimator',
                 'visualFocus', 'theme.focusRingWidth', 'theme.pressShift'):
         assert key in lgbtn, 'LgBtn.qml 缺 ' + key
     assert 'scale: enabled && down' not in lgbtn
-    for app in ('pro', 'pro_max'):
-        assert (ROOT / app / 'qml' / 'LgWindowFade.qml').is_file()
-    lgbutton = _read('pro_max', 'qml', 'LgButton.qml')
+    assert (ROOT / 'qml_kit' / 'LgWindowFade.qml').is_file()
+    lgbutton = _read('qml_kit', 'LgButton.qml')
     assert 'theme.pressShift' in lgbutton and 'focusRingWidth' in lgbutton
     assert 'scale: enabled && down' not in lgbutton
     wb = _read('pro_max', 'qml', 'Main.qml')
@@ -164,6 +162,7 @@ def test_promax_dialog_buttons_use_lgbutton():
 
 def test_page_and_tab_switches_are_tweened():
     pw = _read('pro_max', 'qml', 'ProfessionalWindow.qml')
+    pw += '\n' + '\n'.join(p.read_text(encoding='utf-8') for p in sorted((ROOT / 'pro_max' / 'qml' / 'professional_parts').glob('*.qml')))
     assert 'id: pageStack' in pw and 'pageReveal' in pw
     assert 'id: mainTabStack' in pw and 'mainTabReveal' in pw
     assert 'opacity: tab.checked ? 1 : 0' in pw

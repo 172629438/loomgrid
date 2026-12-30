@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "../../qml_kit"
 
 Window {
     id: root
@@ -190,7 +191,7 @@ Window {
                             }
                         ]
 
-                        delegate: RadioButton {
+                        delegate: LgRadio {
                             id: option
 
                             required property var modelData
@@ -558,13 +559,13 @@ Window {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "取消"
 
                     onClicked: root.bridge.cancel()
                 }
 
-                LgBtn {
+                LgButton {
                     text: "进入分析"
 
                     onClicked: root.bridge.enter(root.selected)

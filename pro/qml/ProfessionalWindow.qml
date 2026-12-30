@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "../../qml_kit"
 
 Window {
     id: root
@@ -808,7 +809,7 @@ Window {
                             }
                         }
 
-                        CheckBox {
+                        LgCheck {
                             Layout.fillWidth: true
 
                             visible: root.s.mode === "C"
@@ -831,7 +832,7 @@ Window {
                             wrapMode: Text.Wrap
                         }
 
-                        CheckBox {
+                        LgCheck {
                             Layout.fillWidth: true
 
                             text: "忽略负荷负值"
@@ -1284,7 +1285,7 @@ Window {
                                                 text: "选择月份"
                                             }
 
-                                            ComboBox {
+                                            LgCombo {
                                                 Layout.preferredWidth: 148
                                                 Layout.preferredHeight: theme.controlHeight
 
@@ -1338,7 +1339,7 @@ Window {
                                                 text: "月份"
                                             }
 
-                                            ComboBox {
+                                            LgCombo {
                                                 id: previewMonth
 
                                                 Layout.preferredWidth: 136
@@ -1359,7 +1360,7 @@ Window {
                                                 text: "第几天"
                                             }
 
-                                            SpinBox {
+                                            LgSpin {
                                                 id: previewDay
 
                                                 Layout.preferredWidth: 112
@@ -1378,7 +1379,7 @@ Window {
                                                 onValueModified: root.redraw()
                                             }
 
-                                            LgBtn {
+                                            LgButton {
                                                 text: "重画"
 
                                                 enabled: previewMonth.currentIndex >= 0
@@ -1666,7 +1667,7 @@ Window {
                                         text: "规划模式"
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1695,7 +1696,7 @@ Window {
                                         text: "评估策略"
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1725,7 +1726,7 @@ Window {
                                         text: "充电段"
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1755,7 +1756,7 @@ Window {
                                         text: "放电段"
                                     }
 
-                                    ComboBox {
+                                    LgCombo {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1791,7 +1792,7 @@ Window {
 
                                         spacing: 8
 
-                                        SpinBox {
+                                        LgSpin {
                                             Layout.preferredWidth: 120
                                             Layout.minimumWidth: 100
                                             Layout.preferredHeight: theme.controlHeight
@@ -1876,7 +1877,7 @@ Window {
 
                                         spacing: 8
 
-                                        LgBtn {
+                                        LgButton {
                                             text: "计算配置容量"
 
                                             enabled: root.hasData
@@ -1934,7 +1935,7 @@ Window {
 
                                         spacing: 8
 
-                                        LgBtn {
+                                        LgButton {
                                             text: "计算满足天数"
 
                                             enabled: root.hasData
@@ -2153,7 +2154,7 @@ Window {
 
                 spacing: 10
 
-                LgBtn {
+                LgButton {
                     text: "负荷模拟"
 
                     enabled: !root.calculating
@@ -2164,7 +2165,7 @@ Window {
                     }
                 }
 
-                LgBtn {
+                LgButton {
                     text: "光伏返送详情"
 
                     enabled: !root.calculating
@@ -2195,7 +2196,7 @@ Window {
                     ToolTip.delay: 350
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
 
                     onClicked: root.bridge.requestClose()
@@ -2274,7 +2275,7 @@ Window {
                     Layout.fillWidth: true
                 }
 
-                LgBtn {
+                LgButton {
                     text: "关闭"
                     onClicked: dataExplanation.close()
                 }

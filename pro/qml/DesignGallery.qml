@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "../../qml_kit"
 
 ApplicationWindow {
     id: gallery
@@ -559,7 +560,7 @@ ApplicationWindow {
                         color: controlsCard.theme.textSecondary
                     }
 
-                    LgBtn {
+                    LgButton {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
@@ -567,7 +568,7 @@ ApplicationWindow {
                         variant: buttonRow.modelData.variant
                     }
 
-                    LgBtn {
+                    LgButton {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
@@ -577,7 +578,7 @@ ApplicationWindow {
                         hoverActive: true
                     }
 
-                    LgBtn {
+                    LgButton {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 

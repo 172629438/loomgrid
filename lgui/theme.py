@@ -643,11 +643,29 @@ def theme_map(name='light', compact=False, palette='obsidian') -> dict:
         bg_bottom = _mix_hex(colors['bg'], '#000000', 0.22)
         surface_top = _mix_hex(colors['surface'], '#FFFFFF', 0.035)
         edge_alpha = 0.07
+        # 毛玻璃（Apple 式 vibrancy）：带真实背景模糊的浮层用半透明渐变；
+        # 菜单/气泡等无法逐项模糊的浮层用不透明玻璃渐变 + 亮边。
+        glass_top = _rgba(_mix_hex(colors['surfaceRaised'], '#FFFFFF', 0.05), 0.96)
+        glass_bottom = _rgba(_mix_hex(colors['surface'], '#000000', 0.04), 0.985)
+        glass_pane_top = _mix_hex(colors['surfaceRaised'], '#FFFFFF', 0.05)
+        glass_pane_bottom = _mix_hex(colors['surface'], '#000000', 0.04)
+        glass_border = _rgba('#FFFFFF', 0.18)
+        glass_highlight = _rgba('#FFFFFF', 0.22)
+        glass_shadow = _rgba('#000000', 0.45)
+        glass_scrim = _rgba('#05070A', 0.45)
     else:
         bg_top = _mix_hex(colors['bg'], '#FFFFFF', 0.30)
         bg_bottom = _mix_hex(colors['bg'], '#000000', 0.05)
         surface_top = _mix_hex(colors['surface'], '#FFFFFF', 0.45)
         edge_alpha = 0.75
+        glass_top = _rgba(_mix_hex(colors['surfaceRaised'], '#FFFFFF', 0.35), 0.96)
+        glass_bottom = _rgba(_mix_hex(colors['surface'], '#FFFFFF', 0.15), 0.985)
+        glass_pane_top = _mix_hex(colors['surfaceRaised'], '#FFFFFF', 0.35)
+        glass_pane_bottom = _mix_hex(colors['surface'], '#FFFFFF', 0.15)
+        glass_border = _rgba(_mix_hex(colors['border'], '#FFFFFF', 0.40), 0.90)
+        glass_highlight = _rgba('#FFFFFF', 0.90)
+        glass_shadow = _rgba('#000000', 0.22)
+        glass_scrim = _rgba('#101010', 0.25)
 
     hover_ms, state_ms, enter_ms, exit_ms, lift_px = style['motion']
     ind_h, ind_r = style['indicator']
@@ -688,6 +706,18 @@ def theme_map(name='light', compact=False, palette='obsidian') -> dict:
         'accentHoverAlpha': style['hoverAlpha'],
         'accentPressAlpha': style['pressAlpha'],
         'paletteMood': style['mood'],
+
+        # 毛玻璃材质（浮层/菜单/弹窗）：带模糊的浮层用 glassTop/Bottom，
+        # 不能逐项取景的菜单/气泡用 glassPaneTop/Bottom（不透明渐变 + 亮边）。
+        'glassTop': glass_top,
+        'glassBottom': glass_bottom,
+        'glassPaneTop': glass_pane_top,
+        'glassPaneBottom': glass_pane_bottom,
+        'glassBorder': glass_border,
+        'glassHighlight': glass_highlight,
+        'glassShadow': glass_shadow,
+        'glassScrim': glass_scrim,
+        'glassBlur': 1.0,
 
         'compact': compact,
         'palette': palette_key,

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Control {
     id: control
@@ -83,7 +84,7 @@ Control {
     Component.onCompleted: refresh()
 
     background: Rectangle {
-        radius: theme.rad2
+        radius: theme.radiusCtl
         color: control.customValue
             ? "#FFF2B8"
             : control.readOnly
@@ -100,7 +101,7 @@ Control {
     contentItem: RowLayout {
         spacing: 0
 
-        TextField {
+        LgTextField {
             id: field
 
             Layout.fillWidth: true

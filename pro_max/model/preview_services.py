@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from pro_max.preview_jobs import ultra_render_adapter
+from pro_max.model.preview_jobs import ultra_render_adapter
 
 
 def preview_services(

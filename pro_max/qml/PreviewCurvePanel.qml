@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 ScrollView {
     id: root
@@ -307,7 +308,7 @@ ScrollView {
         }
     }
 
-    component Choice: ComboBox {
+    component Choice: LgCombo {
         id: choice
 
         Layout.fillWidth: true
@@ -343,7 +344,7 @@ ScrollView {
         }
     }
 
-    component OptionCheck: CheckBox {
+    component OptionCheck: LgCheck {
         id: option
 
         required property string field
@@ -390,7 +391,7 @@ ScrollView {
         }
     }
 
-    component DecimalSpin: SpinBox {
+    component DecimalSpin: LgSpin {
         id: numberBox
 
         property int decimals: 1
@@ -856,7 +857,7 @@ ScrollView {
 
                     spacing: theme.sp2
 
-                    Slider {
+                    LgSlider {
                         id: fuseWeight
 
                         Layout.fillWidth: true

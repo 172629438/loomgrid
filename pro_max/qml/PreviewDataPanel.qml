@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Control {
     id: root
@@ -147,7 +148,7 @@ Control {
         // 分组搜索
         // ---------------------------------------------------------
 
-        TextField {
+        LgTextField {
             id: search
 
             Layout.fillWidth: true
@@ -286,7 +287,7 @@ Control {
                 elide: Text.ElideRight
             }
 
-            ComboBox {
+            LgCombo {
                 id: sort
 
                 Layout.preferredWidth: root.narrow ? 86 : 96
@@ -514,7 +515,7 @@ Control {
                             }
                         }
 
-                        CheckBox {
+                        LgCheck {
                             id: check
 
                             Layout.preferredWidth: 26

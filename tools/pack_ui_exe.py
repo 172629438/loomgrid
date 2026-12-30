@@ -39,6 +39,7 @@ TARGETS = {
         'entry': os.path.join(REPO, 'tools', 'entry_pro.py'),
         'data': [
             ('pro/qml', 'pro/qml'),
+            ('qml_kit', 'qml_kit'),
             ('pro/resources', 'pro/resources'),
             ('LICENSE', '.'),
         ],
@@ -49,6 +50,7 @@ TARGETS = {
         'entry': os.path.join(REPO, 'tools', 'entry_pro_max.py'),
         'data': [
             ('pro_max/qml', 'pro_max/qml'),
+            ('qml_kit', 'qml_kit'),
             ('pro_max/resources', 'pro_max/resources'),
             ('LICENSE', '.'),
         ],

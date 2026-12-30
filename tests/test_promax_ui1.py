@@ -9,7 +9,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from pro_max import ui_logic as ui
+from pro_max.model import ui_logic as ui
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class WorkbenchLogicTests(unittest.TestCase):
     def test_pure_logic_has_no_qt_import(self):
-        source = (ROOT / "pro_max" / "ui_logic.py").read_text(
+        source = (ROOT / "pro_max" / "model" / "ui_logic.py").read_text(
             encoding="utf-8"
         )
         tree = ast.parse(source)
@@ -333,7 +333,7 @@ class WorkbenchLogicTests(unittest.TestCase):
 
     def test_no_old_package_imports(self):
         targets = [
-            ROOT / "pro_max" / "ui_logic.py",
+            ROOT / "pro_max" / "model" / "ui_logic.py",
             ROOT / "pro_max" / "bridge" / "app.py",
         ]
 

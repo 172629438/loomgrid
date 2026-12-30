@@ -137,7 +137,7 @@ def main(argv=None):
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.8 Beta',
+        version='0.9 Beta',
         validate_schema=_validate_config_schema,
         cjk_font_missing=_cjk_missing,
         parent=bridge,

@@ -30,7 +30,7 @@ from lgui.theme import theme_map, system_theme, normalize_palette
 from pro_max.contracts import (
     RunSpec, KIND_MAPPING, KIND_PREVIEW, KIND_EXPORT_CONFIRM,
 )
-from pro_max.ui_logic import (
+from pro_max.model.ui_logic import (
     ENCODINGS, MAX_BATCH_FILES, OPTIONAL_PACKAGES,
     LogBuffer, default_preview_settings, defaults,
     memory_estimate, normalize_path, path_key, positive_float,
@@ -1441,13 +1441,13 @@ class AppBridge(QObject):
     # ---------- B8-03/04 运行对话框（RunDialogRouter 回调） ----------
 
     def _dialog_tools(self):
-        from pro_max.dialog_sessions import DialogTools
+        from pro_max.model.dialog_sessions import DialogTools
         from core.timegrid import _normalize_time_column_name, _parse_min, INVALID_MINUTES
 
         import pandas as _pd
         from plotting.naming import generate_filename, _sanitize_name
         from pro_max.analysis import data_ingest as _di
-        from pro_max.analysis import ultra_ingest_extra as _ux
+        from pro_max.analysis import ingest_helpers as _ux
 
         return DialogTools(
             generate_filename=generate_filename,

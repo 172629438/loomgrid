@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import (
     QByteArray,
     QObject,
+    Property,
     QRunnable,
     QThreadPool,
     Qt,
@@ -132,9 +133,19 @@ class StrategyBridge(QObject):
 
         self._cfg = cfg
         self._service = StrategyService(cfg, rules)
+        self._studio: Any = None
 
         self._request_id = 0
         self._price_jobs: dict[int, _PriceWorker] = {}
+
+    @Property(QObject, constant=True)
+    def studio(self) -> Any:
+        """充放策略生成器控制器：与 strategyApi 共用同一 cfg（同一份 price_strategies）。"""
+        if self._studio is None:
+            from lgui.strategy_studio_bridge import StrategyStudioBridge
+
+            self._studio = StrategyStudioBridge(self._cfg, parent=self)
+        return self._studio
 
     @Slot(str, "QVariantMap", result="QVariantMap")
     def call(

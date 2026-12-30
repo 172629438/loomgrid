@@ -99,7 +99,7 @@ class _FakeSettingsWithSummaries:
 
 
 def test_professional_mode_model_has_billing_with_group_settings():
-    from pro_max.dialog_models import ProfessionalModeModel
+    from pro_max.model.dialog_models import ProfessionalModeModel
 
     m = ProfessionalModeModel(
         config_manager=_FakeCfg(),
@@ -125,7 +125,7 @@ def test_professional_mode_model_has_billing_with_group_settings():
 
 
 def test_professional_mode_model_has_billing_old_path_still_works():
-    from pro_max.dialog_models import ProfessionalModeModel
+    from pro_max.model.dialog_models import ProfessionalModeModel
 
     s0 = object()
     m = ProfessionalModeModel(
@@ -140,7 +140,7 @@ def test_professional_mode_model_has_billing_old_path_still_works():
 
 def test_lgbtn_uses_ctl_token_and_has_feedback():
     """LgBtn（Pro 统一按钮）：高度走 ctl 尺度 token + hover/按下反馈用 dur token。"""
-    s = io.open(os.path.join(ROOT, 'pro', 'qml', 'LgBtn.qml'), encoding='utf-8').read()
+    s = io.open(os.path.join(ROOT, 'qml_kit', 'LgButton.qml'), encoding='utf-8').read()
     for k in ('theme.ctlSm', 'Behavior on color', 'ColorAnimation',
               'HoverHandler', 'PointingHandCursor', 'theme.dur1'):
         assert k in s, 'LgBtn.qml 缺 ' + k
@@ -161,7 +161,7 @@ def test_lgbtn_size_tiers():
     primary → primaryHeight(36)。旧 ctl 尺度 token 仍保留值不变。"""
     t = __import__('lgui.theme', fromlist=['theme_map']).theme_map('deep')
     assert t['ctlXs'] == 26 and t['ctlSm2'] == 28
-    s = io.open(os.path.join(ROOT, 'pro', 'qml', 'LgBtn.qml'), encoding='utf-8').read()
+    s = io.open(os.path.join(ROOT, 'qml_kit', 'LgButton.qml'), encoding='utf-8').read()
     assert 'property string size' in s
     assert 'theme.ctlSm2' in s
     assert 'theme.controlHeight' in s and 'theme.primaryHeight' in s

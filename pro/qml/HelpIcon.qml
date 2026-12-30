@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 AbstractButton {
     id: root
@@ -113,7 +114,7 @@ AbstractButton {
         )
 
         background: Rectangle {
-            radius: theme.rad3
+            radius: theme.radiusCtl
             color: theme.bgPanel
 
             border.width: 1
@@ -178,7 +179,7 @@ AbstractButton {
                 }
             }
 
-            LgBtn {
+            LgButton {
                 id: helpButton
 
                 Layout.alignment: Qt.AlignRight

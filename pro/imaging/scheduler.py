@@ -2,7 +2,7 @@
 """预览渲染调度 —— 回植 Fusion `_PreviewRenderScheduler` 的语义（会诊 C4）。
 
 - QThreadPool 2 线程（不占主线程）
-- 指纹缓存 LRU 100（session 内）
+- 指纹缓存 LRU 与 PreviewImageProvider.CAPACITY 同源（session 内）
 - 每次 request 取一个「代次」generation；旧代次的结果到达时丢弃（防乱序）
 - 命中缓存 → 立即 ready
 """
@@ -34,12 +34,12 @@ class _Task(QRunnable):
 class PreviewScheduler(QObject):
     ready = Signal(str)     # image:// url（只发当前代次）
 
-    # max_cache 必须与 PreviewImageProvider 的淘汰上限（64）一致：旧默认 100 会缓存已淘汰的 URL（空白图）
-    def __init__(self, provider, max_cache=64, workers=2, parent=None):
+    # 缓存上限默认取 provider.CAPACITY：两者必须一致，旧默认 100 会缓存已淘汰的 URL（空白图）
+    def __init__(self, provider, max_cache=None, workers=2, parent=None):
         super().__init__(parent)
         self._provider = provider
         self._cache = OrderedDict()     # fingerprint -> url
-        self._max_cache = max_cache
+        self._max_cache = getattr(provider, 'CAPACITY', 64) if max_cache is None else max_cache
         self._pool = QThreadPool(self)
         self._pool.setMaxThreadCount(workers)
         self._gen = 0

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Dialogs as Native
 import "motion" as Fx
+import "../../qml_kit"
 
 ApplicationWindow {
     id: win
@@ -940,33 +941,33 @@ ApplicationWindow {
             }
         }
 
-        Menu {
+        LgMenu {
             title: "文件(&F)"
 
-            MenuItem {
+            LgMenuItem {
                 action: addAction
                 text: "添加文件…"
             }
 
-            MenuItem {
+            LgMenuItem {
                 action: addFolderAction
                 text: "添加文件夹…"
             }
 
-            MenuItem { action: deleteAction }
-            MenuItem { action: clearAction }
-            MenuItem { action: undoAction }
+            LgMenuItem { action: deleteAction }
+            LgMenuItem { action: clearAction }
+            LgMenuItem { action: undoAction }
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 action: loadAction
                 text: "打开项目…"
             }
 
-            MenuItem { action: saveAction }
+            LgMenuItem { action: saveAction }
 
-            Menu {
+            LgMenu {
                 id: recentFilesMenu
 
                 title: "最近文件"
@@ -974,7 +975,7 @@ ApplicationWindow {
                 Instantiator {
                     model: app.recentFiles
 
-                    delegate: MenuItem {
+                    delegate: LgMenuItem {
                         required property string modelData
 
                         text: modelData.split(/[\\/]/).pop()
@@ -996,7 +997,7 @@ ApplicationWindow {
                     }
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "（无最近文件）"
                     enabled: false
                     visible: app.recentFiles.length === 0
@@ -1004,14 +1005,14 @@ ApplicationWindow {
                 }
             }
 
-            MenuItem {
+            LgMenuItem {
                 text: "导入配置…"
                 enabled: win.editable
 
                 onTriggered: win.openDocument("importConfig")
             }
 
-            MenuItem {
+            LgMenuItem {
                 text: "导出配置…"
                 enabled: win.editable
 
@@ -1020,22 +1021,22 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 action: browseOutputAction
                 text: "设置输出目录…"
             }
 
-            MenuItem { action: openOutputAction }
+            LgMenuItem { action: openOutputAction }
 
             MenuSeparator {}
 
-            MenuItem { action: exitAction }
+            LgMenuItem { action: exitAction }
         }
 
-        Menu {
+        LgMenu {
             title: "视图(&V)"
 
-            MenuItem {
+            LgMenuItem {
                 text: "处理日志"
                 checkable: true
                 checked: monitor.logExpanded
@@ -1043,10 +1044,10 @@ ApplicationWindow {
                 onTriggered: monitor.logExpanded = checked
             }
 
-            Menu {
+            LgMenu {
                 title: "主题"
 
-                MenuItem {
+                LgMenuItem {
                     text: "跟随系统"
                     enabled: !win.modalOpen
 
@@ -1055,7 +1056,7 @@ ApplicationWindow {
 
                 MenuSeparator {}
 
-                MenuItem {
+                LgMenuItem {
                     text: "浅色模式"
                     checkable: true
                     checked: app.themeName !== "deep"
@@ -1069,16 +1070,16 @@ ApplicationWindow {
                     }
                 }
 
-                MenuItem {
+                LgMenuItem {
                     action: themeAction
                 }
 
                 MenuSeparator {}
 
-                Menu {
+                LgMenu {
                     title: "配色"
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "曜石黄铜"
                         checkable: true
                         autoExclusive: true
@@ -1087,7 +1088,7 @@ ApplicationWindow {
                         onTriggered: app.setPalette("obsidian")
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "墨玉青"
                         checkable: true
                         autoExclusive: true
@@ -1096,7 +1097,7 @@ ApplicationWindow {
                         onTriggered: app.setPalette("jade")
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "赤铜岩"
                         checkable: true
                         autoExclusive: true
@@ -1105,7 +1106,7 @@ ApplicationWindow {
                         onTriggered: app.setPalette("copper")
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         text: "冷钢蓝"
                         checkable: true
                         autoExclusive: true
@@ -1116,10 +1117,10 @@ ApplicationWindow {
                 }
             }
 
-            Menu {
+            LgMenu {
                 title: "界面密度"
 
-                MenuItem {
+                LgMenuItem {
                     text: "跟随设计系统"
                     checkable: true
                     checked: win.densityMode === -1
@@ -1127,7 +1128,7 @@ ApplicationWindow {
                     onTriggered: app.setDensityMode(-1)
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "标准"
                     checkable: true
                     checked: win.densityMode === 0
@@ -1135,7 +1136,7 @@ ApplicationWindow {
                     onTriggered: app.setDensityMode(0)
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "紧凑"
                     checkable: true
                     checked: win.densityMode === 1
@@ -1146,7 +1147,7 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 text: "重置窗口布局"
                 enabled: !win.modalOpen
 
@@ -1154,20 +1155,20 @@ ApplicationWindow {
             }
         }
 
-        Menu {
+        LgMenu {
             title: "工具(&T)"
 
-            MenuItem {
+            LgMenuItem {
                 action: simulationAction
                 text: "负荷模拟…"
             }
 
-            MenuItem {
+            LgMenuItem {
                 action: healthAction
                 text: "健康评分…"
             }
 
-            MenuItem {
+            LgMenuItem {
                 action: batchAction
                 text: "批量处理项目…"
                 visible: app.capabilities.batch === true
@@ -1175,37 +1176,37 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            MenuItem { action: dependenciesAction }
+            LgMenuItem { action: dependenciesAction }
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 action: settingsAction
                 text: "设置…"
             }
         }
 
-        Menu {
+        LgMenu {
             title: "储能分析(&A)"
 
-            Menu {
+            LgMenu {
                 title: "专业分析"
 
-                MenuItem {
+                LgMenuItem {
                     text: "储能诊断…"
                     enabled: win.editable
 
                     onTriggered: app.invokeTool("diagnosis", {})
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "经济测算…"
                     enabled: win.editable
 
                     onTriggered: app.invokeTool("economics", {})
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "参数优化…"
                     enabled: win.editable
 
@@ -1215,10 +1216,10 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            Menu {
+            LgMenu {
                 title: "分析引擎"
 
-                MenuItem {
+                LgMenuItem {
                     text: "基础"
                     checkable: true
                     checked: app.engineMode !== "professional"
@@ -1232,7 +1233,7 @@ ApplicationWindow {
                     }
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "专业"
                     checkable: true
                     checked: app.engineMode === "professional"
@@ -1248,19 +1249,19 @@ ApplicationWindow {
             }
         }
 
-        Menu {
+        LgMenu {
             title: "帮助(&H)"
 
-            MenuItem {
+            LgMenuItem {
                 text: "快速入门"
                 enabled: !win.modalOpen
 
                 onTriggered: dialogs.openTour()
             }
 
-            MenuItem { action: manualAction }
+            LgMenuItem { action: manualAction }
 
-            MenuItem {
+            LgMenuItem {
                 text: "快捷键说明"
                 enabled: !win.modalOpen
 
@@ -1269,7 +1270,7 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 text: "查看日志"
                 enabled: !win.modalOpen
 
@@ -1278,7 +1279,7 @@ ApplicationWindow {
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 text: "关于 LoomGrid Pro Max"
                 enabled: !win.modalOpen
 
@@ -1459,58 +1460,58 @@ ApplicationWindow {
 
                 onClicked: moreMenu.popup(moreButton, 0, moreButton.height)
 
-                Menu {
+                LgMenu {
                     id: moreMenu
 
-                    MenuItem {
+                    LgMenuItem {
                         action: addFolderAction
                         text: "添加文件夹…"
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: deleteAction
                         visible: !commandRow.showFileCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: clearAction
                         visible: !commandRow.showFileCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem { action: undoAction }
+                    LgMenuItem { action: undoAction }
 
                     MenuSeparator {}
 
-                    MenuItem {
+                    LgMenuItem {
                         action: loadAction
                         text: "打开项目…"
                         visible: !commandRow.showProjectCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: saveAction
                         visible: !commandRow.showProjectCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: simulationAction
                         text: "负荷模拟…"
                         visible: !commandRow.showAnalysisCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: healthAction
                         text: "健康评分…"
                         visible: !commandRow.showAnalysisCommands
                         height: visible ? implicitHeight : 0
                     }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: batchAction
                         text: "批量处理项目…"
                         visible: app.capabilities.batch === true
@@ -1518,9 +1519,9 @@ ApplicationWindow {
 
                     MenuSeparator {}
 
-                    MenuItem { action: dependenciesAction }
+                    LgMenuItem { action: dependenciesAction }
 
-                    MenuItem {
+                    LgMenuItem {
                         action: settingsAction
                         text: "设置…"
                     }
@@ -1539,6 +1540,8 @@ ApplicationWindow {
     // ------------------------------------------------------------
 
     ColumnLayout {
+        id: workspaceRoot
+
         anchors.fill: parent
         spacing: 0
 
@@ -1564,7 +1567,7 @@ ApplicationWindow {
                     font.pixelSize: theme.fControl
                 }
 
-                TextField {
+                LgTextField {
                     id: outputField
 
                     Layout.fillWidth: true
@@ -1623,13 +1626,13 @@ ApplicationWindow {
                                    0,
                                    recentOutputButton.height)
 
-                    Menu {
+                    LgMenu {
                         id: recentOutputMenu
 
                         Instantiator {
                             model: filePanel.recentDirs
 
-                            delegate: MenuItem {
+                            delegate: LgMenuItem {
                                 required property string modelData
 
                                 text: modelData
@@ -1833,7 +1836,7 @@ ApplicationWindow {
 
                 spacing: 10
 
-                CheckBox {
+                LgCheck {
                     id: quickModeBox
 
                     text: "快速模式"
@@ -2076,10 +2079,12 @@ ApplicationWindow {
         id: dialogs
 
         anchors.fill: parent
+        backdropSource: workspaceRoot
     }
 
     RunDialogs {
         id: runDialogs
+        backdropSource: workspaceRoot
     }
 
     PreviewDialog {

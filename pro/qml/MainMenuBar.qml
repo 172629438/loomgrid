@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs as NativeDialogs
+import "../../qml_kit"
 
 MenuBar {
     id: root
@@ -37,6 +38,7 @@ MenuBar {
     signal resetLayoutRequested()
 
     signal strategyRequested()
+    signal strategyStudioRequested()
 
     signal manualRequested()
     signal shortcutsRequested()
@@ -95,7 +97,7 @@ MenuBar {
     // 文件
     // ============================================================
 
-    Menu {
+    LgMenu {
         title: "文件(&F)"
 
         Action {
@@ -174,7 +176,7 @@ MenuBar {
     // 视图
     // ============================================================
 
-    Menu {
+    LgMenu {
         title: "视图(&V)"
 
         Action {
@@ -189,7 +191,7 @@ MenuBar {
 
         MenuSeparator {}
 
-        Menu {
+        LgMenu {
             title: "主题"
 
             // 2026-12-27：跟随系统已接线——app.followSystemTheme() 读 Windows AppsUseLightTheme（取不到回退浅色）。
@@ -201,7 +203,7 @@ MenuBar {
 
             MenuSeparator {}
 
-            MenuItem {
+            LgMenuItem {
                 text: "浅色"
 
                 checkable: true
@@ -215,7 +217,7 @@ MenuBar {
                 }
             }
 
-            MenuItem {
+            LgMenuItem {
                 text: "深色"
 
                 checkable: true
@@ -231,10 +233,10 @@ MenuBar {
 
             MenuSeparator {}
 
-            Menu {
+            LgMenu {
                 title: "配色"
 
-                MenuItem {
+                LgMenuItem {
                     text: "曜石黄铜"
                     checkable: true
                     autoExclusive: true
@@ -242,7 +244,7 @@ MenuBar {
                     onTriggered: root.paletteRequested("obsidian")
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "墨玉青"
                     checkable: true
                     autoExclusive: true
@@ -250,7 +252,7 @@ MenuBar {
                     onTriggered: root.paletteRequested("jade")
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "赤铜岩"
                     checkable: true
                     autoExclusive: true
@@ -258,7 +260,7 @@ MenuBar {
                     onTriggered: root.paletteRequested("copper")
                 }
 
-                MenuItem {
+                LgMenuItem {
                     text: "冷钢蓝"
                     checkable: true
                     autoExclusive: true
@@ -268,10 +270,10 @@ MenuBar {
             }
         }
 
-        Menu {
+        LgMenu {
             title: "界面密度"
 
-            MenuItem {
+            LgMenuItem {
                 text: "跟随设计系统"
 
                 checkable: true
@@ -282,7 +284,7 @@ MenuBar {
                 onTriggered: root.densityFollowRequested()
             }
 
-            MenuItem {
+            LgMenuItem {
                 text: "标准"
 
                 checkable: true
@@ -293,7 +295,7 @@ MenuBar {
                 onTriggered: root.densityRequested(false)
             }
 
-            MenuItem {
+            LgMenuItem {
                 text: "紧凑"
 
                 checkable: true
@@ -318,7 +320,7 @@ MenuBar {
     // 工具
     // ============================================================
 
-    Menu {
+    LgMenu {
         title: "工具(&T)"
 
         Action {
@@ -327,6 +329,14 @@ MenuBar {
             enabled: root.editable
 
             onTriggered: root.strategyRequested()
+        }
+
+        Action {
+            text: "充放策略生成器..."
+
+            enabled: root.editable
+
+            onTriggered: root.strategyStudioRequested()
         }
 
         MenuSeparator {}
@@ -350,7 +360,7 @@ MenuBar {
     // 帮助
     // ============================================================
 
-    Menu {
+    LgMenu {
         title: "帮助(&H)"
 
         Action {

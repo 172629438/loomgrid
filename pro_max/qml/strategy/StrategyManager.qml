@@ -1,13 +1,15 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import ".."
+import "../../../qml_kit"
 
 StrategyWindow {
     id: root
 
     geometryKey: "ChargeDischargeManagerDialog"
 
-    title: "充放时段策略管理"
+    title: root.generatorMode ? "充放策略生成器" : "充放时段策略管理"
 
     minimumWidth: 800
     minimumHeight: 540
@@ -19,6 +21,8 @@ StrategyWindow {
 
     property var provinces: []
     property var treeRows: []
+    // 「策略管理」/「充放策略生成器」两个模式共用同一窗口与同一 strategyApi.studio。
+    property bool generatorMode: false
 
     property var collapsedProvinces: []
 
@@ -104,6 +108,7 @@ StrategyWindow {
     signal finished(string province, bool accepted)
 
     function openManager() {
+        generatorMode = false
         acceptedByUser = false
         resultProvince = ""
 
@@ -122,6 +127,56 @@ StrategyWindow {
         refreshTree()
 
         present()
+    }
+
+    // 从生成器模式回到管理界面：重读策略树并自动选中生成器当前省份/策略组。
+    function leaveGenerator() {
+        generatorMode = false
+        refreshTree()
+        const studio = root.api && root.api.studio ? root.api.studio : null
+        const studioState = studio ? studio.state : null
+        if (!studioState || !studioState.province)
+            return
+        let provinceIndex = -1
+        for (let i = 0; i < provinces.length; ++i) {
+            if (provinces[i].province === studioState.province) {
+                provinceIndex = i
+                break
+            }
+        }
+        if (provinceIndex < 0)
+            return
+        let collapsed = collapsedProvinces.slice()
+        const collapsedIndex = collapsed.indexOf(studioState.province)
+        if (collapsedIndex >= 0) {
+            collapsed.splice(collapsedIndex, 1)
+            collapsedProvinces = collapsed
+            rebuildTree()
+        }
+        const groups = provinces[provinceIndex].groups || []
+        const wanted = studioState.original || studioState.name || ""
+        let groupIndex = -1
+        for (let i = 0; i < groups.length; ++i) {
+            if (groups[i].name === wanted) {
+                groupIndex = i
+                break
+            }
+        }
+        if (groupIndex >= 0)
+            selectGroupRow(studioState.province, groupIndex)
+        else
+            selectProvinceRow(studioState.province)
+    }
+
+    // 直接进入「充放策略生成器」模式（同一窗口内切换，不新开窗口）。
+    function openGenerator(province) {
+        openManager()
+        generatorMode = true
+        if (width < 1260)
+            width = 1260
+        if (height < 860)
+            height = 860
+        generatorPanel.openFor(province || "")
     }
 
     function refreshTree() {
@@ -893,7 +948,7 @@ StrategyWindow {
         }
     }
 
-    Menu {
+    LgMenu {
         id: provinceMenu
 
         property string province: ""
@@ -917,7 +972,7 @@ StrategyWindow {
             border.color: root.lineColor
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "重命名省份"
 
             enabled: !!provinceMenu.province
@@ -932,7 +987,7 @@ StrategyWindow {
             }
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "编辑时段策略"
 
             enabled: !!provinceMenu.province
@@ -955,7 +1010,7 @@ StrategyWindow {
             }
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "删除省份"
 
             enabled: !!provinceMenu.province
@@ -975,7 +1030,7 @@ StrategyWindow {
         }
     }
 
-    Menu {
+    LgMenu {
         id: groupMenu
 
         property string province: ""
@@ -999,7 +1054,7 @@ StrategyWindow {
             border.color: root.lineColor
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "编辑策略组"
 
             enabled: !!groupMenu.province
@@ -1016,7 +1071,7 @@ StrategyWindow {
         }
     }
 
-    Menu {
+    LgMenu {
         id: importMenu
 
         parent: root.contentItem
@@ -1038,7 +1093,7 @@ StrategyWindow {
             border.color: root.lineColor
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "导入内置策略"
 
             implicitHeight: 32
@@ -1077,6 +1132,34 @@ StrategyWindow {
                 anchors.rightMargin: 12
 
                 spacing: 4
+
+                CommandButton {
+                    ui: root
+
+                    text: "策略管理"
+
+                    linkStyle: !root.generatorMode
+
+                    onClicked: root.leaveGenerator()
+                }
+
+                CommandButton {
+                    ui: root
+
+                    text: "充放策略生成器"
+
+                    linkStyle: root.generatorMode
+
+                    onClicked: root.openGenerator("")
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 20
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    color: root.lineColor
+                }
 
                 CommandButton {
                     ui: root
@@ -1386,6 +1469,7 @@ StrategyWindow {
             Layout.fillHeight: true
 
             Layout.minimumHeight: 200
+            visible: !root.generatorMode
 
             spacing: 0
 
@@ -1414,7 +1498,7 @@ StrategyWindow {
 
                         spacing: 0
 
-                        TextField {
+                        LgTextField {
                             id: searchField
 
                             Layout.fillWidth: true
@@ -2615,6 +2699,7 @@ StrategyWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: root.actionBarHeight
+            visible: !root.generatorMode
 
             color: root.panelColor
 
@@ -2693,6 +2778,19 @@ StrategyWindow {
                     onClicked: root.acceptSelection()
                 }
             }
+        }
+
+        // --------------------------------------------------------
+        // 充放策略生成器：嵌在同一窗口里的第二模式（同一 strategyApi.studio）
+        // --------------------------------------------------------
+
+        StrategyStudio {
+            id: generatorPanel
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.generatorMode
+            bridge: root.api && root.api.studio ? root.api.studio : null
         }
     }
 

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Rectangle {
     id: root
@@ -1856,10 +1857,10 @@ Rectangle {
     // 图表右键菜单、工具条导出菜单共用同一组操作。
     // ============================================================
 
-    Menu {
+    LgMenu {
         id: chartMenu
 
-        MenuItem {
+        LgMenuItem {
             text: "复制图像"
 
             enabled: root.currentImageReady
@@ -1867,7 +1868,7 @@ Rectangle {
             onTriggered: root.b.copyImage()
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "另存为 PNG 图片…"
 
             enabled: root.currentImageReady
@@ -1877,7 +1878,7 @@ Rectangle {
 
         MenuSeparator {}
 
-        MenuItem {
+        LgMenuItem {
             text: "另存为 SVG…"
 
             enabled: root.currentImageReady
@@ -1886,7 +1887,7 @@ Rectangle {
             onTriggered: root.dialogs.saveChart("svg")
         }
 
-        MenuItem {
+        LgMenuItem {
             text: "另存为 PDF…"
 
             enabled: root.currentImageReady
@@ -1897,7 +1898,7 @@ Rectangle {
 
         MenuSeparator {}
 
-        MenuItem {
+        LgMenuItem {
             text: "导出数据为 CSV…"
 
             enabled: root.currentImageReady

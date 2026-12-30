@@ -367,6 +367,10 @@ class GroupDraft:
             candidate.append(period)
         else:
             self._indices([index])
+            # 保留生成器写入的可选电价时段标注（旧编辑器没有这一列，不能丢）。
+            previous = self.periods[index]
+            if "price_type" in previous:
+                period["price_type"] = previous["price_type"]
             candidate[index] = period
 
         ok, message = self.rules.validate(candidate)

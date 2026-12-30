@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import ".."
+import "../../../qml_kit"
 
 StrategyWindow {
     id: root
@@ -102,7 +104,7 @@ StrategyWindow {
         color: root.skin.textPrimary
     }
 
-    component TimeField: TextField {
+    component TimeField: LgTextField {
         id: fieldControl
 
         Layout.fillWidth: true
@@ -241,7 +243,7 @@ StrategyWindow {
                     text: "类型"
                 }
 
-                ComboBox {
+                LgCombo {
                     id: typeCombo
 
                     Layout.fillWidth: true

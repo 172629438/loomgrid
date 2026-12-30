@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from pro_max.dialog_models import (
+from pro_max.model.dialog_models import (
     ALL_YEARS,
     PVFeedbackModel,
     ProfessionalModeModel,

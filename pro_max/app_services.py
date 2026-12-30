@@ -18,7 +18,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pro_max.preview_services import curve_fit_metadata, preview_services
+from pro_max.model.preview_services import curve_fit_metadata, preview_services
 
 
 def _parse_title(template, ctx):
@@ -171,9 +171,9 @@ def _scan_health(path):
     """
     from pathlib import Path
 
-    from pro_max.analysis.ultra_legacy import _compute_data_health_score
+    from pro_max.analysis.legacy_symbols import _compute_data_health_score
     from pro_max.pipeline import stages
-    from pro_max.pipeline.cache import ThreadSafeCache
+    from services.pipeline.cache import ThreadSafeCache
     from pro_max.pipeline.ultra_provider import get_parser as _ultra_parser
     from services.provider import DataProvider
 

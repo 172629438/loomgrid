@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Effects
+import "../../qml_kit"
 
 Dialog {
     enter: LgPopupIn {}
@@ -29,15 +31,72 @@ Dialog {
     property int previewIndex: 0
     property string previewSource: ""
     property string validationError: ""
+    // 主工作区取景源：由 Main.qml 注入；空时退化为纯玻璃渐变。
+    property Item backdropSource: null
 
     title: kind === "mapping" ? "配置字段映射 · 阶段 1/4"
          : kind === "preview" ? "预览与参数 · 阶段 4/4"
          : "导出确认 · 生成前的清单"
 
-    background: Rectangle {
-        color: theme.bgPanel
-        radius: theme.rad3
-        border.color: theme.lineSubtle
+    background: Item {
+        id: glassBack
+
+        function refreshBackdrop() {
+            if (!root.backdropSource)
+                return
+            var p = glassBack.mapToItem(root.backdropSource, 0, 0)
+            backdropShot.sourceRect = Qt.rect(p.x, p.y, glassBack.width, glassBack.height)
+            backdropShot.scheduleUpdate()
+        }
+
+        onVisibleChanged: { if (visible) Qt.callLater(refreshBackdrop) }
+        onXChanged: { if (visible) refreshBackdrop() }
+        onYChanged: { if (visible) refreshBackdrop() }
+        onWidthChanged: { if (visible) refreshBackdrop() }
+        onHeightChanged: { if (visible) refreshBackdrop() }
+
+        ShaderEffectSource {
+            id: backdropShot
+            anchors.fill: parent
+            z: 1
+            sourceItem: root.backdropSource
+            live: false
+            visible: root.backdropSource !== null
+            sourceRect: Qt.rect(0, 0, glassBack.width, glassBack.height)
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            z: 2
+            source: backdropShot
+            visible: root.backdropSource !== null
+            blurEnabled: true
+            blur: theme.glassBlur || 1.0
+            blurMax: 64
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            z: 3
+            radius: theme.radiusPanel
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: theme.glassTop }
+                GradientStop { position: 1.0; color: theme.glassBottom }
+            }
+            border.width: 1
+            border.color: theme.glassBorder
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: parent.radius
+                anchors.rightMargin: parent.radius
+                height: 1
+                color: theme.glassHighlight
+                opacity: 0.9
+            }
+        }
     }
 
     ListModel { id: groups }
@@ -356,7 +415,7 @@ Dialog {
 
                 Label { text: "工作表" }
 
-                ComboBox {
+                LgCombo {
                     id: sheetCombo
                     Layout.preferredWidth: 240
                     model: root.sheets
@@ -381,20 +440,20 @@ Dialog {
 
                 Label { text: "数据格式" }
 
-                RadioButton {
+                LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtLong
                     text: "长表"
                     checked: true
                 }
 
-                RadioButton {
+                LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtWide
                     text: "宽表（多列时刻）"
                 }
 
-                RadioButton {
+                LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtAcc
                     text: "示数表（自动差分）"
@@ -409,7 +468,7 @@ Dialog {
 
                 Label { text: "日期列" }
 
-                ComboBox {
+                LgCombo {
                     id: dateCombo
                     model: root.columns
                     Layout.fillWidth: true
@@ -417,7 +476,7 @@ Dialog {
 
                 Label { text: "时间列" }
 
-                ComboBox {
+                LgCombo {
                     id: timeCombo
                     model: root.optionalColumns
                     Layout.fillWidth: true
@@ -425,7 +484,7 @@ Dialog {
 
                 Label { text: "资产列" }
 
-                ComboBox {
+                LgCombo {
                     id: assetCombo
                     model: root.optionalColumns
                     Layout.fillWidth: true
@@ -436,7 +495,7 @@ Dialog {
                     visible: fmtLong.checked
                 }
 
-                ComboBox {
+                LgCombo {
                     id: loadCombo
                     model: root.columns
                     Layout.fillWidth: true
@@ -449,7 +508,7 @@ Dialog {
                 Layout.fillHeight: true
                 visible: !fmtLong.checked
                 color: theme.bgRaised
-                radius: theme.rad2
+                radius: theme.radiusCtl
                 border.color: theme.lineSubtle
 
                 ListView {
@@ -462,7 +521,7 @@ Dialog {
 
                     ScrollBar.vertical: ScrollBar {}
 
-                    delegate: CheckBox {
+                    delegate: LgCheck {
                         implicitHeight: theme.ctlSm
                         required property int index
                         required property string columnName
@@ -484,14 +543,14 @@ Dialog {
             }
 
             RowLayout {
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: allSheets
                     text: "应用到所有工作表"
                     enabled: root.sheets.length > 1
                 }
 
-                CheckBox {
+                LgCheck {
                     implicitHeight: theme.ctlSm
                     id: allFiles
                     text: "应用到所有文件"
@@ -512,7 +571,7 @@ Dialog {
                 Layout.fillHeight: true
 
                 color: theme.bgRaised
-                radius: theme.rad2
+                radius: theme.radiusCtl
                 border.color: theme.lineSubtle
 
                 ListView {
@@ -537,7 +596,7 @@ Dialog {
 
                         width: groupList.width
                         height: 50
-                        radius: theme.rad2
+                        radius: theme.radiusCtl
 
                         color: root.previewIndex === originalIndex
                                && root.kind === "preview"
@@ -557,7 +616,7 @@ Dialog {
                             anchors.leftMargin: 6
                             anchors.rightMargin: 6
 
-                            CheckBox {
+                            LgCheck {
                                 implicitHeight: theme.ctlSm
                                 checked: groupRow.included
 
@@ -603,7 +662,7 @@ Dialog {
 
                     Label { text: "全局倍率" }
 
-                    TextField {
+                    LgTextField {
                         id: multField
                         Layout.preferredWidth: 110
                         text: "1"
@@ -630,27 +689,27 @@ Dialog {
                     columns: 2
                     Layout.fillWidth: true
 
-                    CheckBox {
+                    LgCheck {
                         implicitHeight: theme.ctlSm
                         id: dailyBox
                         text: "显示每日曲线"
                         checked: true
                     }
 
-                    CheckBox {
+                    LgCheck {
                         implicitHeight: theme.ctlSm
                         id: avgBox
                         text: "显示日均线"
                         checked: true
                     }
 
-                    CheckBox {
+                    LgCheck {
                         implicitHeight: theme.ctlSm
                         id: maxBox
                         text: "显示最大需量"
                     }
 
-                    CheckBox {
+                    LgCheck {
                         implicitHeight: theme.ctlSm
                         id: darkBox
                         text: "暗色图表"
@@ -660,7 +719,7 @@ Dialog {
                 RowLayout {
                     Label { text: "高亮模式" }
 
-                    ComboBox {
+                    LgCombo {
                         id: highlightCombo
                         model: ["none", "weekend", "holiday", "grouped"]
                     }
@@ -671,7 +730,7 @@ Dialog {
                     Layout.fillHeight: true
 
                     color: theme.bgRaised
-                    radius: theme.rad2
+                    radius: theme.radiusCtl
                     border.color: theme.lineSubtle
 
                     Image {

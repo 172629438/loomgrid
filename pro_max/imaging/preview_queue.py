@@ -19,7 +19,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QImage
 from PySide6.QtQuick import QQuickImageProvider
 
-from pro_max.preview_jobs import render_plan
+from pro_max.model.preview_jobs import render_plan
 
 
 class PreviewImageBank(QQuickImageProvider):

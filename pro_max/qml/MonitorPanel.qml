@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../qml_kit"
 
 Rectangle {
     id: root
@@ -251,7 +252,7 @@ Rectangle {
         }
     }
 
-    component PanelCombo: ComboBox {
+    component PanelCombo: LgCombo {
         id: combo
 
         implicitHeight: theme.controlHeight
@@ -1147,17 +1148,17 @@ Rectangle {
                                    0,
                                    logMoreButton.height)
 
-                    Menu {
+                    LgMenu {
                         id: logMenu
 
-                        MenuItem {
+                        LgMenuItem {
                             text: root.logExpanded
                                   ? "收起日志" : "展开日志"
 
                             onTriggered: root.toggleLogs()
                         }
 
-                        MenuItem {
+                        LgMenuItem {
                             text: root.logsPaused
                                   ? "恢复日志显示" : "暂停日志显示"
 
@@ -1166,7 +1167,7 @@ Rectangle {
 
                         MenuSeparator {}
 
-                        MenuItem {
+                        LgMenuItem {
                             text: "定位最近错误"
 
                             enabled: logs.count > 0 || root.failed
@@ -1174,7 +1175,7 @@ Rectangle {
                             onTriggered: root.revealLastError()
                         }
 
-                        MenuItem {
+                        LgMenuItem {
                             text: "滚动到底部"
                             enabled: logs.count > 0
 
@@ -1186,7 +1187,7 @@ Rectangle {
 
                         MenuSeparator {}
 
-                        MenuItem {
+                        LgMenuItem {
                             text: "打开日志目录"
 
                             onTriggered: root.openLogDirectoryRequested()

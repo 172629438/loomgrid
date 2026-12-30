@@ -76,7 +76,7 @@ class UltraAPI:
     # 以前 _iter_sources 只看 algorithms.*/services.* → data_quality / tariff 里的
     # _classify_consumer_type / tariff_to_strategy … 找不到。
     _EXTRA_MODULES = (
-        "pro_max.analysis.ultra_legacy",
+        "pro_max.analysis.legacy_symbols",
         "pro_max.analysis.data_quality",
         "pro_max.analysis.tariff",
         "pro_max.analysis.tariff_data",
