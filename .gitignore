@@ -120,5 +120,3 @@ tools/readme_paper/_fonts/
 tools/readme_paper/_frames/
 tools/readme_paper/demo_paper_data.js
 
-# 一键方案母版 PPTX（136 MB，超 GitHub 100 MB 单文件上限，本地保留不入库）
-pro_max/solution/proposal/assets/*.pptx
