@@ -25,6 +25,7 @@
 - **verify 全集**：`python tools/baseline_scenarios.py` 重新生成 18 场景 / 19 个样例输入（xlsx 已 gitignore）后，`run_all_tests.py --core` → **PASS 106 / FAIL 0 / ENV 0 / SKIP 0**；`verify_export_preview.py` 的超长截断断言改按实现契约（单字符省略号 `…`，主体 ≤50）。
 - **tools/ ruff 清理**：`ruff check tools` 51 → **0**（26 条 `--fix` + 24 条手工：lambda→def、`l`→`ln`、未用变量/导入）。
 - **母版不入库**：`pro_max/solution/proposal/assets/1211_master.pptx`（136.1 MB，超 GitHub 100 MB 单文件上限）加 `.gitignore` 规则 + `assets/README.md` 说明（打包时仍从本地打入 zip）。
+- **verify_sys_eff_dod.py 补第 ⑦ 段**：现行 pro / pro_max 默认 `rte`（`combined_factor(95,93)=0.95×√0.93≈0.9161`、`services.charge_efficiency=√0.93`），切 `oneway` 回旧口径 0.8835；①–⑥ 仍校验旧单文件融合版（保留）。PASS 32 / FAIL 0。
 
 ### 打包（1.0 Beta EXE）
 - `tools/pack_ui_exe.py`：Pro → `LoomGrid-Pro-v1.0-beta-win64.zip`（258 MB，SHA-256 `4CEA4A0E…D1945F7`）；Pro Max → `LoomGrid-ProMax-v1.0-beta-win64.zip`（418 MB，含一键方案 1211 母版 136 MB 与 pymupdf；SHA-256 `B03067DA…57AC06D`）。

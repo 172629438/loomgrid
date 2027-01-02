@@ -14,6 +14,15 @@
   · 综合可用系数 k = DOD × 系统效率；
   · 261 柜：95% × 93% = 88.35%（行业口径的「整柜整体效率 88%」）。
 
+
+口径更新（2027-01-02，1.0 Beta）
+------------------------------
+现行 pro / pro_max 主线的系统效率默认按 **AC-AC 往返效率 RTE** 解释（`app_settings.eff_convention = 'rte'`）：
+单边效率 = √系统效率，`combined_factor = DOD × √系统效率`（95% × √93% ≈ 91.61%）。
+旧「单次因子」口径保留为 `eff_convention = 'oneway'`（单边 = 系统效率，k = 88.35%）。
+本脚本 ①–⑥ 校验的是旧单文件融合版（apps/…Pro 融合版 (v2.3).py，仍用旧口径）；
+⑦ 校验现行 pro / pro_max 的口径共存（默认 rte、可切 oneway 回旧口径）。
+
 两条链路必须用同一个 k，否则反推与判定不闭环：
   满足判定：可用容量 = 安装容量 × k
   容量反推：安装容量 = 可搬能量 ÷ k
@@ -169,6 +178,36 @@ for pat in bad_patterns:
             continue
         residual.append(f"L{line_no}: {line.strip()[:70]}")
 check("没有残留「只乘/除 DOD」的计算", not residual, "; ".join(residual[:3]))
+
+print()
+print("=" * 78)
+print("⑦ 现行 pro / pro_max 口径共存：默认 rte（系统效率=往返），可切 oneway 回旧口径")
+print("=" * 78)
+import tempfile
+os.environ.setdefault("LGM_ADVANCED_PARAMS_FILE", os.path.join(tempfile.gettempdir(), "lgm_verify_sys_eff_dod_adv.json"))
+from core import advanced_params as ap
+from pro.model.professional import combined_factor
+ap.reset_cache()
+_conv = ap.get_eff_convention()
+check("默认口径 = rte", _conv == "rte", _conv)
+check("one_way_from_system(0.93) = √0.93（rte）", close(ap.one_way_from_system(0.93), 0.93 ** 0.5, 1e-12), f"{ap.one_way_from_system(0.93):.6f}")
+_k_now = combined_factor(95, 93)
+check("现行 pro combined_factor(95, 93) = 0.95×√0.93 ≈ 0.9161", close(_k_now, 0.95 * 0.93 ** 0.5, 1e-9), f"{_k_now:.6f}")
+try:
+    from pro_max.professional.services import ProfessionalServices
+    _svc_eff = ProfessionalServices().charge_efficiency
+    check("pro_max services.charge_efficiency 默认 = √0.93（rte）", close(_svc_eff, 0.93 ** 0.5, 1e-9), f"{_svc_eff:.6f}")
+except Exception as _exc:  # noqa: BLE001
+    check("pro_max services.charge_efficiency 默认 = √0.93（rte）", False, repr(_exc)[:80])
+ap.set_eff_convention("oneway")
+try:
+    _k_old = combined_factor(95, 93)
+    check("切 oneway 后回到旧口径 0.8835", close(_k_old, 0.8835, 1e-9), f"{_k_old:.6f}")
+    check("oneway: one_way_from_system(0.93) = 0.93", close(ap.one_way_from_system(0.93), 0.93, 1e-12), "")
+finally:
+    ap.set_eff_convention("rte")
+check("切回 rte 恢复默认", ap.get_eff_convention() == "rte" and close(combined_factor(95, 93), 0.95 * 0.93 ** 0.5, 1e-9), "")
+ap.reset_cache()
 
 print()
 print("=" * 76)
