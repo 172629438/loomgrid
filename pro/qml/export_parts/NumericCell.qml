@@ -10,30 +10,32 @@ Item {
     property var host: null
     id: numeric
 
+    readonly property var t: host ? host.t : theme
+
     required property string valueText
     required property bool custom
     required property string tip
 
     property bool invalid: false
 
-    height: host.tableRowHeight
+    height: host ? host.tableRowHeight : 32
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: 2
 
-        radius: host.t.radiusCtl
+        radius: t.radiusCtl
 
         color: numeric.invalid
-               ? host.t.dangerBg
+               ? t.dangerBg
                : numeric.custom
-                 ? host.t.selection
+                 ? t.selection
                  : numberHover.hovered
-                   ? host.t.surfaceHover
-                   : host.t.transparent
+                   ? t.surfaceHover
+                   : t.transparent
 
         border.width: numeric.invalid ? 1 : 0
-        border.color: host.t.danger
+        border.color: t.danger
     }
 
     ValueCell {
@@ -45,10 +47,10 @@ Item {
               : "—"
 
         color: numeric.invalid
-               ? host.t.danger
+               ? t.danger
                : numeric.custom
-                 ? host.t.accent
-                 : host.t.textPrimary
+                 ? t.accent
+                 : t.textPrimary
 
         font.weight: numeric.custom
                      ? Font.DemiBold

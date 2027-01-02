@@ -53,10 +53,13 @@ RowLayout {
         Layout.preferredHeight: theme.inputHeight
 
         model: fieldEditor.optional
-               ? host.optionalCols
-               : host.cols
+               ? (host ? host.optionalCols : [])
+               : (host ? host.cols : [])
 
         currentIndex: {
+            if (!host)
+                return fieldEditor.optional ? 0 : -1
+
             var index = host.cols.indexOf(
                 fieldEditor.selectedValue
             )

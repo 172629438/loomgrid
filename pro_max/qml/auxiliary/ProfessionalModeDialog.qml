@@ -201,7 +201,6 @@ AuxiliaryWindow {
 
             rightPadding: effectiveScrollBarWidth
 
-            contentWidth: availableWidth
             contentHeight: sections.implicitHeight
 
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff

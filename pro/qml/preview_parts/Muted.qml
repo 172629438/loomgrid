@@ -8,7 +8,7 @@ import "../../../qml_kit"
 Label {
     property var host: null
     color: theme.textSecondary
-    font.pixelSize: host.px(theme.fCaption, 12)
+    font.pixelSize: host ? host.px(theme.fCaption, 12) : theme.fCaption
     verticalAlignment: Text.AlignVCenter
     wrapMode: Text.Wrap
     textFormat: Text.PlainText

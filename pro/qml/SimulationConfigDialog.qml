@@ -77,17 +77,9 @@ Dialog {
 
         enabled: root.visible
 
-        function onMessage(title, text) {
-            const heading = String(title || "").trim()
-            const body = String(text || "").trim()
-
-            if (!heading) {
-                root.notice = body
-            } else if (!body || heading === body) {
-                root.notice = heading
-            } else {
-                root.notice = heading + "：" + body
-            }
+        // ProfessionalBridge 的 message 是属性（notify messageChanged）；原 onMessage 永不触发。
+        function onMessageChanged() {
+            root.notice = String(root.bridge.message || "").trim()
         }
     }
 

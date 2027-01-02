@@ -1498,3 +1498,78 @@ def test_export_make_folder_rejects_traversal(tmp_path):
     s = _S()
     ExportSession.make_folder(s, "子目录")
     assert s.output_dir == str(tmp_path / "子目录")
+
+
+# ── 第三轮（round3）：真窗口全流程 QML 运行时错误清零 ─────────────────────────
+
+
+def test_pro_qml_message_handlers_follow_messagechanged_signal():
+    """Pro 的 ProfessionalBridge 只有 message 属性 + messageChanged 信号，没有 message(title,text)。
+    两个窗口必须监听 onMessageChanged，否则 QML 报 Connections 无匹配信号、错误提示永不显示。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("pro/qml/ProfessionalWindow.qml", "pro/qml/SimulationConfigDialog.qml"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert "function onMessageChanged(" in text, rel
+        assert "function onMessage(" not in text, rel
+        assert "root.bridge.message" in text, rel
+
+
+def test_app_entrypoints_set_organization_domain():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("pro/app.py", "pro_max/app.py"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert "setOrganizationName('LoomGrid')" in text, rel
+        assert "setOrganizationDomain('loomgrid.local')" in text, rel
+
+
+def test_promax_aux_scrollviews_avoid_contentwidth_binding_loop():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("pro_max/qml/auxiliary/SimulationConfigDialog.qml",
+                "pro_max/qml/auxiliary/ProfessionalModeDialog.qml"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert "effectiveScrollBarWidth" in text, rel
+        assert "contentWidth: availableWidth" not in text, rel
+        assert "contentHeight:" in text, rel
+
+
+def test_pro_qml_leaf_components_guard_null_host_bindings():
+    """Pro 叶子组件在 host 注入前会先求值一次绑定（host 默认 null）。
+    这些绑定必须有空值守卫，否则每次实例化都往 QML 日志刷 TypeError。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    guards = {
+        "pro/qml/preview_parts/B.qml": "host ? host.px(theme.fCaption, 12) : theme.fCaption",
+        "pro/qml/preview_parts/BodyLabel.qml": "host ? host.px(theme.fBody, 13) : theme.fBody",
+        "pro/qml/preview_parts/Muted.qml": "host ? host.px(theme.fCaption, 12) : theme.fCaption",
+        "pro/qml/preview_parts/Field.qml": "host ? host.px(theme.fControl, 13) : theme.fControl",
+        "pro/qml/preview_parts/ScopeButtons.qml": "enabled: host ? host.hasCurrent : false",
+        "pro/qml/mapping_parts/FieldEditor.qml": "(host ? host.cols : [])",
+        "pro/qml/export_parts/ValueCell.qml": "height: host ? host.tableRowHeight : 32",
+        "pro/qml/export_parts/NumericCell.qml": "readonly property var t: host ? host.t : theme",
+    }
+    for rel, token in guards.items():
+        text = (root / rel).read_text(encoding="utf-8")
+        assert token in text, (rel, token)
+
+
+def test_pro_qml_has_no_stale_host_root_binding():
+    """QML 拆分后 `host: root` 引用不存在的 id，所有按钮的 host.* 都会 ReferenceError。
+    根对象自己 id: root 的文件（如 PreviewDialog）是合法用法，跳过。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    offenders = []
+    for p in (root / "pro" / "qml").rglob("*.qml"):
+        text = p.read_text(encoding="utf-8")
+        if re.search(r"^\s*id:\s*root\s*$", text, re.M):
+            continue
+        if re.search(r"^\s*host:\s*root\b", text, re.M):
+            offenders.append(str(p.relative_to(root)))
+    assert offenders == []

@@ -21,7 +21,7 @@ LgTextField {
     color: enabled ? theme.textPrimary : theme.textDisabled
     placeholderTextColor: theme.textTertiary
 
-    font.pixelSize: host.px(theme.fControl, 13)
+    font.pixelSize: host ? host.px(theme.fControl, 13) : theme.fControl
 
     background: Rectangle {
         radius: theme.radiusCtl

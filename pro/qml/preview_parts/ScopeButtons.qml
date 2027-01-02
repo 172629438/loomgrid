@@ -26,7 +26,7 @@ RowLayout {
 
         text: qsTr("应用至当前")
 
-        enabled: host.hasCurrent
+        enabled: host ? host.hasCurrent : false
 
         onClicked: host.scopeApply(
             scopeButtons.kind, "current"

@@ -8,11 +8,11 @@ import ".."
 
 Text {
     property var host: null
-    height: host.tableRowHeight
+    height: host ? host.tableRowHeight : 32
 
-    color: host.t.textPrimary
+    color: host ? host.t.textPrimary : theme.textPrimary
 
-    font.pixelSize: host.t.fTable
+    font.pixelSize: host ? host.t.fTable : theme.fTable
 
     leftPadding: 6
     rightPadding: 6

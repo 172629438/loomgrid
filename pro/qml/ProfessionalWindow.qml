@@ -115,8 +115,13 @@ Window {
     Connections {
         target: root.bridge
 
-        function onMessage(title, text) {
-            const message = root.messageText(title, text)
+        // ProfessionalBridge 的 message 是属性（notify messageChanged），没有 message(title,text) 信号；
+        // 原 onMessage 永不触发（QML Connections 警告）→ 错误提示不显示。改接 messageChanged。
+        function onMessageChanged() {
+            const text = String(root.bridge.message || "").trim()
+            if (!text)
+                return
+            const message = root.messageText("", text)
 
             if (root.calculating) {
                 root.calculationNotice = message

@@ -68,6 +68,7 @@ def main(argv=None):
     install_translator(app)   # translations/loomgrid_<lang>.qm（没有就退回 qsTr 源文）
     app.setApplicationName('LoomGrid Pro Max')
     app.setOrganizationName('LoomGrid')
+    app.setOrganizationDomain('loomgrid.local')
     try:
         from PySide6.QtGui import QIcon
 

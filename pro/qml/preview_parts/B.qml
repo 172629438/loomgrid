@@ -35,9 +35,10 @@ Button {
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
 
+    // host 由使用方在创建后注入（创建期瞬时为 null）——空值守卫，避免每次实例化刷 TypeError。
     font.pixelSize: compactButton
-        ? host.px(theme.fCaption, 12)
-        : host.px(theme.fControl, 13)
+        ? (host ? host.px(theme.fCaption, 12) : theme.fCaption)
+        : (host ? host.px(theme.fControl, 13) : theme.fControl)
 
     font.weight: primary ? Font.DemiBold : Font.Medium
 
