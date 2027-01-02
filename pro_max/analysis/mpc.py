@@ -26,6 +26,8 @@ class MPCConfig:
     peak_price: float = 1.1
     valley_price: float = 0.3
     flat_price: float = 0.7
+    # 预留字段：当前 MILP/贪心目标未接入需量项（v3.2.31fix 注释，见审查 F-MPC-01）；
+    # 保留字段名以兼容既有配置，不参与 optimize() 的求解。
     demand_charge: float = 40
     capacity_line: float = 0
     # Optional user time-of-use periods [{'start','end','type'}...] or
@@ -167,7 +169,8 @@ class MPCController:
                     - discharge[i] * dt / cfg.eta_dis
                 )
 
-            solver.Add(states[n] >= states[0] * 0.8)
+            # v3.2.31fix（F-MPC-01）：期末电量不得低于期初（原 * 0.8 允许每天清 20% 库存套现）。
+            solver.Add(states[n] >= states[0])
 
             revenue = solver.Sum(
                 (discharge[i] - charge[i]) * prices[i] * dt
@@ -210,8 +213,15 @@ class MPCController:
         n_pts = load_array.shape[1]
         freq = int(24 * 60 / n_pts)
 
+        # v3.2.31fix（F-MPC-01）：不再无条件覆盖用户配置的 horizon_steps；
+        # 取 min(配置值, 一整天点数)（配置为空/非正 → 用满一天）。
+        _full_day = int(24 * 60 / freq)
         cfg.control_interval_min = freq
-        cfg.horizon_steps = int(24 * 60 / freq)
+        cfg.horizon_steps = (
+            min(int(cfg.horizon_steps), _full_day)
+            if getattr(cfg, "horizon_steps", 0) and int(cfg.horizon_steps) > 0
+            else _full_day
+        )
 
         self._engine.config.freq_minutes = freq
         forecast = self._engine.fit_predict(
@@ -359,7 +369,7 @@ class MPCController:
             )
         _peak_reduction = max(0.0, float(orig_peak) - _post_peak)
 
-        if total_discharge > 0:
+        if total_discharge > 0 and pv_array is not None and pv_array.size > 0 and float(np.sum(pv_pred)) > 0:
             recommendations.append(
                 f"光伏消纳: {np.sum(pv_pred):.0f}kWh "
                 "(充电优先用光伏)"

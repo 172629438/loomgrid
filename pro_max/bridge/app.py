@@ -202,6 +202,9 @@ class AppBridge(QObject):
         self._allowed_huge = set()
         self._memory = {}
         self._mappings = {}
+        # F-MAP-01：MappingSession 的 cfg（QSettings 映射历史）+ 文件级记忆
+        from pro_max.bridge.mapping_memory import LocalMappingMemory
+        self._mapping_memory = LocalMappingMemory()
         self._runner = None
         self._channel = None
         self._generation = 0
@@ -1535,14 +1538,15 @@ class AppBridge(QObject):
             return {
                 "fp": raw.get("file_path") or raw.get("fp") or "",
                 "sheet": raw.get("sheet") or (sheets[0] if sheets else ""),
-                "cfg": raw.get("cfg"),
+                "cfg": raw.get("cfg") or self._mapping_memory,
                 "hrow": int(raw.get("header_row", raw.get("hrow", 0)) or 0),
                 "multi_sheet": len(sheets) > 1,
                 "enc": raw.get("enc"),
                 "delimiter": raw.get("delimiter", ","),
                 "batch_multi_file": bool(raw.get("batch_multi_file", len(self.files) > 1)),
                 "initial_format_type": raw.get("initial_format_type"),
-                "initial_mapping": raw.get("initial_mapping"),
+                # F-MAP-01：_handle_dialog 写的是 payload["saved_mapping"]（文件记忆），原来只读 initial_mapping → 永远 None。
+                "initial_mapping": raw.get("initial_mapping") or raw.get("saved_mapping"),
             }
         if kind == "export_confirm":
             return {

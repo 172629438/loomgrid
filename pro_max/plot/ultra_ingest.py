@@ -191,13 +191,17 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
                 std_delta = valid_delta.std()
                 if std_delta / max(mean_delta, 1e-6) > 0.5:
                     log.warning(f"累计示数时间间隔不均匀(变异系数>{std_delta/max(mean_delta,1e-6):.1%}),"
-                                f"已用均值{mean_delta:.2f}h近似换算功率,结果供参考.")
+                                "已逐点按实际时间间隔换算功率（>24h 的间隔置 NaN），结果供参考.")
                     conversion_failed = True
-                # ★ 均匀或近似均匀:除以平均时间间隔;不均匀:逐点除(安全上限3h防除零)
-                safe_delta = delta_hours_shifted.clip(lower=0.05, upper=3.0)
+                # v3.2.31fix（F-INGEST-06）：逐点按实际间隔换算（均匀/不均匀同一套算法，原注释与实现不一致）；
+                # 间隔 <=0 或 >24h 视为缺失（NaN），不再 clip 到 [0.05, 3] 硬压。
+                safe_delta = delta_hours_shifted.where(
+                    (delta_hours_shifted > 0) & (delta_hours_shifted <= 24.0))
                 power = raw_diff / safe_delta
             else:
-                power = raw_diff
+                # 样本太少（<=2 个有效间隔）：同样按真实间隔换算，不再把示数差直接当功率（kWh 当 kW）。
+                safe_delta = delta_hours_shifted.where(delta_hours_shifted > 0)
+                power = raw_diff / safe_delta
             # v3.2.31fix: 日复位表的跨天差值是「次日首点 − 当日末点」的巨幅负值，
             # 不能当功率（否则每天末点 −395kW）。置 NaN → 该行随后 dropna。
             power = power.mask(crossday, np.nan)

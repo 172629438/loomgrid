@@ -455,7 +455,7 @@ def _fit_gmm(
     return [
         (
             means[ci],
-            f"GMM 分量{rank + 1} ({weights[ci]:.0%})",
+            f"GMM 分量{rank + 1} ({weights[ci]:.2%})",
         )
         for rank, ci in enumerate(sorted_idx)
     ]

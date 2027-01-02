@@ -514,13 +514,14 @@ class PreviewQueue(QObject):
         self.progressChanged.emit()
         self.idleChanged.emit()
 
-    def shutdown(self):
+    def shutdown(self, timeout: float = 3.0):
         if self._closed:
             return
 
         self._closed = True
         self._timer.stop()
 
+        pending = list(self._futures)
         self.clear()
 
         self._executor.shutdown(
@@ -529,3 +530,11 @@ class PreviewQueue(QObject):
         )
 
         self._futures.clear()
+
+        # v3.2.31fix（F-BRIDGE-01）：限时等待已提交的渲染线程结束（原 wait=False 直接返回，
+        # 退出时被运行中的 4 张 3200×1600 渲染拖住数秒）。
+        try:
+            from concurrent.futures import wait as _fut_wait
+            _fut_wait(pending, timeout=max(0.0, float(timeout)))
+        except Exception as exc:
+            self._last_shutdown_error = str(exc)

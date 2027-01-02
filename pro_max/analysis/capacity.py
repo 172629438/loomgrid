@@ -192,6 +192,7 @@ def scan_capacity(
     demand_charge_rate: float = 40.0,
     invest_params: InvestmentParams | None = None,
     power_factor: float = 0.30,
+    dod: float = 0.8,
 ) -> list[CapacityPlan]:
     params = invest_params or InvestmentParams()
 
@@ -218,11 +219,11 @@ def scan_capacity(
         power_kw = peak_load * power_factor
         capacity_kwh = power_kw * duration
 
-        daily_arbitrage = capacity_kwh * 0.8 * price_spread
+        daily_arbitrage = capacity_kwh * dod * price_spread
         daily_demand_saving = (
             power_kw * demand_charge_rate / 30
         )
-        annual_throughput = capacity_kwh * 0.8 * 365
+        annual_throughput = capacity_kwh * dod * 365
 
         investment = calc_investment(
             power_kw,

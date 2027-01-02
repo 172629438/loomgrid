@@ -347,11 +347,11 @@ class ExportSession:
                 row.bill_text = ""
 
     def make_folder(self, name: str):
-        if not name:
-            raise ValueError("请输入文件夹名称")
-        path = os.path.join(self.output_dir, name)
-        os.makedirs(path, exist_ok=True)
-        self.output_dir = path
+        # v3.2.31fix（F-DIALOG-02）：校验文件夹名（.. / 分隔符 / 绝对路径 / 盘符）——
+        # 复用 preview_jobs.create_child_directory；原 os.path.join 可移出输出目录。
+        from pro_max.model.preview_jobs import create_child_directory
+
+        self.output_dir = create_child_directory(self.output_dir, name)
         self.refresh_paths()
 
     def result(self) -> dict:

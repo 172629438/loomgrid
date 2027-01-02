@@ -54,6 +54,15 @@ class TaskStore:
         self.cleanup()
         return tid
 
+    def count_active(self, kind: str | None = None) -> int:
+        """pending/running 任务数（可按 kind 过滤）——并发上限用（F-SEC-04）。"""
+        with self._lock:
+            return sum(
+                1 for t in self._tasks.values()
+                if t.get("status") in ("pending", "running")
+                and (kind is None or t.get("kind") == kind)
+            )
+
     def get(self, tid: str) -> dict | None:
         with self._lock:
             return self._tasks.get(tid)

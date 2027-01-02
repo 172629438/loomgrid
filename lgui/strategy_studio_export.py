@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -191,11 +192,23 @@ def _draw_schedule(painter: QPainter, width: int, height: int, analysis: dict[st
         painter.setPen(QPen(_color(palette.get("accent", "#e8c87a")), 2.0))
         path = QPainterPath()
         step = max(1, len(soc) // 720)
-        path.moveTo(x_of(0), y_soc(soc[0]))
-        for index in range(step, len(soc), step):
-            path.lineTo(x_of(index), y_soc(soc[index]))
-        path.lineTo(x_of(len(soc) - 1), y_soc(soc[-1]))
-        painter.drawPath(path)
+        # v3.2.31fix（F-EXPORT-01）：NaN 原被 y_soc clamp 成 100 画到图顶；非有限点直接跳过。
+        _pts = [(0, soc[0])] + [(i, soc[i]) for i in range(step, len(soc), step)] + [(len(soc) - 1, soc[-1])]
+        _started = False
+        for _i, _v in _pts:
+            try:
+                _fv = float(_v)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(_fv):
+                continue
+            if not _started:
+                path.moveTo(x_of(_i), y_soc(_fv))
+                _started = True
+            else:
+                path.lineTo(x_of(_i), y_soc(_fv))
+        if _started:
+            painter.drawPath(path)
 
     # 边界样式：状态变化虚线 / 填充区
     transitions = [minute for minute in range(1, len(states)) if states[minute] != states[minute - 1]]
@@ -362,8 +375,12 @@ def save_schedule(path: str | Path, analysis: dict[str, Any], style: dict[str, A
         generator.setViewBox(QRectF(0, 0, width, height))
         generator.setTitle(title or "24 小时状态与 SOC")
         painter = QPainter(generator)
+        _active = painter.isActive()
         _draw_schedule(painter, width, height, analysis, style or {}, tokens, title)
         painter.end()
+        # v3.2.31fix（F-EXPORT-01）：设备打开失败/文件没写出一律抛 OSError，不再报成功。
+        if not _active or not target.is_file() or target.stat().st_size == 0:
+            raise OSError(f"写入 SVG 失败：{target}")
         return "svg"
     if suffix == ".pdf":
         writer = QPdfWriter(str(target))
@@ -374,9 +391,12 @@ def save_schedule(path: str | Path, analysis: dict[str, Any], style: dict[str, A
         writer.setPageSize(QPageSize(QSizeF(page_w_mm, page_h_mm), QPageSize.Unit.Millimeter))
         writer.setPageMargins(QMarginsF(0, 0, 0, 0))
         painter = QPainter(writer)
+        _active = painter.isActive()
         painter.scale(dpi / 96.0, dpi / 96.0)
         _draw_schedule(painter, width, height, analysis, style or {}, tokens, title)
         painter.end()
+        if not _active or not target.is_file() or target.stat().st_size == 0:
+            raise OSError(f"写入 PDF 失败：{target}")
         return "pdf"
     image = QImage(int(width * dpi / 96.0), int(height * dpi / 96.0), QImage.Format.Format_ARGB32_Premultiplied)
     if background == "transparent" and suffix in (".jpg", ".jpeg"):
@@ -416,8 +436,11 @@ def save_compare(path: str | Path, results: list[dict[str, Any]], *, theme: str 
         generator.setViewBox(QRectF(0, 0, width, height))
         generator.setTitle(title)
         painter = QPainter(generator)
+        _active = painter.isActive()
         _draw_compare(painter, width, height, results, tokens, title)
         painter.end()
+        if not _active or not target.is_file() or target.stat().st_size == 0:
+            raise OSError(f"写入 SVG 失败：{target}")
         return "svg"
     if suffix == ".pdf":
         writer = QPdfWriter(str(target))
@@ -426,9 +449,12 @@ def save_compare(path: str | Path, results: list[dict[str, Any]], *, theme: str 
         writer.setPageSize(QPageSize(QSizeF(width * 25.4 / 96.0, height * 25.4 / 96.0), QPageSize.Unit.Millimeter))
         writer.setPageMargins(QMarginsF(0, 0, 0, 0))
         painter = QPainter(writer)
+        _active = painter.isActive()
         painter.scale(dpi / 96.0, dpi / 96.0)
         _draw_compare(painter, width, height, results, tokens, title)
         painter.end()
+        if not _active or not target.is_file() or target.stat().st_size == 0:
+            raise OSError(f"写入 PDF 失败：{target}")
         return "pdf"
     image = QImage(int(width * dpi / 96.0), int(height * dpi / 96.0), QImage.Format.Format_ARGB32_Premultiplied)
     if background == "transparent" and suffix in (".jpg", ".jpeg"):

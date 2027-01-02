@@ -63,6 +63,7 @@ def _purge_sessions_locked(now=None):
 MAX_ROWS_SAMPLE = 200
 
 _DEFAULT_MAX_UPLOAD_MB = 100.0
+_DEFAULT_MAX_TOTAL_UPLOAD_MB = 500.0
 _UPLOAD_CHUNK_SIZE = 1024 * 1024
 
 
@@ -86,6 +87,35 @@ def _max_upload_limit() -> tuple[int, float]:
             log.warning("LGM_MAX_UPLOAD_MB=%r 无法解析，使用默认 %g MB",
                         raw, _DEFAULT_MAX_UPLOAD_MB)
     return max(1, int(mb * 1024 * 1024)), mb
+
+
+def _max_total_upload_limit() -> int:
+    """上传目录总配额（bytes）：LGM_MAX_TOTAL_UPLOAD_MB，默认 500 MB（F-SEC-02）。"""
+    raw = (os.environ.get("LGM_MAX_TOTAL_UPLOAD_MB") or "").strip()
+    mb = _DEFAULT_MAX_TOTAL_UPLOAD_MB
+    if raw:
+        try:
+            parsed = float(raw)
+            if math.isfinite(parsed) and parsed > 0:
+                mb = parsed
+        except ValueError:
+            mb = _DEFAULT_MAX_TOTAL_UPLOAD_MB
+    return max(1, int(mb * 1024 * 1024))
+
+
+def _upload_dir_bytes() -> int:
+    total = 0
+    try:
+        with os.scandir(_UPLOAD_DIR) as it:
+            for e in it:
+                try:
+                    if e.is_file():
+                        total += e.stat().st_size
+                except OSError:
+                    continue
+    except OSError:
+        return total
+    return total
 
 
 def _err(code: str, message: str, detail: dict | None = None) -> dict:
@@ -263,6 +293,14 @@ async def upload(file: UploadFile = File(...)):
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+    # v3.2.31fix（F-SEC-02）：上传目录总配额，超了删掉刚写的文件并报错。
+    if _upload_dir_bytes() > _max_total_upload_limit():
+        try:
+            os.remove(dest)
+        except OSError:
+            log.debug("清理超额上传文件失败: %s", dest)
+        return _err("INGEST_TOO_LARGE", "上传目录总量超过配额，请重启服务或清理临时上传目录")
 
     # S-04：上传目录定期清理（旧：只在 import 时清一次）
     _now = time.time()

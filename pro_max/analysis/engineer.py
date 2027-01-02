@@ -94,6 +94,21 @@ class EnergyStorageEngineer:
                     "date_labels": dates or [],
                 }
             }
+            # v3.2.31fix（F-ENG-04）：趋势要按月拆（_decompose_load_trend 需 ≥3 个月），
+            # 原来只传 {"_all": ...} → 单键 → 恒返回 growth_rate=0 / r_squared=0。
+            trend_data = monthly_data
+            if dates and len(dates) == n_days:
+                _by_month: dict[str, dict[str, Any]] = {}
+                for _i, _d in enumerate(dates):
+                    _key = str(_d)[:7]
+                    _bucket = _by_month.setdefault(_key, {"rows": [], "date_labels": []})
+                    _bucket["rows"].append(arr[_i])
+                    _bucket["date_labels"].append(_d)
+                if len(_by_month) >= 3:
+                    trend_data = {
+                        _k: {"load_array": np.asarray(_v["rows"]), "date_labels": _v["date_labels"]}
+                        for _k, _v in sorted(_by_month.items())
+                    }
 
             # 1. 数据质量门禁。
             health = api._compute_data_health_score(
@@ -137,7 +152,7 @@ class EnergyStorageEngineer:
                 api._extreme_day_analysis(monthly_data)
             )
             report["trend"] = (
-                api._decompose_load_trend(monthly_data)
+                api._decompose_load_trend(trend_data)
             )
             report["display_recommendation"] = (
                 api._recommend_display_params(arr, times)
@@ -501,7 +516,7 @@ class EnergyStorageEngineer:
             sample = raw
 
         valley_hours = sum(
-            end - start
+            (end - start) if end >= start else (end + 24.0 - start)
             for start, end, kind in sample
             if kind in ("valley", "deep_valley")
         )

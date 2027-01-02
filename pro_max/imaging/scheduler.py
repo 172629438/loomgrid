@@ -47,12 +47,21 @@ class PreviewScheduler(QObject):
 
     def request(self, fingerprint, render_fn):
         """发起一次预览请求。命中缓存 → 直接 ready；否则排队渲染（旧代次作废）。"""
+        url = None
         with self._lock:
             url = self._cache.get(fingerprint)
             if url is not None:
-                self._cache.move_to_end(fingerprint)
-                self._gen += 1
-            else:
+                # F-SCHED-01：缓存命中要和 provider 的 LRU 同步；provider 已淘汰则当 miss 重渲染。
+                key = url.rsplit('/', 1)[-1].split('.')[0]
+                touch = getattr(self._provider, "touch", None)
+                still_there = bool(touch(key)) if callable(touch) else True
+                if still_there:
+                    self._cache.move_to_end(fingerprint)
+                    self._gen += 1
+                else:
+                    self._cache.pop(fingerprint, None)
+                    url = None
+            if url is None:
                 self._gen += 1
                 gen = self._gen
 
@@ -64,14 +73,14 @@ class PreviewScheduler(QObject):
         return False
 
     def _done(self, gen, fp, png):
+        if png is None:
+            return
+        # F-SCHED-01：代次复核 + put + 写缓存放同一把锁内（原释放锁后写，旧代次可插队）。
         with self._lock:
             if gen != self._gen:        # 旧代次：丢弃
                 return
-        if png is None:
-            return
-        key = self._provider.put(png)
-        url = f'image://lgpreview/{key}.png'
-        with self._lock:
+            key = self._provider.put(png)
+            url = f'image://lgpreview/{key}.png'
             self._cache[fp] = url
             self._cache.move_to_end(fp)
             while len(self._cache) > self._max_cache:
@@ -84,4 +93,10 @@ class PreviewScheduler(QObject):
         self._pool.clear()
 
     def wait_for_done(self, msecs=30000):
+        return self._pool.waitForDone(msecs)
+
+    def shutdown(self, msecs=3000):
+        """关闭：取消排队任务并限时等待运行中的渲染（F-BRIDGE-01：AppBridge 调的就是这个名字）。"""
+        self.cancel_all()
+        self._pool.clear()
         return self._pool.waitForDone(msecs)

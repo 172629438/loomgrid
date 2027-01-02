@@ -60,7 +60,8 @@ def qml_with_qstr() -> list[str]:
 
 def _lupdate(files: list[str]) -> int:
     os.makedirs(os.path.dirname(TS), exist_ok=True)
-    r = subprocess.run([_tool("pyside6-lupdate"), *files, "-ts", TS], cwd=ROOT,
+    # v3.2.31fix（F-I18N-02）：-no-obsolete 清掉旧组件拆掉后留下的陈旧条目（zh_CN.ts 曾积 294 条）
+    r = subprocess.run([_tool("pyside6-lupdate"), *files, "-no-obsolete", "-ts", TS], cwd=ROOT,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError((r.stdout or "") + (r.stderr or ""))
@@ -104,6 +105,38 @@ def build() -> tuple[int, int]:
     return n, os.path.getsize(QM) if os.path.exists(QM) else 0
 
 
+def _live_message_keys() -> set:
+    """调 pyside6-lupdate 扫当前 QML → 临时 .ts → {(context, source)} 集合（F-I18N-02）。"""
+    import tempfile
+    files = qml_with_qstr()
+    with tempfile.TemporaryDirectory() as td:
+        tmp_ts = os.path.join(td, "live.ts")
+        r = subprocess.run([_tool("pyside6-lupdate"), *files, "-ts", tmp_ts], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            raise RuntimeError((r.stdout or "") + (r.stderr or ""))
+        root = ET.parse(tmp_ts).getroot()
+    out = set()
+    for ctx in root.iter("context"):
+        cname = ctx.findtext("name") or ""
+        for msg in ctx.findall("message"):
+            out.add((cname, msg.findtext("source") or ""))
+    return out
+
+
+def _ts_message_keys(path: str) -> dict:
+    """读 .ts → {(context, source): translation type}。"""
+    root = ET.parse(path).getroot()
+    out = {}
+    for ctx in root.iter("context"):
+        cname = ctx.findtext("name") or ""
+        for msg in ctx.findall("message"):
+            tr = msg.find("translation")
+            ttype = (tr.get("type") if tr is not None else None) or ""
+            out[(cname, msg.findtext("source") or "")] = ttype
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -111,9 +144,30 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         ok = (os.path.isfile(TS) and os.path.isfile(QM) and os.path.getsize(QM) > 0
               and os.path.isfile(EN_TS) and os.path.isfile(EN_QM) and os.path.getsize(EN_QM) > 0)
-        n = sum(1 for _ in ET.parse(TS).getroot().iter("message")) if os.path.isfile(TS) else 0
-        print("ts=%s qm=%s messages=%d files=%d" % (os.path.isfile(TS), os.path.isfile(QM), n, len(qml_with_qstr())))
-        return 0 if ok and n > 0 else 1
+        if not ok:
+            print("missing ts/qm: ts=%s qm=%s en_ts=%s en_qm=%s" % (
+                os.path.isfile(TS), os.path.isfile(QM), os.path.isfile(EN_TS), os.path.isfile(EN_QM)))
+            return 1
+        # v3.2.31fix（F-I18N-02）：--check 不只比「文件存在/非空」——重新 lupdate 扫实时 qsTr
+        # 消息集，与 zh_CN.ts / en_US.ts 的 (context, source) 集合比对：缺消息或陈旧条目都算失败。
+        live = _live_message_keys()
+        zh = _ts_message_keys(TS)
+        en = _ts_message_keys(EN_TS)
+        missing_zh = sorted(live - set(zh))
+        missing_en = sorted(live - set(en))
+        stale_zh = sorted(set(zh) - live)
+        stale_en = sorted(set(en) - live)
+        unfinished_en = sorted(k for k in (live & set(en))
+                               if en[k] in ("unfinished", "obsolete"))
+        print("live=%d zh=%d en=%d missing_zh=%d missing_en=%d stale_zh=%d stale_en=%d unfinished_en=%d"
+              % (len(live), len(zh), len(en), len(missing_zh), len(missing_en),
+                 len(stale_zh), len(stale_en), len(unfinished_en)))
+        for label, rows in (("missing_zh", missing_zh), ("missing_en", missing_en),
+                            ("unfinished_en", unfinished_en), ("stale_zh", stale_zh),
+                            ("stale_en", stale_en)):
+            for k in rows[:5]:
+                print("  %s: %s | %s" % (label, k[0], str(k[1])[:70]))
+        return 0 if not (missing_zh or missing_en or unfinished_en or stale_zh or stale_en) else 1
     build()
     return 0
 

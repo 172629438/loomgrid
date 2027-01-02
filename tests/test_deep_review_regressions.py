@@ -2,6 +2,7 @@
 """深度审查 R1 回归测试：锁定本轮修复的 P0/P1（每条对应 deep-review-r1-fix-ledger.md）。"""
 from __future__ import annotations
 
+import re
 import numpy as np
 import pandas as pd
 import pytest
@@ -1020,3 +1021,480 @@ def test_eff_convention_coexists_rte_and_oneway(tmp_path, monkeypatch):
     finally:
         ap.set_eff_convention("rte")
         ap.reset_cache()
+
+def test_core_segment_periods_accepts_tuple_string_endpoints_and_rejects_layered():
+    from core.periods import _segment_periods
+
+    a = _segment_periods([(0, 8, "charge"), ("08:00", "18:00", "discharge"), (18, 22, "charge"), (22, 24, "flat")])
+    b = _segment_periods([{"start": 0, "end": 8, "type": "charge"},
+                          {"start": 8, "end": 18, "type": "discharge"},
+                          {"start": 18, "end": 22, "type": "charge"},
+                          {"start": 22, "end": 24, "type": "flat"}])
+    sig = lambda rows: [(str(s["type"]), float(s["start"]), float(s["end"])) for s in rows]
+    assert sig(a) == sig(b)
+    with pytest.raises(ValueError):
+        _segment_periods([((1, 2), [(0, 8, "valley")])])
+
+
+def test_one_cycle_hours_expands_overnight_valley():
+    from pro_max.analysis.engineer import EnergyStorageEngineer
+
+    assert EnergyStorageEngineer._one_cycle_hours({"periods": [(23, 6, "valley")]}) == 7.0
+    assert EnergyStorageEngineer._one_cycle_hours({"periods": [(22, 8, "valley")]}) == 10.0
+    assert EnergyStorageEngineer._one_cycle_hours({"periods": [(0, 8, "valley")]}) == 8.0
+
+
+def test_joint_lp_uses_cfg_roundtrip_efficiency():
+    from pro_max.analysis import extensions as ext
+
+    labels = [f"{i // 4:02d}:{(i % 4) * 15:02d}" for i in range(96)]
+    periods = [{"type": "charge", "start": 0, "end": 8},
+               {"type": "discharge", "start": 8, "end": 16},
+               {"type": "flat", "start": 16, "end": 24}]
+    res = ext._joint_optimize_lp(np.full((1, 96), 10.0), labels, periods,
+                                 {"peak": 1.2, "valley": 0.3, "flat": 0.6}, 1000, 100,
+                                 {"efficiency": 0.90})
+    assert res["status"] == "ok"
+    assert res["efficiency_roundtrip"] == pytest.approx(0.90)
+    assert res["efficiency_one_way"] == pytest.approx(0.90 ** 0.5, rel=1e-4)
+
+
+def test_extensions_skip_rainflow_when_soc_simulation_fails(monkeypatch):
+    from pro_max.analysis import extensions as ext
+
+    def boom(*a, **k):
+        raise RuntimeError("soc sim boom")
+
+    monkeypatch.setattr(ext, "_simulate_soc_for_rainflow", boom)
+    labels = [f"{i // 4:02d}:{(i % 4) * 15:02d}" for i in range(96)]
+    cfg = {"rainflow": {"enabled": True}, "peak_predict": {"enabled": False},
+           "joint_optimize": {"enabled": False}, "degradation": {"enabled": False}}
+    raw = {"load_array": np.full((2, 96), 100.0), "time_labels": labels,
+           "periods": [{"start": 0, "end": 8, "type": "charge"},
+                       {"start": 8, "end": 24, "type": "discharge"}],
+           "recommendation": {"capacity_kwh": 500, "power_kw": 250},
+           "tariff_info": {"peak": 1.2, "valley": 0.3, "flat": 0.6}}
+    res = ext._run_extensions(raw, {}, config=cfg)
+    assert res["rainflow"]["status"] == "error"
+    assert res["rainflow"]["equivalent_full_cycles"] == 0
+    assert "k6" not in res["rainflow"]
+
+# ── 全面深度审查 R2 · Batch B（trend / forecast 字段 / GMM 权重 / MPC horizon / capacity dod） ──
+
+
+def test_engineer_trend_from_monthly_blocks():
+    from pro_max.analysis.engineer import EnergyStorageEngineer
+
+    rng = np.random.RandomState(0)
+    n_days, n_pts = 90, 96
+    arr = 200 + np.arange(n_days)[:, None] * 1.0 + rng.rand(n_days, n_pts) * 5
+    dates = [f"2026-{m:02d}-{d:02d}" for m in (1, 2, 3) for d in range(1, 31)][:n_days]
+    times = [f"{i * 15 // 60:02d}:{i * 15 % 60:02d}" for i in range(n_pts)]
+    rep = EnergyStorageEngineer.diagnose(arr, times, dates, province="浙江")
+    assert rep["trend"]["growth_rate"] > 0
+    assert rep["trend"]["r_squared"] > 0.5
+
+
+def test_forecast_result_reports_models_used_and_unavailable():
+    from pro_max.analysis.forecast import ForecastConfig, ForecastEngine
+
+    rng = np.random.RandomState(0)
+    arr = 200 + np.arange(60)[:, None] + rng.rand(60, 96) * 5
+    fc = ForecastEngine(ForecastConfig(horizon_hours=24))
+    fr = fc.fit_predict(arr)
+    assert "naive" in (fr.models_used or [])
+    assert isinstance(fr.models_unavailable, dict)
+
+
+def test_gmm_labels_carry_precise_weights():
+    from pro_max.analysis.curve_fit import _fit_gmm, _gmm_component_weights_from_labels
+
+    a = np.zeros((15, 96)) + np.linspace(0, 1, 96)
+    b = np.ones((15, 96)) * 10 + np.linspace(0, 1, 96)
+    arr = np.vstack([a, b])
+    curves = _fit_gmm(arr, k=2)
+    labels = [lbl for _, lbl in curves]
+    assert all(re.search(r"\(\d+\.\d{2}%\)", lbl) for lbl in labels), labels
+    w = _gmm_component_weights_from_labels(arr, curves)
+    assert sum(w) == pytest.approx(1.0)
+    assert all(abs(x - 0.5) < 0.01 for x in w), w
+
+
+def test_mpc_horizon_respects_configured_steps():
+    from pro_max.analysis.mpc import MPCConfig, MPCController
+
+    ctrl = MPCController(MPCConfig(horizon_steps=4, battery_capacity_kwh=100,
+                                   battery_power_kw=50))
+    ctrl.optimize(np.full((2, 96), 100.0))
+    assert ctrl.config.horizon_steps == 4
+
+
+def test_scan_capacity_accepts_dod_param():
+    from pro_max.analysis.capacity import scan_capacity
+
+    base = scan_capacity([400.0] * 96, 0.7, discharge_hours_range=(2.0, 2.0))[0]
+    low = scan_capacity([400.0] * 96, 0.7, discharge_hours_range=(2.0, 2.0), dod=0.5)[0]
+    assert low.annual_savings < base.annual_savings
+
+# ── 全面深度审查 R2 · Batch C（API 校验 / i18n 回退 / WS token / 导出并发 / a11y） ──
+
+
+def _sim_client():
+    from fastapi.testclient import TestClient
+
+    from api.app import app
+    return TestClient(app)
+
+
+def test_simulate_apply_rejects_ragged_and_nonfinite():
+    import json as _json
+    import uuid as _uuid
+
+    from api import routes_ingest
+
+    client = _sim_client()
+    oid = "orig-" + _uuid.uuid4().hex
+    routes_ingest.put_session(oid, {"path": "", "sheet": "", "source": "test",
+                                     "mapping": {}, "groups": []})
+    try:
+        labels = [f"{i // 4:02d}:{(i % 4) * 15:02d}" for i in range(96)]
+        base = {"original_session_id": oid, "time_labels": labels,
+                "date_labels": ["2026-01-01"], "industry": "电子制造"}
+        ragged = dict(base, load_array=[[0.0, 1.0], [2.0]])
+        b = client.post("/api/simulate/apply", json=ragged).json()
+        assert b["ok"] is False and b["error"]["code"] == "SIM_INVALID_ARRAY"
+
+        nan_payload = _json.dumps(dict(base, load_array=[[float("nan")] * 96]))
+        r = client.post("/api/simulate/apply", content=nan_payload,
+                        headers={"content-type": "application/json"})
+        b2 = r.json()
+        assert b2["ok"] is False and b2["error"]["code"] == "SIM_INVALID_ARRAY"
+    finally:
+        routes_ingest.drop_sessions_where(lambda s: s.get("source") == "simulated"
+                                          and s.get("root_session_id") == oid)
+        routes_ingest.drop_sessions_where(lambda s: s.get("test_marker") == oid)
+
+
+def test_i18n_candidate_falls_back_from_en_gb_to_en_us():
+    import os as _os
+
+    from lgui import i18n
+
+    c = [_os.path.basename(p) for p in i18n._candidate_qms("en_GB")]
+    assert c[0] == "loomgrid_en_US.qm", c
+    c2 = [_os.path.basename(p) for p in i18n._candidate_qms("zh")]
+    assert c2[0] == "loomgrid_zh_CN.qm", c2
+    c3 = [_os.path.basename(p) for p in i18n._candidate_qms("fr_FR")]
+    assert c3 == ["loomgrid_zh_CN.qm"], c3
+
+
+def test_ws_progress_rejects_query_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+
+    from api.app import app
+
+    monkeypatch.setenv("LGM_API_TOKEN", "secret-token")
+    client = TestClient(app)
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect("/ws/progress?task_id=x&token=secret-token") as ws:
+            ws.receive_json()
+    assert exc.value.code == 1008
+
+    with client.websocket_connect("/ws/progress?task_id=missing-task",
+                                  headers={"x-api-token": "secret-token"}) as ws:
+        msg = ws.receive_json()
+        assert msg["type"] == "stage.error"
+
+
+def test_export_run_dedupes_groups_and_busy_limit(tmp_path, monkeypatch):
+    from api import routes_ingest
+    from services.tasks import TASK_STORE
+    from tests.test_api_fixes import CLIENT, _make_simulated_session, _wait_export
+
+    marker, original_id, sim_id = _make_simulated_session()
+    try:
+        body = CLIENT.post("/api/export/run", json={
+            "session_id": sim_id, "output_dir": str(tmp_path / "dup"),
+            "title_template": "{table_no}_{year_month}",
+            "filename_template": "{table_no}_{year_month}",
+            "groups": [0, 0],
+        }).json()
+        assert body["ok"] is True, body
+        assert body["data"]["total"] == 1
+        st = _wait_export(body["data"]["task_id"])
+        assert st["status"] == "done"
+
+        monkeypatch.setattr(TASK_STORE, "count_active", lambda kind=None: 99)
+        busy = CLIENT.post("/api/export/run", json={
+            "session_id": sim_id, "output_dir": str(tmp_path / "busy"),
+            "title_template": "{table_no}_{year_month}",
+            "filename_template": "{table_no}_{year_month}",
+        }).json()
+        assert busy["ok"] is False and busy["error"]["code"] == "EXPORT_BUSY"
+    finally:
+        CLIENT.post("/api/simulate/revert", json={"original_session_id": original_id})
+        routes_ingest.drop_sessions_where(lambda s: s.get("test_marker") == marker)
+
+
+def test_integer_field_declares_accessible_name_and_usages_pass_labels():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    fld = (root / "pro_max" / "qml" / "professional_parts" / "IntegerField.qml").read_text(encoding="utf-8")
+    assert "accessibleName" in fld and "Accessible.name" in fld
+    win = (root / "pro_max" / "qml" / "ProfessionalWindow.qml").read_text(encoding="utf-8")
+    assert 'accessibleName: qsTr("目标天数")' in win
+    assert 'accessibleName: qsTr("放电深度 DOD (%)")' in win
+
+def test_cross_origin_write_rejected_when_no_token(monkeypatch):
+    from tests.test_api_fixes import CLIENT
+
+    monkeypatch.delenv("LGM_API_TOKEN", raising=False)
+    r = CLIENT.post("/api/simulate/revert", json={"original_session_id": "nope"},
+                    headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403
+    body = r.json()
+    assert body["ok"] is False and body["error"]["code"] == "CROSS_ORIGIN_FORBIDDEN"
+
+    r2 = CLIENT.post("/api/simulate/revert", json={"original_session_id": "nope"},
+                     headers={"Origin": "http://testserver"})
+    assert r2.status_code != 403
+
+    monkeypatch.setenv("LGM_ALLOWED_ORIGINS", "http://127.0.0.1:8899")
+    r3 = CLIENT.post("/api/simulate/revert", json={"original_session_id": "nope"},
+                     headers={"Origin": "http://127.0.0.1:8899"})
+    assert r3.status_code != 403
+
+
+def test_upload_total_quota_rejects(monkeypatch):
+    import uuid as _uuid
+
+    from api import routes_ingest
+    from tests.test_api_fixes import CLIENT
+
+    monkeypatch.setenv("LGM_MAX_TOTAL_UPLOAD_MB", "0.0005")
+    content = b"date,load\n" + b"2026-01-01,100\n" * 100
+    name = f"quota-{_uuid.uuid4().hex}.csv"
+    body = CLIENT.post("/api/ingest/upload",
+                       files={"file": (name, content, "text/csv")}).json()
+    assert body["ok"] is False
+    assert body["error"]["code"] == "INGEST_TOO_LARGE"
+    assert routes_ingest._max_total_upload_limit() > 0
+
+# ── 全面深度审查 R2 · Batch D-part1（ultra_plot 同步 / 滑动需量 / 图例 / moving_avg / 累计示数 / 导出） ──
+
+
+def _mpl_ax():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt, plt.subplots()
+
+
+def test_ultra_plot_small_sample_label_mismatch_does_not_crash():
+    from pro_max.plot import ultra_plot as up
+
+    plt, (fig, ax) = _mpl_ax()
+    try:
+        up._draw_curves_core(ax, ["2026-01-01"], np.array([[1.0, 2.0]]),
+                             ["00:00", "00:15", "00:30"], "t", {})
+    finally:
+        plt.close(fig)
+
+
+def test_ultra_plot_xticks_unique_for_100_points_and_legend_matches_periods():
+    from pro_max.plot import ultra_plot as up
+
+    plt, (fig, ax) = _mpl_ax()
+    try:
+        arr = np.tile(np.linspace(100, 200, 100), (2, 1))
+        up._draw_curves_core(ax, ["2026-01-01", "2026-01-02"], arr,
+                             [str(i) for i in range(100)], "t",
+                             {}, periods=[{"start": 0, "end": 8, "type": "charge"}])
+        xt = [x.get_text() for x in ax.get_xticklabels() if x.get_text()]
+        assert xt and len(xt) == len(set(xt))
+        leg = ax.get_legend()
+        texts = [x.get_text() for x in leg.get_texts()] if leg else []
+        assert "充电(低谷)" in texts and "放电(高峰)" not in texts
+    finally:
+        plt.close(fig)
+
+
+def test_sliding_window_demand_rejects_unparseable_labels():
+    from pro_max.plot.ultra_plot import _calc_sliding_window_demand
+
+    with pytest.raises(ValueError):
+        _calc_sliding_window_demand(np.array([[1.0, 2.0, 3.0]]),
+                                    ["00:00", "00:15", "xx"], window_minutes=15)
+
+
+def test_compute_fits_moving_avg_only_and_edge_safe():
+    from pro_max.plot.ultra_plot import _compute_fits
+
+    n = 96
+    x = np.arange(n)
+    arr = np.tile(np.full(n, 500.0), (3, 1))
+    res = _compute_fits(x, arr, ["moving_avg"])
+    assert "moving_avg" in res
+    y = res["moving_avg"][0]
+    assert y[0] == pytest.approx(500.0) and y[-1] == pytest.approx(500.0)
+
+    arr2 = arr.copy()
+    arr2[:, 5] = np.nan
+    y2 = _compute_fits(x, arr2, ["moving_avg"])["moving_avg"][0]
+    assert np.isfinite(y2).all()
+
+
+def test_ultra_ingest_accumulated_short_series_divides_by_delta_hours():
+    import pandas as pd
+
+    from pro_max.plot.ultra_ingest import _convert_accumulated_to_power
+
+    df = pd.DataFrame({"日期": ["2026-01-01"] * 3,
+                       "时间": ["00:00", "00:15", "00:30"],
+                       "示数": [0.0, 25.0, 50.0]})
+    out, failed = _convert_accumulated_to_power(df, "日期", "时间", "示数")
+    vals = out["示数"].astype(float).tolist()
+    assert vals[0] == pytest.approx(100.0) and vals[1] == pytest.approx(100.0)
+
+
+def test_save_schedule_nan_soc_and_unwritable_svg(tmp_path):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtGui import QGuiApplication
+
+    from lgui.strategy_studio_export import save_schedule
+    from services import strategy_studio as core
+
+    _app = QGuiApplication.instance() or QGuiApplication([])
+    sim = core.simulate(core.apply_template("一充一放谷电"))
+    sim["soc"][100] = float("nan")
+    out = tmp_path / "nan_soc.svg"
+    assert save_schedule(out, sim, None) == "svg"
+    assert out.stat().st_size > 0
+
+    bad = tmp_path / "bad.svg"
+    bad.mkdir()
+    with pytest.raises(OSError):
+        save_schedule(bad, sim, None)
+
+# ── 全面深度审查 R2 · Batch D-part2（render_plan fit 键 / 负需量 / scheduler LRU / 映射记忆 / folder 校验 / set_cleaned 合并 / shutdown） ──
+
+
+def test_render_plan_fallback_accepts_fit_keys(monkeypatch):
+    from types import SimpleNamespace
+
+    from pro_max.imaging import render as rmod
+    from pro_max.model import preview_jobs as pj
+
+    monkeypatch.setattr(pj, "read_group", lambda provider, summary, override=None: {
+        "load_array": np.zeros((1, 4)),
+        "time_labels": ["00:00", "00:15", "00:30", "00:45"],
+        "date_labels": ["2026-01-01"],
+    })
+    monkeypatch.setattr(pj, "SnapshotProvider", lambda *a, **k: object())
+    monkeypatch.setattr(rmod, "render_preview_png", lambda *a, **k: b"\x89PNG\r\n\x1a\nxx")
+    plan = SimpleNamespace(
+        index=0, summary=object(), provider=object(), override=None, multiplier=1.0,
+        billing=None, periods=[], title_template="{table_no}", auto_k=False,
+        plot_options={"fit_types": ["poly2"], "fit_algorithm": "poly2",
+                      "enable_fit_overlay": False, "replace_with_fit": False,
+                      "show_fit_clusters": False, "fit_percentile": 90.0,
+                      "fit_n_clusters": 3, "fit_n_components": 0.9,
+                      "show_daily": True},
+        fingerprint=("x",),
+    )
+    out = pj.render_plan(plan)
+    assert out.png.startswith(b"\x89PNG")
+
+
+def test_apply_demand_rejects_negative_and_set_cleaned_merges():
+    from types import SimpleNamespace
+
+    from pro_max.model.preview_model import GroupSettings, PreviewSession
+
+    gs = GroupSettings([SimpleNamespace(asset="A"), SimpleNamespace(asset="B")], 1.0)
+    with pytest.raises(ValueError):
+        gs.apply_demand({0: -5.0})
+    assert gs.apply_demand({0: 100.0}) == {0}
+
+    class _Sum:
+        def __init__(self, asset, month):
+            self.asset_value = asset
+            self.month_str = month
+            self.date_count = 1
+            self.time_points = 2
+            self.min_val = 1.0
+            self.max_val = 2.0
+
+    s = PreviewSession([_Sum("A", "2025-01"), _Sum("B", "2025-01")],
+                       {"output_dir": "/tmp/loomgrid-x", "global_multiplier": 1.0})
+    s.set_cleaned({0: {"load_array": np.zeros((1, 2))}}, {})
+    s.set_cleaned({1: {"load_array": np.zeros((1, 2))}}, {})
+    assert set(s.cleaned) == {0, 1}
+
+
+def test_preview_provider_lru_and_scheduler_shutdown():
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtGui import QGuiApplication
+
+    _app = QGuiApplication.instance() or QGuiApplication([])
+    from pro_max.imaging.provider import PreviewImageProvider
+    from pro_max.imaging.scheduler import PreviewScheduler
+
+    p = PreviewImageProvider()
+    keys = [p.put(b"img-%d" % i) for i in range(p.CAPACITY)]
+    first = keys[0]
+    assert p.touch(first) is True
+    p.put(b"img-extra")
+    assert first in p
+    assert keys[1] not in p
+
+    sched = PreviewScheduler(p)
+    assert callable(getattr(sched, "shutdown", None))
+    sched.shutdown()
+
+
+def test_mapping_memory_and_decode_saved_mapping(tmp_path):
+    from PySide6.QtCore import QSettings
+
+    from pro_max.bridge.app import AppBridge
+    from pro_max.bridge.mapping_memory import LocalMappingMemory
+
+    qs = QSettings(str(tmp_path / "map.ini"), QSettings.Format.IniFormat)
+    mem = LocalMappingMemory(qs)
+    assert mem.last_map() is None
+    mem.set_last_map({"date_col": "日期"})
+    assert mem.last_map() == {"date_col": "日期"}
+    assert mem.add_map("*load*.xlsx", "Sheet1", {"load_col": "负荷"}) is True
+    assert mem.recommend("/x/load_2025.xlsx", "Sheet1", ["a"]) == {"load_col": "负荷"}
+
+    class _Fake:
+        _mapping_memory = object()
+        files = []
+
+    out = AppBridge._decode_run_dialog(_Fake(), "mapping",
+                                       {"sheets": ["S1"], "saved_mapping": {"date_col": "日期"}})
+    assert out["initial_mapping"] == {"date_col": "日期"}
+    assert out["cfg"] is _Fake._mapping_memory
+
+
+def test_export_make_folder_rejects_traversal(tmp_path):
+    from pro_max.model.dialog_sessions import ExportSession
+
+    class _S:
+        output_dir = str(tmp_path)
+
+        def refresh_paths(self):
+            pass
+
+    for bad in ("..", "a/b", "a\\b", str(tmp_path / "abs")):
+        with pytest.raises(ValueError):
+            ExportSession.make_folder(_S(), bad)
+    s = _S()
+    ExportSession.make_folder(s, "子目录")
+    assert s.output_dir == str(tmp_path / "子目录")

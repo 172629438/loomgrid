@@ -342,8 +342,16 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
     if n_times >= 25:
         step = max(1, n_times // 24)
         idxs = list(range(0, n_times, step))
-        lbls = [_clean_plot(f"{int(i // pp):02d}:00" if pp > 0 else f"{i}") for i in idxs]
-        ax.set_xticks(idxs)
+        # v3.2.31fix（F-PLOT-08）：非 24 整数倍点数时 int(i // pp) 会重复刻度 → 四舍五入 + 去重
+        _idxs2, lbls, _seen = [], [], set()
+        for i in idxs:
+            lab = _clean_plot(f"{int(round(i / pp)) % 24:02d}:00" if pp > 0 else f"{i}")
+            if lab in _seen:
+                continue
+            _seen.add(lab)
+            _idxs2.append(i)
+            lbls.append(lab)
+        ax.set_xticks(_idxs2)
         ax.set_xticklabels(lbls, rotation=45, fontsize=9)
     else:
         # v2.3.26：time_labels 与数据点数不一致时（数据被截断、标签没截），

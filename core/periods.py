@@ -16,7 +16,7 @@
 from __future__ import annotations
 
 from core.models import PeriodType
-from core.timegrid import _expand_overnight
+from core.timegrid import _expand_overnight, parse_flexible_time
 
 __all__ = ["_segment_periods"]
 
@@ -46,15 +46,62 @@ def _canon_segment_type(value):
     return _TYPE_ALIASES.get(text.lower(), value)
 
 
+def _to_hour_endpoint(value, label):
+    """端点 → 0~24 小时浮点：数字原样，字符串走 core.timegrid.parse_flexible_time。"""
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"{label} 不能为空或布尔值：{value!r}")
+    if isinstance(value, (int, float)):
+        h = float(value)
+    else:
+        try:
+            h = parse_flexible_time(str(value))
+        except Exception as exc:
+            raise ValueError(f"{label} 无法解析：{value!r}（{exc}）") from None
+    if not (0.0 <= h <= 24.0):
+        raise ValueError(f"{label} 超出 0~24：{value!r}")
+    return h
+
+
+def _normalize_segments(periods):
+    """时段归一化：dict / (start, end, type) 元组 / 字符串端点 → dict 列表。
+
+    v3.2.31fix（F-PERIODS-01）：旧实现只认 dict，tuple 格式在 _expand_overnight
+    里 `p['start']` 直接 TypeError。现与 algorithms.periods._normalize_periods
+    同语义（core 不 import algorithms）：类型走 _canon_segment_type，端点统一成
+    0~24 小时浮点；分层（按月份分组）格式明确 ValueError。"""
+    if not periods:
+        return []
+    first = periods[0]
+    if (isinstance(first, (tuple, list)) and len(first) >= 2
+            and isinstance(first[0], (tuple, list)) and isinstance(first[1], list)):
+        raise ValueError(
+            "分层(按月份分组)的时段格式不能直接传给 _segment_periods；"
+            "请先按月份选出一套时段再展平为 [(start, end, type), ...]")
+    out = []
+    for i, p in enumerate(periods):
+        if isinstance(p, dict):
+            s0, e0, t0 = p.get("start"), p.get("end"), p.get("type")
+            extra = dict(p)
+        elif isinstance(p, (list, tuple)) and len(p) >= 3:
+            s0, e0, t0 = p[0], p[1], p[2]
+            extra = {}
+        else:
+            raise ValueError(
+                f"第 {i + 1} 个时段格式不认识：{p!r}（需 dict 或 (start, end, type)）")
+        if t0 is None:
+            continue
+        extra["start"] = _to_hour_endpoint(s0, f"第 {i + 1} 个时段的 start")
+        extra["end"] = _to_hour_endpoint(e0, f"第 {i + 1} 个时段的 end")
+        extra["type"] = _canon_segment_type(t0)
+        out.append(extra)
+    return out
+
+
 def _segment_periods(periods):
     if not periods:
         return []
 
-    periods = [
-        {**p, "type": _canon_segment_type(p.get("type"))}
-        if isinstance(p, dict) else p
-        for p in periods
-    ]
+    periods = _normalize_segments(periods)
     expanded = _expand_overnight(periods)
     expanded.sort(key=lambda p: p['start'])
 

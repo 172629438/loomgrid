@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 import threading
 
 from fastapi import APIRouter
@@ -389,18 +390,30 @@ def run(req: ExportRunRequest):
 
     try:
         os.makedirs(req.output_dir, exist_ok=True)
-        probe = os.path.join(req.output_dir, ".write_probe")
-        with open(probe, "w") as f:
-            f.write("ok")
-        os.remove(probe)
+        # 固定名 .write_probe 并发导出时会互相踩（F-SEC-04）→ 用唯一临时文件。
+        with tempfile.NamedTemporaryFile(dir=req.output_dir, prefix=".write_probe-", delete=True) as f:
+            f.write(b"ok")
     except Exception as e:
         return _err("EXPORT_DIR_UNWRITABLE", f"输出目录不可写：{e}",
                     {"output_dir": req.output_dir})
 
-    idxs = req.groups if req.groups is not None else list(range(len(summaries_raw)))
+    # v3.2.31fix（F-SEC-04）：去重+排序（重复索引会重复出图）；上限 500 组。
+    idxs = (sorted(set(req.groups)) if req.groups is not None
+            else list(range(len(summaries_raw))))
+    if len(idxs) > 500:
+        return _err("EXPORT_TOO_MANY_GROUPS", f"groups 过多（{len(idxs)} 个），上限 500")
     bad = [i for i in idxs if i < 0 or i >= len(summaries_raw)]
     if bad:
         return _err("EXPORT_PARTIAL_FAILED", f"分组序号越界：{bad}")
+
+    # v3.2.31fix（F-SEC-04）：并发上限（原先每请求新建无界线程）。
+    _limit = 4
+    try:
+        _limit = max(1, int(os.environ.get("LGM_MAX_CONCURRENT_EXPORTS", "4")))
+    except ValueError:
+        _limit = 4
+    if TASK_STORE.count_active("export") >= _limit:
+        return _err("EXPORT_BUSY", f"正在执行的导出任务已达上限 {_limit}，请稍后再试")
 
     tid = TASK_STORE.create("export")
     th = threading.Thread(target=_execute, args=(tid, req, summaries_raw, idxs),

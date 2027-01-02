@@ -186,7 +186,7 @@
         </message>
         <message>
             <location filename="../pro/qml/DesignGallery.qml" line="519" />
-            <location filename="../pro/qml/DesignGallery.qml" line="785" />
+            <location filename="../pro/qml/DesignGallery.qml" line="786" />
             <source>正常</source>
             <translation>Normal</translation>
         </message>
@@ -211,142 +211,142 @@
             <translation>Enter a project name</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="673" />
+            <location filename="../pro/qml/DesignGallery.qml" line="674" />
             <source>自动校验</source>
             <translation>Auto validate</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="776" />
+            <location filename="../pro/qml/DesignGallery.qml" line="777" />
             <source>时间</source>
             <translation>Time</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="777" />
+            <location filename="../pro/qml/DesignGallery.qml" line="778" />
             <source>负荷 (kW)</source>
             <translation>Load (kW)</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="778" />
+            <location filename="../pro/qml/DesignGallery.qml" line="779" />
             <source>光伏 (kW)</source>
             <translation>PV (kW)</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="779" />
+            <location filename="../pro/qml/DesignGallery.qml" line="780" />
             <source>校验状态</source>
             <translation>Validation status</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="791" />
+            <location filename="../pro/qml/DesignGallery.qml" line="792" />
             <source>待复核</source>
             <translation>Needs review</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="802" />
+            <location filename="../pro/qml/DesignGallery.qml" line="803" />
             <source>页签与表格</source>
             <translation>Tabs and tables</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="815" />
+            <location filename="../pro/qml/DesignGallery.qml" line="816" />
             <source>2 条示例记录</source>
             <translation>2 sample records</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="850" />
+            <location filename="../pro/qml/DesignGallery.qml" line="851" />
             <source>数据预览</source>
             <translation>Data preview</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="851" />
+            <location filename="../pro/qml/DesignGallery.qml" line="852" />
             <source>统计摘要</source>
             <translation>Summary statistics</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="852" />
+            <location filename="../pro/qml/DesignGallery.qml" line="853" />
             <source>异常记录</source>
             <translation>Anomalies</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1086" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1087" />
             <source>信息</source>
             <translation>Info</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1087" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1088" />
             <source>已载入示例数据</source>
             <translation>Sample data loaded</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1092" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1093" />
             <source>成功</source>
             <translation>Success</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1093" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1094" />
             <source>数据校验已完成</source>
             <translation>Data validation complete</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1098" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1099" />
             <source>警告</source>
             <translation>Warning</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1099" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1100" />
             <source>存在 2 条待复核记录</source>
             <translation>2 records need review</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1104" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1105" />
             <source>错误</source>
             <translation>Error</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1105" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1106" />
             <source>无法读取源文件</source>
             <translation>Cannot read the source file</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1229" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1230" />
             <source>设计系统</source>
             <translation>Design system</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1269" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1270" />
             <source>深色主题</source>
             <translation>Dark theme</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1270" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1271" />
             <source>浅色主题</source>
             <translation>Light theme</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1280" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1281" />
             <source>紧凑密度</source>
             <translation>Compact density</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1281" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1282" />
             <source>标准密度</source>
             <translation>Standard density</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1385" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1386" />
             <source>就绪</source>
             <translation>Ready</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1403" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1404" />
             <source>DesignGallery · 设计系统预览</source>
             <translation>DesignGallery · Design system preview</translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1413" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1414" />
             <source>控件 </source>
             <translation>Control </translation>
         </message>
         <message>
-            <location filename="../pro/qml/DesignGallery.qml" line="1414" />
+            <location filename="../pro/qml/DesignGallery.qml" line="1415" />
             <source> px  /  行高 </source>
             <translation> px  /  Row height </translation>
         </message>
@@ -1546,52 +1546,52 @@ Original files on disk will not be deleted.</translation>
             <translation>You can also add a folder to import load data in bulk.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="594" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="595" />
             <source>添加文件</source>
             <translation>Add files</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="663" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="664" />
             <source>文件名</source>
             <translation>File name</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="679" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="680" />
             <source>大小</source>
             <translation>Size</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="695" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="696" />
             <source>健康评分</source>
             <translation>Health score</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="709" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="710" />
             <source>状态</source>
             <translation>Status</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="756" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="757" />
             <source>输入文件列表</source>
             <translation>Input file list</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="915" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="916" />
             <source>移除选中</source>
             <translation>Remove selected</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="925" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="926" />
             <source>全选</source>
             <translation>Select all</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="937" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="938" />
             <source>撤销上一步</source>
             <translation>Undo last step</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/FilePanel.qml" line="1097" />
+            <location filename="../pro_max/qml/FilePanel.qml" line="1098" />
             <source>拖动调整文件顺序</source>
             <translation>Drag to reorder files</translation>
         </message>
@@ -2130,6 +2130,14 @@ Original files on disk will not be deleted.</translation>
         </message>
     </context>
     <context>
+        <name>IntegerField</name>
+        <message>
+            <location filename="../pro_max/qml/professional_parts/IntegerField.qml" line="17" />
+            <source>数值 </source>
+            <translation>Value </translation>
+        </message>
+    </context>
+    <context>
         <name>IssueDialog</name>
         <message>
             <location filename="../pro/qml/export_parts/IssueDialog.qml" line="16" />
@@ -2147,17 +2155,17 @@ Original files on disk will not be deleted.</translation>
             <translation>Click a file to locate its row in the confirmation list.</translation>
         </message>
         <message>
-            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="172" />
+            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="182" />
             <source>定位</source>
             <translation>Locate</translation>
         </message>
         <message>
-            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="196" />
+            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="206" />
             <source>显示全部</source>
             <translation>Show all</translation>
         </message>
         <message>
-            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="214" />
+            <location filename="../pro/qml/export_parts/IssueDialog.qml" line="224" />
             <source>关闭</source>
             <translation>Close</translation>
         </message>
@@ -4604,8 +4612,8 @@ Output folder:
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1006" />
             <location filename="../pro/qml/MappingDialog.qml" line="1011" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1102" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1107" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1103" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1108" />
             <source>标题行</source>
             <translation>Header row</translation>
         </message>
@@ -4617,13 +4625,13 @@ Output folder:
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1074" />
             <location filename="../pro/qml/MappingDialog.qml" line="2309" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2450" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2451" />
             <source>重试</source>
             <translation>Retry</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1074" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1193" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1194" />
             <source>刷新列名</source>
             <translation>Refresh columns</translation>
         </message>
@@ -4639,13 +4647,13 @@ Output folder:
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1144" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1137" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1138" />
             <source>编码</source>
             <translation>Encoding</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1174" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1167" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1168" />
             <source>分隔符</source>
             <translation>Delimiter</translation>
         </message>
@@ -4734,7 +4742,7 @@ Daily-reset readings are auto-differenced to power;</translation>
             <location filename="../pro_max/qml/MappingDialog.qml" line="122" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="180" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="832" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1965" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1966" />
             <source>日期列</source>
             <translation>Date column</translation>
         </message>
@@ -4747,7 +4755,7 @@ Daily-reset readings are auto-differenced to power;</translation>
             <location filename="../pro/qml/MappingDialog.qml" line="1512" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="124" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="183" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1978" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1979" />
             <source>时间列</source>
             <translation>Time column</translation>
         </message>
@@ -4771,7 +4779,7 @@ Daily-reset readings are auto-differenced to power;</translation>
             <location filename="../pro/qml/MappingDialog.qml" line="1529" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="126" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="186" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1988" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1989" />
             <source>资产列</source>
             <translation>Asset column</translation>
         </message>
@@ -4819,7 +4827,7 @@ Daily-reset readings are auto-differenced to power;</translation>
             <location filename="../pro_max/qml/MappingDialog.qml" line="298" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="320" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="899" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1820" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1821" />
             <source>已选择 </source>
             <translation>Selected </translation>
         </message>
@@ -4833,9 +4841,9 @@ Daily-reset readings are auto-differenced to power;</translation>
             <location filename="../pro/qml/MappingDialog.qml" line="2380" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="328" />
             <location filename="../pro_max/qml/MappingDialog.qml" line="901" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1304" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1571" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1822" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1305" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1572" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1823" />
             <source> 列</source>
             <translation> columns</translation>
         </message>
@@ -4923,7 +4931,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="1904" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1864" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1865" />
             <source>查看原始数据</source>
             <translation>View raw data</translation>
         </message>
@@ -4939,7 +4947,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2131" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1730" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1731" />
             <source>尚未选择负荷列</source>
             <translation>No load columns selected yet</translation>
         </message>
@@ -4955,7 +4963,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2149" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1761" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1762" />
             <source>清除筛选</source>
             <translation>Clear filters</translation>
         </message>
@@ -4966,7 +4974,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2267" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2368" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2369" />
             <source>列名读取失败</source>
             <translation>Failed to read column names</translation>
         </message>
@@ -4989,8 +4997,8 @@ Daily-reset readings are auto-differenced to power;</translation>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2319" />
             <location filename="../pro/qml/MappingDialog.qml" line="2667" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2311" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2462" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2312" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2463" />
             <source>跳过此文件</source>
             <translation>Skip this file</translation>
         </message>
@@ -5009,8 +5017,8 @@ Daily-reset readings are auto-differenced to power;</translation>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2334" />
             <location filename="../pro/qml/MappingDialog.qml" line="2682" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2322" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2476" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2323" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2477" />
             <source>取消全部</source>
             <translation>Cancel all</translation>
         </message>
@@ -5021,7 +5029,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2376" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1567" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1568" />
             <source>显示 </source>
             <translation>Show </translation>
         </message>
@@ -5047,19 +5055,19 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2567" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2206" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2207" />
             <source>保存此配置以便下次自动推荐</source>
             <translation>Save this configuration for future auto-recommendation</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2578" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2223" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2224" />
             <source>应用到所有工作表</source>
             <translation>Apply to all worksheets</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2587" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2236" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2237" />
             <source>应用到本次所有文件</source>
             <translation>Apply to all files in this run</translation>
         </message>
@@ -5075,37 +5083,37 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2625" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2262" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2263" />
             <source>智能识别</source>
             <translation>Auto detect</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2635" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2275" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2276" />
             <source>上次配置</source>
             <translation>Last configuration</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2645" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2288" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2289" />
             <source>撤销上次映射</source>
             <translation>Undo last mapping</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2658" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2295" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2296" />
             <source>恢复到上次自动识别、应用上次配置</source>
             <translation>Restore the state before the last auto-detect, apply-last-config</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2659" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2296" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2297" />
             <source>或可视化选列之前的状态。</source>
             <translation>or visual column selection.</translation>
         </message>
         <message>
             <location filename="../pro/qml/MappingDialog.qml" line="2692" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2333" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2334" />
             <source>确认</source>
             <translation>Confirm</translation>
         </message>
@@ -5196,7 +5204,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/MappingDialog.qml" line="402" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1932" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1933" />
             <source>样本读取失败，智能识别已降级。</source>
             <translation>Sample read failed; auto-detection is degraded.</translation>
         </message>
@@ -5356,198 +5364,198 @@ Daily-reset readings are auto-differenced to power;</translation>
             <translation>Pick fields or a load range from the raw data sample.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1011" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1012" />
             <source>高级设置</source>
             <translation>Advanced settings</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1036" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1037" />
             <source>收起</source>
             <translation>Collapse</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1037" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1038" />
             <source>展开</source>
             <translation>Expand</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1274" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1275" />
             <source>字段映射表</source>
             <translation>Field mapping table</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1282" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1283" />
             <source>数据预览</source>
             <translation>Data preview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1302" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1303" />
             <source>已识别 </source>
             <translation>Detected </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1315" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1316" />
             <source>正在读取列名</source>
             <translation>Reading column names</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1316" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1317" />
             <source>尚未读取列名</source>
             <translation>Column names not read yet</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1356" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1357" />
             <source>日期列：</source>
             <translation>Date column: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1467" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1468" />
             <source>搜索原始列名</source>
             <translation>Search raw column names</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1513" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1514" />
             <source>清空搜索</source>
             <translation>Clear search</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1550" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1551" />
             <source>仅看已选负荷</source>
             <translation>Selected loads only</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1725" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1726" />
             <source>暂无可映射的列</source>
             <translation>No columns to map</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1732" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1733" />
             <source>没有符合筛选条件的列</source>
             <translation>No columns match the filter</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1747" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1748" />
             <source>可展开高级设置，检查标题行、</source>
             <translation>Expand advanced settings to check the header row,</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1748" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1749" />
             <source>编码或分隔符后刷新列名。</source>
             <translation>encoding or delimiter, then refresh the columns.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1749" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1750" />
             <source>请修改搜索内容或清除筛选条件。</source>
             <translation>Change the search text or clear the filters.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1773" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1774" />
             <source>检查高级设置</source>
             <translation>Check advanced settings</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1810" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1811" />
             <source>单选指定日期、时间和资产列；</source>
             <translation>Single choice for the date, time and asset columns;</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1811" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1812" />
             <source>勾选多个</source>
             <translation>Tick multiple</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1813" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1814" />
             <source>单选指定各字段对应的原始列。</source>
             <translation>single choice maps each field to a raw column.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1859" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1860" />
             <source>原始数据预览</source>
             <translation>Raw data preview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1933" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1934" />
             <source>仍可手动配置字段。</source>
             <translation>You can still configure fields manually.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1934" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1935" />
             <source>当前没有可用的原始数据样例。</source>
             <translation>No raw data sample available.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1950" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1951" />
             <source>转置解释：日期位于列头，</source>
             <translation>Transposed layout: dates are in the column headers,</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1951" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1952" />
             <source>时间点按行排列。</source>
             <translation>time points run down the rows.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1952" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1953" />
             <source>示数表将按已有差分算法计算平均功率。</source>
             <translation>Energy tables use the existing differencing algorithm to compute average power.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1953" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1954" />
             <source>请核对原始累积电度值。</source>
             <translation>Check the original cumulative energy values.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="1960" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="1961" />
             <source>当前字段样例</source>
             <translation>Current field samples</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2017" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2018" />
             <source>完整选列可在字段映射表中通过</source>
             <translation>For full column selection use the field mapping table's</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2018" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2019" />
             <source>“仅看已选负荷”核对。</source>
             <translation>"Selected loads only" filter.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2019" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2020" />
             <source>原始样例请使用“查看原始数据”。</source>
             <translation>For raw samples use "View raw data".</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2029" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2030" />
             <source>查看已选列</source>
             <translation>View selected columns</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2090" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2091" />
             <source>校验结果</source>
             <translation>Validation result</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2098" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2099" />
             <source>存在待修正字段</source>
             <translation>Some fields need fixing</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2099" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2100" />
             <source>请核对提示</source>
             <translation>Please check the messages</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2215" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2216" />
             <source>保存本次映射，用于以后自动推荐。</source>
             <translation>Save this mapping for future auto-recommendation.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2245" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2246" />
             <source>应用于之后所有相同结构的文件，跳过手动确认</source>
             <translation>Apply to all later files with the same structure and skip manual confirmation</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2315" />
-            <location filename="../pro_max/qml/MappingDialog.qml" line="2466" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2316" />
+            <location filename="../pro_max/qml/MappingDialog.qml" line="2467" />
             <source>跳过此文件中的所有工作表，继续处理下一个文件。</source>
             <translation>Skip all worksheets in this file and continue with the next file.</translation>
         </message>
@@ -5599,7 +5607,7 @@ Daily-reset readings are auto-differenced to power;</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/MappingSampleDialog.qml" line="148" />
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="236" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="241" />
             <source> 列</source>
             <translation> columns</translation>
         </message>
@@ -5609,109 +5617,109 @@ Daily-reset readings are auto-differenced to power;</translation>
             <translation>Mark as: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="162" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="163" />
             <source>日期列</source>
             <translation>Date column</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="170" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="172" />
             <source>时间列</source>
             <translation>Time column</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="182" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="185" />
             <source>资产列</source>
             <translation>Asset column</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="190" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="194" />
             <source>负荷列</source>
             <translation>Load columns</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="200" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="205" />
             <source>划定负荷范围</source>
             <translation>Set load range</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="214" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="219" />
             <source>清除负荷</source>
             <translation>Clear load</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="233" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="238" />
             <source>日期: </source>
             <translation>Date: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="233" />
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="234" />
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="235" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="238" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="239" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="240" />
             <source>未选</source>
             <translation>Not selected</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="234" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="239" />
             <source>    时间: </source>
             <translation>    Time: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="235" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="240" />
             <source>    资产: </source>
             <translation>    Asset: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="236" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="241" />
             <source>    负荷: </source>
             <translation>    Load: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="241" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="246" />
             <source>清空日期</source>
             <translation>Clear date</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="247" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="252" />
             <source>清空时间</source>
             <translation>Clear time</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="253" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="258" />
             <source>清空资产</source>
             <translation>Clear asset</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="267" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="272" />
             <source>点击第一列，再点击最后一列，划定连续负荷范围。</source>
             <translation>Click the first column, then the last column, to mark a contiguous load range.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="268" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="273" />
             <source>起点: </source>
             <translation>Start: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="269" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="274" />
             <source>，请选择终点列。</source>
             <translation>; please select the end column.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="270" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="275" />
             <source>选择字段角色后，点击下方表头。</source>
             <translation>Pick a field role, then click a header below.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="439" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="444" />
             <source>应用选列结果</source>
             <translation>Apply selection</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="446" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="451" />
             <source>取消</source>
             <translation>Cancel</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="446" />
+            <location filename="../pro_max/qml/MappingSampleDialog.qml" line="451" />
             <source>关闭</source>
             <translation>Close</translation>
         </message>
@@ -6545,147 +6553,147 @@ h</translation>
             <translation>No preview chart for this group yet</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="831" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="832" />
             <source>重新加载</source>
             <translation>Reload</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="932" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="933" />
             <source>正在更新图表…</source>
             <translation>Updating chart…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1130" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1131" />
             <source>图表加载失败</source>
             <translation>Chart failed to load</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1133" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1134" />
             <source>暂无预览</source>
             <translation>No preview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1235" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1236" />
             <source>正在加载网格预览…</source>
             <translation>Loading grid preview…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1236" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1237" />
             <source>暂无网格预览</source>
             <translation>No grid preview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1252" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1253" />
             <source>上一页</source>
             <translation>Previous page</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1282" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1283" />
             <source>下一页</source>
             <translation>Next page</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1341" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1342" />
             <source>数据摘要</source>
             <translation>Data summary</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1350" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1351" />
             <source>日期状态</source>
             <translation>Date status</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1377" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1378" />
             <source>滚轮切换分组　Ctrl + 滚轮缩放</source>
             <translation>Wheel: switch group　Ctrl + wheel: zoom</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1391" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1392" />
             <source>已选择 </source>
             <translation>Selected </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1393" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1394" />
             <source> 组</source>
             <translation> groups</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1402" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1403" />
             <source>收起</source>
             <translation>Collapse</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1403" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1404" />
             <source>展开</source>
             <translation>Expand</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1406" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1407" />
             <source>收起底部详情</source>
             <translation>Collapse bottom details</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1407" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1408" />
             <source>展开底部详情</source>
             <translation>Expand bottom details</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1483" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1484" />
             <source>当前分组 </source>
             <translation>Current group </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1487" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1488" />
             <source>暂无数据分组</source>
             <translation>No data groups</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1507" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1508" />
             <source>日期记录</source>
             <translation>Date records</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1515" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1516" />
             <source> 条</source>
             <translation> items</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1534" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1535" />
             <source>已勾选分组</source>
             <translation>Selected groups</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1704" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1705" />
             <source>正在更新日期状态…</source>
             <translation>Updating date status…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1705" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1706" />
             <source>当前分组暂无日期记录</source>
             <translation>No date records for this group</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1725" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1726" />
             <source>复制图像</source>
             <translation>Copy image</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1733" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1734" />
             <source>另存为 PNG 图片…</source>
             <translation>Save as PNG image…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1743" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1744" />
             <source>另存为 SVG…</source>
             <translation>Save as SVG…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1752" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1753" />
             <source>另存为 PDF…</source>
             <translation>Save as PDF…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewChart.qml" line="1763" />
+            <location filename="../pro_max/qml/PreviewChart.qml" line="1764" />
             <source>导出数据为 CSV…</source>
             <translation>Export data as CSV…</translation>
         </message>
@@ -7954,7 +7962,7 @@ Re-enter field mapping from the main window,</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="65" />
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="90" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="89" />
             <source>参数错误</source>
             <translation>Parameter error</translation>
         </message>
@@ -7979,191 +7987,191 @@ Re-enter field mapping from the main window,</translation>
             <translation>No group selected</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="90" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="89" />
             <source>请输入有效数字</source>
             <translation>Please enter a valid number</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="104" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="103" />
             <source>清除容量设置</source>
             <translation>Clear capacity setting</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="105" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="104" />
             <source>倍率 </source>
             <translation>Multiplier </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="105" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="104" />
             <source>容量值 </source>
             <translation>Capacity value </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="108" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="107" />
             <source>，应用至</source>
             <translation>, apply to </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="111" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="110" />
             <source>
 将清除该参数的所有专属覆盖。</source>
             <translation>
 Clears all per-item overrides of this parameter.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="114" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="113" />
             <source>
 表号：</source>
             <translation>
 Meter no.: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="117" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="116" />
             <source>批量设置</source>
             <translation>Batch set</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="484" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="483" />
             <source>应用至当前</source>
             <translation>Apply to current</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="488" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="487" />
             <source>应用至勾选</source>
             <translation>Apply to selected</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="492" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="491" />
             <source>应用至全部</source>
             <translation>Apply to all</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="496" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="495" />
             <source>应用至同表号</source>
             <translation>Apply to same meter no.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="517" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="516" />
             <source>↶ 撤销</source>
             <translation>↶ Undo</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="533" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="532" />
             <source>↷ 重做</source>
             <translation>↷ Redo</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="555" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="554" />
             <source>省份与策略</source>
             <translation>Province and strategy</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="569" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="568" />
             <source>无</source>
             <translation>None</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="587" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="586" />
             <source>管理策略</source>
             <translation>Manage strategies</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="595" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="594" />
             <source>专业模式</source>
             <translation>Professional mode</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="606" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="605" />
             <source>完整策略与容量线绘制需要接入 Ultra 渲染适配器。</source>
             <translation>Full strategy and capacity line drawing requires the Ultra render adapter.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="612" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="611" />
             <source>倍率设置</source>
             <translation>Multiplier settings</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="620" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="619" />
             <source>全局倍率：</source>
             <translation>Global multiplier: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="658" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="657" />
             <source>倍</source>
             <translation>×</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="690" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="688" />
             <source>当前分组使用专属倍率</source>
             <translation>This group uses its own multiplier</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="696" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="694" />
             <source>计费容量线</source>
             <translation>Billing capacity line</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="725" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="723" />
             <source>启用容量线（仅控制编辑权限）</source>
             <translation>Enable capacity line (editing permission only)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="770" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="768" />
             <source>容量线单位：有功功率 kW</source>
             <translation>Capacity line unit: active power kW</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="774" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="772" />
             <source>容量线单位：变压器容量 kVA</source>
             <translation>Capacity line unit: transformer capacity kVA</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="801" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="799" />
             <source>容量值</source>
             <translation>Capacity value</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="844" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="841" />
             <source>变压器容量 (kVA)</source>
             <translation>Transformer capacity (kVA)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="877" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="873" />
             <source>功率因数 (0.01–1)</source>
             <translation>Power factor (0.01–1)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="929" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="924" />
             <source>一键最大需量</source>
             <translation>One-click max demand</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="933" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="928" />
             <source>将分组的当月最大需量（负荷峰值）设为计费容量线</source>
             <translation>Set the group's monthly maximum demand (peak load) as the billing capacity line</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="972" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="967" />
             <source>应用至当前分组</source>
             <translation>Apply to current group</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="996" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="991" />
             <source>应用至勾选分组</source>
             <translation>Apply to selected groups</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1020" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1015" />
             <source>应用至全部分组</source>
             <translation>Apply to all groups</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1044" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1039" />
             <source>需接入原滑动窗口需量算法</source>
             <translation>Requires the original sliding-window demand algorithm</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1052" />
+            <location filename="../pro_max/qml/PreviewStrategyPanel.qml" line="1047" />
             <source>当前分组使用专属容量</source>
             <translation>This group uses its own capacity</translation>
         </message>
@@ -8367,10 +8375,10 @@ Meter no.: </translation>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="42" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="940" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1172" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1604" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2491" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4181" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4954" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1606" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2493" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4183" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4956" />
             <source>未选择</source>
             <translation>Not selected</translation>
         </message>
@@ -8381,23 +8389,23 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="168" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1399" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1409" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2532" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2546" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3036" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3078" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3087" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3096" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3252" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3266" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3278" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3290" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3465" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3477" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4021" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4059" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4131" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1400" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1410" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2534" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2548" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3038" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3080" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3089" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3098" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3254" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3268" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3280" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3292" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3467" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3479" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4023" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4061" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4133" />
             <source> 天</source>
             <translation> days</translation>
         </message>
@@ -8430,8 +8438,8 @@ Meter no.: </translation>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="408" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="596" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1564" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2506" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1566" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2508" />
             <source>模式 </source>
             <translation>Mode </translation>
         </message>
@@ -8502,7 +8510,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="659" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1967" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1969" />
             <source>忽略负荷负值</source>
             <translation>Ignore negative load</translation>
         </message>
@@ -8545,7 +8553,7 @@ Meter no.: </translation>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="712" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="939" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1171" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1603" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1605" />
             <source>地区</source>
             <translation>Region</translation>
         </message>
@@ -8610,7 +8618,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="829" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1748" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1750" />
             <source>系统效率</source>
             <translation>System efficiency</translation>
         </message>
@@ -8621,8 +8629,8 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="879" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1425" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3391" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1426" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3393" />
             <source>设备参数</source>
             <translation>Equipment parameters</translation>
         </message>
@@ -8647,27 +8655,27 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="899" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1459" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3572" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1460" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3574" />
             <source>单柜功率</source>
             <translation>Per-cabinet power</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="927" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1483" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3582" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1484" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3584" />
             <source>单柜容量</source>
             <translation>Per-cabinet capacity</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1020" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2719" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2721" />
             <source>月度汇总</source>
             <translation>Monthly summary</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1024" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2727" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2729" />
             <source>每日详情</source>
             <translation>Daily details</translation>
         </message>
@@ -8678,7 +8686,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1070" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2265" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2267" />
             <source>月度充放电空间</source>
             <translation>Monthly charge/discharge space</translation>
         </message>
@@ -8691,7 +8699,7 @@ Meter no.: </translation>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1106" />
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1110" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2904" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2906" />
             <source>选择月份</source>
             <translation>Select month</translation>
         </message>
@@ -8770,7 +8778,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1402" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3203" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3205" />
             <source>储能容量规划</source>
             <translation>Storage capacity planning</translation>
         </message>
@@ -8905,7 +8913,8 @@ Meter no.: </translation>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1614" />
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1624" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1372" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3247" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1378" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3249" />
             <source>目标天数</source>
             <translation>Target days</translation>
         </message>
@@ -8931,21 +8940,21 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1671" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1435" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1436" />
             <source>配置容量</source>
             <translation>Configured capacity</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1710" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3055" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3330" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3057" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3332" />
             <source>计算配置容量</source>
             <translation>Calculate configured capacity</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1728" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3285" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4054" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3287" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4056" />
             <source>满足天数</source>
             <translation>Days covered</translation>
         </message>
@@ -8956,8 +8965,8 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1768" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1547" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3442" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1549" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3444" />
             <source>计算满足天数</source>
             <translation>Calculate days covered</translation>
         </message>
@@ -8974,8 +8983,8 @@ Meter no.: </translation>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1835" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="116" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3133" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3499" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3135" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3501" />
             <source>推荐配置</source>
             <translation>Recommended configuration</translation>
         </message>
@@ -8996,8 +9005,8 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1873" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3521" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3852" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3523" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3854" />
             <source>单柜数量</source>
             <translation>Cabinet count</translation>
         </message>
@@ -9033,26 +9042,26 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1988" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2029" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4621" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2031" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4623" />
             <source>负荷模拟</source>
             <translation>Load simulation</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="1999" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1860" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4727" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1862" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4729" />
             <source>光伏返送详情</source>
             <translation>PV export details</translation>
         </message>
         <message>
             <location filename="../pro/qml/ProfessionalWindow.qml" line="2030" />
             <location filename="../pro/qml/ProfessionalWindow.qml" line="2109" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4499" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4552" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4905" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5001" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5261" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4501" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4554" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4907" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5003" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5263" />
             <source>关闭</source>
             <translation>Close</translation>
         </message>
@@ -9183,27 +9192,27 @@ Meter no.: </translation>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="128" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="720" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3047" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3049" />
             <source>容量配置</source>
             <translation>Capacity configuration</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="128" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3224" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3226" />
             <source>配置</source>
             <translation>Configuration</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="129" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="728" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3670" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4261" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3672" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4263" />
             <source>经济测算</source>
             <translation>Economics</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="129" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3690" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3692" />
             <source>经济</source>
             <translation>Economics</translation>
         </message>
@@ -9221,7 +9230,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="195" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1935" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1937" />
             <source>月</source>
             <translation>Month</translation>
         </message>
@@ -9283,7 +9292,7 @@ Meter no.: </translation>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="417" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="424" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5043" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5045" />
             <source>CSV 文件 (*.csv)</source>
             <translation>CSV files (*.csv)</translation>
         </message>
@@ -9319,31 +9328,31 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="602" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4124" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4126" />
             <source>未选择省份</source>
             <translation>No province selected</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="613" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2495" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2497" />
             <source>分析引擎</source>
             <translation>Analysis engine</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="621" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2499" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2501" />
             <source>基础</source>
             <translation>Basic</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="621" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2498" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2500" />
             <source>专业</source>
             <translation>Professional</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="637" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1608" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1610" />
             <source>场景</source>
             <translation>Scenario</translation>
         </message>
@@ -9353,9 +9362,9 @@ Meter no.: </translation>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="659" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="661" />
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="935" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1609" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2486" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3981" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1611" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2488" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3983" />
             <source>原始数据</source>
             <translation>Raw data</translation>
         </message>
@@ -9402,8 +9411,8 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="836" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4325" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4828" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4327" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4830" />
             <source>查看详情</source>
             <translation>View details</translation>
         </message>
@@ -9445,7 +9454,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="934" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2485" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2487" />
             <source>当前场景</source>
             <translation>Current scenario</translation>
         </message>
@@ -9461,10 +9470,10 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="972" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1814" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2651" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4803" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5056" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1816" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2653" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4805" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5058" />
             <source>导入光伏数据</source>
             <translation>Import PV data</translation>
         </message>
@@ -9510,14 +9519,14 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1138" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1668" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3932" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1670" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3934" />
             <source>计算降需收益</source>
             <translation>Calculate demand-saving revenue</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1150" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2746" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2748" />
             <source>重新计算负荷分析 · Ctrl+2</source>
             <translation>Recalculate load analysis · Ctrl+2</translation>
         </message>
@@ -9529,7 +9538,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1176" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4958" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4960" />
             <source>当前月份</source>
             <translation>Current month</translation>
         </message>
@@ -9550,15 +9559,15 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1211" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2002" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2434" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4989" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2004" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2436" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4991" />
             <source>重新加载数据</source>
             <translation>Reload data</translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1227" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3020" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3022" />
             <source>容量规划</source>
             <translation>Capacity planning</translation>
         </message>
@@ -9579,7 +9588,7 @@ Meter no.: </translation>
         </message>
         <message>
             <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1306" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3377" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3379" />
             <source>SOC容量评估服务未接入，静态容量评估仍可使用。</source>
             <translation>The SOC capacity assessment service is not connected; static capacity assessment is still available.</translation>
         </message>
@@ -9589,1051 +9598,1052 @@ Meter no.: </translation>
             <translation>The current service does not support choosing charge/discharge segments independently.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1394" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2527" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3261" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4016" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1395" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2529" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3263" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4018" />
             <source>实际数据</source>
             <translation>Actual data</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1404" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2541" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3273" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1405" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2543" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3275" />
             <source>等效分析</source>
             <translation>Equivalent analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1424" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1425" />
             <source>项目参数</source>
             <translation>Project parameters</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1509" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1510" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1516" />
             <source>放电深度 DOD (%)</source>
             <translation>Depth of discharge DOD (%)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1533" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3592" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1535" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3594" />
             <source>放电深度 DOD</source>
             <translation>Depth of discharge DOD</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1561" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1563" />
             <source>模式设置</source>
             <translation>Mode settings</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1573" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3216" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4772" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1575" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3218" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4774" />
             <source>专业模式选择…</source>
             <translation>Choose professional mode…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1582" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2148" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3630" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1584" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2150" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3632" />
             <source>电池选型</source>
             <translation>Battery selection</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1589" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2155" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3619" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4676" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1591" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2157" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3621" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4678" />
             <source>设备比选</source>
             <translation>Equipment comparison</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1600" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1602" />
             <source>电价</source>
             <translation>Tariff</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1613" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1615" />
             <source>沿用当前项目电价政策，支持导入市场化电价文件。</source>
             <translation>Uses the project tariff policy; supports importing market tariff files.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1619" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3679" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4786" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1621" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3681" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4788" />
             <source>导入电价</source>
             <translation>Import tariff</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1634" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1636" />
             <source>经济分析工具</source>
             <translation>Economic analysis tools</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1639" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2333" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3896" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4285" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1641" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2335" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3898" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4287" />
             <source>结算明细</source>
             <translation>Settlement details</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1645" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2127" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3904" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1647" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2129" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3906" />
             <source>敏感性分析</source>
             <translation>Sensitivity analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1652" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2134" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3913" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1654" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2136" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3915" />
             <source>边际收益</source>
             <translation>Marginal revenue</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1659" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2141" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3922" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1661" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2143" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3924" />
             <source>压力测试</source>
             <translation>Stress test</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1682" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1684" />
             <source>光伏模拟</source>
             <translation>PV simulation</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1694" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1696" />
             <source>纯光伏模式优先利用光伏返送电量充电，提高自发自用率。</source>
             <translation>PV-only mode prefers charging from PV export to raise self-consumption.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1699" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1701" />
             <source>装机容量</source>
             <translation>Installed capacity</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1723" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1725" />
             <source>城市</source>
             <translation>City</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1771" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1773" />
             <source>模拟方式</source>
             <translation>Simulation method</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1781" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1783" />
             <source>KLEIN晴空指数</source>
             <translation>Klein clear-sky index</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1782" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1784" />
             <source>Haurwitz晴空</source>
             <translation>Haurwitz clear sky</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1783" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1785" />
             <source>Erbs散射 + HDKR</source>
             <translation>Erbs diffuse + HDKR</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1784" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1786" />
             <source>月均日照简化</source>
             <translation>Monthly sunshine simplified</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1785" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1787" />
             <source>pvlib工程级</source>
             <translation>pvlib engineering grade</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1803" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1805" />
             <source>按城市月均晴空指数生成典型日曲线。</source>
             <translation>Generates typical-day curves from the city's monthly clear-sky index.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1804" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1806" />
             <source>使用太阳高度和晴空辐照物理模型。</source>
             <translation>Uses solar altitude and clear-sky irradiance physical models.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1805" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1807" />
             <source>直射、散射分离及倾斜面辐照估算。</source>
             <translation>Direct/diffuse separation and tilted-plane irradiance estimation.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1806" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1808" />
             <source>基于峰值日照小时快速估算。</source>
             <translation>Quick estimate from peak sun hours.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1807" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1809" />
             <source>使用已有 pvlib 工程级服务。</source>
             <translation>Uses the existing pvlib engineering-grade service.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1827" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1829" />
             <source>应用光伏并重算</source>
             <translation>Apply PV and recalculate</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1842" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1844" />
             <source>光伏已应用：</source>
             <translation>PV applied: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1844" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1846" />
             <source>个月
 年估发电量：</source>
             <translation> months
 Estimated annual generation: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1850" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1852" />
             <source>
 自发自用率：</source>
             <translation>
 Self-consumption rate: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1867" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4744" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1869" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4746" />
             <source>光伏返送（对话框）</source>
             <translation>PV export (dialog)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1884" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2608" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1886" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2610" />
             <source>测算月份</source>
             <translation>Calculation months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1887" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1889" />
             <source>已选 </source>
             <translation>Selected </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1889" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1899" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2556" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2565" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2632" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1891" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1901" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2558" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2567" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2634" />
             <source> 个月</source>
             <translation> months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1897" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1899" />
             <source>可用 </source>
             <translation>Available </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1903" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2227" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1905" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2229" />
             <source>全选</source>
             <translation>Select all</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1961" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1963" />
             <source>数据处理</source>
             <translation>Data processing</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1975" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1977" />
             <source>负值通常表示光伏返送。启用后，空间计算将忽略负荷负值。</source>
             <translation>Negative values usually mean PV export. When enabled, sizing ignores negative load.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1985" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1987" />
             <source>纯光伏模式保留光伏返送电量。</source>
             <translation>PV-only mode keeps PV export energy.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1986" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1988" />
             <source>负值通常表示光伏返送，请根据数据来源选择处理方式。</source>
             <translation>Negative values usually mean PV export; choose how to handle them by data source.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1992" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2741" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="1994" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2743" />
             <source>重新计算</source>
             <translation>Recalculate</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2018" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2020" />
             <source>高级参数</source>
             <translation>Advanced parameters</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2024" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4607" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2026" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4609" />
             <source>核心分析</source>
             <translation>Core analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2036" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4758" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4976" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2038" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4760" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4978" />
             <source>负荷模拟配置…</source>
             <translation>Load simulation settings…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2045" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4626" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2047" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4628" />
             <source>调度仿真</source>
             <translation>Dispatch simulation</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2052" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4631" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2054" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4633" />
             <source>场景对比</source>
             <translation>Scenario comparison</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2059" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4636" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2061" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4638" />
             <source>综合诊断</source>
             <translation>Comprehensive diagnosis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2065" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4641" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2067" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4643" />
             <source>储能优化</source>
             <translation>Storage optimization</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2072" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4820" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2074" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4822" />
             <source>部分高级工具需要切换到专业引擎。</source>
             <translation>Some advanced tools require the professional engine.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2082" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2084" />
             <source>AI增强</source>
             <translation>AI enhanced</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2089" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3340" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2091" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3342" />
             <source>MILP精准</source>
             <translation>MILP precise</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2095" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3346" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2097" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3348" />
             <source>智能负荷预测</source>
             <translation>Smart load forecasting</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2101" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2103" />
             <source>MPC控制</source>
             <translation>MPC control</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2120" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2122" />
             <source>工具</source>
             <translation>Tools</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2161" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4651" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2163" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4653" />
             <source>削峰对比</source>
             <translation>Peak-shaving comparison</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2168" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4646" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2170" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4648" />
             <source>空间热力图</source>
             <translation>Space heat map</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2175" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2287" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3996" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4490" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2177" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2289" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3998" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4492" />
             <source>导出报告</source>
             <translation>Export report</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2189" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2191" />
             <source>报告范围</source>
             <translation>Report scope</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2192" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4201" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2194" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4203" />
             <source> 个章节</source>
             <translation> chapters</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2195" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2197" />
             <source>选择方案建议书包含的章节。</source>
             <translation>Choose the chapters to include in the proposal.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2251" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2253" />
             <source>输出配置</source>
             <translation>Output configuration</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2254" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2256" />
             <source>输出内容</source>
             <translation>Output content</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2264" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2266" />
             <source>专业分析报告</source>
             <translation>Professional analysis report</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2266" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2284" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2318" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4207" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2268" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2286" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2320" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4209" />
             <source>方案建议书</source>
             <translation>Proposal</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2274" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2276" />
             <source>在保存对话框中选择 CSV 或 Excel 格式。</source>
             <translation>Choose CSV or Excel format in the save dialog.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2275" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2277" />
             <source>导出月度充放电空间 CSV 文件。</source>
             <translation>Export the monthly charge/discharge space as CSV.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2276" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2278" />
             <source>选择章节生成建议书，可在结果窗口中导出 HTML。</source>
             <translation>Choose chapters to build the proposal; export HTML from the result window.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2286" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3988" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4482" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2288" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3990" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4484" />
             <source>导出CSV</source>
             <translation>Export CSV</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2310" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4270" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2312" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4272" />
             <source>报告诊断</source>
             <translation>Report diagnosis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2327" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4215" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2329" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4217" />
             <source>HTML专业报告</source>
             <translation>HTML professional report</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2339" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4293" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4661" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2341" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4295" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4663" />
             <source>算法对比</source>
             <translation>Algorithm comparison</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2345" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4301" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4666" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2347" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4303" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4668" />
             <source>循环分析</source>
             <translation>Cycle analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2351" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4309" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4671" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2353" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4311" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4673" />
             <source>四目标对比</source>
             <translation>Four-objective comparison</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2425" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2427" />
             <source>数据来源</source>
             <translation>Data source</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2429" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2431" />
             <source>检查当前工作区数据覆盖、月份选择和分析准备状态。</source>
             <translation>Check workspace data coverage, month selection and analysis readiness.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2442" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2444" />
             <source>进入负荷分析</source>
             <translation>Go to load analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2471" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2473" />
             <source>尚未加载数据</source>
             <translation>No data loaded</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2477" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2479" />
             <source>已加载</source>
             <translation>Loaded</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2477" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2479" />
             <source>待导入</source>
             <translation>To import</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2490" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2492" />
             <source>所属地区</source>
             <translation>Region</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2503" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2505" />
             <source>业务模式</source>
             <translation>Business mode</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2513" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2515" />
             <source>数据覆盖</source>
             <translation>Data coverage</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2553" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2598" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2555" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2600" />
             <source>可用月份</source>
             <translation>Available months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2562" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2564" />
             <source>已选月份</source>
             <translation>Selected months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2571" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2573" />
             <source>结构检查</source>
             <translation>Structure check</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2588" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2590" />
             <source>工作区数据</source>
             <translation>Workspace data</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2591" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2593" />
             <source>已加载分析参数</source>
             <translation>Analysis parameters loaded</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2592" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2594" />
             <source>等待加载</source>
             <translation>Waiting to load</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2618" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2620" />
             <source>每日详情索引</source>
             <translation>Daily details index</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2621" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2623" />
             <source> 个可选月份</source>
             <translation> selectable months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2627" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2629" />
             <source>光伏数据</source>
             <translation>PV data</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2630" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2632" />
             <source>已应用 </source>
             <translation>Applied </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2633" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2635" />
             <source>未应用</source>
             <translation>Not applied</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2640" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2642" />
             <source>选择测算月份</source>
             <translation>Select calculation months</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2735" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2737" />
             <source>月度评估</source>
             <translation>Monthly assessment</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2832" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2834" />
             <source>月度充放电空间（kWh）</source>
             <translation>Monthly charge/discharge space (kWh)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2840" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2842" />
             <source>额定功率 </source>
             <translation>Rated power </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2849" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2931" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2851" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2933" />
             <source>容量线 </source>
             <translation>Capacity line </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2873" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2875" />
             <source>月最小值：—　</source>
             <translation>Monthly minimum: —　</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2883" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2885" />
             <source>充电空间：各充电时段可存入的电量。</source>
             <translation>Charge space: energy that can be stored in each charge period.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2884" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2886" />
             <source>放电空间：各放电时段负荷可消纳的电量。</source>
             <translation>Discharge space: energy the load can absorb in each discharge period.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2885" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2887" />
             <source>恒零占位段不显示，月最小值按可见段汇总计算。</source>
             <translation>All-zero placeholder segments are hidden; the monthly minimum uses visible segments.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2962" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2964" />
             <source>按电价政策分组评估</source>
             <translation>Assessed by tariff policy group</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2975" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="2977" />
             <source>暂无评估结果</source>
             <translation>No assessment results</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3032" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3034" />
             <source>  ·  目标 </source>
             <translation> · target </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3074" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4127" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3076" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4129" />
             <source>实际数据 </source>
             <translation>Actual data </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3083" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3085" />
             <source>等效分析 </source>
             <translation>Equivalent analysis </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3092" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3094" />
             <source>满足天数 </source>
             <translation>Days covered </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3103" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4135" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3105" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4137" />
             <source>日均充电 </source>
             <translation>Avg daily charge </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3112" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3114" />
             <source>日均放电 </source>
             <translation>Avg daily discharge </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3144" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3526" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3857" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4152" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3146" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3528" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3859" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4154" />
             <source> 台</source>
             <translation> units</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3152" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3535" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3816" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4028" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3154" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3537" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3818" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4030" />
             <source>系统功率</source>
             <translation>System power</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3167" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3549" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3828" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4040" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3169" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3551" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3830" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4042" />
             <source>系统容量</source>
             <translation>System capacity</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3228" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3230" />
             <source>计算配置容量 · Ctrl+3</source>
             <translation>Calculate configured capacity · Ctrl+3</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3302" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3304" />
             <source>计算方法</source>
             <translation>Calculation method</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3306" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3308" />
             <source>规划参数</source>
             <translation>Planning parameters</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3326" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3328" />
             <source>标准计算</source>
             <translation>Standard calculation</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3328" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3330" />
             <source>依据当前规划模式、评估策略和目标天数计算配置容量。</source>
             <translation>Computes configured capacity from the planning mode, assessment policy and target days.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3336" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3338" />
             <source>MILP 精准</source>
             <translation>MILP precise</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3338" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3340" />
             <source>使用混合整数线性规划服务进行精准优化。</source>
             <translation>Precise optimisation with the mixed-integer linear programming service.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3348" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3350" />
             <source>调用已有预测服务，分析负荷变化趋势。</source>
             <translation>Uses the existing forecasting service to analyse load trends.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3350" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3352" />
             <source>预测</source>
             <translation>Forecast</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3356" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3358" />
             <source>MPC 控制</source>
             <translation>MPC control</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3358" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3360" />
             <source>使用模型预测控制服务进行滚动控制分析。</source>
             <translation>Rolling-horizon analysis with the model predictive control service.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3372" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3374" />
             <source>
 静态容量评估仍可使用。</source>
             <translation>
 Static capacity assessment is still available.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3375" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3377" />
             <source>SOC仿真需要专业引擎。当前仍可使用最小可行容量和满载利用率评估。</source>
             <translation>SOC simulation needs the professional engine. Minimum feasible capacity and full-load utilisation are still available.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3387" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3389" />
             <source>满足天数与设备配置</source>
             <translation>Days covered and equipment configuration</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3420" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3422" />
             <source>配置容量 kWh</source>
             <translation>Configured capacity kWh</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3460" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3462" />
             <source>实际满足天数</source>
             <translation>Actual days covered</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3472" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3474" />
             <source>等效满足天数</source>
             <translation>Equivalent days covered</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3484" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3486" />
             <source>配置可用容量</source>
             <translation>Configured usable capacity</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3605" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3607" />
             <source>配置可用</source>
             <translation>Configured usable</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3643" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3645" />
             <source>进入经济测算</source>
             <translation>Go to economics</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3674" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3676" />
             <source>基于当前场景、设备配置与电价政策更新经济结果。</source>
             <translation>Updates results from the current scenario, equipment and tariff policy.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3696" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3698" />
             <source>更新经济测算 · Ctrl+4</source>
             <translation>Update economics · Ctrl+4</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3705" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3707" />
             <source>经济测算服务尚未接入。负荷分析、容量配置以及已有结果查看仍可使用。</source>
             <translation>The economics service is not connected. Load analysis, capacity configuration and existing results are still available.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3727" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3729" />
             <source>经济概览</source>
             <translation>Economics overview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3732" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3748" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4163" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4250" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3734" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3750" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4165" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4252" />
             <source>待计算</source>
             <translation>To calculate</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3733" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3735" />
             <source>已有结果</source>
             <translation>Existing results</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3772" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3774" />
             <source>请确认设备配置与电价政策，然后执行经济测算。</source>
             <translation>Confirm equipment configuration and tariff policy, then run the economics.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3779" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3781" />
             <source>更新经济测算</source>
             <translation>Update economics</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3791" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3793" />
             <source>查看容量配置</source>
             <translation>View capacity configuration</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3802" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3804" />
             <source>项目配置</source>
             <translation>Project configuration</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3840" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3842" />
             <source>可用容量</source>
             <translation>Usable capacity</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3864" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3866" />
             <source>成本收益与结算</source>
             <translation>Cost, revenue and settlement</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3881" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3883" />
             <source>查看结算明细，或使用已有分析服务评估边际收益、敏感性与项目压力情景。</source>
             <translation>View settlement details, or use the analysis services for marginal revenue, sensitivity and stress scenarios.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3939" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3941" />
             <source>敏感性分析、边际收益和压力测试需要切换到专业引擎。</source>
             <translation>Sensitivity, marginal revenue and stress tests require the professional engine.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3950" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3952" />
             <source>进入报告</source>
             <translation>Go to report</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3975" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3977" />
             <source>分析结果汇总</source>
             <translation>Analysis summary</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3979" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3981" />
             <source>当前项目</source>
             <translation>Current project</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3982" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="3984" />
             <source>  ·  模式 </source>
             <translation> · mode </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4066" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4068" />
             <source>报告内容</source>
             <translation>Report content</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4141" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4143" />
             <source> / 日均放电 </source>
             <translation> / avg daily discharge </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4167" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4169" />
             <source>生成建议书时汇总</source>
             <translation>Included when the proposal is generated</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4180" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4182" />
             <source>已选择</source>
             <translation>Selected</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4199" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4201" />
             <source>建议书已选择 </source>
             <translation>Proposal selection: </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4229" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4231" />
             <source>经济结果</source>
             <translation>Economic results</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4317" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4319" />
             <source>当前分析包含 </source>
             <translation>This analysis includes </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4319" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4321" />
             <source> 项数据或功能提示，导出前请确认适用范围。</source>
             <translation> data or feature notices; confirm applicability before exporting.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4372" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4374" />
             <source>正在计算…</source>
             <translation>Calculating…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4377" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4379" />
             <source>待配置充放时段</source>
             <translation>Charge/discharge periods to configure</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4381" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4383" />
             <source>经济测算待计算</source>
             <translation>Economics to calculate</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4384" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4386" />
             <source>就绪</source>
             <translation>Ready</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4384" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4386" />
             <source>等待加载数据</source>
             <translation>Waiting for data</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4445" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4447" />
             <source>取消计算</source>
             <translation>Cancel calculation</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4455" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4457" />
             <source>查看提示</source>
             <translation>View tip</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4471" />
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4548" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4473" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4550" />
             <source>更多工具</source>
             <translation>More tools</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4570" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4572" />
             <source>快捷操作</source>
             <translation>Quick actions</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4712" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4714" />
             <source>光伏与辅助工具</source>
             <translation>PV and auxiliary tools</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4847" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4849" />
             <source>分析提示</source>
             <translation>Analysis notices</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4883" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4885" />
             <source>查看充放时段</source>
             <translation>View charge/discharge periods</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4894" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4896" />
             <source>查看评估策略</source>
             <translation>View assessment policy</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4923" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4925" />
             <source>充放时段配置</source>
             <translation>Charge/discharge period settings</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4953" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4955" />
             <source>当前地区</source>
             <translation>Current region</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4965" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4967" />
             <source>专业分析沿用当前工作区的项目时段策略。请先在项目配置中完成地区及充放时段设置，再返回此处重新加载数据。</source>
             <translation>Professional analysis reuses the workspace period strategy. Set the region and periods in project configuration, then reload data here.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4969" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="4971" />
             <source>如需调整负荷模拟使用的月份与策略，可打开原有负荷模拟配置。该操作不替代项目时段策略设置。</source>
             <translation>To adjust months and strategy for load simulation, open the original load simulation settings. This does not replace the project period strategy.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5037" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5039" />
             <source>导入市场化电价</source>
             <translation>Import market tariff</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5042" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5044" />
             <source>电价文件 (*.csv *.json)</source>
             <translation>Tariff files (*.csv *.json)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5044" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5046" />
             <source>JSON 文件 (*.json)</source>
             <translation>JSON files (*.json)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5061" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5063" />
             <source>光伏数据 (*.xlsx *.xls *.csv)</source>
             <translation>PV data (*.xlsx *.xls *.csv)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5062" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5064" />
             <source>所有文件 (*)</source>
             <translation>All files (*)</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5077" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5079" />
             <source>选择报告章节</source>
             <translation>Choose report chapters</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5121" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5123" />
             <source>选择本次方案建议书需要包含的章节。</source>
             <translation>Choose the chapters to include in this proposal.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5154" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5156" />
             <source>请至少选择一个章节。</source>
             <translation>Please choose at least one chapter.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5178" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5180" />
             <source>分析结果</source>
             <translation>Analysis results</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5237" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5239" />
             <source>复制</source>
             <translation>Copy</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5253" />
+            <location filename="../pro_max/qml/ProfessionalWindow.qml" line="5255" />
             <source>导出HTML</source>
             <translation>Export HTML</translation>
         </message>
@@ -12442,8 +12452,8 @@ Periods:</translation>
         </message>
         <message>
             <location filename="../qml_kit/StrategyStudio.qml" line="224" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1149" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1273" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1170" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1294" />
             <source>电价时段</source>
             <translation>Tariff period</translation>
         </message>
@@ -12489,7 +12499,7 @@ Periods:</translation>
         </message>
         <message>
             <location filename="../qml_kit/StrategyStudio.qml" line="325" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2894" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2928" />
             <source>已导出 </source>
             <translation>Exported </translation>
         </message>
@@ -12530,13 +12540,13 @@ Periods:</translation>
         </message>
         <message>
             <location filename="../qml_kit/StrategyStudio.qml" line="388" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1489" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1510" />
             <source> 天</source>
             <translation> days</translation>
         </message>
         <message>
             <location filename="../qml_kit/StrategyStudio.qml" line="388" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2449" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2483" />
             <source>净收益 / 日</source>
             <translation>Net revenue / day</translation>
         </message>
@@ -12673,7 +12683,7 @@ Periods:</translation>
         </message>
         <message>
             <location filename="../qml_kit/StrategyStudio.qml" line="785" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1984" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2005" />
             <source>删除</source>
             <translation>Delete</translation>
         </message>
@@ -12683,866 +12693,869 @@ Periods:</translation>
             <translation>Strategy group (applicable months)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="844" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="865" />
             <source>（无效）</source>
             <translation> (invalid)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="852" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="826" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="873" />
             <source>未排月</source>
             <translation>No months</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="852" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="827" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="873" />
             <source> 段</source>
             <translation> seg</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="872" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="893" />
             <source>该省份还没有策略组
 点击「新建策略」开始</source>
             <translation>This province has no strategy group yet
 Click "New strategy" to start</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="881" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="902" />
             <source>策略对比…</source>
             <translation>Compare strategies…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="888" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="909" />
             <source>复制到省份…</source>
             <translation>Copy to province…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="913" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="934" />
             <source>未选择策略</source>
             <translation>No strategy selected</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="931" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="952" />
             <source>未保存</source>
             <translation>Unsaved</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="940" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="961" />
             <source>＋ 时段</source>
             <translation>+ Period</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="946" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="967" />
             <source>按时间排序</source>
             <translation>Sort by time</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="952" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="973" />
             <source>撤销</source>
             <translation>Undo</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="958" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="979" />
             <source>重做</source>
             <translation>Redo</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="969" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="990" />
             <source>模板…</source>
             <translation>Templates…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="987" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1008" />
             <source>已应用模板：</source>
             <translation>Template applied: </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="995" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1016" />
             <source>批量…</source>
             <translation>Batch…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1005" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1026" />
             <source>选中行上移</source>
             <translation>Move selected up</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1010" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1031" />
             <source>选中行下移</source>
             <translation>Move selected down</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1015" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1036" />
             <source>复制选中行</source>
             <translation>Copy selected rows</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1020" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1041" />
             <source>粘贴到末尾</source>
             <translation>Paste at end</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1025" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1046" />
             <source>选中改为充电</source>
             <translation>Set selected to charge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1025" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1046" />
             <source>全部改为充电</source>
             <translation>Set all to charge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1030" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1051" />
             <source>选中改为放电</source>
             <translation>Set selected to discharge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1030" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1051" />
             <source>全部改为放电</source>
             <translation>Set all to discharge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1035" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1056" />
             <source>选中改为尖峰</source>
             <translation>Set selected to sharp peak</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1035" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1056" />
             <source>全部改为尖峰</source>
             <translation>Set all to sharp peak</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1040" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1061" />
             <source>选中改为峰</source>
             <translation>Set selected to peak</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1040" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1061" />
             <source>全部改为峰</source>
             <translation>Set all to peak</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1045" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1066" />
             <source>选中改为平</source>
             <translation>Set selected to flat</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1045" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1066" />
             <source>全部改为平</source>
             <translation>Set all to flat</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1050" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1071" />
             <source>选中改为谷</source>
             <translation>Set selected to valley</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1050" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1071" />
             <source>全部改为谷</source>
             <translation>Set all to valley</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1055" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1076" />
             <source>选中改为深谷</source>
             <translation>Set selected to deep valley</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1055" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1076" />
             <source>全部改为深谷</source>
             <translation>Set all to deep valley</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1063" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1084" />
             <source>按省电价推导</source>
             <translation>Derive from province tariff</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1066" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1087" />
             <source>已按本省分时电价推导一份策略</source>
             <translation>Derived a strategy from the province's time-of-use tariff</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1071" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1092" />
             <source>最优求解…</source>
             <translation>Optimise…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1083" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1104" />
             <source>适用月份</source>
             <translation>Applicable months</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1146" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1167" />
             <source>开始</source>
             <translation>Start</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1147" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1168" />
             <source>结束</source>
             <translation>End</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1148" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1169" />
             <source>充放</source>
             <translation>C/D</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1150" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1171" />
             <source>时长</source>
             <translation>Duration</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1216" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1237" />
             <source>选择该时段</source>
             <translation>Select this period</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1231" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1252" />
             <source>时段开始时间</source>
             <translation>Period start time</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1248" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1269" />
             <source>时段结束时间</source>
             <translation>Period end time</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1265" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1286" />
             <source>充放电类型</source>
             <translation>Charge / discharge type</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1267" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1288" />
             <source>充电</source>
             <translation>Charge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1267" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1288" />
             <source>放电</source>
             <translation>Discharge</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1290" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2087" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1311" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2108" />
             <source>删</source>
             <translation>Del</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1302" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1323" />
             <source>当前策略还没有时段
 点「＋ 时段」，或用「模板…」「按省电价推导」快速生成</source>
             <translation>This strategy has no periods yet
 Click "+ Period" or use "Templates…" / "Derive from province tariff"</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1335" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1356" />
             <source>电池参数</source>
             <translation>Battery parameters</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1349" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1370" />
             <source>电池预设…</source>
             <translation>Battery presets…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1362" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1383" />
             <source>预设…</source>
             <translation>Presets…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1368" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1389" />
             <source>重置</source>
             <translation>Reset</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1370" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1391" />
             <source>已恢复默认电池参数</source>
             <translation>Default battery parameters restored</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1382" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1384" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1403" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1405" />
             <source>容量 kWh</source>
             <translation>Capacity kWh</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1390" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1392" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1411" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1413" />
             <source>初始 SOC</source>
             <translation>Initial SOC</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1398" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1400" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1419" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1421" />
             <source>充电 kW</source>
             <translation>Charge kW</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1406" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1408" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1427" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1429" />
             <source>放电 kW</source>
             <translation>Discharge kW</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1414" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1416" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1435" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1437" />
             <source>效率</source>
             <translation>Efficiency</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1422" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1424" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1443" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1445" />
             <source>SOC 下限</source>
             <translation>SOC lower limit</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1430" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1432" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1451" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1453" />
             <source>SOC 上限</source>
             <translation>SOC upper limit</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1443" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1446" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1464" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1467" />
             <source>仿真天数</source>
             <translation>Simulation days</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1464" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1485" />
             <source>电价设置…</source>
             <translation>Tariff settings…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1470" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1491" />
             <source>边界样式…</source>
             <translation>Boundary style…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1477" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1498" />
             <source>年度收益预测…</source>
             <translation>Annual revenue forecast…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1489" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1510" />
             <source>收益估算（</source>
             <translation>Revenue estimate (</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1489" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1510" />
             <source>单日</source>
             <translation>Per day</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1489" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1510" />
             <source> · 含 SOC 截断）</source>
             <translation> · incl. SOC clipping)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1535" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1556" />
             <source>SOC 截断告警：</source>
             <translation>SOC clipping warning: </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1535" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1556" />
             <source> 段（见下方图表橙/红区间）</source>
             <translation> segments (see orange/red areas in the chart below)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1566" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1587" />
             <source>24 小时状态与 SOC</source>
             <translation>24-hour state and SOC</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1601" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1622" />
             <source>充放状态</source>
             <translation>Charge/discharge state</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1604" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1625" />
             <source>导出图表...</source>
             <translation>Export chart...</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1701" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1722" />
             <source>电价设置（元/kWh）</source>
             <translation>Tariff settings (CNY/kWh)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1734" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1755" />
             <source>按本省政策推导</source>
             <translation>Derive from province policy</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1736" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1757" />
             <source>已按本省分时电价比例更新电价</source>
             <translation>Tariff updated from the province's time-of-use ratios</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1740" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1761" />
             <source>恢复默认</source>
             <translation>Restore defaults</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1747" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1843" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2103" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1768" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1864" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2124" />
             <source>完成</source>
             <translation>Done</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1782" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1803" />
             <source>边界样式（状态变化处）</source>
             <translation>Boundary style (state changes)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1785" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1806" />
             <source>显示状态变化处的填充区域</source>
             <translation>Show filled areas at state changes</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1794" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1796" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1815" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1817" />
             <source>线宽</source>
             <translation>Line width</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1807" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1809" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1828" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1830" />
             <source>透明度</source>
             <translation>Opacity</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1820" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1822" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1841" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1843" />
             <source>填充透明度</source>
             <translation>Fill opacity</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1831" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1852" />
             <source>边界样式用于状态变化处的虚线 / 填充区，本窗口图表与导出图共用（线宽 0.5~12、透明度 0~1，越界自动收敛）。</source>
             <translation>Boundary style draws dashed lines / fills at state changes, shared by this chart and exports (width 0.5–12, opacity 0–1, clamped).</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1878" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1899" />
             <source>新建策略（</source>
             <translation>New strategy (</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1880" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1882" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1901" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1903" />
             <source>策略名称</source>
             <translation>Strategy name</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1885" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1906" />
             <source>例如：夏峰谷策略</source>
             <translation>e.g. Summer peak-valley strategy</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1889" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1910" />
             <source>适用月份（只列出未被其他策略占用的月份）</source>
             <translation>Applicable months (only months not used by other strategies)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1901" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2661" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1922" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2695" />
             <source>月</source>
             <translation>Month</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1911" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1932" />
             <source>该省份 12 个月份已全部被现有策略覆盖；请先在策略管理器中调整，或编辑已有策略。</source>
             <translation>All 12 months of this province are covered by existing strategies; adjust them in the strategy manager or edit an existing strategy.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1922" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="1982" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2354" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2584" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2682" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2740" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2879" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1943" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2003" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2388" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2618" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2716" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2774" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2913" />
             <source>取消</source>
             <translation>Cancel</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1925" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1946" />
             <source>创建草稿</source>
             <translation>Create draft</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1962" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1983" />
             <source>确认删除策略组「</source>
             <translation>Confirm deleting strategy group "</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1970" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1991" />
             <source>删除后该策略的时段与月份分配会立即从配置中移除。</source>
             <translation>Deleting removes its periods and month assignment from the configuration immediately.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="1346" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2019" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="1367" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2040" />
             <source>电池预设</source>
             <translation>Battery presets</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2023" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2044" />
             <source>把当前电池参数保存为命名预设（保存在本机配置）；内置预设不可删除。</source>
             <translation>Save the current battery parameters as a named preset (in local config); built-in presets cannot be deleted.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2034" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2037" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2055" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2058" />
             <source>预设名称</source>
             <translation>Preset name</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2042" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2063" />
             <source>保存当前参数</source>
             <translation>Save current parameters</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2047" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2068" />
             <source>已保存预设：</source>
             <translation>Presets saved: </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2058" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2079" />
             <source>还没有自定义预设</source>
             <translation>No custom presets yet</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2091" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2112" />
             <source>已删除预设「</source>
             <translation>Preset deleted: "</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2144" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2165" />
             <source>策略对比 · </source>
             <translation>Strategy comparison · </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2152" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2173" />
             <source>导出对比图…</source>
             <translation>Export comparison chart…</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2154" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2405" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2175" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2439" />
             <source>关闭</source>
             <translation>Close</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2159" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2180" />
             <source>同一电池 / 电价假设下各策略组的 SOC 曲线（15 分钟采样）与收益摘要（按当前仿真天数）。点击某行可切换到该策略。</source>
             <translation>SOC curves (15-minute sampling) and revenue summary for each strategy group under the same battery / tariff assumptions (over the current simulation days). Click a row to switch to that strategy.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2286" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2288" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2320" />
             <source>净收益 ¥</source>
             <translation>Net revenue ¥</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2292" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2326" />
             <source>充 </source>
             <translation>C </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2292" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2326" />
             <source> / 放 </source>
             <translation> / D </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2339" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2373" />
             <source>重命名策略组</source>
             <translation>Rename strategy group</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2341" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2375" />
             <source>新名称（也可双击左侧策略组修改）</source>
             <translation>New name (or double-click the group on the left)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2343" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2377" />
             <source>新名称</source>
             <translation>New name</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2356" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2390" />
             <source>重命名</source>
             <translation>Rename</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2397" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2431" />
             <source>年度收益预测 · </source>
             <translation>Annual revenue forecast · </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2412" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2415" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2446" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2449" />
             <source>平段电价</source>
             <translation>Flat-period tariff</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2423" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2457" />
             <source>重新计算</source>
             <translation>Recalculate</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2428" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2462" />
             <source>含政策月份 </source>
             <translation>Months with policy </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2436" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2470" />
             <source>按本省分时电价 12 个月浮比（平段价 </source>
             <translation>By the province's 12 monthly TOU ratios (flat tariff </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2436" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2470" />
             <source> 元/kWh）× 当前策略与电池，逐月按自然日数估算（日循环口径）。</source>
             <translation> CNY/kWh) × current strategy and battery, estimated per month by calendar days (daily-cycle basis).</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2446" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2480" />
             <source>月份</source>
             <translation>Month</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2447" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2481" />
             <source>峰谷差</source>
             <translation>Peak-valley spread</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2448" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2482" />
             <source>充 / 放 kWh</source>
             <translation>Charge / discharge kWh</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2450" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2484" />
             <source>月度收益</source>
             <translation>Monthly revenue</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2479" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2525" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2513" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2559" />
             <source> 月</source>
             <translation> month</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2493" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2527" />
             <source>带 * 的月份没有该省分时电价政策数据，按默认五段电价估算；本预测不含需量/容量电费与电池衰减，仅用于策略相对比较。</source>
             <translation>Months marked * lack provincial TOU policy data and use a default five-tier tariff; this forecast excludes demand/capacity charges and battery degradation and is for relative strategy comparison only.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2510" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2544" />
             <source>全年合计 ¥</source>
             <translation>Annual total ¥</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2517" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2551" />
             <source>日均 ¥</source>
             <translation>Daily average ¥</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2525" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2559" />
             <source>最佳 </source>
             <translation>Best </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2525" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2559" />
             <source> 月 · 最差 </source>
             <translation> month · worst </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2560" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2594" />
             <source>新建省份</source>
             <translation>New province</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2562" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2564" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2596" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2598" />
             <source>省份名称</source>
             <translation>Province name</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2567" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2601" />
             <source>例如：江苏</source>
             <translation>e.g. Jiangsu</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2573" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2607" />
             <source>与「充放时段策略管理」共用同一份数据；新建后即可在生成器中新建策略。</source>
             <translation>Shares data with the period strategy manager; after creating, you can add strategies in the generator.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2586" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2620" />
             <source>创建</source>
             <translation>Create</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2591" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2625" />
             <source>已新建省份：</source>
             <translation>Province created: </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2626" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2660" />
             <source>复制到其他省份</source>
             <translation>Copy to another province</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2628" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2630" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2662" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2664" />
             <source>目标省份</source>
             <translation>Target province</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2642" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2644" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2676" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2678" />
             <source>新策略名称</source>
             <translation>New strategy name</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2650" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2684" />
             <source>目标省份空闲月份（可多选）</source>
             <translation>Free months in the target province (multi-select)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2671" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2705" />
             <source>目标省份 12 个月份已全部被占用，请先在策略管理器中调整，或换一个省份。</source>
             <translation>All 12 months in the target province are taken; adjust them in the strategy manager or pick another province.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2684" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2718" />
             <source>复制</source>
             <translation>Copy</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2721" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2755" />
             <source>有未保存的修改</source>
             <translation>Unsaved changes</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2729" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2763" />
             <source>关闭策略管理器会丢弃生成器草稿里尚未保存的修改。</source>
             <translation>Closing the strategy manager discards unsaved changes in the generator draft.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2741" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2775" />
             <source>放弃并关闭</source>
             <translation>Discard and close</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2752" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2786" />
             <source>导入桌面配置（province_config.json）</source>
             <translation>Import desktop config (province_config.json)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2753" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2888" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2787" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2922" />
             <source>JSON 配置 (*.json)</source>
             <translation>JSON config (*.json)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2759" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2793" />
             <source>已导入 </source>
             <translation>Imported </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2759" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2793" />
             <source> 个策略</source>
             <translation> strategies</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2759" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2793" />
             <source>，跳过 </source>
             <translation>, skipped </translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2759" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2793" />
             <source> 个</source>
             <translation> items</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2772" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2824" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2806" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2858" />
             <source>导出策略对比图</source>
             <translation>Export strategy comparison chart</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2772" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2824" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2806" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2858" />
             <source>导出 24 小时状态与 SOC 图</source>
             <translation>Export 24-hour state and SOC chart</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2773" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2807" />
             <source>PNG 图片 (*.png)</source>
             <translation>PNG image (*.png)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2773" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2807" />
             <source>JPEG 图片 (*.jpg *.jpeg)</source>
             <translation>JPEG image (*.jpg *.jpeg)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2773" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2807" />
             <source>SVG 矢量图 (*.svg)</source>
             <translation>SVG vector (*.svg)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2773" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2807" />
             <source>PDF 文档 (*.pdf)</source>
             <translation>PDF document (*.pdf)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2842" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2844" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2876" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2878" />
             <source>背景</source>
             <translation>Background</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2847" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2881" />
             <source>跟随主题</source>
             <translation>Follow theme</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2847" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2881" />
             <source>白色</source>
             <translation>White</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2847" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2881" />
             <source>浅灰</source>
             <translation>Light grey</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2847" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2881" />
             <source>透明</source>
             <translation>Transparent</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2856" />
-            <location filename="../qml_kit/StrategyStudio.qml" line="2858" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2890" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2892" />
             <source>分辨率 DPI</source>
             <translation>Resolution DPI</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2868" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2902" />
             <source>格式由文件后缀决定：PNG / JPEG / SVG / PDF；DPI 对位图与 PDF 生效，SVG 为矢量。</source>
             <translation>Format follows the file suffix: PNG / JPEG / SVG / PDF; DPI applies to bitmaps and PDF, SVG is vector.</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2880" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2914" />
             <source>导出</source>
             <translation>Export</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2887" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2921" />
             <source>导出为桌面配置（province_config.json）</source>
             <translation>Export as desktop config (province_config.json)</translation>
         </message>
         <message>
-            <location filename="../qml_kit/StrategyStudio.qml" line="2894" />
+            <location filename="../qml_kit/StrategyStudio.qml" line="2928" />
             <source> 个策略到 </source>
             <translation> strategies to </translation>
         </message>
@@ -14181,156 +14194,207 @@ Press F1 to open the user guide.</translation>
             <translation>Browse</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="658" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="501" />
+            <source>高级模式：已开启（工程参数可自定义）</source>
+            <translation>Advanced mode: on (engineering parameters customizable)</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="502" />
+            <source>高级模式：关闭（使用默认工程参数）</source>
+            <translation>Advanced mode: off (default engineering parameters)</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="508" />
+            <source>高级模式参数…</source>
+            <translation>Advanced mode parameters…</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="526" />
+            <source>高级模式参数</source>
+            <translation>Advanced mode parameters</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="559" />
+            <source>启用高级模式（允许自定义下方参数；关闭时一律回到默认值）</source>
+            <translation>Enable advanced mode (customize the parameters below; when off, defaults always apply)</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="570" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="575" />
+            <source>系统效率口径</source>
+            <translation>System efficiency convention</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="578" />
+            <source>往返 RTE（单边 = √系统效率）</source>
+            <translation>Round-trip RTE (one-way = √system efficiency)</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="578" />
+            <source>单次因子（旧口径，单边 = 系统效率）</source>
+            <translation>Single-trip factor (legacy; one-way = system efficiency)</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="587" />
+            <source>改动即时生效并写入配置；「恢复默认」清掉该项覆盖。</source>
+            <translation>Changes apply immediately and are saved; “Reset to default” clears the override for that item.</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="632" />
+            <source>恢复默认</source>
+            <translation>Reset to default</translation>
+        </message>
+        <message>
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="803" />
             <source>开始使用 LoomGrid Pro Max</source>
             <translation>Get started with LoomGrid Pro Max</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="679" />
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="683" />
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="807" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="824" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="828" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="952" />
             <source>关闭引导</source>
             <translation>Close guide</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="694" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="839" />
             <source>导入负荷数据，完成曲线核对、储能分析与结果导出。</source>
             <translation>Import load data, verify curves, analyse storage and export results.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="710" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="855" />
             <source>添加 Excel 或 CSV 文件</source>
             <translation>Add Excel or CSV files</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="711" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="856" />
             <source>核对字段映射与负荷曲线</source>
             <translation>Check field mapping and load curves</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="712" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="857" />
             <source>生成图表或进入专业分析</source>
             <translation>Generate charts or go to professional analysis</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="776" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="921" />
             <source>首次使用建议关闭快速模式，以便检查数据。</source>
             <translation>For first use, turn off quick mode to inspect the data.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="798" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="943" />
             <source>查看手册</source>
             <translation>Open guide</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="827" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="972" />
             <source>下次启动时显示欢迎页</source>
             <translation>Show welcome page on next start</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="860" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1005" />
             <source>帮助内容</source>
             <translation>Help content</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="876" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1021" />
             <source>工作台导览</source>
             <translation>Workbench tour</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="884" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1029" />
             <source>步骤 </source>
             <translation>Step </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="895" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1040" />
             <source>在左侧添加文件，或直接拖放 Excel、CSV 文件和目录。</source>
             <translation>Add files on the left, or drag Excel/CSV files and folders here.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="896" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1041" />
             <source>确认输出目录。首次使用建议关闭快速模式。</source>
             <translation>Confirm the output folder. For first use, turn quick mode off.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="897" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1042" />
             <source>点击开始处理，依次配置列映射、预览和导出清单。</source>
             <translation>Click Start processing, then set mapping, preview and the export list.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="898" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1043" />
             <source>生成后打开报告。如需进一步测算，可从工具菜单进入分析模块。</source>
             <translation>Open the report after generation. For deeper analysis use the Tools menu.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="909" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1054" />
             <source>上一步</source>
             <translation>Previous</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="918" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1063" />
             <source>完成</source>
             <translation>Done</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="918" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1063" />
             <source>下一步</source>
             <translation>Next</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="934" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1079" />
             <source>生成完成</source>
             <translation>Generation complete</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="934" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1079" />
             <source>未生成图表</source>
             <translation>No charts generated</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="944" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1089" />
             <source>成功生成 </source>
             <translation>Generated </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="945" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1090" />
             <source> 张图表，失败 </source>
             <translation> charts, failed </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="946" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1091" />
             <source> 项</source>
             <translation> items</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="954" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1099" />
             <source>输出目录</source>
             <translation>Output folder</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="967" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1112" />
             <source>处理结果</source>
             <translation>Results</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="981" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1126" />
             <source>失败清单：
 </source>
             <translation>Failed items:
 </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="984" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1129" />
             <source>请检查源文件是否为空、列映射是否正确，</source>
             <translation>Check whether the source file is empty and the column mapping is correct,</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="985" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1130" />
             <source>以及扫描阶段是否发现有效数据。</source>
             <translation>and whether valid data was found during scanning.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="987" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1132" />
             <source>图表生成完成。
 
 </source>
@@ -14339,101 +14403,101 @@ Press F1 to open the user guide.</translation>
 </translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="988" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1133" />
             <source>报告：</source>
             <translation>Report:</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="988" />
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="989" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1133" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1134" />
             <source>未生成</source>
             <translation>Not generated</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="989" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1134" />
             <source>
 明细：</source>
             <translation>
 Details:</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1001" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1146" />
             <source>打开文件夹</source>
             <translation>Open folder</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1007" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1152" />
             <source>复制路径</source>
             <translation>Copy path</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1013" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1158" />
             <source>打开报告</source>
             <translation>Open report</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1020" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1165" />
             <source>Excel 明细</source>
             <translation>Excel details</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1027" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1172" />
             <source>重试失败项</source>
             <translation>Retry failed items</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1041" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1186" />
             <source>返回预览</source>
             <translation>Back to preview</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1055" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1200" />
             <source>智能重试</source>
             <translation>Smart retry</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1069" />
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1074" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1214" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1219" />
             <source>选择重试编码</source>
             <translation>Choose retry encoding</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1089" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1234" />
             <source>批量处理项目</source>
             <translation>Batch projects</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1097" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1242" />
             <source>可以多次添加项目目录。</source>
             <translation>You can add project folders more than once.</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1103" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1248" />
             <source>添加项目目录…</source>
             <translation>Add project folder…</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1135" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1280" />
             <source>移除</source>
             <translation>Remove</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1153" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1298" />
             <source>取消</source>
             <translation>Cancel</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1159" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1304" />
             <source>开始批量处理</source>
             <translation>Start batch processing</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1178" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1323" />
             <source>选择日志目录</source>
             <translation>Select log folder</translation>
         </message>
         <message>
-            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1178" />
+            <location filename="../pro_max/qml/WorkbenchDialogs.qml" line="1323" />
             <source>选择项目目录</source>
             <translation>Select project folder</translation>
         </message>

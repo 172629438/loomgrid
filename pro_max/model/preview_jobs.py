@@ -194,7 +194,13 @@ def render_plan(plan, full_renderer=None):
                 "当前渲染入口未接入自动聚类数。"
             )
 
-        options = checked_plot_options(plan.plot_options)
+        # v3.2.31fix（F-JOBS-01）：PreviewSession.plot_options() 必带 7 个 fit_* 键，
+        # PlotOptions 不认 → checked_plot_options 必抛 → 无 full_renderer 时预览永远不可用。
+        # 降级路径只取 PlotOptions 支持的键。
+        from core.models import PlotOptions as _PlotOptions
+        _supported = set(inspect.signature(_PlotOptions).parameters)
+        _base = {k: v for k, v in (plan.plot_options or {}).items() if k in _supported}
+        options = checked_plot_options(_base)
 
         with _MPL_LOCK:
             png = render_preview_png(
@@ -319,12 +325,14 @@ def calculate_demand(plans, calculate):
             data["time_labels"],
         )
 
-        value = (
-            demand if demand > 0
-            else float(np.nanmax(array))
-        )
+        if demand > 0:
+            value = demand
+        else:
+            # v3.2.31fix（F-JOBS-02）：全负/非正负荷时 nanmax 可能是负值；容量线不能为负。
+            _fallback = float(np.nanmax(array)) if array.size else 0.0
+            value = max(0.0, _fallback) if np.isfinite(_fallback) else 0.0
 
-        if np.isfinite(value):
+        if np.isfinite(value) and value >= 0:
             result[plan.index] = float(value)
 
     return result

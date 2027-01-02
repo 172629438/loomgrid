@@ -307,8 +307,12 @@ def _joint_optimize_lp(
         result["note"] = "scipy 未安装,无法运行联合优化"
         return result
 
-    eff_c = 0.95
-    eff_d = 0.95
+    # v3.2.31fix（F-EXT-02）：与其它模块同源（EXT_CONFIG 顶层 efficiency，系统往返 RTE 口径）；
+    # 单边 = sqrt(RTE)。原写死 0.95/0.95（往返 0.9025），与 rainflow 模拟的 0.90 不一致。
+    eff_rt = float(config.get("efficiency", 0.90) or 0.90)
+    eff_one_way = math.sqrt(max(eff_rt, 0.01))
+    eff_c = eff_one_way
+    eff_d = eff_one_way
 
     low, high = soc_limits()
 
@@ -483,6 +487,8 @@ def _joint_optimize_lp(
             "daily_savings": round(daily_save, 2),
             "objective_value": round(float(solved.fun), 2),
             "soc_consistency_error_kwh": round(soc_error, 4),
+            "efficiency_roundtrip": round(eff_rt, 4),
+            "efficiency_one_way": round(eff_one_way, 6),
             "note": (
                 f"联合优化收敛,日节省{daily_save:.0f}元"
                 f"(SOC递推误差{soc_error:.3f}kWh)"
@@ -841,13 +847,25 @@ def _run_extensions(raw_data, report, config=None):
         soc_valid = False
 
     if cfg.get("rainflow", {}).get("enabled"):
-        results["rainflow"] = _rainflow_cycle_count(
-            soc_seq,
-            capacity_kwh,
-        )
-        _attach_k6_cycle_metric(
-            results["rainflow"], soc_seq, capacity_kwh, cfg, soc_valid,
-        )
+        if soc_valid:
+            results["rainflow"] = _rainflow_cycle_count(
+                soc_seq,
+                capacity_kwh,
+            )
+            _attach_k6_cycle_metric(
+                results["rainflow"], soc_seq, capacity_kwh, cfg, soc_valid,
+            )
+        else:
+            # v3.2.31fix（F-EXT-04）：SOC 模拟失败时不再拿 linspace(0.2,0.9) 假曲线
+            # 算循环/吞吐（看起来合理但全假），显式标 error，退化走 365 次/年默认。
+            results["rainflow"] = {
+                "status": "error",
+                "note": "SOC 模拟失败，跳过 Rainflow 与 k6（不用兜底直线造数）",
+                "equivalent_full_cycles": 0,
+                "half_cycles": [],
+                "dod_bins": {},
+                "total_throughput_kwh": 0.0,
+            }
 
     if (
         cfg.get("peak_predict", {}).get("enabled")
@@ -875,6 +893,8 @@ def _run_extensions(raw_data, report, config=None):
             )
 
     if cfg.get("joint_optimize", {}).get("enabled") and periods:
+        _joint_cfg = dict(cfg["joint_optimize"])
+        _joint_cfg.setdefault("efficiency", cfg.get("efficiency", 0.90))
         results["joint_optimize"] = _joint_optimize_lp(
             arr,
             time_labels,
@@ -882,7 +902,7 @@ def _run_extensions(raw_data, report, config=None):
             tariff_info,
             capacity_kwh,
             power_kw,
-            cfg["joint_optimize"],
+            _joint_cfg,
         )
 
     if cfg.get("degradation", {}).get("enabled"):

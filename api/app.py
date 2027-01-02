@@ -95,6 +95,18 @@ class _EnvCORSMiddleware(CORSMiddleware):
         return origin in origins
 
 
+
+def _same_origin(request: Request, origin: str) -> bool:
+    """Origin 的 host 是否与请求 Host 相同（同源写请求放行）。"""
+    try:
+        from urllib.parse import urlsplit
+        o = urlsplit(origin)
+        host = (request.headers.get("host") or "").strip().lower()
+        return bool(host) and o.netloc.strip().lower() == host
+    except Exception:
+        return False
+
+
 @app.middleware("http")
 async def _api_token_guard(request: Request, call_next):
     """可选 API Token 门禁：仅当 LGM_API_TOKEN 非空时启用。
@@ -125,6 +137,20 @@ async def _api_token_guard(request: Request, call_next):
                     "code": "API_TOKEN_INVALID",
                     "message": "X-API-Token 无效",
                     "detail": {"path": path},
+                }).model_dump(),
+            )
+    # v3.2.31fix（F-SEC-02）：浏览器跨站 multipart 是「简单请求」——CORS 只拦读响应，
+    # 不拦写副作用。无 token 模式下，写请求若带 Origin 且非同源/不在白名单 → 403。
+    if (not token and request.method not in ("GET", "HEAD", "OPTIONS")
+            and path.startswith("/api/")):
+        origin = request.headers.get("origin")
+        if origin and not _same_origin(request, origin) and origin not in _allowed_origins_from_env():
+            return JSONResponse(
+                status_code=403,
+                content=Envelope(ok=False, error={
+                    "code": "CROSS_ORIGIN_FORBIDDEN",
+                    "message": "跨站写请求被拒绝（Origin 不在允许列表）",
+                    "detail": {"origin": origin, "path": path},
                 }).model_dump(),
             )
     return await call_next(request)

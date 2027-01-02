@@ -925,6 +925,26 @@ def _expand_overnight(periods):
 def _hour_x(h, pp):
     return h*pp
 
+def _smooth_edge_safe(y, w):
+    """移动平均：边界按最近值延展，NaN 不参与平均（与 plotting.curves._smooth_edge_safe 同款）。
+
+    v3.2.31fix（F-PLOT-09）：原 `np.convolve(avg, ones(w)/w, mode='same')` 边界补零稀释
+    （首尾 w//2 点偏低）且一个 NaN 扩散 w 点。"""
+    y = np.asarray(y, dtype=float)
+    n = len(y)
+    if n == 0 or w < 2:
+        return y.copy()
+    left = w // 2
+    right = w - 1 - left
+    yf = np.pad(y, (left, right), mode="edge")
+    wts = np.isfinite(yf)
+    vals = np.where(wts, yf, 0.0)
+    kernel = np.ones(w, dtype=float)
+    num = np.convolve(vals, kernel, mode="valid")
+    den = np.convolve(wts.astype(float), kernel, mode="valid")
+    return np.divide(num, den, out=np.full_like(num, np.nan), where=den > 0)
+
+
 def _compute_fits(x, y, types):
     """对负荷矩阵进行多种曲线拟合.
 
@@ -961,11 +981,11 @@ def _compute_fits(x, y, types):
                 res['poly3'] = (np.poly1d(c)(x), '三次拟合')
             except Exception as _e:
                 log.debug(f"三次拟合不可用: {_e}")
-    # 移动平均
-    if ('poly2' in types or 'poly3' in types) and n >= 5:
+    # 移动平均（v3.2.31fix F-PLOT-09：仅请求 moving_avg 也要算；边界/NaN 安全）
+    if 'moving_avg' in types and n >= 5:
         w = min(5, n // 4)
         if w >= 2:
-            res['moving_avg'] = (np.convolve(avg, np.ones(w)/w, mode='same'), f'移动平均({w})')
+            res['moving_avg'] = (_smooth_edge_safe(avg, w), f'移动平均({w})')
     # 高斯平滑
     if 'gaussian' in types and SCIPY:
         try:
@@ -1771,8 +1791,10 @@ def _calc_sliding_window_demand(load_array, time_labels, window_minutes=WINDOW_M
         dtype=np.float64,
     )
 
-    if not np.isfinite(minutes).all():
-        raise ValueError("存在非法时间标签")
+    # v3.2.31fix（F-PLOT-06）：_parse_min 对无法解析的标签返回 INVALID_MINUTES=9999（有限值）——
+    # 原检查只 isfinite → 9999 当成合法时刻，滑窗需量偏大/错乱；>=MINUTES_PER_DAY 一律非法。
+    if (not np.isfinite(minutes).all()) or bool((minutes >= MINUTES_PER_DAY).any()):
+        raise ValueError("存在非法时间标签（无法解析或超出 24:00）")
 
     order = np.argsort(minutes, kind="stable")
     minutes = minutes[order]
@@ -1903,7 +1925,7 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
     if periods:
         for p in _expand_overnight(periods):
             xs = _hour_x(p["start"], pp)
-            xe = min(_hour_x(p["end"], pp), n_times - 1)
+            xe = min(_hour_x(p["end"], pp), n_times)
             color = ColorConst.CHARGE_BG if p["type"] in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL) else ColorConst.DISCHARGE_BG
             ax.axvspan(xs, xe, alpha=0.44, color=color, zorder=0)
 
@@ -2095,11 +2117,16 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
         filtered_labels.append(f'每日曲线({n_dates}条)')
 
     if periods:
-        filtered_handles.extend([
-            mpatches.Patch(color=ColorConst.CHARGE_BG, alpha=0.6, label=PeriodType.CHARGE_LABEL.value),
-            mpatches.Patch(color=ColorConst.DISCHARGE_BG, alpha=0.6, label=PeriodType.DISCHARGE_LABEL.value)
-        ])
-        filtered_labels.extend([PeriodType.CHARGE_LABEL.value, PeriodType.DISCHARGE_LABEL.value])
+        # v3.2.31fix（F-PLOT-07）：图例只列实际存在的类型（原无条件列充+放，只有充电也出现放电）。
+        _types = {p["type"] for p in _expand_overnight(periods)}
+        if _types & {PeriodType.CHARGE, PeriodType.CHARGE_LABEL}:
+            filtered_handles.append(mpatches.Patch(color=ColorConst.CHARGE_BG, alpha=0.6,
+                                                   label=PeriodType.CHARGE_LABEL.value))
+            filtered_labels.append(PeriodType.CHARGE_LABEL.value)
+        if _types & {PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL}:
+            filtered_handles.append(mpatches.Patch(color=ColorConst.DISCHARGE_BG, alpha=0.6,
+                                                   label=PeriodType.DISCHARGE_LABEL.value))
+            filtered_labels.append(PeriodType.DISCHARGE_LABEL.value)
 
     if highlight_mode == 'grouped':
         filtered_handles.extend([
@@ -2152,12 +2179,28 @@ def _draw_curves_core(ax, dates, load_array, time_labels, title, opts=None, bill
         step = max(1, n_times // 24)
         idxs = list(range(0, n_times, step))
         pp_val = n_times / 24.0 if n_times > 0 else 1
-        lbls = [f"{int(i // pp_val):02d}:00" for i in idxs]
-        ax.set_xticks(idxs)
+        # v3.2.31fix（F-PLOT-08）：n_times 非 24 整数倍时 int(i//pp) 会产生重复刻度
+        # （100 点出现两个 00:00）；改四舍五入 + 去重。
+        _idxs2, lbls, _seen = [], [], set()
+        for i in idxs:
+            lab = f"{int(round(i / pp_val)) % 24:02d}:00"
+            if lab in _seen:
+                continue
+            _seen.add(lab)
+            _idxs2.append(i)
+            lbls.append(lab)
+        ax.set_xticks(_idxs2)
         ax.set_xticklabels(lbls, rotation=45, fontsize=9)
     else:
+        # v3.2.31fix（F-PLOT-05）：time_labels 与点数不一致时 set_xticklabels 长度不等会抛
+        # ValueError（2 点 + 3 标签整图渲染失败）；按可用长度对齐，否则退回索引标签。
+        label_count = len(time_labels) if time_labels is not None else 0
+        if label_count >= n_times:
+            _labels = [str(t)[:5] for t in list(time_labels)[:n_times]]
+        else:
+            _labels = [str(i) for i in range(n_times)]
         ax.set_xticks(range(n_times))
-        ax.set_xticklabels([str(t)[:5] for t in time_labels], rotation=45, fontsize=9)
+        ax.set_xticklabels(_labels, rotation=45, fontsize=9)
     ax.grid(True, alpha=0.3)
 
 def _plot_curves(dates, load, time_labels, title, outpath, opts=None, bill=None, periods=None, ctitle=None, cancel_event=None, output_format='png'):

@@ -188,9 +188,15 @@ def apply_simulation(req: ApplyRequest):
         return _err("SIM_ORIGINAL_NOT_FOUND",
                     f"被替换的 session 不存在：{req.original_session_id}")
 
-    arr: np.ndarray = np.asarray(req.load_array, dtype=float)
+    # v3.2.31fix（F-API-05）：参差行让 np.asarray 抛 ValueError → 原本 500 INTERNAL_ERROR。
+    try:
+        arr: np.ndarray = np.asarray(req.load_array, dtype=float)
+    except (TypeError, ValueError) as exc:
+        return _err("SIM_INVALID_ARRAY", f"load_array 不是规则数值矩阵：{exc}")
     if arr.ndim != 2 or arr.size == 0:
         return _err("SIM_INVALID_ARRAY", "load_array 必须是二维非空数组")
+    if not bool(np.all(np.isfinite(arr))):
+        return _err("SIM_INVALID_ARRAY", "load_array 含 NaN/Inf，请清掉再应用")
     if arr.shape[1] != len(req.time_labels):
         return _err("SIM_INVALID_ARRAY",
                     f"列数 {arr.shape[1]} 与 time_labels 长度 {len(req.time_labels)} 不匹配")

@@ -94,7 +94,7 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
                              soc_min: float = BESS_SOC_MIN, soc_max: float = BESS_SOC_MAX,
                              transformer_capacity: float | None = None) -> dict:
     """v2.16: 逐日充放电调度仿真 - 含 SOC 上下限保护 + 变压器负载校验.
-    默认 SOC 范围 5%~95% (BESS_SOC_MIN / BESS_SOC_MAX), 初始 SOC=20%.
+    默认 SOC 范围 5%~95% (BESS_SOC_MIN / BESS_SOC_MAX), 初始 SOC=50%（initial_soc=0.5）.
     v2.16: 新增 transformer_capacity 参数,充电时校验 当前负荷+充电功率 <= 变压器容量x0.9,
     超限则降功率或暂停充电,防止变压器过载.
     """

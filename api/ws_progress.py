@@ -31,10 +31,11 @@ MAX_IDLE_SECONDS = 600   # 任务卡住时的最长等待
 
 @router.websocket("/ws/progress")
 async def progress(ws: WebSocket, task_id: str):
-    # LGM_API_TOKEN 设置后 WS 也必须带 token（header 或 ?token=）；HTTP 中间件不拦 WS。
+    # v3.2.31fix（F-SEC-03）：只认 X-API-Token 头，不再接受 ?token= —— Uvicorn 访问日志
+    # 会把完整查询串写进日志/反代日志/浏览器历史，设置 token 后等于明文泄露。
     _token = (os.environ.get("LGM_API_TOKEN") or "").strip()
     if _token:
-        _got = ws.headers.get("x-api-token", "") or ws.query_params.get("token", "")
+        _got = ws.headers.get("x-api-token", "")
         if not hmac.compare_digest(_got.encode("utf-8"), _token.encode("utf-8")):
             await ws.close(code=1008)
             return

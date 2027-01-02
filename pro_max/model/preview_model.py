@@ -660,7 +660,8 @@ class GroupSettings:
 
             number = float(value)
 
-            if not math.isfinite(number):
+            # v3.2.31fix（F-JOBS-02）：容量线必须是非负有限值（全负负荷 fallback 曾写入 -5）。
+            if not math.isfinite(number) or number < 0 or number > 1e7:
                 continue
 
             normalized[idx] = {
@@ -1266,9 +1267,13 @@ class PreviewSession:
         self.data_revision[idx] += 1
 
     def set_cleaned(self, indexed_data, stats):
+        # v3.2.31fix（F-CLEAN-01）：清洗按同一资产范围执行 → 只覆盖本次涉及的索引，
+        # 保留其它资产已清洗结果（原 self.cleaned = dict(indexed_data) 会整表替换丢掉别的资产）。
         old = set(self.cleaned)
+        incoming = dict(indexed_data)
 
-        self.cleaned = dict(indexed_data)
+        for idx, data in incoming.items():
+            self.cleaned[idx] = data
         self.clean_stats = copy.deepcopy(stats or {})
 
         changed = old | set(self.cleaned)

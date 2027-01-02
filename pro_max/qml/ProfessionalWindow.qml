@@ -1375,6 +1375,7 @@ ApplicationWindow {
                                 IntegerField {
                                     from: 1
                                     to: 365
+                                    accessibleName: qsTr("目标天数")
 
                                     value: win.valueOr(
                                         win.p.target_days,
@@ -1512,6 +1513,7 @@ ApplicationWindow {
                                 IntegerField {
                                     from: 50
                                     to: 100
+                                    accessibleName: qsTr("放电深度 DOD (%)")
 
                                     value: win.valueOr(
                                         win.p.dod,

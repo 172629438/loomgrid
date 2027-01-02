@@ -53,6 +53,8 @@ class ForecastResult:
     recommendations: list | None = None
     scenarios: dict | None = None
     solve_time_s: float = 0.0
+    models_used: list | None = None
+    models_unavailable: dict | None = None
 
     def to_csv(
         self,
@@ -505,6 +507,7 @@ class ForecastEngine:
             ),
         )
 
+        unavailable = {}
         for name, enabled, run in candidates:
             if not enabled:
                 continue
@@ -525,8 +528,12 @@ class ForecastEngine:
 
             except Exception as exc:
                 errors[name] = 1e9
+                unavailable[name] = str(exc)[:200]
                 log.debug("预测模型 %s 不可用: %s", name, exc)
 
+        self._last_unavailable = unavailable
+        if unavailable:
+            log.warning("预测模型不可用（缺依赖或拟合失败）：%s", ", ".join(sorted(unavailable)))
         return models, errors, stl_parts
 
     def _select_models(self, models, errors, horizon):
@@ -910,6 +917,8 @@ class ForecastEngine:
             recommendations=recommendations,
             scenarios=scenarios,
             solve_time_s=time.time() - started,
+            models_used=sorted(models),
+            models_unavailable=dict(getattr(self, "_last_unavailable", {}) or {}),
         )
 
     def online_update(
