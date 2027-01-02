@@ -2,7 +2,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from typing import Any, Callable
+
+# v3.2.31fix（F-EFF-01）：默认「系统效率 93%」按往返效率定义 → 单边 = sqrt(0.93)。
+_DEFAULT_ONE_WAY_EFF = math.sqrt(0.93)
+
+
+def _default_eff() -> float:
+    """系统效率 93% → 单边效率（按 eff_convention：rte=sqrt(0.93) / oneway=0.93）。"""
+    try:
+        from core.advanced_params import one_way_from_system
+        return float(one_way_from_system(0.93))
+    except Exception:
+        return _DEFAULT_ONE_WAY_EFF
 
 
 Service = Callable[..., Any]
@@ -50,8 +63,9 @@ class ProfessionalServices:
     province_default_city: dict[str, str] = field(default_factory=dict)
 
     # 可选：全局物理参数
-    charge_efficiency: float = 0.93
-    discharge_efficiency: float = 0.93
+    # v3.2.31fix: 默认单边效率随 eff_convention 变化（rte → sqrt(0.93)；oneway → 0.93）。
+    charge_efficiency: float = field(default_factory=lambda: _default_eff())
+    discharge_efficiency: float = field(default_factory=lambda: _default_eff())
     transformer_power_factor: float | None = None
 
     # 已有业务模块的高级入口

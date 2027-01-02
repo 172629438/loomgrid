@@ -113,6 +113,14 @@ def pv_feedback(load_array, time_labels, date_labels, multiplier: float = 1.0):
         arr = arr[:, _idx]
         time_labels = [time_labels[i] for i in _idx]
 
+    # v3.2.31fix: 00:00..24:00 的 97 列日曲线，24:00 只是日终点（与 timeline 同口径），
+    # 不占采样间隔；不丢掉尾巴会让 _dt_weights 多算一个整格（恒载时 +1.04%）。
+    if len(time_labels) >= 2:
+        _last_min = _parse_min(_normalize_time_column_name(str(time_labels[-1])))
+        if _last_min >= 1440:
+            arr = arr[:, :-1]
+            time_labels = list(time_labels[:-1])
+
     dt = _dt_weights(time_labels)
 
     daily = []

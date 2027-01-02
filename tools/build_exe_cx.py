@@ -10,7 +10,9 @@
 OSError [Errno 22]；--onedir 会卡在 hook-PySide6.QtCore.py，25 分钟不出结果。
 cx_Freeze 同样 12 个目标只用 87 秒，且天然支持多 exe 共享同一套 lib。
 """
-import sys, os, shutil, traceback
+import sys
+import os
+import shutil
 from cx_Freeze import setup, Executable
 
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

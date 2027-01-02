@@ -28,7 +28,7 @@ SettlementPeriod = getattr(
 @dataclass
 class _AnnualSettlement:
     year: int
-    monthly_settlements: list[SettlementPeriod]
+    monthly_settlements: list[SettlementPeriod]  # type: ignore[valid-type]
     total_energy_saving: float
     total_demand_saving: float
     total_saving: float
@@ -75,7 +75,7 @@ def _calc_monthly_settlement(
     bess_throughput_kwh: float,
     bess_capacity_kwh: float,
     energy_savings_ratio: float | None = None,
-) -> SettlementPeriod:
+) -> SettlementPeriod:  # type: ignore[valid-type]
     energy_without = sum(
         load * price
         for load, price in zip(

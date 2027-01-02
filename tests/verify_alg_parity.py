@@ -130,7 +130,12 @@ print("=" * 78)
 print("A. 源码骨架一致（Ultra 主程序 vs algorithms 剥离层）")
 print("=" * 78)
 
-import spaces, dispatch, periods, finance, loadgen, diagnostics  # noqa: E402
+import spaces
+import dispatch
+import periods
+import finance
+import loadgen
+import diagnostics  # noqa: E402
 
 MODULES = [spaces, dispatch, periods, finance, loadgen, diagnostics]
 alg_funcs = {}
@@ -155,6 +160,7 @@ EVOLVED = {
     "simulate_daily_dispatch": "η 口径修正 + NaN 延续 SOC + 效率校验；未触界输入仍等价（D6）",
     "_generate_load_profile": "Markov 停机分支可达性修复：p_off 判定移到 p_restart 之前（旧 elif r<p_off 恒不成立）；正常抽样分布不变（v0.6.1）",
     "periods_to_price_series": "24:00 标签改用分钟偏移构造 Timestamp（pd.Timestamp('YYYY-MM-DD 24:00') 抛 DateParseError）；常规标签等价（v0.6.1）",
+    "match_fingerprint_to_industry": "有 features 时 INDUSTRY_PARAMS 短名经 INDUSTRY_ALIASES 归一为 25 行业目录名（D10）",
 }
 EVOLVED_TESTED = set()
 
@@ -595,6 +601,18 @@ _npv_ok = _npv_pos_err and abs(_npv_kw - _npv_ref) < 1e-6
 EVOLVED_TESTED.add("calc_npv")
 (ok if _npv_ok else bad)("calc_npv keyword-only + 手算锚点（10 年 @8% 衰减 2%）",
                          f"{_npv_kw:,.2f}")
+
+# D10：match_fingerprint_to_industry 返回名归一到 25 行业目录（v3.2.31fix）
+try:
+    _fp_name, _fp_conf = diagnostics.match_fingerprint_to_industry(
+        {"features": {"peak_valley_ratio": 1.4, "load_factor": 0.82,
+                      "cv": 0.08, "night_share": 0.6}})
+    _fp_ok = _fp_name in loadgen.INDUSTRY_DIRECTORY and _fp_name == "化工(连续)"
+except Exception:
+    _fp_ok = False
+EVOLVED_TESTED.add("match_fingerprint_to_industry")
+(ok if _fp_ok else bad)(
+    "match_fingerprint_to_industry 别名归一（化工 → 化工(连续)）", str(_fp_ok))
 
 _untested = sorted((set(shared) & set(EVOLVED)) - EVOLVED_TESTED)
 if _untested:

@@ -13,7 +13,6 @@ import numpy as np
 from pro_max.model.preview_model import (
     GroupInfo,
     GroupSelection,
-    GroupSettings,
     PreviewSession,
     multiplier_value,
 )

@@ -74,11 +74,16 @@ def _diagnostic_summary(model):
     times = cache["times"]
     dates = cache["dates"]
     key = cache["key"]
-    first = next(iter(data.values()))
+    from .model import month_number
+
+    first_key, first = next(iter(data.items()))
     billing = getattr(first, "billing", None)
+    # v3.2.31fix: month/periods 决定季节电价与充放电空间/扩展结果，必须传进 diagnose 并进缓存 stage。
+    _month = month_number(first_key)
+    _periods = getattr(model, "strategy_periods", {}).get(str(_month), []) if _month else []
 
     # dates/times 也参与 stage：数值相同但日期/时刻不同时，诊断（节假日/健康分/推荐参数）会不同。
-    stage = "diagnose|%s|%r|%s" % (model.province, billing, cache["dt_sig"])
+    stage = "diagnose|%s|%r|%r|%r|%s" % (model.province, billing, _month, _periods, cache["dt_sig"])
 
     def _calc():
         from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG
@@ -87,6 +92,8 @@ def _diagnostic_summary(model):
             times,
             dates,
             province=model.province,
+            month=_month,
+            periods=_periods,
             billing=billing,
             extensions_config=DEFAULT_EXT_CONFIG,
         )

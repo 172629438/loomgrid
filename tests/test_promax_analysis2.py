@@ -239,7 +239,7 @@ class TestForecast(AnalysisCase):
         ), patch.object(
             engine,
             "_holiday_adjustment",
-            side_effect=lambda x: (x, None),
+            side_effect=lambda x, *a: (x, None),
         ):
             result = engine.fit_predict(loads)
 
@@ -893,7 +893,8 @@ class TestComparison(AnalysisCase):
         self.assertEqual(result["rows"][3][3], "A优")
         self.assertEqual(len(result["rows"]), 8)
 
-    def test_scheme_tie_b_wins(self):
+    def test_scheme_tie_reports_tie(self):
+        # v3.2.31fix: 平局不再判 B 优（原 va==vb 走 else → B）。
         result = compare_schemes(
             np.zeros((1, 24)),
             _labels(),
@@ -903,8 +904,8 @@ class TestComparison(AnalysisCase):
             diagnose_fn=lambda *args, **kwargs: {},
         )
 
-        self.assertEqual(result["rows"][2][3], "B优")
-        self.assertEqual(result["rows"][5][3], "B低")
+        self.assertEqual(result["rows"][2][3], "持平")
+        self.assertEqual(result["rows"][5][3], "持平")
 
     def test_default_scenarios(self):
         scenarios = default_scenarios({

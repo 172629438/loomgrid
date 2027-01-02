@@ -9,7 +9,7 @@ AuxiliaryWindow {
 
     dialogKind: "mode"
 
-    title: "选择专业分析模式"
+    title: qsTr("选择专业分析模式")
 
     minimumWidth: 500
     minimumHeight: 400
@@ -19,7 +19,7 @@ AuxiliaryWindow {
 
     property var statusInfo: ({
         province: "",
-        groupCount: "无",
+        groupCount: qsTr("无"),
         hasBilling: false
     })
 
@@ -216,7 +216,7 @@ AuxiliaryWindow {
                 Label {
                     Layout.fillWidth: true
 
-                    text: "请选择分析场景:"
+                    text: qsTr("请选择分析场景:")
                     color: theme.textPrimary
 
                     font.pixelSize: theme.fSectionTitle
@@ -243,10 +243,10 @@ AuxiliaryWindow {
                         ModeOption {
                             id: radioA
 
-                            text: "A:需量管理 / 峰谷套利"
+                            text: qsTr("A:需量管理 / 峰谷套利")
 
                             description:
-                                "A:充放电时段+容量线,适用于需量管理/峰谷套利"
+                                qsTr("A:充放电时段+容量线,适用于需量管理/峰谷套利")
 
                             checked: true
 
@@ -256,10 +256,10 @@ AuxiliaryWindow {
                         ModeOption {
                             id: radioB
 
-                            text: "B:纯光伏消纳"
+                            text: qsTr("B:纯光伏消纳")
 
                             description:
-                                "B:仅光伏返送存电,无需充放策略和容量线,需输入储能额定功率"
+                                qsTr("B:仅光伏返送存电,无需充放策略和容量线,需输入储能额定功率")
 
                             ButtonGroup.group: modeGroup
                         }
@@ -267,10 +267,10 @@ AuxiliaryWindow {
                         ModeOption {
                             id: radioC
 
-                            text: "C:光伏消纳 + 峰谷套利(混合)"
+                            text: qsTr("C:光伏消纳 + 峰谷套利(混合)")
 
                             description:
-                                "C:光伏充电+峰谷放电,需策略放电时段,可选容量限制"
+                                qsTr("C:光伏充电+峰谷放电,需策略放电时段,可选容量限制")
 
                             ButtonGroup.group: modeGroup
                         }
@@ -297,7 +297,7 @@ AuxiliaryWindow {
                         Label {
                             Layout.fillWidth: true
 
-                            text: "当前参数状态"
+                            text: qsTr("当前参数状态")
                             color: theme.textPrimary
 
                             font.pixelSize: theme.fBodyStrong
@@ -309,7 +309,7 @@ AuxiliaryWindow {
                         Label {
                             Layout.fillWidth: true
 
-                            text: "当前省份:" + root.statusInfo.province
+                            text: qsTr("当前省份:") + root.statusInfo.province
 
                             color: theme.textSecondary
 
@@ -327,7 +327,7 @@ AuxiliaryWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
 
-                                text: "策略组数量:"
+                                text: qsTr("策略组数量:")
                                       + root.statusInfo.groupCount
 
                                 color: theme.textSecondary
@@ -341,10 +341,10 @@ AuxiliaryWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
 
-                                text: "容量线:"
+                                text: qsTr("容量线:")
                                       + (root.statusInfo.hasBilling
-                                         ? "已设置"
-                                         : "未设置")
+                                         ? qsTr("已设置")
+                                         : qsTr("未设置"))
 
                                 color: root.statusInfo.hasBilling
                                        ? theme.ok
@@ -399,7 +399,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 100
 
-                text: "取消"
+                text: qsTr("取消")
 
                 onClicked: root.cancelDialog()
             }
@@ -407,7 +407,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 140
 
-                text: "进入分析"
+                text: qsTr("进入分析")
 
                 highlighted: true
 

@@ -263,7 +263,13 @@ def match_fingerprint_to_industry(fp_result: dict | None) -> tuple[str, float]:
                 if _d < _bd:
                     _bd, _best = _d, _name
             if _best is not None:
-                return _best, round(float(100.0 / (1.0 + _bd)), 1)
+                # v3.2.31fix: INDUSTRY_PARAMS 的短名（化工/纺织/…）不在 25 行业目录里，
+                # 下游按返回名查 list_industries() 会静默回退电子制造；按别名表归一。
+                try:
+                    from .loadgen import INDUSTRY_ALIASES as _IA
+                except ImportError:
+                    from loadgen import INDUSTRY_ALIASES as _IA  # type: ignore[no-redef]
+                return _IA.get(_best, _best), round(float(100.0 / (1.0 + _bd)), 1)
         except Exception:
             pass
     # v3.2fix: 指纹→行业映射表

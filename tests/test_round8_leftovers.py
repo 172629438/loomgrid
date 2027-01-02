@@ -17,7 +17,7 @@ def _read(*parts):
 
 def test_pro_density_menu_has_follow_design_system():
     bar = _read("pro", "qml", "MainMenuBar.qml")
-    assert 'text: "跟随设计系统"' in bar
+    assert 'qsTr("跟随设计系统")' in bar
     assert "signal densityFollowRequested()" in bar
     assert "root.densityFollowRequested()" in bar
     assert "required property int densityOverride" in bar

@@ -30,13 +30,16 @@ class PVResult:
 
 
 def defaults() -> tuple[int, int]:
-    # 仓库适配点：按实际常量定义模块调整 import。
-    from core.models import BESS_DOD_DEFAULT, BESS_SYS_EFF_DEFAULT
-
-    return (
-        int(round(BESS_DOD_DEFAULT * 100)),
-        int(round(BESS_SYS_EFF_DEFAULT * 100)),
-    )
+    # v3.2.31fix: Pro 端默认 DOD / 系统效率（%）接高级模式（PRO_DOD_PCT=95 / PRO_SYS_EFF_PCT=93）。
+    try:
+        from core.advanced_params import get_param
+        return (int(get_param("PRO_DOD_PCT")), int(get_param("PRO_SYS_EFF_PCT")))
+    except Exception:
+        from core.models import BESS_DOD_DEFAULT, BESS_SYS_EFF_DEFAULT
+        return (
+            int(round(BESS_DOD_DEFAULT * 100)),
+            int(round(BESS_SYS_EFF_DEFAULT * 100)),
+        )
 
 
 # 复合键：`2024-01#2:Sheet1`（同月多工作表）也必须能取出月份号。

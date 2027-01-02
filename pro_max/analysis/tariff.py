@@ -57,21 +57,25 @@ def check_tariff_db_freshness():
 
         updated = datetime.strptime(last_updated, "%Y-%m-%d")
         age = (datetime.now() - updated).days
+        # v3.2.31fix: 高级模式可自定义过期/提醒阈值（默认 180 / 90 天）。
+        from core.advanced_params import get_param
+        _stale_days = int(get_param("TARIFF_DB_STALE_DAYS"))
+        _warn_days = int(get_param("TARIFF_DB_UPDATE_INTERVAL_DAYS"))
 
-        if age > TARIFF_DB_STALE_DAYS:
+        if age > _stale_days:
             return (
                 True,
                 True,
                 f"电价数据库已 {age} 天未更新"
-                f"(建议每{TARIFF_DB_UPDATE_INTERVAL_DAYS}天更新),\n"
+                f"(建议每{_warn_days}天更新),\n"
                 "部分省份电价政策可能已变更,计算结果仅供参考.",
             )
 
-        if age > TARIFF_DB_UPDATE_INTERVAL_DAYS:
+        if age > _warn_days:
             return (
                 True,
                 False,
-                f"电价数据库已 {age} 天未更新(>90天),建议核实最新电价政策.",
+                f"电价数据库已 {age} 天未更新(>{_warn_days}天),建议核实最新电价政策.",
             )
 
         return False, False, ""

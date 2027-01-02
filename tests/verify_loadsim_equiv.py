@@ -15,7 +15,6 @@
 """
 import io
 import os
-import re
 import sys
 
 import numpy as np
@@ -74,7 +73,7 @@ TEMPLATES = ["电解铝", "铁合金", "钢铁(电炉)", "化工(连续)", "造�
 
 for ind in TEMPLATES:
     cfg = {"industry": ind, "avg_power_kw": 800.0, "n_days": 20, "n_points": 96,
-           "noise_std": 0.05}
+           "noise_std": 0.05, "calibrate_mean": False}   # 等价性比对用旧口径（不校准均值）
     seed = 20261104
 
     np.random.seed(seed)
@@ -88,7 +87,7 @@ for ind in TEMPLATES:
 print("[3] 无 seed 分布一致")
 for ind in ("电解铝", "商业楼宇", "机械加工(单班)"):
     cfg = {"industry": ind, "avg_power_kw": 500.0, "n_days": 30, "n_points": 96,
-           "noise_std": 0.05}
+           "noise_std": 0.05, "calibrate_mean": False}
     old = legacy["generate_load_profile"](dict(cfg))["load_array"]
     new = loadsim.generate_load_profile(dict(cfg))["load_array"]
     ok = (np.all(new >= 0)
@@ -99,7 +98,7 @@ for ind in ("电解铝", "商业楼宇", "机械加工(单班)"):
 
 print("[4] 光伏叠加路径")
 cfg = {"industry": "电子制造", "avg_power_kw": 400.0, "n_days": 15, "n_points": 96,
-       "noise_std": 0.03, "pv_kw": 300.0}
+       "noise_std": 0.03, "pv_kw": 300.0, "calibrate_mean": False}
 np.random.seed(7)
 old = legacy["generate_load_profile"](dict(cfg))
 new = loadsim.generate_load_profile(dict(cfg), seed=7)
@@ -111,7 +110,7 @@ check("pv_kw=300 逐元素相等", np.array_equal(old["load_array"], new["load_a
 # 早先这条断言写的是「min<0」，是把「叠加生效」与「pv 大到能倒送」混为一谈。
 base = loadsim.generate_load_profile(
     {"industry": "电子制造", "avg_power_kw": 400.0, "n_days": 15,
-     "n_points": 96, "noise_std": 0.03, "pv_kw": 0.0}, seed=7)["load_array"]
+     "n_points": 96, "noise_std": 0.03, "pv_kw": 0.0, "calibrate_mean": False}, seed=7)["load_array"]
 check("pv 叠加真的生效（均值下降）", float(new["load_array"].mean()) < float(base.mean()),
       f"{base.mean():.1f} -> {new['load_array'].mean():.1f}")
 
@@ -124,7 +123,7 @@ check("pv 足够大时午间出现倒送（min < 0）", float(big.min()) < 0,
 
 print("[5] 边界")
 cfg = {"industry": "不存在的行业", "avg_power_kw": 300.0, "n_days": 5, "n_points": 96,
-       "noise_std": 0.0}
+       "noise_std": 0.0, "calibrate_mean": False}
 old = legacy["generate_load_profile"](dict(cfg))
 new = loadsim.generate_load_profile(dict(cfg), seed=1)
 check("未知行业回退到同一模板", np.array_equal(old["load_array"], new["load_array"]),
@@ -132,7 +131,7 @@ check("未知行业回退到同一模板", np.array_equal(old["load_array"], new
 
 for npnt in (24, 48, 96):
     cfg = {"industry": "造纸", "avg_power_kw": 600.0, "n_days": 7, "n_points": npnt,
-           "noise_std": 0.0}
+           "noise_std": 0.0, "calibrate_mean": False}
     old = legacy["generate_load_profile"](dict(cfg))
     new = loadsim.generate_load_profile(dict(cfg), seed=2)
     check(f"n_points={npnt} 等价",
@@ -143,6 +142,14 @@ for npnt in (24, 48, 96):
 check("time_labels 首尾正确",
       loadsim.generate_load_profile({"n_days": 1, "n_points": 96})["time_labels"][:2] == ["00:00", "00:15"],
       "00:00 / 00:15")
+
+print("[6] 均值校准（calibrate_mean=True 默认，v3.2.31fix）")
+for ind in ("机械加工(单班)", "农业排灌", "商业楼宇", "电子制造"):
+    _arr = loadsim.generate_load_profile(
+        {"industry": ind, "avg_power_kw": 500.0, "n_days": 365, "n_points": 96,
+         "noise_std": 0.05}, seed=7)["load_array"]
+    check(f"{ind} 年均 = 500", abs(float(_arr.mean()) - 500.0) < 1e-6,
+          f"{float(_arr.mean()):.4f}")
 
 print()
 print(f"PASS {len(PASS)} / FAIL {len(FAIL)}")

@@ -15,7 +15,7 @@ StrategyWindow {
     initialWidth: 840
     initialHeight: 580
 
-    title: "编辑省份策略 - " + provinceName
+    title: qsTr("编辑省份策略 - ") + provinceName
 
     property string provinceName: ""
 
@@ -96,8 +96,8 @@ StrategyWindow {
         let name = selectedGroup
 
         confirm(
-            "确认",
-            "删除策略组\"" + name + "\"?",
+            qsTr("确认"),
+            qsTr("删除策略组\"") + name + "\"?",
             function() {
                 let result = root.run(
                     "deleteGroup",
@@ -145,8 +145,8 @@ StrategyWindow {
 
         warn(
             success
-            ? "电价数据已拉取"
-            : "电价数据拉取失败",
+            ? qsTr("电价数据已拉取")
+            : qsTr("电价数据拉取失败"),
             message
         )
     }
@@ -258,7 +258,7 @@ StrategyWindow {
             Layout.preferredWidth: 240
 
             text: columns.header
-                  ? "策略组名称"
+                  ? qsTr("策略组名称")
                   : columns.entry
                     ? columns.entry.name
                     : ""
@@ -280,7 +280,7 @@ StrategyWindow {
             Layout.preferredWidth: 300
 
             text: columns.header
-                  ? "适用月份"
+                  ? qsTr("适用月份")
                   : columns.entry
                     ? columns.entry.months
                     : ""
@@ -300,7 +300,7 @@ StrategyWindow {
             Layout.maximumWidth: 80
 
             text: columns.header
-                  ? "时段数"
+                  ? qsTr("时段数")
                   : columns.entry
                     ? String(columns.entry.periodCount)
                     : ""
@@ -353,7 +353,7 @@ StrategyWindow {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "省份: " + root.provinceName
+                    text: qsTr("省份: ") + root.provinceName
 
                     typeToken: root.skin.fDialogTitle
                     emphasized: true
@@ -377,7 +377,7 @@ StrategyWindow {
                         anchors.centerIn: parent
 
                         text: root.provinceData.groups.length
-                              + " 个策略组"
+                              + qsTr(" 个策略组")
 
                         typeToken: root.skin.fCaption
 
@@ -425,7 +425,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "添加策略组"
+                                text: qsTr("添加策略组")
                                 kind: "primary"
 
                                 onClicked: root.addGroup()
@@ -434,7 +434,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "编辑选中组"
+                                text: qsTr("编辑选中组")
 
                                 enabled: !!root.selectedGroup
 
@@ -444,7 +444,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "删除选中组"
+                                text: qsTr("删除选中组")
                                 kind: "danger"
 
                                 enabled: !!root.selectedGroup
@@ -477,14 +477,14 @@ StrategyWindow {
                                 skin: root.skin
 
                                 text: root.priceBusy
-                                      ? "正在拉取…"
-                                      : "拉取电价参考"
+                                      ? qsTr("正在拉取…")
+                                      : qsTr("拉取电价参考")
 
                                 enabled: !root.priceBusy
 
                                 ToolTip.visible: hovered
                                 ToolTip.delay: 500
-                                ToolTip.text: "联网拉取各省电价参考表（按省名匹配，不区分月份和电压等级）；需手动填写时段配置，不会自动修改当前策略"
+                                ToolTip.text: qsTr("联网拉取各省电价参考表（按省名匹配，不区分月份和电压等级）；需手动填写时段配置，不会自动修改当前策略")
 
                                 onClicked: root.fetchPrice()
                             }
@@ -632,7 +632,7 @@ StrategyWindow {
 
                             visible: groupList.count === 0
 
-                            text: "暂未配置策略组"
+                            text: qsTr("暂未配置策略组")
 
                             typeToken: root.skin.fBody
 
@@ -672,14 +672,14 @@ StrategyWindow {
                         spacing: root.skin.sp3
 
                         UiText {
-                            text: "月份覆盖:"
+                            text: qsTr("月份覆盖:")
 
                             typeToken: root.skin.fSectionTitle
                             emphasized: true
                         }
 
                         UiText {
-                            text: "已覆盖 "
+                            text: qsTr("已覆盖 ")
                                   + root.provinceData.covered.length
                                   + " / 12"
 
@@ -693,7 +693,7 @@ StrategyWindow {
                         }
 
                         UiText {
-                            text: "● 已覆盖"
+                            text: qsTr("● 已覆盖")
 
                             typeToken: root.skin.fCaption
 
@@ -701,7 +701,7 @@ StrategyWindow {
                         }
 
                         UiText {
-                            text: "● 未覆盖"
+                            text: qsTr("● 未覆盖")
 
                             typeToken: root.skin.fCaption
 
@@ -773,7 +773,7 @@ StrategyWindow {
                                     }
 
                                     UiText {
-                                        text: monthCell.month + "月"
+                                        text: monthCell.month + qsTr("月")
 
                                         typeToken: root.skin.fCaption
                                         emphasized: true
@@ -823,7 +823,7 @@ StrategyWindow {
 
                     Layout.minimumWidth: 88
 
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     onClicked: root.close()
                 }

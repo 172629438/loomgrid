@@ -45,7 +45,7 @@ def _plot_options_dict(value: Any) -> dict:
         return copy.deepcopy(value.to_dict())
 
     if is_dataclass(value):
-        return asdict(value)
+        return asdict(value)  # type: ignore[arg-type]
 
     fields = (
         "enable_fit_overlay",
@@ -88,7 +88,7 @@ class ProfessionalLink:
         )
 
         # B8-07：专业桥拿上下文供应商（auxiliary 工厂用）
-        self.bridge._context_provider = self._context_provider
+        setattr(self.bridge, "_context_provider", self._context_provider)
 
     def _indices(
         self,
@@ -108,7 +108,7 @@ class ProfessionalLink:
         context = self._context_provider()
 
         settings = context.settings_model
-        result = {}
+        result: dict[int, dict] = {}
 
         if settings is None:
             return result

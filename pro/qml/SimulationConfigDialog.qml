@@ -17,7 +17,7 @@ Dialog {
 
     property string notice: ""
 
-    title: "负荷模拟配置"
+    title: qsTr("负荷模拟配置")
 
     width: Math.min(760, parent.width - 36)
     height: Math.min(704, parent.height - 36)
@@ -151,7 +151,7 @@ Dialog {
             LabelText {
                 visible: !!root.bridge.state.simulated
 
-                text: "已启用模拟"
+                text: qsTr("已启用模拟")
 
                 color: theme.info
                 font.pixelSize: theme.fCaption
@@ -191,10 +191,11 @@ Dialog {
                 spacing: 12
 
                 LabelText {
-                    text: "目标年份"
+                    text: qsTr("目标年份")
                 }
 
                 LgCombo {
+                    Accessible.name: qsTr("目标年份")
                     Layout.preferredWidth: 180
                     Layout.preferredHeight: theme.controlHeight
 
@@ -215,7 +216,7 @@ Dialog {
                 }
 
                 LgButton {
-                    text: "自动推荐"
+                    text: qsTr("自动推荐")
 
                     onClicked: {
                         root.notice = ""
@@ -229,7 +230,7 @@ Dialog {
                 spacing: 10
 
                 LgCheck {
-                    text: "全部缺失月份使用平均曲线"
+                    text: qsTr("全部缺失月份使用平均曲线")
 
                     checked: !!root.draft.averageAll
 
@@ -289,28 +290,28 @@ Dialog {
                                 Layout.preferredWidth: 64
                                 Layout.minimumWidth: 64
 
-                                text: "月份"
+                                text: qsTr("月份")
                             }
 
                             HeaderText {
                                 Layout.preferredWidth: 90
                                 Layout.minimumWidth: 90
 
-                                text: "状态"
+                                text: qsTr("状态")
                             }
 
                             HeaderText {
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
 
-                                text: "模拟策略"
+                                text: qsTr("模拟策略")
                             }
 
                             HeaderText {
                                 Layout.preferredWidth: 148
                                 Layout.minimumWidth: 148
 
-                                text: "源月份"
+                                text: qsTr("源月份")
                             }
                         }
 
@@ -375,7 +376,7 @@ Dialog {
                                         Layout.preferredWidth: 64
                                         Layout.minimumWidth: 64
 
-                                        text: monthRow.modelData.month + "月"
+                                        text: monthRow.modelData.month + qsTr("月")
 
                                         color: theme.textPrimary
                                         font.pixelSize: theme.fTable
@@ -402,8 +403,8 @@ Dialog {
                                             Layout.fillWidth: true
 
                                             text: monthRow.modelData.existing
-                                                  ? "已有数据"
-                                                  : "缺失"
+                                                  ? qsTr("已有数据")
+                                                  : qsTr("缺失")
 
                                             color: monthRow.modelData.existing
                                                    ? theme.textSecondary
@@ -428,7 +429,7 @@ Dialog {
                                             monthRow.modelData.strategy
 
                                         Accessible.name:
-                                            monthRow.modelData.month + "月模拟策略"
+                                            monthRow.modelData.month + qsTr("月模拟策略")
 
                                         onActivated: function(index) {
                                             root.notice = ""
@@ -456,7 +457,7 @@ Dialog {
                                             monthRow.modelData.sourceIndex
 
                                         Accessible.name:
-                                            monthRow.modelData.month + "月源月份"
+                                            monthRow.modelData.month + qsTr("月源月份")
 
                                         onActivated: function(index) {
                                             root.notice = ""
@@ -498,7 +499,7 @@ Dialog {
                             Text {
                                 Layout.fillWidth: true
 
-                                text: "请选择一个具体年份"
+                                text: qsTr("请选择一个具体年份")
 
                                 color: theme.textPrimary
 
@@ -512,8 +513,8 @@ Dialog {
                             LabelText {
                                 Layout.fillWidth: true
 
-                                text: "请先选择一个具体年份查看或设置配置。\n"
-                                      + "确认时将按各年份的配置补全所有年份。"
+                                text: qsTr("请先选择一个具体年份查看或设置配置。\n")
+                                      + qsTr("确认时将按各年份的配置补全所有年份。")
 
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
@@ -528,7 +529,7 @@ Dialog {
                             visible: !root.draft.allYears
                                      && monthList.count === 0
 
-                            text: "当前年份没有可配置的月份。"
+                            text: qsTr("当前年份没有可配置的月份。")
 
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
@@ -546,7 +547,7 @@ Dialog {
                 Layout.maximumHeight: 54
 
                 text: root.notice
-                      || "已有数据的月份保持不变，仅对缺失月份设置模拟策略。"
+                      || qsTr("已有数据的月份保持不变，仅对缺失月份设置模拟策略。")
 
                 color: root.notice
                        ? theme.textPrimary
@@ -614,7 +615,7 @@ Dialog {
             spacing: 10
 
             LgButton {
-                text: "恢复原始数据"
+                text: qsTr("恢复原始数据")
 
                 enabled: !!root.bridge.state.simulated
 
@@ -626,13 +627,13 @@ Dialog {
             }
 
             LgButton {
-                text: "取消"
+                text: qsTr("取消")
 
                 onClicked: root.reject()
             }
 
             LgButton {
-                text: "确定"
+                text: qsTr("确定")
 
                 onClicked: {
                     root.notice = ""
@@ -678,7 +679,7 @@ Dialog {
             Text {
                 Layout.fillWidth: true
 
-                text: "确认"
+                text: qsTr("确认")
 
                 color: theme.textPrimary
 
@@ -689,7 +690,7 @@ Dialog {
             LabelText {
                 Layout.fillWidth: true
 
-                text: "确定要恢复为原始数据，清除所有模拟结果吗？"
+                text: qsTr("确定要恢复为原始数据，清除所有模拟结果吗？")
 
                 color: theme.textPrimary
                 wrapMode: Text.Wrap
@@ -709,13 +710,13 @@ Dialog {
                 }
 
                 LgButton {
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: restoreConfirm.close()
                 }
 
                 LgButton {
-                    text: "确定"
+                    text: qsTr("确定")
 
                     onClicked: {
                         root.notice = ""

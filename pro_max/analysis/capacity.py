@@ -222,15 +222,23 @@ def scan_capacity(
         daily_demand_saving = (
             power_kw * demand_charge_rate / 30
         )
-        annual_savings = (
-            daily_arbitrage + daily_demand_saving
-        ) * 365
+        annual_throughput = capacity_kwh * 0.8 * 365
 
         investment = calc_investment(
             power_kw,
             capacity_kwh,
             params,
         )
+
+        # v3.2.31fix: IRR/NPV 与 LCOS 同一成本口径——年现金流扣 O&M（固定按投资比例 +
+        # 可变按吞吐），并把 params.degradation_rate 显式传入（原走 calc_* 默认 0.02）。
+        annual_om = (
+            investment * fixed_om
+            + annual_throughput * var_om
+        )
+        annual_savings = (
+            daily_arbitrage + daily_demand_saving
+        ) * 365 - annual_om
 
         payback = calc_simple_payback(
             investment,
@@ -241,6 +249,7 @@ def scan_capacity(
             investment=investment,
             annual_cashflow=annual_savings,
             project_life=params.project_life,
+            degradation=params.degradation_rate,
         )
 
         irr_val = (
@@ -254,9 +263,8 @@ def scan_capacity(
             investment=investment,
             project_life=params.project_life,
             discount_rate=params.discount_rate,
+            degradation=params.degradation_rate,
         )
-
-        annual_throughput = capacity_kwh * 0.8 * 365
 
         lcos = calc_lcos(
             investment,

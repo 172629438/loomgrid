@@ -454,10 +454,10 @@ ApplicationWindow {
             warn(
                 result && result.title
                 ? result.title
-                : "操作失败",
+                : qsTr("操作失败"),
                 result && result.message
                 ? result.message
-                : "未知错误"
+                : qsTr("未知错误")
             )
 
             return null
@@ -736,6 +736,7 @@ ApplicationWindow {
                             ScrollBar.AsNeeded
 
                         TextArea {
+                            Accessible.name: qsTr("消息内容")
                             id: messageText
 
                             width: messageScroll.availableWidth
@@ -770,6 +771,7 @@ ApplicationWindow {
                     }
 
                     LgTextField {
+                        Accessible.name: qsTr("输入内容")
                         id: inputField
 
                         Layout.fillWidth: true
@@ -813,6 +815,7 @@ ApplicationWindow {
                     }
 
                     LgCombo {
+                        Accessible.name: qsTr("选择项")
                         id: choiceField
 
                         Layout.fillWidth: true
@@ -964,7 +967,7 @@ ApplicationWindow {
                         Layout.preferredHeight:
                             host.skin.primaryHeight ?? 36
 
-                        text: "取消"
+                        text: qsTr("取消")
 
                         visible: messageDialog.mode !== "info"
 
@@ -981,7 +984,7 @@ ApplicationWindow {
                         Layout.preferredHeight:
                             host.skin.primaryHeight ?? 36
 
-                        text: "确定"
+                        text: qsTr("确定")
 
                         kind: messageDialog.mode === "confirm"
                               ? "danger"

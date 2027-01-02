@@ -8,7 +8,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 
-from services.config import _validate_config_schema, Config, _is_number
+from services.config import _validate_config_schema, Config
 from services.tou import PROVINCE_TOU
 
 ok_n, bad_n = [], []

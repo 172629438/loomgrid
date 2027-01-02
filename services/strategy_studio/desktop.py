@@ -90,6 +90,13 @@ def export_desktop_config(provinces: Mapping[str, Sequence[Mapping[str, Any]]]) 
         strategies: dict[str, list[dict[str, Any]]] = {}
         for entry in entries:
             name = sanitize_name(str(entry.get("name", "策略"))) or "策略"
+            if name in strategies:
+                # 消毒后重名（如「A/B」与「A:B」）不能互相覆盖：加序号后缀
+                base_name = name
+                suffix = 2
+                while name in strategies:
+                    name = f"{base_name} ({suffix})"
+                    suffix += 1
             periods: list[dict[str, Any]] = []
             for p in entry.get("periods") or []:
                 periods.append({

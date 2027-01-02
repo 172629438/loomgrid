@@ -11,7 +11,7 @@ StrategyWindow {
 
     geometryKey: "PeriodEditDialog"
 
-    title: "编辑时段"
+    title: qsTr("编辑时段")
 
     minimumWidth: 400
     minimumHeight: 260
@@ -209,15 +209,15 @@ StrategyWindow {
                 rowSpacing: root.skin.sp3
 
                 FormLabel {
-                    text: "开始时间"
+                    text: qsTr("开始时间")
                 }
 
                 TimeField {
                     id: startField
 
-                    placeholderText: "例: 08:30 / 8.5 / 8 30"
+                    placeholderText: qsTr("例: 08:30 / 8.5 / 8 30")
 
-                    Accessible.name: "开始时间"
+                    Accessible.name: qsTr("开始时间")
 
                     onAccepted: {
                         endField.forceActiveFocus()
@@ -226,21 +226,21 @@ StrategyWindow {
                 }
 
                 FormLabel {
-                    text: "结束时间"
+                    text: qsTr("结束时间")
                 }
 
                 TimeField {
                     id: endField
 
-                    placeholderText: "例: 11:00 / 11.5"
+                    placeholderText: qsTr("例: 11:00 / 11.5")
 
-                    Accessible.name: "结束时间"
+                    Accessible.name: qsTr("结束时间")
 
                     onAccepted: root.submit()
                 }
 
                 FormLabel {
-                    text: "类型"
+                    text: qsTr("类型")
                 }
 
                 LgCombo {
@@ -260,7 +260,7 @@ StrategyWindow {
                     topPadding: 0
                     bottomPadding: 0
 
-                    Accessible.name: "类型"
+                    Accessible.name: qsTr("类型")
 
                     font: {
                         let token = root.skin.fControl
@@ -568,7 +568,7 @@ StrategyWindow {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
 
-                        text: "支持格式: 08:30 / 8.5 / 8 30 / 830"
+                        text: qsTr("支持格式: 08:30 / 8.5 / 8 30 / 830")
 
                         typeToken: root.skin.fCaption
 
@@ -621,7 +621,7 @@ StrategyWindow {
 
                     Layout.minimumWidth: 88
 
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: root.close()
                 }
@@ -631,7 +631,7 @@ StrategyWindow {
 
                     Layout.minimumWidth: 88
 
-                    text: "确定"
+                    text: qsTr("确定")
                     kind: "primary"
 
                     onClicked: root.submit()

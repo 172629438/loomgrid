@@ -24,7 +24,7 @@ Item {
         visible: typeCell.header
         anchors.fill: parent
 
-        text: "类型"
+        text: qsTr("类型")
     }
 
     Rectangle {

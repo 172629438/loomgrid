@@ -19,7 +19,7 @@ Window {
     readonly property string provinceText:
         currentStatus.province
         ? String(currentStatus.province)
-        : "未选择"
+        : qsTr("未选择")
 
     width: 600
     height: 560
@@ -27,7 +27,7 @@ Window {
     minimumWidth: 500
     minimumHeight: 420
 
-    title: "选择专业分析模式"
+    title: qsTr("选择专业分析模式")
 
     modality: Qt.ApplicationModal
 
@@ -115,7 +115,7 @@ Window {
                 spacing: 4
 
                 Text {
-                    text: "请选择分析场景："
+                    text: qsTr("请选择分析场景：")
 
                     color: theme.textPrimary
 
@@ -126,7 +126,7 @@ Window {
                 Caption {
                     Layout.fillWidth: true
 
-                    text: "根据负荷来源和储能用途选择分析模式。"
+                    text: qsTr("根据负荷来源和储能用途选择分析模式。")
                 }
             }
 
@@ -176,18 +176,18 @@ Window {
                         model: [
                             {
                                 code: "A",
-                                title: "需量管理 / 峰谷套利",
-                                desc: "使用充放电时段和容量线，适用于需量管理及峰谷套利。"
+                                title: qsTr("需量管理 / 峰谷套利"),
+                                desc: qsTr("使用充放电时段和容量线，适用于需量管理及峰谷套利。")
                             },
                             {
                                 code: "B",
-                                title: "纯光伏消纳",
-                                desc: "仅利用光伏返送存电，无需充放策略和容量线，需输入储能额定功率。"
+                                title: qsTr("纯光伏消纳"),
+                                desc: qsTr("仅利用光伏返送存电，无需充放策略和容量线，需输入储能额定功率。")
                             },
                             {
                                 code: "C",
-                                title: "光伏消纳 + 峰谷套利（混合）",
-                                desc: "光伏充电、峰谷放电，需配置放电时段，可选启用需量限制。"
+                                title: qsTr("光伏消纳 + 峰谷套利（混合）"),
+                                desc: qsTr("光伏充电、峰谷放电，需配置放电时段，可选启用需量限制。")
                             }
                         ]
 
@@ -215,7 +215,7 @@ Window {
 
                             text: modelData.title
 
-                            Accessible.name: "模式 "
+                            Accessible.name: qsTr("模式 ")
                                              + modelData.code
                                              + "，"
                                              + modelData.title
@@ -273,7 +273,7 @@ Window {
                                     spacing: 10
 
                                     Text {
-                                        text: "模式 " + option.modelData.code
+                                        text: qsTr("模式 ") + option.modelData.code
 
                                         color: option.checked
                                                ? theme.accent
@@ -370,7 +370,7 @@ Window {
                             spacing: 9
 
                             Heading {
-                                text: "当前参数状态"
+                                text: qsTr("当前参数状态")
                             }
 
                             RowLayout {
@@ -385,7 +385,7 @@ Window {
                                     spacing: 4
 
                                     Text {
-                                        text: "当前省份"
+                                        text: qsTr("当前省份")
 
                                         color: theme.textSecondary
                                         font.pixelSize: theme.fCaption
@@ -417,7 +417,7 @@ Window {
                                     spacing: 4
 
                                     Text {
-                                        text: "策略组数量"
+                                        text: qsTr("策略组数量")
 
                                         color: theme.textSecondary
                                         font.pixelSize: theme.fCaption
@@ -428,7 +428,7 @@ Window {
 
                                         text: root.hasStrategy
                                               ? String(root.currentStatus.groupCount)
-                                              : "无"
+                                              : qsTr("无")
 
                                         color: !root.hasStrategy
                                                && root.selected !== "B"
@@ -452,7 +452,7 @@ Window {
                                     spacing: 4
 
                                     Text {
-                                        text: "容量线"
+                                        text: qsTr("容量线")
 
                                         color: theme.textSecondary
                                         font.pixelSize: theme.fCaption
@@ -462,8 +462,8 @@ Window {
                                         Layout.fillWidth: true
 
                                         text: root.hasBilling
-                                              ? "已设置"
-                                              : "未设置"
+                                              ? qsTr("已设置")
+                                              : qsTr("未设置")
 
                                         color: !root.hasBilling
                                                && root.selected === "A"
@@ -483,11 +483,11 @@ Window {
                                  && text !== ""
 
                         text: root.selected === "B"
-                              ? "此模式无需配置充放时段策略和容量线。"
+                              ? qsTr("此模式无需配置充放时段策略和容量线。")
                               : !root.hasStrategy
-                                ? "当前未配置时段策略，请先检查时段策略设置。"
+                                ? qsTr("当前未配置时段策略，请先检查时段策略设置。")
                                 : root.selected === "A" && !root.hasBilling
-                                  ? "当前未设置容量线，请检查需量管理参数。"
+                                  ? qsTr("当前未设置容量线，请检查需量管理参数。")
                                   : ""
 
                         color: root.selected === "B"
@@ -560,13 +560,13 @@ Window {
                 }
 
                 LgButton {
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: root.bridge.cancel()
                 }
 
                 LgButton {
-                    text: "进入分析"
+                    text: qsTr("进入分析")
 
                     onClicked: root.bridge.enter(root.selected)
                 }

@@ -182,8 +182,18 @@ def _clean_asset_data_mad(
                 if mode != "replace":
                     continue
 
-                # 保留 Ultra 旧版低分辨率月份的截取口径。
-                clean_arr.append(median_curve[:arr.shape[1]])
+                # v3.2.31fix: median_curve 是 max_points 曲线；低分辨率月不能截前 n 点
+                # （24 点月拿到 00:00–06:00 的上升段 → 日均 +49% 的假曲线），按 0..24 插值。
+                n_pts = arr.shape[1]
+                if n_pts == len(median_curve):
+                    fill_curve = median_curve
+                else:
+                    fill_curve = np.interp(
+                        np.linspace(0, 24, n_pts),
+                        np.linspace(0, 24, len(median_curve)),
+                        median_curve,
+                    )
+                clean_arr.append(fill_curve)
             else:
                 clean_arr.append(arr[local_d])
 

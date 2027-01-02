@@ -5,6 +5,8 @@ import QtQuick.Controls
 TextField {
     id: control
 
+    // 无障碍：没有显式标签时用占位文案当读屏名称。
+    Accessible.name: placeholderText
     implicitHeight: theme.inputHeight
     font.pixelSize: theme.fControl
     color: control.enabled ? theme.textPrimary : theme.textDisabled

@@ -6,6 +6,7 @@ import QtQuick.Dialogs as Native
 import "../../../qml_kit"
 
 Button {
+    Accessible.name: String(text || "").replace(/&/g, "")
     property var host: null
     id: button
 

@@ -1,6 +1,7 @@
 """策略管理 QObject 桥。"""
 
 from __future__ import annotations
+from typing import Any
 
 import logging
 
@@ -85,7 +86,7 @@ class StrategyBridge(QObject):
         self._cfg = cfg
         self._own_store = cfg is None
 
-        self._tree = []
+        self._tree: list[Any] = []
         self._selected = ""
 
         self._editor = None
@@ -167,7 +168,7 @@ class StrategyBridge(QObject):
             self._studio = StrategyStudioBridge(self._storage(), parent=self)
         return self._studio
 
-    @Property("QVariantList", notify=treeChanged)
+    @Property("QVariantList", notify=treeChanged)  # type: ignore[arg-type]
     def tree(self):
         return self._tree
 
@@ -175,14 +176,14 @@ class StrategyBridge(QObject):
     def selected(self):
         return self._selected
 
-    @Property("QVariantList", constant=True)
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def typeLabels(self):
         return [
             self._rules.charge_label,
             self._rules.discharge_label,
         ]
 
-    @Property("QVariantMap", notify=draftChanged)
+    @Property("QVariantMap", notify=draftChanged)  # type: ignore[arg-type]
     def draft(self):
         if self._editor is not None:
             return self._editor.snapshot()

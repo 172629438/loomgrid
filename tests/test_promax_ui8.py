@@ -10,19 +10,13 @@ import struct
 import unittest
 
 from concurrent.futures import Future
-from concurrent.futures.process import BrokenProcessPool
 from enum import Enum
-from types import SimpleNamespace
 
 from pro_max.imaging.performance import (
     _classify_gpu_names,
     _estimated_core_mask,
     _parse_wmic_names,
     _performance_mask,
-)
-from pro_max.imaging.render_worker import (
-    RenderWorkerSpec,
-    _process_render_in_subprocess,
 )
 
 

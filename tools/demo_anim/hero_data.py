@@ -45,7 +45,8 @@ def build() -> dict:
 
     # 商业综合体：早高峰 8-11、午后 14-17、晚间 18-21 三段
     def load_at(h: float) -> float:
-        g = lambda c, s, a: a * np.exp(-((h - c) ** 2) / (2 * s * s))
+        def g(c, s, a):
+            return a * np.exp(-((h - c) ** 2) / (2 * s * s))
         v = (150 + g(10.2, 2.6, 780) + g(12.4, 0.8, -220)
              + g(16.4, 2.4, 880) + g(19.6, 1.6, 460) + g(3.5, 2.0, -55))
         return float(max(v, 90.0))

@@ -27,7 +27,7 @@ class SimulationSession:
 class AuxiliaryBridge(QObject):
     """One active auxiliary dialog per owning window."""
 
-    opened = Signal(str, "QVariantMap")
+    opened = Signal(str, "QVariantMap")  # type: ignore[arg-type]
     dismissed = Signal(str)
     cancelled = Signal(str)
 

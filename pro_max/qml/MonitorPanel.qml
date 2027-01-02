@@ -50,7 +50,7 @@ Rectangle {
     // ------------------------------------------------------------
 
     property bool logExpanded: true
-    property string logLevel: "全部"
+    property string logLevel: qsTr("全部")
     property bool logsPaused: false
     property bool ready: false
 
@@ -98,35 +98,35 @@ Rectangle {
 
     readonly property string taskTitle: {
         if (failed)
-            return "处理失败"
+            return qsTr("处理失败")
 
         if (cancelling)
-            return "正在取消"
+            return qsTr("正在取消")
 
         if (running)
-            return "正在处理"
+            return qsTr("正在处理")
 
         if (completed)
-            return errorCount > 0 ? "处理结束" : "处理完成"
+            return errorCount > 0 ? qsTr("处理结束") : qsTr("处理完成")
 
         if (completedCount > 0)
-            return "已有处理结果"
+            return qsTr("已有处理结果")
 
-        return "等待开始"
+        return qsTr("等待开始")
     }
 
     readonly property string taskDescription: {
         if (failed)
-            return app.status || "请查看处理日志"
+            return app.status || qsTr("请查看处理日志")
 
         if (hasResults)
-            return "成功 " + successCount
-                    + "  ·  警告 " + warningCount
-                    + "  ·  失败 " + errorCount
+            return qsTr("成功 ") + successCount
+                    + qsTr("  ·  警告 ") + warningCount
+                    + qsTr("  ·  失败 ") + errorCount
 
         return fileCount > 0
-                ? "已添加 " + fileCount + " 个文件"
-                : "尚未添加文件"
+                ? qsTr("已添加 ") + fileCount + qsTr(" 个文件")
+                : qsTr("尚未添加文件")
     }
 
     readonly property string currentTaskText: {
@@ -136,7 +136,7 @@ Rectangle {
         if (app.status && String(app.status).length)
             return String(app.status)
 
-        return "正在准备任务"
+        return qsTr("正在准备任务")
     }
 
     readonly property string progressText: {
@@ -147,16 +147,16 @@ Rectangle {
                         completedCount,
                         Math.min(fileCount, Math.max(0, app.progress)))
 
-            return "已完成 " + Math.floor(count) + " / " + fileCount
+            return qsTr("已完成 ") + Math.floor(count) + " / " + fileCount
         }
 
         if (fileCount > 0 && completedCount > 0)
-            return "已完成 " + completedCount + " / " + fileCount
+            return qsTr("已完成 ") + completedCount + " / " + fileCount
 
         if (app.progressMax > 0)
-            return "进度 " + app.progress + " / " + app.progressMax
+            return qsTr("进度 ") + app.progress + " / " + app.progressMax
 
-        return "正在准备"
+        return qsTr("正在准备")
     }
 
     readonly property int panelInset:
@@ -177,7 +177,7 @@ Rectangle {
     readonly property int maximumLogRows: 2000
 
     readonly property var levelValues: [
-        "全部",
+        qsTr("全部"),
         "info",
         "warning",
         "error",
@@ -186,12 +186,12 @@ Rectangle {
     ]
 
     readonly property var levelLabels: [
-        "全部",
-        "信息",
-        "警告",
-        "错误",
-        "标题",
-        "成功"
+        qsTr("全部"),
+        qsTr("信息"),
+        qsTr("警告"),
+        qsTr("错误"),
+        qsTr("标题"),
+        qsTr("成功")
     ]
 
     // ------------------------------------------------------------
@@ -377,7 +377,7 @@ Rectangle {
             if (severity === "error")
                 containsError = true
 
-            if (logLevel !== "全部" && logLevel !== severity)
+            if (logLevel !== qsTr("全部") && logLevel !== severity)
                 continue
 
             logs.append({
@@ -471,7 +471,7 @@ Rectangle {
             setLogsPaused(false)
 
         // 失败时恢复全部级别，以保留错误上下文。
-        logLevel = "全部"
+        logLevel = qsTr("全部")
 
         Qt.callLater(function() {
             root.rebuildLogs()
@@ -482,8 +482,8 @@ Rectangle {
     function revealLastError() {
         logExpanded = true
 
-        if (logLevel !== "全部" && logLevel !== "error") {
-            logLevel = "全部"
+        if (logLevel !== qsTr("全部") && logLevel !== "error") {
+            logLevel = qsTr("全部")
             rebuildLogs()
         }
 
@@ -573,7 +573,7 @@ Rectangle {
                     spacing: 8
 
                     Text {
-                        text: root.stacked ? root.taskTitle : "任务"
+                        text: root.stacked ? root.taskTitle : qsTr("任务")
 
                         color: root.stacked && root.failed
                                ? theme.danger : theme.textPrimary
@@ -600,7 +600,7 @@ Rectangle {
                     }
 
                     Text {
-                        text: "分析引擎"
+                        text: qsTr("分析引擎")
                         color: theme.textSecondary
                         font.pixelSize: theme.fControl
                     }
@@ -617,7 +617,7 @@ Rectangle {
 
                         enabled: root.engineEnabled
 
-                        model: ["基础", "专业"]
+                        model: [qsTr("基础"), qsTr("专业")]
 
                         currentIndex: root.engineMode === "professional"
                                       ? 1 : 0
@@ -627,14 +627,14 @@ Rectangle {
                                         index === 0 ? "basic" : "professional")
                         }
 
-                        Accessible.name: "分析引擎"
+                        Accessible.name: qsTr("分析引擎")
 
                         ToolTip.visible: hovered
                         ToolTip.delay: 500
 
                         ToolTip.text:
-                            "基础：日常负荷查看与快速空间估算\n"
-                            + "专业：储能诊断、经济测算与优化分析"
+                            qsTr("基础：日常负荷查看与快速空间估算\n")
+                            + qsTr("专业：储能诊断、经济测算与优化分析")
                     }
                 }
 
@@ -718,7 +718,7 @@ Rectangle {
 
                     indeterminate: root.running && !root.definiteProgress
 
-                    Accessible.name: "任务进度"
+                    Accessible.name: qsTr("任务进度")
 
                     background: Rectangle {
                         implicitHeight: 5
@@ -846,7 +846,7 @@ Rectangle {
 
                     visible: root.running
 
-                    text: "当前：" + root.currentTaskText
+                    text: qsTr("当前：") + root.currentTaskText
                     textFormat: Text.PlainText
 
                     color: theme.textSecondary
@@ -873,7 +873,7 @@ Rectangle {
                     spacing: root.width < 320 ? 12 : 18
 
                     Text {
-                        text: "成功 " + root.successCount
+                        text: qsTr("成功 ") + root.successCount
 
                         color: root.successCount > 0
                                ? theme.ok : theme.textSecondary
@@ -882,7 +882,7 @@ Rectangle {
                     }
 
                     Text {
-                        text: "警告 " + root.warningCount
+                        text: qsTr("警告 ") + root.warningCount
 
                         color: root.warningCount > 0
                                ? theme.warn : theme.textSecondary
@@ -891,7 +891,7 @@ Rectangle {
                     }
 
                     Text {
-                        text: "失败 " + root.errorCount
+                        text: qsTr("失败 ") + root.errorCount
 
                         color: root.errorCount > 0
                                ? theme.danger : theme.textSecondary
@@ -914,7 +914,7 @@ Rectangle {
                     spacing: 4
 
                     PanelButton {
-                        text: "打开目录"
+                        text: qsTr("打开目录")
 
                         outlined: true
                         enabled: root.outputEnabled
@@ -925,7 +925,7 @@ Rectangle {
                     PanelButton {
                         visible: root.errorCount > 0
 
-                        text: "选中失败项"
+                        text: qsTr("选中失败项")
                         accentText: true
                         enabled: root.engineEnabled
 
@@ -935,7 +935,7 @@ Rectangle {
                     PanelButton {
                         visible: root.failed && root.errorCount === 0
 
-                        text: "查看错误"
+                        text: qsTr("查看错误")
                         accentText: true
 
                         onClicked: root.revealLastError()
@@ -995,10 +995,10 @@ Rectangle {
                     padding: 0
                     hoverEnabled: true
 
-                    text: "处理日志"
+                    text: qsTr("处理日志")
 
                     Accessible.name: root.logExpanded
-                                     ? "收起处理日志" : "展开处理日志"
+                                     ? qsTr("收起处理日志") : qsTr("展开处理日志")
 
                     onClicked: root.toggleLogs()
 
@@ -1074,7 +1074,7 @@ Rectangle {
                 Text {
                     visible: !root.logExpanded && root.logsPaused
 
-                    text: "已暂停"
+                    text: qsTr("已暂停")
                     color: theme.textTertiary
                     font.pixelSize: theme.fCaption
                 }
@@ -1098,11 +1098,11 @@ Rectangle {
                         root.setLogLevel(root.levelValues[index])
                     }
 
-                    Accessible.name: "日志级别"
+                    Accessible.name: qsTr("日志级别")
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "筛选日志级别"
+                    ToolTip.text: qsTr("筛选日志级别")
                 }
 
                 PanelButton {
@@ -1113,20 +1113,20 @@ Rectangle {
                     leftPadding: root.width < 320 ? 5 : 8
                     rightPadding: leftPadding
 
-                    text: root.logsPaused ? "恢复" : "暂停"
+                    text: root.logsPaused ? qsTr("恢复") : qsTr("暂停")
                     accentText: root.logsPaused
 
                     onClicked: root.setLogsPaused(!root.logsPaused)
 
                     Accessible.name: root.logsPaused
-                                     ? "恢复日志显示" : "暂停日志显示"
+                                     ? qsTr("恢复日志显示") : qsTr("暂停日志显示")
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
 
                     ToolTip.text: root.logsPaused
-                                  ? "恢复日志显示"
-                                  : "暂停日志显示，不取消处理任务"
+                                  ? qsTr("恢复日志显示")
+                                  : qsTr("暂停日志显示，不取消处理任务")
                 }
 
                 PanelButton {
@@ -1141,7 +1141,7 @@ Rectangle {
 
                     text: "…"
 
-                    Accessible.name: "更多日志命令"
+                    Accessible.name: qsTr("更多日志命令")
 
                     onClicked: logMenu.popup(
                                    logMoreButton,
@@ -1153,14 +1153,14 @@ Rectangle {
 
                         LgMenuItem {
                             text: root.logExpanded
-                                  ? "收起日志" : "展开日志"
+                                  ? qsTr("收起日志") : qsTr("展开日志")
 
                             onTriggered: root.toggleLogs()
                         }
 
                         LgMenuItem {
                             text: root.logsPaused
-                                  ? "恢复日志显示" : "暂停日志显示"
+                                  ? qsTr("恢复日志显示") : qsTr("暂停日志显示")
 
                             onTriggered: root.setLogsPaused(!root.logsPaused)
                         }
@@ -1168,7 +1168,7 @@ Rectangle {
                         MenuSeparator {}
 
                         LgMenuItem {
-                            text: "定位最近错误"
+                            text: qsTr("定位最近错误")
 
                             enabled: logs.count > 0 || root.failed
 
@@ -1176,7 +1176,7 @@ Rectangle {
                         }
 
                         LgMenuItem {
-                            text: "滚动到底部"
+                            text: qsTr("滚动到底部")
                             enabled: logs.count > 0
 
                             onTriggered: {
@@ -1188,7 +1188,7 @@ Rectangle {
                         MenuSeparator {}
 
                         LgMenuItem {
-                            text: "打开日志目录"
+                            text: qsTr("打开日志目录")
 
                             onTriggered: root.openLogDirectoryRequested()
                         }
@@ -1242,7 +1242,7 @@ Rectangle {
 
                 boundsBehavior: Flickable.StopAtBounds
 
-                Accessible.name: "处理日志内容"
+                Accessible.name: qsTr("处理日志内容")
 
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
@@ -1357,9 +1357,9 @@ Rectangle {
                 anchors.leftMargin: root.panelInset
                 anchors.rightMargin: root.panelInset
 
-                visible: logs.count === 0 && root.logLevel !== "全部"
+                visible: logs.count === 0 && root.logLevel !== qsTr("全部")
 
-                text: "没有匹配当前级别的日志"
+                text: qsTr("没有匹配当前级别的日志")
 
                 color: theme.textTertiary
                 font.pixelSize: theme.fCaption

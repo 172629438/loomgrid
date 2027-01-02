@@ -65,7 +65,9 @@ class FinanceEngine:
                 if np.isnan(new_rate) or abs(new_rate - rate) < 1e-6:
                     rate = new_rate; break
                 rate = new_rate
-            rate = max(-0.99, min(0.99, rate))
+            # v3.2.31fix: 不再把 IRR 上限截到 99%（200% 与 150% 无法区分）；
+            # 只保留下限（折现率定义域 rate > -1）。
+            rate = max(-0.99, rate)
             return round(rate * 100, 1)
         except Exception:
             return 0.0

@@ -36,7 +36,7 @@ Dialog {
     modal: true
     closePolicy: Popup.CloseOnEscape
 
-    title: visual ? "可视化选列" : "数据预览"
+    title: visual ? qsTr("可视化选列") : qsTr("数据预览")
 
     function begin(isVisual) {
         visual = isVisual
@@ -65,13 +65,13 @@ Dialog {
         let result = []
 
         if (column === dateColumn)
-            result.push("日期")
+            result.push(qsTr("日期"))
         if (column === timeColumn)
-            result.push("时间")
+            result.push(qsTr("时间"))
         if (column === assetColumn)
-            result.push("资产")
+            result.push(qsTr("资产"))
         if (loadColumns.indexOf(column) >= 0)
-            result.push("负荷")
+            result.push(qsTr("负荷"))
 
         return result.join(" / ")
     }
@@ -144,8 +144,8 @@ Dialog {
 
             text: (root.v.filename || "")
                   + "   /   " + (root.v.sheet || "")
-                  + "   ·   前 200 行样本"
-                  + "   ·   " + root.v.columns.length + " 列"
+                  + qsTr("   ·   前 200 行样本")
+                  + "   ·   " + root.v.columns.length + qsTr(" 列")
         }
 
         RowLayout {
@@ -153,21 +153,23 @@ Dialog {
             Layout.fillWidth: true
 
             Label {
-                text: "标记为:"
+                text: qsTr("标记为:")
                 color: root.panel.ink
             }
 
             Button {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 implicitHeight: theme.ctlMd
-                text: "日期列"
+                text: qsTr("日期列")
                 checkable: true
                 checked: root.mode === "date"
                 onClicked: root.mode = "date"
             }
 
             Button {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 implicitHeight: theme.ctlMd
-                text: "时间列"
+                text: qsTr("时间列")
                 checkable: true
                 checked: root.mode === "time"
 
@@ -178,26 +180,29 @@ Dialog {
             }
 
             Button {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 implicitHeight: theme.ctlMd
-                text: "资产列"
+                text: qsTr("资产列")
                 checkable: true
                 checked: root.mode === "asset"
                 onClicked: root.mode = "asset"
             }
 
             Button {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 implicitHeight: theme.ctlMd
-                text: "负荷列"
+                text: qsTr("负荷列")
                 checkable: true
                 checked: root.mode === "load"
                 onClicked: root.mode = "load"
             }
 
             Button {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 implicitHeight: theme.ctlMd
                 visible: root.formatType !== "long"
 
-                text: "划定负荷范围"
+                text: qsTr("划定负荷范围")
                 checkable: true
                 checked: root.mode === "range"
 
@@ -211,7 +216,7 @@ Dialog {
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "清除负荷"
+                text: qsTr("清除负荷")
                 onClicked: {
                     root.loadColumns = []
                     root.rangeStart = -1
@@ -230,27 +235,27 @@ Dialog {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
 
-                text: "日期: " + (root.dateColumn || "未选")
-                      + "    时间: " + (root.timeColumn || "未选")
-                      + "    资产: " + (root.assetColumn || "未选")
-                      + "    负荷: " + root.loadColumns.length + " 列"
+                text: qsTr("日期: ") + (root.dateColumn || qsTr("未选"))
+                      + qsTr("    时间: ") + (root.timeColumn || qsTr("未选"))
+                      + qsTr("    资产: ") + (root.assetColumn || qsTr("未选"))
+                      + qsTr("    负荷: ") + root.loadColumns.length + qsTr(" 列")
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "清空日期"
+                text: qsTr("清空日期")
                 onClicked: root.dateColumn = ""
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "清空时间"
+                text: qsTr("清空时间")
                 onClicked: root.timeColumn = ""
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "清空资产"
+                text: qsTr("清空资产")
                 onClicked: root.assetColumn = ""
             }
         }
@@ -264,10 +269,10 @@ Dialog {
 
             text: root.mode === "range"
                   ? root.rangeStart < 0
-                    ? "点击第一列，再点击最后一列，划定连续负荷范围。"
-                    : "起点: " + root.v.columns[root.rangeStart]
-                      + "，请选择终点列。"
-                  : "选择字段角色后，点击下方表头。"
+                    ? qsTr("点击第一列，再点击最后一列，划定连续负荷范围。")
+                    : qsTr("起点: ") + root.v.columns[root.rangeStart]
+                      + qsTr("，请选择终点列。")
+                  : qsTr("选择字段角色后，点击下方表头。")
         }
 
         Rectangle {
@@ -436,14 +441,14 @@ Dialog {
             LgButton {
                 implicitHeight: theme.ctlMd
                 visible: root.visual
-                text: "应用选列结果"
+                text: qsTr("应用选列结果")
                 highlighted: true
                 onClicked: root.applyMapping()
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: root.visual ? "取消" : "关闭"
+                text: root.visual ? qsTr("取消") : qsTr("关闭")
                 onClicked: root.close()
             }
         }

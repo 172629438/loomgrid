@@ -9,7 +9,6 @@ setDensityMode() 写盘，AppBridge.densityMode 读回；Main.qml 的 densityMod
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

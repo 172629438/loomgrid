@@ -133,6 +133,10 @@ class UltraAPI:
                 yield mod
 
     def get(self, name: str, default: Any = None) -> Any:
+        # v3.2.31fix: 高级模式覆盖层——开了高级模式且该项被用户自定义时优先返回覆盖值。
+        _ov = _advanced_override(name)
+        if _ov is not _MISSING:
+            return _ov
         if name in self._resolved:
             return self._resolved[name]
 
@@ -167,6 +171,20 @@ class UltraAPI:
         if name.startswith("__"):
             raise AttributeError(name)
         return self.require(name)
+
+
+def _advanced_override(name: str) -> Any:
+    """高级模式覆盖值；未覆盖/未开高级模式/读配置失败 → _MISSING（回落默认解析）。"""
+    try:
+        from core import advanced_params as _ap
+    except Exception:
+        return _MISSING
+    try:
+        if _ap.is_overridden(name):
+            return _ap.get_param(name)
+    except Exception:
+        return _MISSING
+    return _MISSING
 
 
 DEFAULT_API = UltraAPI()

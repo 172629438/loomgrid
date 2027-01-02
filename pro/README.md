@@ -1,6 +1,6 @@
-# LoomGrid Pro（v0.9 Beta）
+# LoomGrid Pro（v1.0 Beta）
 
-> 2026-12-30 现行主线。`pro/__init__.py` 的 `__version__` 为 `0.9.0-beta`，`pro/app.py` 的窗口版本为 `0.9 Beta`。
+> 2027-01-02 现行主线。`pro/__init__.py` 的 `__version__` 为 `1.0.0-beta`，`pro/app.py` 的窗口版本为 `1.0 Beta`。
 > Pro 是 Fusion v2.3.40 的 QML + Qt Quick 重构体，入口 `python -m pro`。`apps/负荷曲线批量生成工具 Pro 融合版 (v2.3).py` 与 `legacy/` 仅作历史、回滚与对拍参考，不是当前主线入口。
 > 架构背景见 `docs/adr/0001-pro-architecture.md`（2026-12-24 设计稿）。**接手先读该文顶部的「2026-12-27 实施现状」**：其中状态表的多行“待建”已过时，当前文件与接线以现状说明和代码为准。
 

@@ -162,7 +162,7 @@ Control {
                           ? clearSearch.width + theme.sp1
                           : theme.sp2
 
-            placeholderText: "搜索表号或月份…"
+            placeholderText: qsTr("搜索表号或月份…")
 
             selectByMouse: true
             hoverEnabled: true
@@ -205,11 +205,11 @@ Control {
 
                 hoverEnabled: true
 
-                Accessible.name: "清空搜索"
+                Accessible.name: qsTr("清空搜索")
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 450
-                ToolTip.text: "清空搜索"
+                ToolTip.text: qsTr("清空搜索")
 
                 background: Rectangle {
                     radius: theme.radiusCtl
@@ -269,7 +269,7 @@ Control {
             spacing: theme.sp1
 
             Label {
-                text: "分组"
+                text: qsTr("分组")
 
                 font: root.face(theme.fBodyStrong, true)
                 color: theme.textPrimary
@@ -288,6 +288,7 @@ Control {
             }
 
             LgCombo {
+                Accessible.name: qsTr("排序方式")
                 id: sort
 
                 Layout.preferredWidth: root.narrow ? 86 : 96
@@ -295,7 +296,7 @@ Control {
 
                 implicitHeight: theme.controlHeight
 
-                model: ["按表号", "按月份"]
+                model: [qsTr("按表号"), qsTr("按月份")]
 
                 hoverEnabled: true
 
@@ -325,7 +326,7 @@ Control {
             Label {
                 Layout.preferredWidth: root.statusWidth
 
-                text: "状态"
+                text: qsTr("状态")
 
                 font: root.face(theme.fCaption, false)
                 color: theme.textSecondary
@@ -395,10 +396,10 @@ Control {
                         node.status || ""
 
                     readonly property bool hasError:
-                        statusText.indexOf("错误") === 0
+                        statusText.indexOf(qsTr("错误")) === 0
 
                     readonly property bool ready:
-                        statusText === "已就绪"
+                        statusText === qsTr("已就绪")
 
                     width: Math.max(
                         0,
@@ -467,8 +468,8 @@ Control {
                                 hoverEnabled: true
 
                                 Accessible.name: row.node.expanded
-                                                 ? "收起分组"
-                                                 : "展开分组"
+                                                 ? qsTr("收起分组")
+                                                 : qsTr("展开分组")
 
                                 background: Rectangle {
                                     radius: theme.radiusCtl
@@ -648,7 +649,7 @@ Control {
 
                             ToolTip.text: row.available
                                           ? row.statusText
-                                          : "该分组无有效数据，无法勾选"
+                                          : qsTr("该分组无有效数据，无法勾选")
 
                             TapHandler {
                                 onTapped: {
@@ -675,7 +676,7 @@ Control {
                 visible: tree.count === 0
                          && root.hasFilter
 
-                text: "未找到匹配的分组"
+                text: qsTr("未找到匹配的分组")
 
                 font: root.face(theme.fBody, false)
                 color: theme.textSecondary
@@ -703,37 +704,37 @@ Control {
             uniformCellWidths: true
 
             PanelButton {
-                text: "全选"
+                text: qsTr("全选")
 
                 onClicked: root.b.selectAll(true)
             }
 
             PanelButton {
-                text: "全不选"
+                text: qsTr("全不选")
 
                 onClicked: root.b.selectAll(false)
             }
 
             PanelButton {
-                text: "恢复勾选"
+                text: qsTr("恢复勾选")
 
                 onClicked: root.b.undoSelection()
             }
 
             PanelButton {
-                text: "重做"
+                text: qsTr("重做")
 
                 onClicked: root.b.redoSelection()
             }
 
             PanelButton {
-                text: "按表号"
+                text: qsTr("按表号")
 
                 onClicked: root.dialogs.selectAssets()
             }
 
             PanelButton {
-                text: "扫描摘要"
+                text: qsTr("扫描摘要")
 
                 onClicked: root.b.showScanSummary()
             }
@@ -742,7 +743,7 @@ Control {
         Caption {
             visible: root.hasFilter
 
-            text: "全选 / 全不选 含筛选隐藏的分组"
+            text: qsTr("全选 / 全不选 含筛选隐藏的分组")
 
             color: theme.warn
         }
@@ -781,7 +782,7 @@ Control {
 
                 visible: (root.v.count || 0) > 20
 
-                text: "正在后台加载缩略图，浏览可能会延迟…"
+                text: qsTr("正在后台加载缩略图，浏览可能会延迟…")
             }
         }
 
@@ -816,7 +817,7 @@ Control {
 
                 hoverEnabled: true
 
-                text: "数据摘要"
+                text: qsTr("数据摘要")
 
                 leftPadding: theme.sp1
                 rightPadding: theme.sp1

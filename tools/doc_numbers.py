@@ -256,8 +256,8 @@ def sync(dry_run: bool = False) -> int:
         # 这两句讲的是 Fusion 的 exe，只在 Fusion 那轮跑，否则 Ultra 会把它改成自己的包体
         if pref == "fusion-v":
             pats += [
-                rf"(\*\*为什么 exe 有 )\d+( MB？\*\*)",
-                rf"(压成 zip 就是 )\d+( MB)",
+                r"(\*\*为什么 exe 有 )\d+( MB？\*\*)",
+                r"(压成 zip 就是 )\d+( MB)",
             ]
         for pat in pats:
             def repl(m, _mb=mb):

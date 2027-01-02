@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
+from typing_extensions import NotRequired
 
 
 CHARGE = "charge"
@@ -27,6 +28,7 @@ class Period(TypedDict):
     start: float
     end: float
     type: str
+    price_type: NotRequired[str]
 
 
 class Group(TypedDict):
@@ -45,7 +47,7 @@ class StrategyError(ValueError):
 
 
 def copy_periods(periods: Iterable[Period]) -> list[Period]:
-    return [dict(p) for p in periods]
+    return [p.copy() for p in periods]
 
 
 def copy_group(group: Group) -> Group:
@@ -110,7 +112,7 @@ def valid_periods(
     返回第三项为按开始时间排序的拆分时段。
     不原地修改输入。
     """
-    expanded = []
+    expanded: list[Period] = []
 
     for i, p in enumerate(periods):
         try:
@@ -402,7 +404,7 @@ class StrategyEditor:
             ) from exc
 
         candidate = copy_periods(self.periods)
-        value = {"start": s, "end": e, "type": typ}
+        value: Period = {"start": s, "end": e, "type": typ}
 
         if index == -1:
             candidate.append(value)
@@ -504,7 +506,7 @@ class StrategyEditor:
         self.periods = [self.periods[i] for i in order]
 
     def overnight_indices(self) -> set[int]:
-        result = set()
+        result: set[int] = set()
 
         for i in range(len(self.periods) - 1):
             first = self.periods[i]
@@ -602,7 +604,7 @@ def _check_group(value: Any) -> Group:
     if not isinstance(months, list) or not isinstance(periods, list):
         raise ValueError("月份或时段格式错误")
 
-    checked_periods = []
+    checked_periods: list[Period] = []
 
     for p in periods:
         if not isinstance(p, dict):
@@ -621,11 +623,23 @@ def _check_group(value: Any) -> Group:
         if not isinstance(p.get("type"), str):
             raise ValueError("时段类型格式错误")
 
-        checked_periods.append({
+        item: Period = {
             "start": p["start"],
             "end": p["end"],
             "type": p["type"],
-        })
+        }
+        # v3.2.31fix: price_type 是生成器写入的可选电价时段标注，原重建时被丢掉。
+        if "price_type" in p:
+            if not isinstance(p["price_type"], str):
+                raise ValueError("时段 price_type 格式错误")
+            item["price_type"] = p["price_type"]
+        checked_periods.append(item)
+
+    # v3.2.31fix: 入库前做时段合法性校验（越界/零时长/重叠）——原只查类型，
+    # 坏时段可绕过 UI 校验经 JSON 导入直接入库。
+    _ok, _msg, _ = valid_periods(checked_periods)
+    if not _ok:
+        raise ValueError(_msg)
 
     return {
         "name": name,
@@ -791,6 +805,10 @@ class StrategyStore:
             "periods": list(periods),
         })
 
+        # v3.2.31fix: 同省内策略组名称唯一（原允许重名 → delete/edit 只打到第一个）。
+        if any(g["name"] == group["name"] for g in self._data[province]):
+            return False
+
         if months_overlap(self._data[province], group["months"]):
             return False
 
@@ -822,6 +840,10 @@ class StrategyStore:
             "months": list(months),
             "periods": list(periods),
         })
+
+        # v3.2.31fix: 改名后不能与其他组重名（排除自身）。
+        if any(i != index and g["name"] == group["name"] for i, g in enumerate(groups)):
+            return False
 
         if months_overlap(groups, group["months"], exclude_index=index):
             return False

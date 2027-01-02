@@ -78,7 +78,10 @@ def test_controls_are_theme_driven_and_keep_native_logic():
 def test_no_legacy_basic_controls_left_except_custom_indicator():
     """全量 QML 不再直接实例化裸 Qt Quick 控件（自绘指示器的既有组件除外）。"""
     pattern = re.compile(r'\b(CheckBox|ComboBox|RadioButton|SpinBox|Slider|TextField|Menu|MenuItem)\s*\{')
-    allowed = {('pro_max', 'strategy/GroupPeriodEditDialog.qml'): {'CheckBox'}}
+    allowed = {
+        ('pro_max', 'strategy/GroupPeriodEditDialog.qml'): {'CheckBox'},
+        ('pro_max', 'strategy/group_period_parts/MonthCheck.qml'): {'CheckBox'},  # 2026-12-31 抽自 GroupPeriodEditDialog
+    }
     for app, qml_root in (
         ('pro', ROOT / 'pro' / 'qml'),
         ('pro_max', ROOT / 'pro_max' / 'qml'),
@@ -123,4 +126,5 @@ def test_radius_tokens_are_palette_driven():
     for name in ('ProfessionalTable.qml', 'ProfessionalNumber.qml', 'MappingField.qml', 'PreviewNumber.qml'):
         assert 'theme.rad2' not in _read('pro', name), name
     for app in ('pro', 'pro_max'):
-        assert 'theme.radiusPanel' in _read(app, 'PreviewDialog.qml') or 'theme.radiusMenu' in _read(app, 'PreviewDialog.qml')
+        pv_src = _surface(app, 'PreviewDialog.qml')   # 主文件 + *_parts（KeySurface 已抽到 preview_parts）
+        assert 'theme.radiusPanel' in pv_src or 'theme.radiusMenu' in pv_src

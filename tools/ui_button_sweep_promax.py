@@ -295,7 +295,7 @@ def main(argv=None):
     for key in keys:
         p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, '0'],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
-        line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+        line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
         if not line:
             out.append({'key': key, 'error': 'no output', 'stderr': p.stderr[-400:]})
             continue
@@ -305,7 +305,7 @@ def main(argv=None):
         for i in range(1, n):
             p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, str(i)],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
-            line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+            line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
             out.append(json.loads(line[len('@@SWEEP@@'):]) if line else
                        {'key': key, 'idx': i, 'error': 'no output'})
 

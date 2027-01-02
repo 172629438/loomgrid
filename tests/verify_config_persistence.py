@@ -18,7 +18,6 @@
 
 跑法：python tests/verify_config_persistence.py
 """
-import json
 import os
 import shutil
 import sys

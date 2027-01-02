@@ -70,7 +70,7 @@ class AppBridge(QObject):
 
     logLine = Signal(str)
     finished = Signal(object)
-    dialogRequested = Signal(int, str, "QVariantMap")
+    dialogRequested = Signal(int, str, "QVariantMap")  # type: ignore[arg-type]
     previewReady = Signal(str)
 
     def __init__(
@@ -212,7 +212,7 @@ class AppBridge(QObject):
     def input(self):
         return self._input
 
-    @Property("QVariantMap", constant=True)
+    @Property("QVariantMap", constant=True)  # type: ignore[arg-type]
     def helpTexts(self):
         return self._help_texts
 
@@ -222,7 +222,7 @@ class AppBridge(QObject):
     def state(self):
         return self._state
 
-    @Property("QVariantList", notify=filesChanged)
+    @Property("QVariantList", notify=filesChanged)  # type: ignore[arg-type]
     def files(self):
         return self._input.paths
 
@@ -277,8 +277,8 @@ class AppBridge(QObject):
             if callable(setter):
                 try:
                     setter("ui_theme", name)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.debug("写入界面主题失败：%s", exc)
 
         self.themeChanged.emit()
 
@@ -319,8 +319,8 @@ class AppBridge(QObject):
         if callable(setter):
             try:
                 setter("ui_palette", key)
-            except Exception:
-                pass
+            except Exception as exc:
+                log.debug("写入界面配色失败：%s", exc)
 
         self.themeChanged.emit()
 
@@ -342,8 +342,8 @@ class AppBridge(QObject):
         if callable(setter):
             try:
                 setter("ui_theme", "system")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.debug("写入界面主题(跟随系统)失败：%s", exc)
         return name
 
     # ---------- 文件 ----------

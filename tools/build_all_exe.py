@@ -19,7 +19,6 @@ import os
 import subprocess
 import sys
 import time
-import glob
 
 # 仓库根目录（本文件在 tools/ 下，要上跳一层；写错会让 ICON 和源文件全都找不到）
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

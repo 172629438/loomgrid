@@ -31,7 +31,7 @@ def test_chart_component_supports_drag_edit_hover_and_tooltip():
     assert "\nCanvas {" in chart
     for token in ("beginPress", "updateDrag", "endDrag", "periodEdited(", "rowSelected(", "rowHovered(",
                   "setLineDash", "theme.glassPaneTop", "theme.glassBorder", "buildOwners", "owners",
-                  "snapToNeighbor", "overnight"):
+                  "snapToNeighbor", "overnight", "segmentsOf", "dragOverlap", "还没有充放时段"):
         assert token in chart, token
     # 选中行 / 悬停行 / 多选批量 / 对比入口
     for token in ("selectedRows", "hoverIndex", "selectedIndex", "toggleRowSelection", "batchSelected",
@@ -39,7 +39,8 @@ def test_chart_component_supports_drag_edit_hover_and_tooltip():
                   "moveSelected", "仿真天数", "autoSave", "exportPopup", "exportChart",
                   "exportCompareChart", "pickCompareStrategy", "rowHover",
                   "openCopyPopup", "confirmCopyStrategy", "copyPopup", "provincePopup", "copyPeriods", "pastePeriods",
-                  "optimizeDraft", "forecastPopup", "forecastData", "年度收益预测", "最优求解"):
+                  "optimizeDraft", "forecastPopup", "forecastData", "年度收益预测", "最优求解",
+                  "resetBattery", "请先保存后再新建策略"):
         assert token in studio, token
     assert "batchAll" not in studio
 
@@ -91,10 +92,13 @@ def test_entry_wiring_pro_and_pro_max():
     assert "onStrategyStudioRequested: strategyManager.openGenerator" in main
     assert "StrategyStudio {" not in main and "app.strategyStudio" not in main
     pro_manager = (ROOT / "pro" / "qml" / "strategy" / "StrategyManager.qml").read_text(encoding="utf-8")
+    # 2026-12-31：StrategyManager 的大块抽到 strategy/manager_parts（ManagerHome 等），源码断言读「主文件 + parts」
+    pro_manager_all = pro_manager + "\n" + "\n".join(
+        p.read_text(encoding="utf-8") for p in sorted((ROOT / "pro" / "qml" / "strategy" / "manager_parts").glob("*.qml")))
     assert "property bool generatorMode" in pro_manager
     assert "function openGenerator(" in pro_manager and "function leaveGenerator(" in pro_manager
-    assert "onClicked: mgr.leaveGenerator()" in pro_manager
-    assert "StrategyStudio {" in pro_manager and "bridge: app.strategy.studio" in pro_manager
+    assert "onClicked: host.leaveGenerator()" in pro_manager_all
+    assert "StrategyStudio {" in pro_manager_all and "bridge: app.strategy.studio" in pro_manager_all
     assert "function onSaved(province)" in pro_manager
 
     pm_bridge = (ROOT / "pro_max" / "bridge" / "strategy_bridge.py").read_text(encoding="utf-8")

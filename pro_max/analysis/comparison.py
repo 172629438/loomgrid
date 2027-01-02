@@ -107,6 +107,9 @@ def _scheme_rows(ra, rb, a: Scheme, b: Scheme):
     def winner(key, *, lower=False, suffix="优"):
         va = ea.get(key, 0)
         vb = eb.get(key, 0)
+        # v3.2.31fix: 平局不再判 B 优（原 va==vb 走 else → B）。
+        if va == vb:
+            return "持平"
         a_wins = va < vb if lower else va > vb
         return ("A" if a_wins else "B") + suffix
 
@@ -181,11 +184,14 @@ def compare_schemes(
         diagnose_fn = EnergyStorageEngineer.diagnose
 
     def evaluate(scheme):
-        independent_billing = (
-            {"value": scheme.capacity_kwh / 2.0}
-            if scheme.capacity_kwh > 0
-            else billing
-        )
+        # v3.2.31fix: 原实现无条件用 scheme.capacity_kwh/2 覆盖调用方传入的 billing
+        # （量纲错配：把 kWh 当 kW）。只在 billing 缺省时派生容量线，并写明 2h 假设。
+        if billing is not None:
+            independent_billing = billing
+        elif scheme.capacity_kwh > 0:
+            independent_billing = {"value": scheme.capacity_kwh / 2.0}  # 2h 倍率 kW
+        else:
+            independent_billing = None
 
         return diagnose_fn(
             load_array,

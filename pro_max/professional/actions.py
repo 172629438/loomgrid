@@ -170,7 +170,16 @@ def run_action(
 def stress_test(model: ProfessionalModel) -> dict[str, Any]:
     """Ultra _run_stress_test 的窗口级统计口径。"""
 
-    rated = model.rated_power or 100.0
+    # v3.2.31fix: 模式 A 下 model.rated_power 为 None，原用 100.0 兜底 → 典型负荷恒判高风险。
+    # 改用已配置系统功率（台数×125）；未配置容量时明确说明无法评估。
+    rated = model.rated_power
+    if rated is None:
+        try:
+            rated = float(model.system_scale().get("total_power") or 0.0)
+        except Exception:
+            rated = 0.0
+    if not rated or rated <= 0 or float(getattr(model.options, "config_capacity", 0.0) or 0.0) <= 0:
+        return {"title": "压力测试", "text": "尚未配置储能容量，无法评估负荷增加 20% 时的过载风险。"}
 
     total = 0
     overload = 0

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import "../../../qml_kit"
 
 TabButton {
+    Accessible.name: String(text || "").replace(/&/g, "")
     id: tab
 
     property bool completed: false

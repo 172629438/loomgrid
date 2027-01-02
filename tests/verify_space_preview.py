@@ -18,7 +18,6 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import numpy as np  # noqa: E402
 
-import core.spaces as S  # noqa: E402
 from core.spaces import (  # noqa: E402
     compute_segmented_spaces, integrate_by_segments, segment_weights,
     space_curves_for_day,
@@ -48,9 +47,9 @@ print("=" * 78)
 print("① segment_weights：与汇总函数共用同一套梯形权重")
 print("=" * 78)
 w0_8 = segment_weights(HOURS[0:33], 0.0, 8.0)
-check(f"0-8 小时（33 点）Σdt = 8.0", close(w0_8.sum(), 8.0), f"{w0_8.sum():.9f}")
+check("0-8 小时（33 点）Σdt = 8.0", close(w0_8.sum(), 8.0), f"{w0_8.sum():.9f}")
 w10_12 = segment_weights(HOURS[40:49], 10.0, 12.0)
-check(f"10-12 小时（9 点）Σdt = 2.0", close(w10_12.sum(), 2.0), f"{w10_12.sum():.9f}")
+check("10-12 小时（9 点）Σdt = 2.0", close(w10_12.sum(), 2.0), f"{w10_12.sum():.9f}")
 check("首点吃半个间隔 = 0.125", close(w0_8[0], 0.125), f"{w0_8[0]}")
 check("末点吃半个间隔 = 0.125", close(w0_8[-1], 0.125), f"{w0_8[-1]}")
 check("单点时段 Σdt = 时段全长", close(segment_weights(HOURS[0:1], 0.0, 8.0).sum(), 8.0))

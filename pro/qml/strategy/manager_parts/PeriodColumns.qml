@@ -27,7 +27,7 @@ RowLayout {
     Cell {
         host: host
         text: periodColumns.header
-              ? (periodColumns.editor ? "开始" : "开始时间")
+              ? (periodColumns.editor ? qsTr("开始") : qsTr("开始时间"))
               : periodColumns.record
                 ? String(periodColumns.record.start) : ""
 
@@ -43,7 +43,7 @@ RowLayout {
     Cell {
         host: host
         text: periodColumns.header
-              ? (periodColumns.editor ? "结束" : "结束时间")
+              ? (periodColumns.editor ? qsTr("结束") : qsTr("结束时间"))
               : periodColumns.record
                 ? String(periodColumns.record.end) : ""
 

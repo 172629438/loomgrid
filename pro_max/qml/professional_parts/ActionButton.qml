@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import "../../../qml_kit"
 
 Button {
+    Accessible.name: String(text || "").replace(/&/g, "")
     id: control
 
     property bool primary: false

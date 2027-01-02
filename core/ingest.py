@@ -245,14 +245,20 @@ def _extract_ym(d):
     # 整月数据静默消失（实测：同样五组日期写法，只有带「份」的被丢）。
     _cn = re.match(r"^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(?:份)?\s*(?:\d{1,2}\s*日?)?$", raw)
     if _cn:
-        return "%s-%02d" % (_cn.group(1), int(_cn.group(2)))
+        _m13 = int(_cn.group(2))
+        if not 1 <= _m13 <= 12:
+            return UNKNOWN_MONTH
+        return "%s-%02d" % (_cn.group(1), _m13)
 
     _md = re.match(r"^(\d{1,2})\s*月\s*(?:份)?\s*(?:\d{1,2}\s*日?)?$", raw)
     if _md:
+        _m14 = int(_md.group(1))
+        if not 1 <= _m14 <= 12:
+            return UNKNOWN_MONTH
         import datetime as _dt
         _y = _dt.date.today().year
         log.warning(f"日期 '{raw}' 无年份，按 {_y} 年处理；如属往年请指定年份")
-        return "%s-%02d" % (_y, int(_md.group(1)))
+        return "%s-%02d" % (_y, _m14)
 
     _dash = re.match(r"^(\d{1,2})-(\d{1,2})$", raw)
     if _dash and 1 <= int(_dash.group(1)) <= 12:
@@ -262,12 +268,14 @@ def _extract_ym(d):
         return "%s-%02d" % (_y, int(_dash.group(1)))
 
     s = str(d).strip()
-    m = re.match(r'^(\d{4}-\d{2})$', s)
+    m = re.match(r'^(\d{4})-(\d{2})$', s)
     if m:
-        return m.group(1)
+        _m15 = int(m.group(2))
+        return f"{m.group(1)}-{_m15:02d}" if 1 <= _m15 <= 12 else UNKNOWN_MONTH
     m2 = re.match(r'^(\d{4})-(\d{1,2})$', s)
     if m2:
-        return f"{m2.group(1)}-{int(m2.group(2)):02d}"
+        _m16 = int(m2.group(2))
+        return f"{m2.group(1)}-{_m16:02d}" if 1 <= _m16 <= 12 else UNKNOWN_MONTH
     try:
         dt2 = pd.to_datetime(s, errors='coerce', dayfirst=False)
         if pd.notna(dt2):
@@ -837,6 +845,14 @@ def _read_file_full(fp, sheet=None, hrow=0, enc=None, delimiter=',', force_chunk
 def _to_dt(series, fmt=None):
     # v3.2fix: 日期列无年份时补今年
     if isinstance(series, pd.Series):
+        # v3.2.31fix: Excel 序列号日期（数值或纯数字文本 20000~80000）→ 1899-12-30 原点。
+        # 不拦下来时 pd.to_datetime 会把数字当纳秒 → 1970-01-01（与 _extract_ym 同口径）。
+        _num = pd.to_numeric(series, errors="coerce")
+        _serial = _num.notna() & (_num >= 20000) & (_num <= 80000)
+        if _serial.any():
+            series = series.astype(object).copy()
+            series[_serial] = (pd.Timestamp("1899-12-30")
+                               + pd.to_timedelta(_num[_serial].astype(float), unit="D"))
         s_str = series.astype(str)
         # v2.3.15fix: 中文日期先归一。Excel 里显示为「2026年7月1日」的列，
         # 如果被读成文本（常见于 CSV / 合并单元格 / 文本格式单元格），
@@ -868,7 +884,9 @@ def _to_dt(series, fmt=None):
             # → NaT → 该行被 dropna 丢掉。每天最后一个采样点静默消失（实测确认）。
             _patched = s_str[needs_year].str.replace(r'[/.]', '-', regex=True)
             series[needs_year] = str(datetime.now().year) + '-' + _patched
-    dt_series = pd.to_datetime(series, format=fmt, errors='coerce') if fmt else pd.to_datetime(series, errors='coerce')
+    # 未指定格式时用 format='mixed'：避免 pandas 退回「逐元素 dateutil」并刷 UserWarning（混合格式大列慢一个量级）
+    dt_series = (pd.to_datetime(series, format=fmt, errors='coerce') if fmt
+                 else pd.to_datetime(series, format='mixed', errors='coerce'))
     if isinstance(series, pd.Series):
         # ING-01: 只匹配完整的日末时刻，不能把 10:24:00 中的
         # 分钟:秒误认成小时:分钟。兼容 24:00、24:00:00、
@@ -1111,7 +1129,9 @@ def _smart_classify_columns(cols, sample_df=None, max_sample=100):
     # 「测点编号」「节点」会同时命中 asset_kw 和 time_kw('点')，
     # 若排在真「时间」列之前就会抢占 time_col，导致整表时刻解析失败。
     # '点' 原本想匹配的「时间点」已被 '时间' 覆盖，删掉不丢能力。
-    time_kw = ['时间','time','时刻','时分','时']
+    # v3.2.31fix: 去掉单字 '时'——它会抢走「时段」「时长」「时区」等列排在真时间列前，
+    # 拼接出 '2026-01-01 峰' 全部 NaT，整表报「解析后无有效数据」。
+    time_kw = ['时间','time','时刻','时分']
     # v2.3.15fix: 原词表只有「资产/户号/编号/表号/id/用户/meter」，而工商业项目
     # 里资产列常叫「回路名称」「支路」「出线」「设备名称」——识别不出就意味着
     # 多个回路的数据混在一起算，出一张图而不是 N 张。
@@ -1476,6 +1496,17 @@ def _scan_long_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
         grp_clean = grp[['__dt__', '__load__']].copy()
         grp_clean['__d__'] = grp_clean['__dt__'].dt.date
         grp_clean['__t__'] = grp_clean['__dt__'].dt.floor('min').dt.time
+        # v3.2.31fix: prev_day 下跨月 24:00 只改了 __ym__，__dt__ 仍是次月 1 日 00:00；
+        # 归回当月最后一天 + 24:00 槽（与 provider 的 piv 口径一致）。
+        if '__ym__' in grp.columns and len(grp):
+            _changed = grp['__ym__'].astype(str) != grp['__dt__'].dt.strftime('%Y-%m')
+            if bool(_changed.fillna(False).any()):
+                _mask = _changed.to_numpy(dtype=bool, na_value=False)
+                grp_clean['__t__'] = grp_clean['__t__'].astype(object)
+                grp_clean.loc[_mask, '__d__'] = (
+                    grp['__dt__'].iloc[_mask] - pd.Timedelta(days=1)
+                ).dt.date.to_numpy()
+                grp_clean.loc[_mask, '__t__'] = '24:00'
         # v2.3.9fix(P2-8): 同一分钟多条记录按均值聚合，与加载阶段
         # （provider._load_group_data 的 groupby(...).mean()）保持同一口径。
         # 原实现 drop_duplicates 只留首条：扫描显示的最小/最大值与图上的点

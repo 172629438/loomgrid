@@ -6,8 +6,6 @@
   ② 端点引用的函数是否真的存在（导入期就该报错，但可能漏）
   ③ 有没有端点根本没挂上（路由未注册）
 """
-import io
-import json
 import os
 import sys
 

@@ -22,7 +22,7 @@ RowLayout {
         Layout.preferredWidth: 155
 
         text: groupColumns.header
-              ? (groupColumns.editor ? "策略组名称" : "策略组")
+              ? (groupColumns.editor ? qsTr("策略组名称") : qsTr("策略组"))
               : groupColumns.record
                 ? String(groupColumns.record.name) : ""
 
@@ -40,7 +40,7 @@ RowLayout {
         Layout.preferredWidth: 270
 
         text: groupColumns.header
-              ? "适用月份"
+              ? qsTr("适用月份")
               : groupColumns.record
                 ? String(groupColumns.record.monthText || "") : ""
 
@@ -60,7 +60,7 @@ RowLayout {
         horizontalAlignment: Text.AlignHCenter
 
         text: groupColumns.header
-              ? "时段数"
+              ? qsTr("时段数")
               : groupColumns.record
                 ? String(groupColumns.record.count) : ""
 

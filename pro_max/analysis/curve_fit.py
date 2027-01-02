@@ -332,6 +332,21 @@ def _fit_gmm(
     if k < 2:
         return [(np.nanmean(arr, axis=0), "GMM 均值")]
 
+    # v3.2.31fix: NaN 填充必须在 k-means++ 初始化之前（原在其后：RNG 抽中
+    # 全 NaN 行时 probs 全 0 → ValueError，且是否报错取决于随机种子）。
+    nan_rows = np.all(np.isnan(arr), axis=1)
+
+    if nan_rows.any():
+        col_means = np.nanmean(arr, axis=0)
+        arr[nan_rows] = col_means
+
+        log.debug(
+            "GMM: %d 个全 NaN 行已用列均值填充",
+            nan_rows.sum(),
+        )
+
+    arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+
     rng = np.random.RandomState(random_state)
 
     means = np.zeros((k, n_points))
@@ -345,23 +360,20 @@ def _fit_gmm(
             ],
             axis=0,
         )
+        total = float(dists.sum())
 
-        probs = dists / (dists.sum() + 1e-10)
-
-        means[ci] = arr[
-            rng.choice(n_days, p=probs)
-        ].copy()
-
-    nan_rows = np.all(np.isnan(arr), axis=1)
-
-    if nan_rows.any():
-        col_means = np.nanmean(arr, axis=0)
-        arr[nan_rows] = col_means
-
-        log.debug(
-            "GMM: %d 个全 NaN 行已用列均值填充",
-            nan_rows.sum(),
-        )
+        if total <= 1e-12:
+            # 常量/重复日：距离全 0，均匀挑一个尚未作为中心的点。
+            unused = [
+                idx for idx in range(n_days)
+                if not any(np.allclose(arr[idx], means[j]) for j in range(ci))
+            ]
+            pick = unused[0] if unused else int(rng.randint(n_days))
+            means[ci] = arr[pick].copy()
+        else:
+            means[ci] = arr[
+                rng.choice(n_days, p=dists / total)
+            ].copy()
 
     weights = np.ones(k) / k
 
@@ -964,6 +976,11 @@ def _auto_select_k(
 
 def _fit_guardrails(algorithm, n_days, kwargs):
     """小样本告警及用户指定聚类数限制。"""
+    # v3.2.31fix: 三个最少天数门槛改读高级模式参数（默认仍是 9 / 15 / 5）。
+    from core.advanced_params import get_param
+    min_days_cluster = int(get_param("CURVE_MIN_DAYS_CLUSTER"))
+    min_days_gmm = int(get_param("CURVE_MIN_DAYS_GMM"))
+    min_days_percentile = int(get_param("CURVE_MIN_DAYS_PERCENTILE"))
     warnings = []
 
     if n_days < 5:
@@ -972,10 +989,10 @@ def _fit_guardrails(algorithm, n_days, kwargs):
         )
 
     if algorithm in ("kmedoids", "dtw_kmedoids", "ahc_dtw"):
-        if n_days < MIN_DAYS_CLUSTER:
+        if n_days < min_days_cluster:
             warnings.append(
                 f"仅 {n_days} 天数据,不建议使用聚类"
-                f"(最少需 {MIN_DAYS_CLUSTER} 天),建议先用分位数包络"
+                f"(最少需 {min_days_cluster} 天),建议先用分位数包络"
             )
 
         max_k = max(1, n_days // 3)
@@ -990,10 +1007,10 @@ def _fit_guardrails(algorithm, n_days, kwargs):
             )
 
     elif algorithm == "gmm":
-        if n_days < MIN_DAYS_GMM:
+        if n_days < min_days_gmm:
             warnings.append(
                 f"仅 {n_days} 天数据,不建议使用 GMM"
-                f"(最少需 {MIN_DAYS_GMM} 天),"
+                f"(最少需 {min_days_gmm} 天),"
                 "建议先用 K-medoids 或分位数包络"
             )
 
@@ -1014,10 +1031,10 @@ def _fit_guardrails(algorithm, n_days, kwargs):
         pass
 
     elif algorithm == "percentile":
-        if n_days < MIN_DAYS_PERCENTILE:
+        if n_days < min_days_percentile:
             warnings.append(
                 f"仅 {n_days} 天数据,分位数包络可能不稳定"
-                f"(最少需 {MIN_DAYS_PERCENTILE} 天)"
+                f"(最少需 {min_days_percentile} 天)"
             )
 
     for warning in warnings:

@@ -8,19 +8,23 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
+from core.advanced_params import get_param
 from pro_max.analysis.capacity_revenue import calc_capacity_revenue
 from pro_max.analysis.data_quality import _analyze_demand_characteristics
 
 
 def _rainflow_annual_cycles(spaces, cap, dod) -> float:
-    """v3.2fix：rainflow 日深度序列 → 年等效循环（Ultra `calc_economic_summary` 同口径）。
+    """日深度 → 年等效满循环数（EFC）。
 
-    Ultra：对每日 min(充,放) 深度做 rainflow.extract_cycles →
-    total_equiv = Σ count × min(range/(cap*dod), 1) → rf_annual = total_equiv × 365 / 天数。
-    这里用仓库自带的 rainflow_count（四点栈）的 efc（双向吞吐 /(2×容量)）作 total_equiv。
-    无数据 / 全平序列 → 返回 0.0。
+    v3.2.31fix: 原把逐日 min(充,放) 深度序列交给 rainflow_count 的 efc
+    （Σ|Δdepth|/(2·cap·dod)）——它量的是「日间深度的波动」，恒定每日一充一放
+    直接得 0（365 次/年 → 0）。EFC 的语义是「等效满循环数」：
+        日 EFC = min(充_day, 放_day) / (cap·dod)；年 = Σ日 EFC × 365 / 天数。
+    无数据 → 0.0。
     """
     daily_depths = []
 
@@ -43,15 +47,10 @@ def _rainflow_annual_cycles(spaces, cap, dod) -> float:
     if not daily_depths:
         return 0.0
 
-    from algorithms.battery import rainflow_count
-
-    rf = rainflow_count(
-        np.asarray(daily_depths, dtype=float),
-        capacity_ref=max(cap * dod, 1.0),
-    )
-    efc = float(rf.get("efc", 0.0) or 0.0)
-
-    return efc * 365.0 / max(len(daily_depths), 1)
+    depths = np.asarray(daily_depths, dtype=float)
+    cap_ref = max(cap * dod, 1.0)
+    efc_total = float(np.nansum(depths) / cap_ref)
+    return efc_total * 365.0 / max(len(daily_depths), 1)
 
 
 def _work_as_dict(model) -> dict:
@@ -67,11 +66,37 @@ def _work_as_dict(model) -> dict:
 
 
 def _net_demand_saving(model, monthly, demand_charge):
-    """净需量法：储能充放电重构净负荷后算真实需量节省（Ultra `_calc_net_demand_saving`）。"""
+    """净需量法：用逐点充放曲线重构净负荷后算真实需量节省（Ultra `_calc_net_demand_saving`）。
+
+    v3.2.31fix: SpaceResult.charge/discharge 是「每段一条、长度=n_days」的日能量数组，
+    不是逐点功率曲线。旧实现按 len(seg)==n_points 判断，生产形状下永远不成立 →
+    net==arr → net_saving 恒 0 → 开关静默失效（结果与未勾选相同）。
+    现改用 core.spaces.space_curves_for_day 按日还原逐点曲线（与专业预览同源）。
+    """
     try:
         from pro_max.analysis.demand import load_array_to_series, calc_demand
+        from core.spaces import space_curves_for_day
+        from core.timegrid import _normalize_time_column_name, _parse_min
     except Exception:
         return 0.0
+
+    opts = getattr(model, "options", None)
+    mode = str(getattr(opts, "mode", "A") or "A")
+    ignore_negative = bool(getattr(opts, "ignore_negative", False))
+    try:
+        rated = float(opts.rated_power) if mode in ("B", "C") else None
+    except Exception:
+        rated = None
+
+    work = {}
+    try:
+        work = model.work_data()
+    except Exception:
+        work = {}
+    first_billing = next(
+        (it.billing for it in work.values() if getattr(it, "billing", None) and it.billing.get("value")),
+        None,
+    ) if isinstance(work, dict) else None
 
     total = 0.0
     for key, data in monthly.items():
@@ -79,18 +104,56 @@ def _net_demand_saving(model, monthly, demand_charge):
         if arr.ndim != 2 or arr.shape[0] == 0:
             continue
         res = model.spaces.get(key)
-        if res is None or (not res.charge and not res.discharge):
+        if res is None:
             continue
-        n_days, n_points = arr.shape
+        segments = getattr(res, "segments", None) or []
+        if not segments:
+            continue
+        labels = list(data.get("time_labels") or [])
+        if len(labels) != arr.shape[1]:
+            continue
+        hours = np.asarray(
+            [_parse_min(_normalize_time_column_name(str(t))) / 60.0 for t in labels],
+            dtype=float,
+        )
+        if not np.isfinite(hours).all():
+            continue
+        item = work.get(key) if isinstance(work, dict) else None
+        mult = getattr(item, "multiplier", None)
+        if mult is None:
+            mult = getattr(model, "global_multiplier", 1.0)
+        try:
+            mult = float(mult)
+        except (TypeError, ValueError):
+            mult = 1.0
+        billing = None
+        if item is not None and getattr(item, "billing", None) and item.billing.get("value"):
+            billing = item.billing
+        elif first_billing:
+            billing = first_billing
+        if mode == "C" and not getattr(opts, "need_capacity", False):
+            billing = None
+        cap = None
+        if isinstance(billing, dict):
+            try:
+                cap = float(billing.get("value") or 0.0) or None
+            except (TypeError, ValueError):
+                cap = None
         net = arr.copy()
-        for d in range(min(len(res.discharge), n_days)):
-            seg = np.asarray(res.discharge[d])
-            if seg.ndim == 1 and len(seg) == n_points:
-                net[d] -= seg
-        for d in range(min(len(res.charge), n_days)):
-            seg = np.asarray(res.charge[d])
-            if seg.ndim == 1 and len(seg) == n_points:
-                net[d] += seg
+        try:
+            for d in range(arr.shape[0]):
+                ch, dis, _pv = space_curves_for_day(
+                    arr[d] * mult,
+                    hours,
+                    segments,
+                    mode=mode,
+                    cap=cap,
+                    rated_power=rated,
+                    ignore_negative=ignore_negative,
+                )
+                net[d] = arr[d] + ch - dis
+        except Exception:
+            continue
         try:
             s0 = load_array_to_series(arr, data["time_labels"], data["date_labels"])
             s1 = load_array_to_series(np.maximum(net, 0), data["time_labels"], data["date_labels"])
@@ -220,12 +283,19 @@ def economic_summary(model, **overrides) -> dict:
     peak_price = float(overrides.get("peak_price", peak_price))
     valley_price = float(overrides.get("valley_price", valley_price))
     flat_price = float(overrides.get("flat_price", 0.6))
-    demand_charge = float(overrides.get("demand_charge", 30.0))
+    # v3.2.31fix: 需量电价默认取省级电价库（原写死 30；福建 25 / 广东 32 / 上海 33）。
+    _demand_default = 30.0
+    try:
+        from pro_max.analysis.tariff import get_tariff_demand_price
+        _demand_default = float(get_tariff_demand_price(getattr(model, "province", "") or "", 30.0))
+    except Exception:
+        _demand_default = 30.0
+    demand_charge = float(overrides.get("demand_charge", _demand_default))
     system_cost_per_kwh = float(overrides.get("system_cost_per_kwh", opts.system_cost_per_kwh))
     annual_degradation = float(overrides.get("annual_degradation", opts.degradation))
     project_years = int(overrides.get("project_years", 10))
     discount_rate = float(overrides.get("discount_rate", 0.06))
-    rated_cycle_life = float(overrides.get("rated_cycle_life", 6000))
+    rated_cycle_life = float(overrides.get("rated_cycle_life", get_param("ECON_RATED_CYCLE_LIFE")))
     dod = _as_fraction(overrides.get("dod", (opts.dod or 90) / 100.0), 0.9)
 
     if "capacity" in overrides:
@@ -246,8 +316,10 @@ def economic_summary(model, **overrides) -> dict:
             rated_power = float(opts.rated_power or 100.0)
 
     services = getattr(model, "services", None)
-    base_charge_eff = _as_fraction(getattr(services, "charge_efficiency", 0.93), 0.93)
-    base_discharge_eff = _as_fraction(getattr(services, "discharge_efficiency", 0.93), 0.93)
+    from core.advanced_params import one_way_from_system as _ow
+    _one_way = _ow(0.93)   # v3.2.31fix: 系统效率 93% → 单边（口径：rte=sqrt / oneway=0.93）
+    base_charge_eff = _as_fraction(getattr(services, "charge_efficiency", _one_way), _one_way)
+    base_discharge_eff = _as_fraction(getattr(services, "discharge_efficiency", _one_way), _one_way)
     charge_eff = _as_fraction(overrides.get("charge_efficiency", base_charge_eff), base_charge_eff)
     discharge_eff = _as_fraction(
         overrides.get("discharge_efficiency", base_discharge_eff), base_discharge_eff
@@ -293,6 +365,7 @@ def economic_summary(model, **overrides) -> dict:
     effective_kw = min(reducible_kw, rated_power)
 
     monthly_demand_saving = 0.0
+    _n_months = 0
     for _key, data in monthly.items():
         arr = np.asarray(data["load_array"])
         if arr.ndim != 2 or arr.shape[0] == 0:
@@ -302,16 +375,19 @@ def economic_summary(model, **overrides) -> dict:
             default=0.0,
         ))
         monthly_demand_saving += min(reducible_kw, rated_power, month_peak) * demand_charge
+        _n_months += 1
 
-    demand_saving = (
-        monthly_demand_saving if monthly_demand_saving > 0
-        else effective_kw * demand_charge * 12.0
-    )
+    # v3.2.31fix: 需量节省按月合计后年化（×12/月数）——原只有套利年化，需量停在覆盖期原值，
+    # 部分年数据时同一「年收益」里混两套时间尺度（30 天/1 月：3000 → 36000）。
+    if monthly_demand_saving > 0 and _n_months > 0:
+        demand_saving = monthly_demand_saving * 12.0 / _n_months
+    else:
+        demand_saving = effective_kw * demand_charge * 12.0
 
     if getattr(opts, "net_demand", False):
         net_saving = _net_demand_saving(model, monthly, demand_charge)
         if net_saving > 0:
-            demand_saving = net_saving
+            demand_saving = net_saving * 12.0 / max(_n_months, 1)
 
     discharge_hours = cap / max(rated_power, 1.0) if rated_power > 0 else 2.0
     cap_rev = calc_capacity_revenue(
@@ -322,16 +398,17 @@ def economic_summary(model, **overrides) -> dict:
     )
     capacity_revenue = cap_rev["annual_revenue"]
 
-    vat_effective = 0.065
-    om_rate = 0.025
-    income_tax_rate = 0.25
+    # v3.2.31fix: 这几项原写死；开除高级模式后在「高级模式参数」里可自定义。
+    vat_effective = float(get_param("ECON_VAT_RATE"))
+    om_rate = float(get_param("ECON_OM_RATE"))
+    income_tax_rate = float(get_param("ECON_INCOME_TAX_RATE"))
 
     full_annual_benefit = annual_arbitrage * (1 - vat_effective) + demand_saving + capacity_revenue
     annual_om = cap * system_cost_per_kwh * om_rate
     annual_depreciation = cap * system_cost_per_kwh / max(project_years, 1)
-    salvage_value = cap * system_cost_per_kwh * 0.05
+    salvage_value = cap * system_cost_per_kwh * float(get_param("ECON_SALVAGE_RATE"))
 
-    CALENDAR_LIFE_MAX = 15
+    CALENDAR_LIFE_MAX = int(get_param("ECON_CALENDAR_LIFE_MAX"))
     daily_cycles = (
         min(total_charge_kwh, total_discharge_kwh) / (cap * dod * _n_days)
         if cap > 0 and dod > 0 else 1
@@ -348,19 +425,27 @@ def economic_summary(model, **overrides) -> dict:
 
     cycle_life_years = rated_cycle_life / max(annual_cycles, 0.01)
     battery_life_years = min(cycle_life_years, CALENDAR_LIFE_MAX)
-    replacement_year = int(battery_life_years) if battery_life_years < project_years else -1
+    # v3.2.31fix: battery_life_years < 1 时 int() 得 0，0 不满足 replacement_year>0 → 永不更换。
+    replacement_year = (
+        max(1, int(math.ceil(battery_life_years)))
+        if battery_life_years < project_years else -1
+    )
 
     # ---- 逐年税后现金流 ----
+    # v3.2.31fix: 衰减口径与 finance.calc_npv / optimizer 统一为几何 (1−d)^(y−1)
+    # （原线性 1−d·y 且第 1 年就衰减）；且只折减随电池吞吐变化的套利，
+    # 需量节省与容量收益不随电池容量衰减。
+    arbitrage_after_vat = annual_arbitrage * (1 - vat_effective)
+    non_deg_benefit = demand_saving + capacity_revenue
     cashflows = [-cap * system_cost_per_kwh]
     for y in range(1, project_years + 1):
-        effective_cap = cap * max(0.0, 1.0 - annual_degradation * y)
-        ratio = effective_cap / max(cap, 1.0)
-        pre_tax_cf = full_annual_benefit * ratio - annual_om
+        ratio = max(0.0, 1.0 - annual_degradation) ** (y - 1)
+        pre_tax_cf = arbitrage_after_vat * ratio + non_deg_benefit - annual_om
         taxable = max(0.0, pre_tax_cf - annual_depreciation)
         tax = taxable * income_tax_rate
         cf = pre_tax_cf - tax
         if replacement_year > 0 and y == replacement_year:
-            cf -= cap * system_cost_per_kwh * 0.4
+            cf -= cap * system_cost_per_kwh * float(get_param("ECON_REPLACEMENT_COST_RATIO"))
         if y == project_years:
             cf += salvage_value
         cashflows.append(cf)
@@ -391,8 +476,11 @@ def economic_summary(model, **overrides) -> dict:
             break
         irr = irr_new
 
+    irr_raw = irr
     irr = min(max(irr, -1.0), 1.0) if not np.isnan(irr) else 0.0
-    irr_risk = (abs(irr) < 1e-10 or not irr_converged or irr < 0)
+    # v3.2.31fix: 原始 IRR 超出 ±100% 被夹断时要标风险（原 irr_risk=False，100% 当成真值）。
+    irr_clipped = bool((not np.isnan(irr_raw)) and (irr_raw < -1.0 or irr_raw > 1.0))
+    irr_risk = (abs(irr) < 1e-10 or not irr_converged or irr < 0 or irr_clipped)
 
     cum = 0.0
     payback = float("inf")
@@ -405,8 +493,9 @@ def economic_summary(model, **overrides) -> dict:
     system_cost = cap * system_cost_per_kwh
 
     return {
-        "annual_charge_kwh": round(total_charge_kwh, 1),
-        "annual_discharge_kwh": round(total_discharge_kwh, 1),
+        # v3.2.31fix: 字段名是 annual_*，值要年化（原为覆盖期总量，30 天时少报 12 倍）。
+        "annual_charge_kwh": round(total_charge_kwh * _year_scale, 1),
+        "annual_discharge_kwh": round(total_discharge_kwh * _year_scale, 1),
         "annual_arbitrage": round(annual_arbitrage, 0),
         "demand_saving": round(demand_saving, 0),
         "capacity_revenue": round(capacity_revenue, 0),
@@ -417,6 +506,7 @@ def economic_summary(model, **overrides) -> dict:
         "npv": round(npv, 0),
         "irr": round(irr * 100, 2),
         "irr_risk": irr_risk,
+        "irr_clipped": irr_clipped,
         "price_spread": round(peak_price - valley_price, 2),
         "spread_warning": (peak_price - valley_price) < 0.30,
         "annual_om": round(annual_om, 0),

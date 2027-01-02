@@ -6,6 +6,8 @@ QML 通过 context property `theme` 读取 theme_map() 返回的 QVariantMap。
 
 from __future__ import annotations
 
+from typing import Any
+
 import os
 import sys
 
@@ -390,7 +392,7 @@ def _rgba(hex_color, alpha):
 #   pressAlpha    主按钮按下压暗透明度
 # ---------------------------------------------------------------------------
 
-PALETTE_STYLES = {
+PALETTE_STYLES: dict[str, dict[str, Any]] = {
     'obsidian': {
         'mood': '黄铜刻线',
         'radius': (6, 8, 10),

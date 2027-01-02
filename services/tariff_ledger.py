@@ -61,7 +61,8 @@ def lookup(province: str, year: int, month: int):
     lg = ledger(province)
     if lg is None:
         return None
-    per = periods_for(province, month)
+    # v3.2.31fix: year 原来是装饰（periods_for 不带 as_of 永远返回现行政策）。
+    per = periods_for(province, month, as_of=f"{int(year):04d}-{int(month):02d}-15")
     return {"province": province, "year": int(year), "month": int(month),
             "periods": per, "source": lg["source"], "checked": lg["checked"],
             "has_periods": bool(per)}

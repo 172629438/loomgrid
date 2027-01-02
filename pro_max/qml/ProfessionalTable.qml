@@ -256,7 +256,7 @@ Rectangle {
 
         visible: root.rows.length === 0
 
-        text: "暂无可用数据"
+        text: qsTr("暂无可用数据")
         color: root.skin.text1
         font.pixelSize: root.skin.fsBody
     }

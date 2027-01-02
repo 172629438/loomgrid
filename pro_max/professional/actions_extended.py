@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import math
 import os
 from datetime import datetime
 
@@ -619,9 +620,11 @@ def bind_pareto(services):
         peak_p, valley_p = model.price_params()
         unit_cap = float(model.options.unit_capacity or 261.248)
         unit_price = float(model.options.system_cost_per_kwh or 750.0) * unit_cap
-        discount = _PMS
-        lifecycle = 25
-        degradation = 0.02
+        # v3.2.31fix: 四目标对比的三个固定假设改读高级模式参数（默认 0.06 / 25 年 / 0.02）。
+        from core.advanced_params import get_param
+        discount = float(get_param("PARETO_DISCOUNT_RATE"))
+        lifecycle = int(get_param("PARETO_LIFECYCLE_YEARS"))
+        degradation = float(get_param("PARETO_DEGRADATION"))
 
         # 年收益：用当前空间的总放电、总充电（与 Ultra 同式）
         total_ch = 0.0
@@ -658,7 +661,9 @@ def bind_pareto(services):
                 except Exception:
                     cap = 0.0
 
-                num_units = max(1, int(round(cap / unit_cap))) if unit_cap > 0 else 1
+                # v3.2.31fix: 台数改 ceil（与 pro/model/professional.py 同口径）；原 round
+                # 把 390/261.248=1.49 台算成 1 台（261 kWh < 需求 390 kWh）。
+                num_units = max(1, math.ceil(cap / unit_cap - 1e-9)) if unit_cap > 0 else 1
                 investment = num_units * unit_price
 
                 npv_val = -investment
@@ -728,13 +733,20 @@ def bind_battery(services):
         if not work:
             raise ValueError("无可用负荷数据")
         full, times, dates = model.full_load()
-        first = work[next(iter(work))]
+        from .model import month_number
+
+        first_key = next(iter(work))
+        first = work[first_key]
+        _month = month_number(first_key)
+        _periods = getattr(model, "strategy_periods", {}).get(str(_month), []) if _month else []
 
         rows_raw = compare_battery_options(
             np.asarray(full, dtype=float),
             time_labels=list(times),
             date_labels=list(dates),
             province=model.province,
+            month=_month,
+            periods=_periods,
             billing=getattr(first, "billing", None),
         )
         if not rows_raw:

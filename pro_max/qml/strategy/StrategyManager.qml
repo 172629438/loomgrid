@@ -3,13 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import ".."
 import "../../../qml_kit"
+import "manager_parts"
 
 StrategyWindow {
     id: root
 
     geometryKey: "ChargeDischargeManagerDialog"
 
-    title: root.generatorMode ? "充放策略生成器" : "充放时段策略管理"
+    title: root.generatorMode ? qsTr("充放策略生成器") : qsTr("充放时段策略管理")
 
     minimumWidth: 800
     minimumHeight: 540
@@ -38,10 +39,10 @@ StrategyWindow {
     // 当前 bridge 没有政策说明读取接口，不在这里新增接口或推断政策。
     // 后续由业务负责人核实后，可通过该属性统一替换。
     property string policyDetails: qsTr(
-        "默认策略基于浙江2026年政策."
-        + "已取消固定分时电价省份"
-        + "(湖北/陕西/贵州/云南/重庆/辽宁/吉林)"
-        + "结果仅供参考,请根据实际项目配置."
+        qsTr("默认策略基于浙江2026年政策.")
+        + qsTr("已取消固定分时电价省份")
+        + qsTr("(湖北/陕西/贵州/云南/重庆/辽宁/吉林)")
+        + qsTr("结果仅供参考,请根据实际项目配置.")
     )
 
     readonly property int treePaneWidth: 240
@@ -88,15 +89,15 @@ StrategyWindow {
 
     readonly property string selectionText: {
         if (!selectedProvince) {
-            return "未选择省份"
+            return qsTr("未选择省份")
         }
 
         if (selectedGroup) {
-            return "已选：" + selectedProvince
+            return qsTr("已选：") + selectedProvince
                 + " · " + selectedGroup.name
         }
 
-        return "已选：" + selectedProvince
+        return qsTr("已选：") + selectedProvince
     }
 
     blockWindowEscape:
@@ -395,7 +396,7 @@ StrategyWindow {
         // 不根据名称、行政区后缀或导入记录猜测；配置里确实没标就显示「来源未记录」。
         if (row && String(row.source || "").length > 0)
             return String(row.source)
-        return "来源未记录"
+        return qsTr("来源未记录")
     }
 
     function monthsText(group) {
@@ -403,7 +404,7 @@ StrategyWindow {
                 || group.months === undefined
                 || group.months === null
                 || String(group.months).trim().length === 0) {
-            return "未记录"
+            return qsTr("未记录")
         }
 
         return String(group.months)
@@ -413,7 +414,7 @@ StrategyWindow {
         if (!group
                 || group.periodCount === undefined
                 || group.periodCount === null) {
-            return "未记录"
+            return qsTr("未记录")
         }
 
         return String(group.periodCount)
@@ -421,8 +422,8 @@ StrategyWindow {
 
     function newProvince() {
         prompt(
-            "新建省份",
-            "输入省份名称:",
+            qsTr("新建省份"),
+            qsTr("输入省份名称:"),
             "",
             function(value) {
                 let name = String(value).trim()
@@ -449,8 +450,8 @@ StrategyWindow {
         }
 
         prompt(
-            "重命名省份",
-            "输入新名称:",
+            qsTr("重命名省份"),
+            qsTr("输入新名称:"),
             name,
             function(value) {
                 let newName = String(value).trim()
@@ -474,7 +475,7 @@ StrategyWindow {
                 root.refreshTree()
 
                 root.toast(
-                    "省份已重命名为「"
+                    qsTr("省份已重命名为「")
                     + response.data
                     + "」"
                 )
@@ -496,10 +497,10 @@ StrategyWindow {
         }
 
         confirm(
-            "确认",
-            "删除省份\""
+            qsTr("确认"),
+            qsTr("删除省份\"")
             + name
-            + "\"及其所有策略组?",
+            + qsTr("\"及其所有策略组?"),
             function() {
                 let response = root.run(
                     "deleteProvince",
@@ -540,10 +541,10 @@ StrategyWindow {
             // 保留后端原始结果，不能把 imported 推断为新增或更新。
             warn(
                 result.failures.length
-                ? "部分策略导入失败"
+                ? qsTr("部分策略导入失败")
                 : result.imported > 0
-                  ? "导入完成"
-                  : "提示",
+                  ? qsTr("导入完成")
+                  : qsTr("提示"),
                 result.message
             )
         } finally {
@@ -555,14 +556,14 @@ StrategyWindow {
         let province = selectedProvince
 
         if (!province) {
-            warn("提示", "请选择省份")
+            warn(qsTr("提示"), qsTr("请选择省份"))
             return
         }
 
         prompt(
-            "导出策略",
-            "策略名称:",
-            province + "_导出",
+            qsTr("导出策略"),
+            qsTr("策略名称:"),
+            province + qsTr("_导出"),
             function(value) {
                 if (!value) {
                     return
@@ -583,10 +584,10 @@ StrategyWindow {
                 root.refreshTree()
 
                 root.warn(
-                    "完成",
-                    "策略'"
+                    qsTr("完成"),
+                    qsTr("策略'")
                     + result.data
-                    + "'已导出"
+                    + qsTr("'已导出")
                 )
             }
         )
@@ -690,263 +691,8 @@ StrategyWindow {
     }
 
     // 使用几何线段绘制展开指示器，避免依赖特殊字体字形。
-    component Chevron: Item {
-        id: chevron
 
-        required property color stroke
 
-        property bool expanded: true
-
-        implicitWidth: 12
-        implicitHeight: 12
-
-        rotation: expanded ? 0 : -90
-
-        Rectangle {
-            width: 6.5
-            height: 1.5
-
-            radius: 0.75
-
-            color: chevron.stroke
-
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: -2
-            anchors.verticalCenterOffset: 0.5
-
-            rotation: 45
-            antialiasing: true
-        }
-
-        Rectangle {
-            width: 6.5
-            height: 1.5
-
-            radius: 0.75
-
-            color: chevron.stroke
-
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: 2
-            anchors.verticalCenterOffset: 0.5
-
-            rotation: -45
-            antialiasing: true
-        }
-    }
-
-    component CommandButton: Button {
-        id: command
-
-        required property var ui
-
-        property bool plusIcon: false
-        property bool menuIcon: false
-        property bool linkStyle: false
-        property bool menuOpened: false
-
-        hoverEnabled: true
-
-        implicitHeight: ui.skin.controlHeight ?? 32
-
-        leftPadding: 10
-        rightPadding: 10
-
-        topPadding: 0
-        bottomPadding: 0
-
-        readonly property color foreground:
-            !enabled
-            ? ui.disabledTextColor
-            : linkStyle
-              ? ui.accentColor
-              : ui.textColor
-
-        contentItem: RowLayout {
-            spacing: 7
-
-            Item {
-                visible: command.plusIcon
-
-                Layout.preferredWidth: 14
-                Layout.preferredHeight: 14
-
-                Rectangle {
-                    anchors.centerIn: parent
-
-                    width: 13
-                    height: 1.6
-
-                    radius: 0.8
-
-                    color: command.enabled
-                           ? command.ui.accentColor
-                           : command.ui.disabledTextColor
-                }
-
-                Rectangle {
-                    anchors.centerIn: parent
-
-                    width: 1.6
-                    height: 13
-
-                    radius: 0.8
-
-                    color: command.enabled
-                           ? command.ui.accentColor
-                           : command.ui.disabledTextColor
-                }
-            }
-
-            Label {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-
-                text: command.text
-                textFormat: Text.PlainText
-
-                color: command.foreground
-
-                font.pixelSize: command.ui.fontControl
-
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-
-                elide: Text.ElideRight
-            }
-
-            Chevron {
-                visible: command.menuIcon
-
-                Layout.preferredWidth: 12
-                Layout.preferredHeight: 12
-
-                stroke: command.foreground
-
-                expanded: true
-            }
-        }
-
-        background: Rectangle {
-            radius: command.ui.radiusSmall
-
-            color: {
-                if (!command.enabled) {
-                    return "transparent"
-                }
-
-                if (command.down || command.menuOpened) {
-                    return command.ui.pressedColor
-                }
-
-                if (command.hovered) {
-                    return command.ui.hoverColor
-                }
-
-                return "transparent"
-            }
-
-            border.width: command.visualFocus ? 2 : 0
-            border.color: command.ui.focusColor
-        }
-    }
-
-    component GroupCells: RowLayout {
-        id: cells
-
-        required property var ui
-
-        property var entry: null
-        property bool heading: false
-        property bool selected: false
-
-        spacing: 12
-
-        Label {
-            Layout.preferredWidth: Math.max(
-                120,
-                cells.width * 0.32
-            )
-
-            Layout.minimumWidth: 80
-            Layout.alignment: Qt.AlignVCenter
-
-            text: cells.heading
-                  ? "策略组"
-                  : cells.entry
-                    ? String(cells.entry.name)
-                    : ""
-
-            textFormat: Text.PlainText
-
-            color: cells.heading
-                   ? cells.ui.mutedColor
-                   : cells.ui.textColor
-
-            font.pixelSize: cells.heading
-                            ? cells.ui.fontTableHeader
-                            : cells.ui.fontTable
-
-            font.weight: cells.heading || cells.selected
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            elide: Text.ElideRight
-        }
-
-        Label {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 60
-            Layout.alignment: Qt.AlignVCenter
-
-            text: cells.heading
-                  ? "适用月份"
-                  : cells.ui.monthsText(cells.entry)
-
-            textFormat: Text.PlainText
-
-            color: cells.heading
-                   ? cells.ui.mutedColor
-                   : cells.ui.textColor
-
-            font.pixelSize: cells.heading
-                            ? cells.ui.fontTableHeader
-                            : cells.ui.fontTable
-
-            font.weight: cells.heading
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            elide: Text.ElideRight
-        }
-
-        Label {
-            Layout.preferredWidth: 72
-            Layout.alignment: Qt.AlignVCenter
-
-            text: cells.heading
-                  ? "时段数"
-                  : cells.ui.periodCountText(cells.entry)
-
-            textFormat: Text.PlainText
-
-            color: cells.heading
-                   ? cells.ui.mutedColor
-                   : cells.ui.textColor
-
-            font.pixelSize: cells.heading
-                            ? cells.ui.fontTableHeader
-                            : cells.ui.fontTable
-
-            font.weight: cells.heading
-                         ? Font.DemiBold
-                         : Font.Normal
-
-            horizontalAlignment: Text.AlignRight
-
-            elide: Text.ElideRight
-        }
-    }
 
     LgMenu {
         id: provinceMenu
@@ -973,7 +719,7 @@ StrategyWindow {
         }
 
         LgMenuItem {
-            text: "重命名省份"
+            text: qsTr("重命名省份")
 
             enabled: !!provinceMenu.province
                      && !root.importing
@@ -988,7 +734,7 @@ StrategyWindow {
         }
 
         LgMenuItem {
-            text: "编辑时段策略"
+            text: qsTr("编辑时段策略")
 
             enabled: !!provinceMenu.province
                      && !root.importing
@@ -1011,7 +757,7 @@ StrategyWindow {
         }
 
         LgMenuItem {
-            text: "删除省份"
+            text: qsTr("删除省份")
 
             enabled: !!provinceMenu.province
                      && !root.importing
@@ -1055,7 +801,7 @@ StrategyWindow {
         }
 
         LgMenuItem {
-            text: "编辑策略组"
+            text: qsTr("编辑策略组")
 
             enabled: !!groupMenu.province
                      && !root.importing
@@ -1094,7 +840,7 @@ StrategyWindow {
         }
 
         LgMenuItem {
-            text: "导入内置策略"
+            text: qsTr("导入内置策略")
 
             implicitHeight: 32
 
@@ -1106,8 +852,8 @@ StrategyWindow {
             ToolTip.delay: 500
 
             ToolTip.text:
-                "从内置数据库导入尚未配置的省份"
-                + "(32省分时电价+充放电策略)"
+                qsTr("从内置数据库导入尚未配置的省份")
+                + qsTr("(32省分时电价+充放电策略)")
 
             onTriggered: root.importBuiltin()
         }
@@ -1136,7 +882,7 @@ StrategyWindow {
                 CommandButton {
                     ui: root
 
-                    text: "策略管理"
+                    text: qsTr("策略管理")
 
                     linkStyle: !root.generatorMode
 
@@ -1146,7 +892,7 @@ StrategyWindow {
                 CommandButton {
                     ui: root
 
-                    text: "充放策略生成器"
+                    text: qsTr("充放策略生成器")
 
                     linkStyle: root.generatorMode
 
@@ -1164,7 +910,7 @@ StrategyWindow {
                 CommandButton {
                     ui: root
 
-                    text: "新建省份"
+                    text: qsTr("新建省份")
 
                     plusIcon: true
 
@@ -1176,7 +922,7 @@ StrategyWindow {
                 CommandButton {
                     ui: root
 
-                    text: "编辑省份"
+                    text: qsTr("编辑省份")
 
                     enabled: !!root.selectedProvince
                              && !root.importing
@@ -1191,7 +937,7 @@ StrategyWindow {
 
                     ui: root
 
-                    text: "更多"
+                    text: qsTr("更多")
 
                     menuIcon: true
                     menuOpened: provinceMenu.visible
@@ -1226,7 +972,7 @@ StrategyWindow {
 
                     ui: root
 
-                    text: "导入"
+                    text: qsTr("导入")
 
                     menuIcon: true
                     menuOpened: importMenu.visible
@@ -1258,7 +1004,7 @@ StrategyWindow {
                     }
 
                     Label {
-                        text: "正在导入..."
+                        text: qsTr("正在导入...")
 
                         color: root.mutedColor
 
@@ -1269,7 +1015,7 @@ StrategyWindow {
                 CommandButton {
                     ui: root
 
-                    text: "导出策略"
+                    text: qsTr("导出策略")
 
                     enabled: !root.importing
 
@@ -1285,7 +1031,7 @@ StrategyWindow {
                              && root.width >= 930
                              && !root.importing
 
-                    text: "选择省份后可编辑、重命名或删除"
+                    text: qsTr("选择省份后可编辑、重命名或删除")
 
                     color: root.tertiaryColor
 
@@ -1365,8 +1111,8 @@ StrategyWindow {
                         Layout.minimumWidth: 0
 
                         text:
-                            "内置策略仅作配置参考，请根据项目所在地、"
-                            + "适用政策和实际电价核对。"
+                            qsTr("内置策略仅作配置参考，请根据项目所在地、")
+                            + qsTr("适用政策和实际电价核对。")
 
                         color: root.textColor
 
@@ -1388,8 +1134,8 @@ StrategyWindow {
                         ui: root
 
                         text: root.policyExpanded
-                              ? "收起说明"
-                              : "查看说明"
+                              ? qsTr("收起说明")
+                              : qsTr("查看说明")
 
                         linkStyle: true
 
@@ -1437,7 +1183,7 @@ StrategyWindow {
                             policyDetailsView.width - 14
                         )
 
-                        text: "原程序说明（待业务核实）："
+                        text: qsTr("原程序说明（待业务核实）：")
                               + root.policyDetails
 
                         textFormat: Text.PlainText
@@ -1506,7 +1252,7 @@ StrategyWindow {
                             Layout.preferredHeight:
                                 root.skin.inputHeight ?? 32
 
-                            placeholderText: "搜索地区或策略..."
+                            placeholderText: qsTr("搜索地区或策略...")
 
                             selectByMouse: true
 
@@ -1601,7 +1347,7 @@ StrategyWindow {
 
                                 hoverEnabled: true
 
-                                Accessible.name: "清空搜索"
+                                Accessible.name: qsTr("清空搜索")
 
                                 contentItem: Item {
                                     Rectangle {
@@ -1674,7 +1420,7 @@ StrategyWindow {
                         Layout.rightMargin: 14
                         Layout.bottomMargin: 6
 
-                        text: "省份/策略组"
+                        text: qsTr("省份/策略组")
 
                         color: root.tertiaryColor
 
@@ -1992,11 +1738,11 @@ StrategyWindow {
                                             treeRow.isProvince
                                             ? text
                                             : text
-                                              + "\n适用月份："
+                                              + qsTr("\n适用月份：")
                                               + root.monthsText(
                                                   treeRow.modelData
                                               )
-                                              + "\n时段数："
+                                              + qsTr("\n时段数：")
                                               + root.periodCountText(
                                                   treeRow.modelData
                                               )
@@ -2032,8 +1778,8 @@ StrategyWindow {
                                 Layout.fillWidth: true
 
                                 text: root.searchText.length > 0
-                                      ? "未找到匹配的地区或策略"
-                                      : "暂无省份，请新建或导入内置策略"
+                                      ? qsTr("未找到匹配的地区或策略")
+                                      : qsTr("暂无省份，请新建或导入内置策略")
 
                                 color: root.mutedColor
 
@@ -2052,7 +1798,7 @@ StrategyWindow {
 
                                 ui: root
 
-                                text: "清空搜索"
+                                text: qsTr("清空搜索")
 
                                 linkStyle: true
 
@@ -2147,7 +1893,7 @@ StrategyWindow {
                     Label {
                         Layout.fillWidth: true
 
-                        text: "请选择省份"
+                        text: qsTr("请选择省份")
 
                         color: root.textColor
 
@@ -2161,7 +1907,7 @@ StrategyWindow {
                         Layout.fillWidth: true
 
                         text:
-                            "在左侧选择地区，查看策略组、适用月份及时段数。"
+                            qsTr("在左侧选择地区，查看策略组、适用月份及时段数。")
 
                         color: root.mutedColor
 
@@ -2232,7 +1978,7 @@ StrategyWindow {
                                         anchors.centerIn: parent
 
                                         text: root.selectedGroups.length
-                                              + " 个策略组"
+                                              + qsTr(" 个策略组")
 
                                         color: root.mutedColor
 
@@ -2247,7 +1993,7 @@ StrategyWindow {
                                 spacing: 12
 
                                 Label {
-                                    text: "来源：" + root.sourceText(currentRow)
+                                    text: qsTr("来源：") + root.sourceText(currentRow)
 
                                     color: root.mutedColor
 
@@ -2266,8 +2012,8 @@ StrategyWindow {
                                     Layout.minimumWidth: 0
 
                                     text: root.selectedGroups.length > 0
-                                          ? "适用月份：见各策略组"
-                                          : "适用月份：暂无策略组"
+                                          ? qsTr("适用月份：见各策略组")
+                                          : qsTr("适用月份：暂无策略组")
 
                                     color: root.mutedColor
 
@@ -2466,11 +2212,11 @@ StrategyWindow {
 
                                 ToolTip.text:
                                     String(groupRow.modelData.name)
-                                    + "\n适用月份："
+                                    + qsTr("\n适用月份：")
                                     + root.monthsText(
                                         groupRow.modelData
                                     )
-                                    + "\n时段数："
+                                    + qsTr("\n时段数：")
                                     + root.periodCountText(
                                         groupRow.modelData
                                     )
@@ -2487,7 +2233,7 @@ StrategyWindow {
                                 parent.width - 40
                             )
 
-                            text: "暂无策略组，请编辑省份添加策略组"
+                            text: qsTr("暂无策略组，请编辑省份添加策略组")
 
                             color: root.mutedColor
 
@@ -2531,7 +2277,7 @@ StrategyWindow {
                                 spacing: 10
 
                                 Label {
-                                    text: "策略详情"
+                                    text: qsTr("策略详情")
 
                                     color: root.textColor
 
@@ -2559,7 +2305,7 @@ StrategyWindow {
                                 CommandButton {
                                     ui: root
 
-                                    text: "编辑时段策略"
+                                    text: qsTr("编辑时段策略")
 
                                     linkStyle: true
 
@@ -2575,7 +2321,7 @@ StrategyWindow {
                             Label {
                                 Layout.fillWidth: true
 
-                                text: "24 小时时段预览"
+                                text: qsTr("24 小时时段预览")
 
                                 color: root.mutedColor
 
@@ -2606,15 +2352,15 @@ StrategyWindow {
                                     text: {
                                         if (root.selectedGroups.length
                                                 === 0) {
-                                            return "暂无可预览的策略组"
+                                            return qsTr("暂无可预览的策略组")
                                         }
 
                                         if (!root.selectedGroup) {
-                                            return "请选择策略组查看详情"
+                                            return qsTr("请选择策略组查看详情")
                                         }
 
-                                        return "当前列表未提供时段起止时间，"
-                                            + "请通过编辑时段策略查看。"
+                                        return qsTr("当前列表未提供时段起止时间，")
+                                            + qsTr("请通过编辑时段策略查看。")
                                     }
 
                                     color: root.mutedColor
@@ -2638,7 +2384,7 @@ StrategyWindow {
                                 spacing: 14
 
                                 Label {
-                                    text: "明细表"
+                                    text: qsTr("明细表")
 
                                     color: root.mutedColor
 
@@ -2659,11 +2405,11 @@ StrategyWindow {
                                     Layout.minimumWidth: 0
 
                                     text: root.selectedGroup
-                                          ? "适用月份："
+                                          ? qsTr("适用月份：")
                                             + root.monthsText(
                                                 root.selectedGroup
                                             )
-                                          : "未选择策略组"
+                                          : qsTr("未选择策略组")
 
                                     textFormat: Text.PlainText
 
@@ -2679,7 +2425,7 @@ StrategyWindow {
                                 Label {
                                     visible: !!root.selectedGroup
 
-                                    text: "时段数："
+                                    text: qsTr("时段数：")
                                           + root.periodCountText(
                                               root.selectedGroup
                                           )
@@ -2756,7 +2502,7 @@ StrategyWindow {
                     Layout.preferredHeight:
                         root.skin.primaryHeight ?? 36
 
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: root.close()
                 }
@@ -2769,7 +2515,7 @@ StrategyWindow {
                     Layout.preferredHeight:
                         root.skin.primaryHeight ?? 36
 
-                    text: "确定"
+                    text: qsTr("确定")
 
                     kind: "primary"
 

@@ -175,7 +175,7 @@ def select_segments(
 
 def unique_labels(labels: list[str]) -> list[str]:
     count = Counter(labels)
-    seen = Counter()
+    seen: Counter[str] = Counter()
     result = []
 
     for label in labels:
@@ -189,7 +189,10 @@ def unique_labels(labels: list[str]) -> list[str]:
 
 
 def combined_factor(dod: int, efficiency: int) -> float:
-    return dod / 100.0 * (efficiency / 100.0)
+    # v3.2.31fix：口径共存 —— 系统效率按「往返 RTE（默认，单边=sqrt(eff)）」或旧「单次因子」
+    # 由 app_settings.eff_convention 切换；可搬 = 容量 × DOD × 单边。
+    from core.advanced_params import one_way_from_system
+    return dod / 100.0 * one_way_from_system(max(efficiency, 0.0) / 100.0)
 
 
 def effective_days(target: int, available: int) -> int:

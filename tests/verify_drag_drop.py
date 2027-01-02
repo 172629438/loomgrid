@@ -19,7 +19,6 @@
 
 跑法：python tests/verify_drag_drop.py
 """
-import importlib.util
 import os
 import sys
 import tempfile

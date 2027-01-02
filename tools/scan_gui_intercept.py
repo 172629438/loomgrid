@@ -117,11 +117,11 @@ def check_f(tree, src, lines):
             body = ast.get_source_segment(src, node) or ""
             if re.search(r"Qt\.Key_Tab|Key_Tab", body):
                 out["tab_eaten"].append((node.lineno, node.name))
-    for i, l in enumerate(lines):
-        if "setFocusPolicy" in l:
-            out["focus_policy"].append((i + 1, l.strip()[:90]))
-        if "setTabOrder" in l:
-            out["set_tab_order"].append((i + 1, l.strip()[:90]))
+    for i, ln in enumerate(lines):
+        if "setFocusPolicy" in ln:
+            out["focus_policy"].append((i + 1, ln.strip()[:90]))
+        if "setTabOrder" in ln:
+            out["set_tab_order"].append((i + 1, ln.strip()[:90]))
     return out
 
 
@@ -192,15 +192,16 @@ def main(argv):
     print(f"目标: {path}")
     print(f"行数: {len(lines)}\n")
 
-    run = lambda k: (only is None or only == k)
+    def run(k):
+        return only is None or only == k
 
     if run("A"):
         print("=" * 72)
         print("A. 铺满父控件的子控件（装饰层可能吞掉交互）")
         print("=" * 72)
         pts = check_a(tree, src, lines)
-        transparent = [i + 1 for i, l in enumerate(lines)
-                       if "WA_TransparentForMouseEvents" in l]
+        transparent = [i + 1 for i, ln in enumerate(lines)
+                       if "WA_TransparentForMouseEvents" in ln]
         for ln, seg in pts:
             near = [t for t in transparent if abs(t - ln) < 40]
             mark = "已穿透" if near else "**未穿透**"

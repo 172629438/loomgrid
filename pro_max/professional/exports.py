@@ -46,7 +46,7 @@ def _space_rows(
             "放电_(未配置放电时段)",
         ]
 
-    rows = [
+    rows: list[list[Any]] = [
         ["月份", *labels, "月最小值(kWh)"]
     ]
 
@@ -127,7 +127,7 @@ def export_report(
     if path.suffix.lower() != ".csv":
         raise ValueError("专业分析报告仅支持 CSV / XLSX")
 
-    rows = [
+    rows: list[list[Any]] = [
         ["LoomGrid Pro Max - 专业分析报告"],
         ["模式", model.options.mode],
         ["省份", model.province or "无"],

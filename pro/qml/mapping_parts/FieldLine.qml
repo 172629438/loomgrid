@@ -77,7 +77,7 @@ Rectangle {
             Layout.maximumWidth: 36
 
             text: fieldLine.heading
-                  ? "序号"
+                  ? qsTr("序号")
                   : host.plainValue(
                         fieldLine.sourceRow.number !== undefined
                         && fieldLine.sourceRow.number !== null
@@ -116,7 +116,7 @@ Rectangle {
 
                 visible: fieldLine.heading
 
-                text: "选择"
+                text: qsTr("选择")
                 color: theme.textSecondary
 
                 font.pixelSize: theme.fTableHeader
@@ -140,7 +140,7 @@ Rectangle {
                 palette.highlightedText: theme.onAccent
 
                 Accessible.name:
-                    "选择负荷列 " + fieldLine.columnName
+                    qsTr("选择负荷列 ") + fieldLine.columnName
 
                 onToggled: {
                     if (!fieldLine.valid || !host.editable)
@@ -163,7 +163,7 @@ Rectangle {
             Layout.maximumWidth: fieldLine.nameWidth
 
             text: fieldLine.heading
-                  ? "列名"
+                  ? qsTr("列名")
                   : fieldLine.columnName
 
             color: fieldLine.heading
@@ -197,7 +197,7 @@ Rectangle {
                 Layout.preferredWidth: 70
 
                 text: fieldLine.heading
-                      ? "用途"
+                      ? qsTr("用途")
                       : host.roleText(fieldLine.columnName)
 
                 color: fieldLine.heading
@@ -227,7 +227,7 @@ Rectangle {
                 visible: !fieldLine.heading
                          && fieldLine.autoAssigned
 
-                text: "自动识别"
+                text: qsTr("自动识别")
                 color: theme.textTertiary
 
                 font.pixelSize: theme.fCaption
@@ -245,7 +245,7 @@ Rectangle {
             Layout.maximumWidth: fieldLine.typeWidth
 
             text: fieldLine.heading
-                  ? "推断类型"
+                  ? qsTr("推断类型")
                   : host.plainValue(fieldLine.sourceRow.dtype)
 
             color: theme.textSecondary
@@ -275,7 +275,7 @@ Rectangle {
                 Layout.preferredWidth: 90
 
                 text: fieldLine.heading
-                      ? "样例 " + (index + 1)
+                      ? qsTr("样例 ") + (index + 1)
                       : host.sampleValue(
                             fieldLine.sourceRow,
                             index
@@ -307,9 +307,9 @@ Rectangle {
                 ToolTip.delay: 500
 
                 ToolTip.text:
-                    "工作表第 "
+                    qsTr("工作表第 ")
                     + (host.headerRow + index + 1)
-                    + " 行"
+                    + qsTr(" 行")
             }
         }
     }
@@ -369,7 +369,7 @@ Rectangle {
 
     ToolTip.text:
         host.sampleTip(columnName, sourceRow)
-        + "\n用途："
+        + qsTr("\n用途：")
         + host.roleText(columnName)
-        + (autoAssigned ? "（自动识别）" : "")
+        + (autoAssigned ? qsTr("（自动识别）") : "")
 }

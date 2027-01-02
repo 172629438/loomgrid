@@ -38,7 +38,7 @@ def test_fit_predict_reports_holdout_metrics(monkeypatch):
         return {'naive': np.full(horizon, 999.0)}, {'naive': 0.0}, {}
 
     monkeypatch.setattr(eng, '_fit_candidates', fake_fit)
-    monkeypatch.setattr(eng, '_holiday_adjustment', lambda x: (x, None))
+    monkeypatch.setattr(eng, '_holiday_adjustment', lambda x, *a: (x, None))
     res = eng.fit_predict(loads)
 
     assert len(calls) == 2, calls
@@ -221,7 +221,7 @@ def test_api_satisfied_days_does_not_treat_missing_side_as_satisfied():
 
     client = TestClient(app)
     sid = 'v041sd-' + uuid.uuid4().hex
-    n_days, n_points = 2, 24
+    n_points = 24
     time_labels = [f'{i:02d}:00' for i in range(n_points)]
     date_labels = ['2026-01-01', '2026-01-02']
     cap = 800.0
@@ -297,7 +297,6 @@ def test_api_satisfied_days_old_inf_bug_reproduced():
 
 
 def test_export_midwide_does_not_overwrite(tmp_path):
-    from types import SimpleNamespace
     from services.export import export_midwide
     from core.models import GroupSummary
     s1 = GroupSummary('f.xlsx', 'S1', 'A', '2026-01', 1, 2, 1.0, 2.0, {})

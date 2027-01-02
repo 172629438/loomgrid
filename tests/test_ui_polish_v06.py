@@ -148,9 +148,9 @@ def test_button_feedback_contract():
     lgbutton = _read('qml_kit', 'LgButton.qml')
     assert 'theme.pressShift' in lgbutton and 'focusRingWidth' in lgbutton
     assert 'scale: enabled && down' not in lgbutton
-    wb = _read('pro_max', 'qml', 'Main.qml')
-    assert 'component WorkButton: Button' in wb and 'theme.pressShift' in wb
-    assert 'scale: enabled && down' not in wb
+    wb = _read('pro_max', 'qml', 'main_parts', 'WorkButton.qml')   # 2026-12-31 抽到 main_parts/
+    assert 'theme.pressShift' in wb and 'scale: enabled && down' not in wb
+    assert 'import "main_parts"' in _read('pro_max', 'qml', 'Main.qml')
     aux = _read('pro_max', 'qml', 'auxiliary', 'AuxiliaryWindow.qml')
     assert 'theme.pressShift' in aux and 'scale: enabled && down' not in aux
     pv = _surface('pro', 'qml', 'PreviewDialog.qml')
@@ -178,7 +178,7 @@ def test_page_and_tab_switches_are_tweened():
     assert 'opacity: tab.checked ? 1 : 0' in pw
     mp = _read('pro_max', 'qml', 'MappingDialog.qml')
     assert 'workspaceReveal' in mp
-    pv = _read('pro', 'qml', 'PreviewDialog.qml')
+    pv = _surface('pro', 'qml', 'PreviewDialog.qml')   # 含 preview_parts（KeySurface）
     assert 'inspectionTabs.currentIndex' in pv and 'visible: opacity > 0.01' in pv
 
 

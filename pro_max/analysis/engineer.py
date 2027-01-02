@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import logging
 
 import numpy as np
@@ -72,7 +74,7 @@ class EnergyStorageEngineer:
                 if date_labels is not None else None
             )
 
-            report = {
+            report: dict[str, Any] = {
                 "data_profile": {
                     "n_days": n_days,
                     "n_points": n_points,
@@ -145,6 +147,9 @@ class EnergyStorageEngineer:
             tariff_info = cls._tariff(
                 report, province, month, api
             )
+            # v3.2.31fix: 硬过期门禁标志本地保存——_tariff 写的 economics/risks 随后会被
+            # 第 10 步 _economics 覆盖、第 11 步 _risks 整表重建，门禁原来完全失效。
+            hard_stale = bool(report.get("tariff", {}).get("hard_stale"))
 
             # 8. 充放电空间。
             if periods and times:
@@ -170,7 +175,7 @@ class EnergyStorageEngineer:
             )
 
             # 10. 套利经济性。
-            if province and tariff_info:
+            if province and tariff_info and not hard_stale:
                 cls._economics(
                     report,
                     tariff_info,
@@ -190,9 +195,15 @@ class EnergyStorageEngineer:
                 transformer_capacity,
                 api,
             )
+            if hard_stale:
+                report["risks"].insert(
+                    0,
+                    "🔴 电价数据库已严重过期: "
+                    + str(report.get("tariff", {}).get("stale_warning", ""))[:80],
+                )
 
             # 11.5. 需求响应补贴。
-            if province and power > 0:
+            if province and power > 0 and not hard_stale:
                 dr = api.estimate_dr_revenue(
                     power,
                     duration,
@@ -220,6 +231,12 @@ class EnergyStorageEngineer:
                     economics["payback_years"] = round(
                         economics["est_cost"]
                         / max(economics["annual_revenue"], 1),
+                        1,
+                    )
+                    # v3.2.31fix: 加 DR 后 ROI 也要同步重算（原 roi_est 停在未含 DR 的值）。
+                    economics["roi_est"] = round(
+                        economics["annual_revenue"]
+                        / economics["est_cost"] * 100,
                         1,
                     )
 
@@ -383,6 +400,8 @@ class EnergyStorageEngineer:
                 report["risks"].append(
                     f"⚠ 电价数据库可能过期: {message[:60]}..."
                 )
+
+            report["tariff"]["hard_stale"] = bool(hard_stale)
 
         return info
 
@@ -832,15 +851,19 @@ class EnergyStorageEngineer:
         if not n_power or not n_duration:
             return {"error": "功率范围和时长范围不能为空"}
 
-        revenue = np.zeros(
+        revenue: Any = np.zeros(
             (n_power, n_duration),
             dtype=np.float64,
         )
         payback = np.zeros_like(revenue)
+        # v3.2.31fix: force_capacity_kwh 是铭牌容量，duration 是「可用时长」。
+        # 原 capacity = power*duration 少放一次 DoD（50kW×2h 扫 100，自动推荐 110）。
+        _dod = float((api or DEFAULT_API).BESS_DOD_DEFAULT) or 0.9
 
         for i, power in enumerate(power_range):
             for j, duration in enumerate(duration_range):
-                capacity = power * duration
+                usable_capacity = round(power * duration, -1)
+                capacity = round(usable_capacity / _dod, -1)
 
                 result = cls.diagnose(
                     load_array,
@@ -878,9 +901,9 @@ class EnergyStorageEngineer:
         )
 
         best_power = power_range[best_idx[0]]
-        best_capacity = int(
-            best_power * duration_range[best_idx[1]]
-        )
+        best_capacity = int(round(
+            round(best_power * duration_range[best_idx[1]], -1) / _dod, -1
+        ))
 
         return {
             "power_kw": power_range,

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import "../../qml_kit"
 
 LgTextField {
+    Accessible.name: qsTr("数值输入")
     id: root
 
     property real value: 0

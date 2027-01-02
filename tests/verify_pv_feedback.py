@@ -15,7 +15,6 @@
 
 跑法：python tests/verify_pv_feedback.py
 """
-import io
 import os
 import sys
 

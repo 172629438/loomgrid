@@ -7,7 +7,6 @@ AppBridge 的状态；新 Runner 的信号照常生效。
 """
 from __future__ import annotations
 
-import sys
 import unittest
 
 from PySide6.QtCore import QObject, Signal

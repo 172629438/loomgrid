@@ -34,9 +34,9 @@ Dialog {
     // 主工作区取景源：由 Main.qml 注入；空时退化为纯玻璃渐变。
     property Item backdropSource: null
 
-    title: kind === "mapping" ? "配置字段映射 · 阶段 1/4"
-         : kind === "preview" ? "预览与参数 · 阶段 4/4"
-         : "导出确认 · 生成前的清单"
+    title: kind === "mapping" ? qsTr("配置字段映射 · 阶段 1/4")
+         : kind === "preview" ? qsTr("预览与参数 · 阶段 4/4")
+         : qsTr("导出确认 · 生成前的清单")
 
     background: Item {
         id: glassBack
@@ -158,10 +158,10 @@ Dialog {
     function addGroup(index, summary) {
         groups.append({
             "originalIndex": index,
-            "titleText": (summary.asset_value || "未命名")
+            "titleText": (summary.asset_value || qsTr("未命名"))
                          + " · " + (summary.month_str || ""),
-            "detailText": (summary.date_count || 0) + " 天 × "
-                          + (summary.time_points || 0) + " 点",
+            "detailText": (summary.date_count || 0) + qsTr(" 天 × ")
+                          + (summary.time_points || 0) + qsTr(" 点"),
             "included": true
         })
     }
@@ -262,7 +262,7 @@ Dialog {
         var mult = Number(multField.text)
 
         if (!isFinite(mult) || mult <= 0) {
-            validationError = "倍率必须是有效的正数。"
+            validationError = qsTr("倍率必须是有效的正数。")
             return
         }
 
@@ -299,7 +299,7 @@ Dialog {
 
             if (!sheets.length || !dateCombo.currentText
                     || !loadColumns.length) {
-                validationError = "请选择工作表、日期列及有效负荷列。"
+                validationError = qsTr("请选择工作表、日期列及有效负荷列。")
                 return
             }
 
@@ -325,7 +325,7 @@ Dialog {
         var indices = selectedIndices()
 
         if (!indices.length) {
-            validationError = "请至少选择一个分组。"
+            validationError = qsTr("请至少选择一个分组。")
             return
         }
 
@@ -333,7 +333,7 @@ Dialog {
             var multiplier = Number(multField.text)
 
             if (!isFinite(multiplier) || multiplier <= 0) {
-                validationError = "倍率必须是有效的正数。"
+                validationError = qsTr("倍率必须是有效的正数。")
                 return
             }
 
@@ -387,7 +387,7 @@ Dialog {
 
                 text: root.kind === "mapping"
                       ? root.payload.file_name || ""
-                      : groups.count + " 个分组"
+                      : groups.count + qsTr(" 个分组")
 
                 textFormat: Text.PlainText
                 color: theme.textSecondary
@@ -397,7 +397,7 @@ Dialog {
 
             Text {
                 text: root.kind === "mapping"
-                      ? root.columns.length + " 列" : ""
+                      ? root.columns.length + qsTr(" 列") : ""
 
                 color: theme.textTertiary
                 font.pixelSize: theme.fs2
@@ -413,9 +413,10 @@ Dialog {
             RowLayout {
                 Layout.fillWidth: true
 
-                Label { text: "工作表" }
+                Label { text: qsTr("工作表") }
 
                 LgCombo {
+                    Accessible.name: qsTr("工作表")
                     id: sheetCombo
                     Layout.preferredWidth: 240
                     model: root.sheets
@@ -430,7 +431,7 @@ Dialog {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "智能识别"
+                    text: qsTr("智能识别")
                     onClicked: root.loadSheet(root.sheetIndex, false)
                 }
             }
@@ -438,25 +439,25 @@ Dialog {
             RowLayout {
                 Layout.fillWidth: true
 
-                Label { text: "数据格式" }
+                Label { text: qsTr("数据格式") }
 
                 LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtLong
-                    text: "长表"
+                    text: qsTr("长表")
                     checked: true
                 }
 
                 LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtWide
-                    text: "宽表（多列时刻）"
+                    text: qsTr("宽表（多列时刻）")
                 }
 
                 LgRadio {
                     implicitHeight: theme.ctlSm
                     id: fmtAcc
-                    text: "示数表（自动差分）"
+                    text: qsTr("示数表（自动差分）")
                 }
             }
 
@@ -466,36 +467,40 @@ Dialog {
                 rowSpacing: 12
                 columnSpacing: 12
 
-                Label { text: "日期列" }
+                Label { text: qsTr("日期列") }
 
                 LgCombo {
+                    Accessible.name: qsTr("日期列")
                     id: dateCombo
                     model: root.columns
                     Layout.fillWidth: true
                 }
 
-                Label { text: "时间列" }
+                Label { text: qsTr("时间列") }
 
                 LgCombo {
+                    Accessible.name: qsTr("时间列")
                     id: timeCombo
                     model: root.optionalColumns
                     Layout.fillWidth: true
                 }
 
-                Label { text: "资产列" }
+                Label { text: qsTr("资产列") }
 
                 LgCombo {
+                    Accessible.name: qsTr("资产列")
                     id: assetCombo
                     model: root.optionalColumns
                     Layout.fillWidth: true
                 }
 
                 Label {
-                    text: "负荷列"
+                    text: qsTr("负荷列")
                     visible: fmtLong.checked
                 }
 
                 LgCombo {
+                    Accessible.name: qsTr("负荷列")
                     id: loadCombo
                     model: root.columns
                     Layout.fillWidth: true
@@ -546,14 +551,14 @@ Dialog {
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: allSheets
-                    text: "应用到所有工作表"
+                    text: qsTr("应用到所有工作表")
                     enabled: root.sheets.length > 1
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: allFiles
-                    text: "应用到所有文件"
+                    text: qsTr("应用到所有文件")
                     enabled: app.files.length > 1
                 }
             }
@@ -617,6 +622,7 @@ Dialog {
                             anchors.rightMargin: 6
 
                             LgCheck {
+                                Accessible.name: qsTr("包含该分组")
                                 implicitHeight: theme.ctlSm
                                 checked: groupRow.included
 
@@ -660,9 +666,10 @@ Dialog {
                 RowLayout {
                     Layout.fillWidth: true
 
-                    Label { text: "全局倍率" }
+                    Label { text: qsTr("全局倍率") }
 
                     LgTextField {
+                        Accessible.name: qsTr("全局倍率")
                         id: multField
                         Layout.preferredWidth: 110
                         text: "1"
@@ -680,7 +687,7 @@ Dialog {
 
                     LgButton {
                         implicitHeight: theme.ctlMd
-                        text: "刷新预览"
+                        text: qsTr("刷新预览")
                         onClicked: root.refreshPreview()
                     }
                 }
@@ -692,34 +699,35 @@ Dialog {
                     LgCheck {
                         implicitHeight: theme.ctlSm
                         id: dailyBox
-                        text: "显示每日曲线"
+                        text: qsTr("显示每日曲线")
                         checked: true
                     }
 
                     LgCheck {
                         implicitHeight: theme.ctlSm
                         id: avgBox
-                        text: "显示日均线"
+                        text: qsTr("显示日均线")
                         checked: true
                     }
 
                     LgCheck {
                         implicitHeight: theme.ctlSm
                         id: maxBox
-                        text: "显示最大需量"
+                        text: qsTr("显示最大需量")
                     }
 
                     LgCheck {
                         implicitHeight: theme.ctlSm
                         id: darkBox
-                        text: "暗色图表"
+                        text: qsTr("暗色图表")
                     }
                 }
 
                 RowLayout {
-                    Label { text: "高亮模式" }
+                    Label { text: qsTr("高亮模式") }
 
                     LgCombo {
+                        Accessible.name: qsTr("高亮模式")
                         id: highlightCombo
                         model: ["none", "weekend", "holiday", "grouped"]
                     }
@@ -746,7 +754,7 @@ Dialog {
                         visible: !root.previewSource.length
 
                         text: groups.count
-                              ? "预览图载入中…" : "没有可预览的分组"
+                              ? qsTr("预览图载入中…") : qsTr("没有可预览的分组")
 
                         color: theme.textTertiary
                     }
@@ -767,14 +775,14 @@ Dialog {
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "跳过此文件"
+                text: qsTr("跳过此文件")
                 visible: root.kind === "mapping"
                 onClicked: root.send({"skip": true})
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "全选"
+                text: qsTr("全选")
                 visible: root.kind !== "mapping"
 
                 onClicked: {
@@ -785,7 +793,7 @@ Dialog {
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "取消全选"
+                text: qsTr("取消全选")
                 visible: root.kind !== "mapping"
 
                 onClicked: {
@@ -798,15 +806,15 @@ Dialog {
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "取消"
+                text: qsTr("取消")
                 onClicked: root.cancelCurrent()
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: root.kind === "mapping" ? "确定"
-                    : root.kind === "preview" ? "确定并继续"
-                    : "确认生成"
+                text: root.kind === "mapping" ? qsTr("确定")
+                    : root.kind === "preview" ? qsTr("确定并继续")
+                    : qsTr("确认生成")
 
                 highlighted: true
                 onClicked: root.submit()

@@ -11,7 +11,6 @@
 这条不验，打包出来的 exe 遇到真实 Excel 可能就挂。
 """
 
-import io
 import os
 import socket
 import subprocess

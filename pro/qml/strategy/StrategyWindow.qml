@@ -408,7 +408,7 @@ ApplicationWindow {
         if (result.ok)
             return true
 
-        alert(result.title || "错误", result.error || "操作失败")
+        alert(result.title || qsTr("错误"), result.error || qsTr("操作失败"))
 
         return false
     }
@@ -417,7 +417,7 @@ ApplicationWindow {
     // 原三参数调用保持“是 / 否”的确认行为。
     function ask(message, yesCallback, noCallback, destructive) {
         messageBox.kind = destructive ? "delete" : "confirm"
-        messageBox.title = destructive ? "删除省份" : "确认"
+        messageBox.title = destructive ? qsTr("删除省份") : qsTr("确认")
 
         messageBox.message = message
         messageBox.yesCallback = yesCallback
@@ -594,7 +594,7 @@ ApplicationWindow {
 
                     visible: !messageBox.isAlert
 
-                    text: messageBox.isConfirm ? "否" : "取消"
+                    text: messageBox.isConfirm ? qsTr("否") : qsTr("取消")
 
                     onClicked: messageBox.reject()
                 }
@@ -606,8 +606,8 @@ ApplicationWindow {
                     Layout.preferredHeight: theme.primaryHeight
 
                     text: messageBox.isDelete
-                          ? "删除"
-                          : messageBox.isConfirm ? "是" : "确定"
+                          ? qsTr("删除")
+                          : messageBox.isConfirm ? qsTr("是") : qsTr("确定")
 
                     variant: messageBox.isDelete
                              ? "danger" : "primary"

@@ -608,9 +608,9 @@ def test_economics_efficiency_vat_and_dr(load, api):
         1,
     )
 
-    # 原 roi_est 在 DR 叠加前计算。
+    # v3.2.31fix: DR 叠加后 roi_est 同步重算（原停在未含 DR 的值，与 annual_revenue 对不上）。
     assert economics["roi_est"] == round(
-        annual / investment * 100,
+        economics["annual_revenue"] / economics["est_cost"] * 100,
         1,
     )
 
@@ -736,7 +736,8 @@ def test_sweep_default_shape(load, api):
     assert np.all(result["payback_matrix"] == 99)
 
     assert result["best_power"] == 50
-    assert result["best_capacity"] == 50
+    # v3.2.31fix: sweep 的 capacity 按铭牌容量算（power*duration/dod，与 _recommend 同口径）。
+    assert result["best_capacity"] == 60
 
 
 def test_sweep_empty_range(load, api):
@@ -823,10 +824,12 @@ def test_finance_engine_payback_interpolation():
     )
 
 
-def test_finance_engine_irr_bounds():
+def test_finance_engine_irr_not_capped_at_99():
+    # v3.2.31fix: 不再把 IRR 上限截到 99%（原 100/1000 的高收益被压成 99%）。
     value = FinanceEngine.irr(100, 1000)
 
-    assert -99.0 <= value <= 99.0
+    assert value > 99.0
+    assert value == 1000.0
 
 
 def test_general_finance_non_positive_cashflow():

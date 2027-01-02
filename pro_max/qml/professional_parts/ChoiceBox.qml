@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import "../../../qml_kit"
 
 LgCombo {
+    Accessible.name: displayText.length > 0 ? displayText : qsTr("选项")
     id: choice
 
     implicitHeight: theme.inputHeight

@@ -370,7 +370,7 @@ class GroupDraft:
             # 保留生成器写入的可选电价时段标注（旧编辑器没有这一列，不能丢）。
             previous = self.periods[index]
             if "price_type" in previous:
-                period["price_type"] = previous["price_type"]
+                period["price_type"] = previous["price_type"]  # type: ignore[typeddict-item]
             candidate[index] = period
 
         ok, message = self.rules.validate(candidate)
@@ -786,6 +786,12 @@ class StrategyService:
 
         return name
 
+    def _materialize(self, province: str) -> None:
+        """把内置省份物化为可写副本（Config 子类/测试替身没有该方法时静默跳过）。"""
+        fn = getattr(self.cfg, "materialize_province", None)
+        if callable(fn):
+            fn(province)
+
     def rename_province(
         self,
         old_name: str,
@@ -801,13 +807,17 @@ class StrategyService:
         if name == old_name:
             return old_name
 
-        success, error = self.cfg.rename_province(
-            old_name,
-            name,
-        )
+        # v3.2.31fix: Config.rename_province 返回 bool（部分测试替身返回 (ok, error) 元组），
+        # 原实现直接解包 bool → TypeError，重命名 100% 失败。
+        self._materialize(old_name)
+        result = self.cfg.rename_province(old_name, name)
+        if isinstance(result, tuple):
+            success, error = result
+        else:
+            success, error = bool(result), ""
 
         if not success:
-            raise StrategyError("重命名失败", str(error))
+            raise StrategyError("重命名失败", str(error) or "省份不存在或重名")
 
         return name
 
@@ -822,6 +832,8 @@ class StrategyService:
     def delete_group(self, province: str, name: str) -> None:
         self.require_province(province)
 
+        # v3.2.31fix: 内置省份尚未物化时 delete_group 恒返回 False；先物化再删。
+        self._materialize(province)
         self._check_write(
             self.cfg.delete_group(province, name),
             "删除策略组失败",
@@ -857,6 +869,8 @@ class StrategyService:
         if target is None:
 
             def save_callback(name, months, periods):
+                # v3.2.31fix: 内置省份从未物化 → add_group 恒失败。保存前先物化。
+                self._materialize(province)
                 return self.cfg.add_group(
                     province,
                     name,
@@ -868,6 +882,7 @@ class StrategyService:
             original_name = group_name
 
             def save_callback(name, months, periods):
+                self._materialize(province)
                 return self.cfg.update_group(
                     province,
                     original_name,
@@ -920,8 +935,8 @@ class StrategyService:
             if _province_name_key(province) in existing_norm:
                 skipped += 1
                 continue
-            existing_norm.add(_province_name_key(province))
 
+            added_province = False
             try:
                 groups = builtin_groups(
                     province,
@@ -933,6 +948,7 @@ class StrategyService:
                     self.cfg.add_province(province),
                     "新建省份失败",
                 )
+                added_province = True
 
                 # C15 来源标记：导入的省份记 imported，tree() 据此显示「已导入」
                 raw_entry = (getattr(self.cfg, "cfg", {}) or {})
@@ -955,10 +971,17 @@ class StrategyService:
                         )
 
             except Exception as exc:
-                # 不覆盖、不删除原有省份，也不谎报失败为成功。
+                # v3.2.31fix: 中途失败回滚本次新建的省份（原半导入后下次因同名被跳过，
+                # 永久留半套策略组）。只删这次新建的，绝不删原有省份。
+                if added_province:
+                    try:
+                        self.cfg.delete_province(province)
+                    except Exception as rollback_exc:
+                        failures.append(f"{province}: 回滚失败 {rollback_exc}")
                 failures.append(f"{province}: {exc}")
                 continue
 
+            existing_norm.add(_province_name_key(province))
             imported += 1
 
         if imported:

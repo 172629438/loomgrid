@@ -14,7 +14,6 @@ import shutil
 import sys
 import threading
 
-import numpy as np
 import pandas as pd
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

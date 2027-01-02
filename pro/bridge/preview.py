@@ -389,7 +389,7 @@ class PreviewBridge(QObject):
     def installText(self):
         return self._install_text
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def geometryState(self):
         store = self._geometry
 
@@ -414,7 +414,7 @@ class PreviewBridge(QObject):
 
         self._geometry.sync()
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def view(self):
         s = self.session
 

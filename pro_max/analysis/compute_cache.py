@@ -17,6 +17,8 @@ import threading
 
 import numpy as np
 
+from core.advanced_params import get_param
+
 # ── MILP 结果缓存 ──
 _milp_cache: dict = {}
 MILP_CACHE_MAX = 32
@@ -45,7 +47,8 @@ def _get_or_compute(cache_key: str, stage: str, compute_fn, force: bool = False)
         return _compute_cache[cache_key][stage]
     result = compute_fn()
     if cache_key not in _compute_cache:
-        if len(_compute_cache) >= COMPUTE_CACHE_MAX:
+        # v3.2.31fix: 高级模式可自定义缓存条数（默认 64）。
+        if len(_compute_cache) >= int(get_param("COMPUTE_CACHE_MAX")):
             _compute_cache.pop(next(iter(_compute_cache)))
         _compute_cache[cache_key] = {}
     _compute_cache[cache_key][stage] = result
@@ -99,8 +102,11 @@ def _milp_api():
     return algo("milp")
 
 
-def _run_milp_with_timeout(df, config, timeout_s=MILP_TIMEOUT_S, *, dt=None):
+def _run_milp_with_timeout(df, config, timeout_s=None, *, dt=None):
     """带超时的 MILP 求解：子线程求解，主线程等待，超时返回 timeout 状态。"""
+    # v3.2.31fix: 超时默认值改在调用时解析（高级模式 MILP_TIMEOUT_S，缺省 60s）。
+    if timeout_s is None:
+        timeout_s = float(get_param("MILP_TIMEOUT_S"))
     m = _milp_api()
     result_holder = []
     exception_holder = []
@@ -131,7 +137,7 @@ def _cached_milp_solve(df, config, *, dt=None):
         hit = copy.copy(cached)
         hit.solve_time_s = 0.0  # 缓存命中，耗时标记为 0
         return hit
-    if len(_milp_cache) >= MILP_CACHE_MAX:
+    if len(_milp_cache) >= int(get_param("MILP_CACHE_MAX")):
         _milp_cache.pop(next(iter(_milp_cache)))
     result = _run_milp_with_timeout(df, config, dt=dt)
     if result.status in ("optimal", "feasible"):

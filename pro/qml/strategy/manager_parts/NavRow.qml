@@ -83,7 +83,7 @@ Basic.ItemDelegate {
         hoverEnabled: true
         focusPolicy: Qt.NoFocus
 
-        Accessible.name: navRow.expanded ? "折叠" : "展开"
+        Accessible.name: navRow.expanded ? qsTr("折叠") : qsTr("展开")
 
         background: Rectangle {
             radius: theme.radiusCtl

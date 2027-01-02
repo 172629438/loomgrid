@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../qml_kit"
+import "preview_chart_parts"
 
 Rectangle {
     id: root
@@ -37,10 +38,10 @@ Rectangle {
         String(b.chartMessage || "")
 
     readonly property bool renderingMessage:
-        message.indexOf("正在") === 0
+        message.indexOf(qsTr("正在")) === 0
 
     readonly property bool renderFailed:
-        message.indexOf("渲染错误") === 0
+        message.indexOf(qsTr("渲染错误")) === 0
 
     // 请求地址与桥接层的瞬时空地址分离。
     // 在后台切换分组、重采样或重新渲染时保留上一张图。
@@ -122,148 +123,8 @@ Rectangle {
     clip: true
 
     // 独立工具按钮，避免 Basic 默认 highlighted 颜色不明确。
-    component ChartButton: Button {
-        id: control
 
-        property bool selected: false
-        property string tip: ""
 
-        hoverEnabled: true
-
-        implicitHeight: 30
-
-        implicitWidth: Math.max(
-            30,
-            contentItem.implicitWidth + leftPadding + rightPadding
-        )
-
-        leftPadding: 9
-        rightPadding: 9
-        topPadding: 0
-        bottomPadding: 0
-
-        font.pixelSize: theme.fControl
-        font.bold: selected
-
-        Accessible.name: text
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: {
-                if (!control.enabled)
-                    return theme.transparent
-
-                if (control.down)
-                    return theme.surfacePressed
-
-                if (control.selected)
-                    return control.hovered
-                           ? theme.selectionHover
-                           : theme.selection
-
-                return control.hovered
-                       ? theme.surfaceHover
-                       : theme.transparent
-            }
-
-            border.width: control.visualFocus ? 2 : 1
-
-            border.color: control.visualFocus
-                          ? theme.focus
-                          : control.selected
-                            ? theme.accent
-                            : theme.transparent
-        }
-
-        contentItem: Text {
-            text: control.text
-            font: control.font
-
-            color: !control.enabled
-                   ? theme.textDisabled
-                   : control.selected
-                     ? theme.accent
-                     : theme.textPrimary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-        }
-
-        ToolTip.visible: hovered && tip.length > 0
-        ToolTip.delay: 500
-        ToolTip.text: tip
-    }
-
-    component ChartDivider: Rectangle {
-        implicitWidth: 1
-        implicitHeight: 20
-
-        color: theme.borderSubtle
-    }
-
-    component DetailTab: Button {
-        id: control
-
-        property bool selected: false
-
-        hoverEnabled: true
-
-        implicitHeight: 34
-        implicitWidth: contentItem.implicitWidth + 20
-
-        leftPadding: 10
-        rightPadding: 10
-        topPadding: 0
-        bottomPadding: 0
-
-        font.pixelSize: theme.fControl
-        font.bold: selected
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: control.down
-                   ? theme.surfacePressed
-                   : control.hovered
-                     ? theme.surfaceHover
-                     : theme.transparent
-
-            border.width: control.visualFocus ? 2 : 0
-            border.color: theme.focus
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-
-                width: parent.width - 20
-                height: 2
-
-                radius: 1
-
-                visible: control.selected
-
-                color: theme.accent
-            }
-        }
-
-        contentItem: Text {
-            text: control.text
-            font: control.font
-
-            color: control.selected
-                   ? theme.accent
-                   : theme.textSecondary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            textFormat: Text.PlainText
-        }
-    }
 
     function fit() {
         ++zoomRevision
@@ -514,13 +375,13 @@ Rectangle {
                 ChartButton {
                     visible: !root.ui.compact
 
-                    text: "数据"
+                    text: qsTr("数据")
 
                     selected: root.ui.navigationVisible
 
                     tip: selected
-                         ? "收起数据导航"
-                         : "打开数据分组导航"
+                         ? qsTr("收起数据导航")
+                         : qsTr("打开数据分组导航")
 
                     onClicked: root.ui.toggleNavigation()
                 }
@@ -528,13 +389,13 @@ Rectangle {
                 ChartButton {
                     visible: !root.ui.compact
 
-                    text: "设置"
+                    text: qsTr("设置")
 
                     selected: root.ui.settingsVisible
 
                     tip: selected
-                         ? "收起预览设置"
-                         : "打开预览设置"
+                         ? qsTr("收起预览设置")
+                         : qsTr("打开预览设置")
 
                     onClicked: root.ui.toggleSettings()
                 }
@@ -550,11 +411,11 @@ Rectangle {
                 ChartButton {
                     visible: root.narrowLayout
 
-                    text: "上一组"
+                    text: qsTr("上一组")
 
                     enabled: root.ui.canMovePrevious
 
-                    tip: "上一组（左方向键）"
+                    tip: qsTr("上一组（左方向键）")
 
                     onClicked: root.b.move(-1)
                 }
@@ -562,11 +423,11 @@ Rectangle {
                 ChartButton {
                     visible: root.narrowLayout
 
-                    text: "下一组"
+                    text: qsTr("下一组")
 
                     enabled: root.ui.canMoveNext
 
-                    tip: "下一组（右方向键）"
+                    tip: qsTr("下一组（右方向键）")
 
                     onClicked: root.b.move(1)
                 }
@@ -579,11 +440,11 @@ Rectangle {
                 }
 
                 ChartButton {
-                    text: "适应窗口"
+                    text: qsTr("适应窗口")
 
                     enabled: root.singleMode
 
-                    tip: "恢复适应窗口的图表尺寸"
+                    tip: qsTr("恢复适应窗口的图表尺寸")
 
                     onClicked: root.fit()
                 }
@@ -601,9 +462,9 @@ Rectangle {
                     enabled: root.canZoom
                              && root.zoomLevel > root.minimumZoom
 
-                    tip: "缩小（Ctrl + 滚轮）"
+                    tip: qsTr("缩小（Ctrl + 滚轮）")
 
-                    Accessible.name: "缩小"
+                    Accessible.name: qsTr("缩小")
 
                     onClicked: root.zoom(1 / 1.2)
                 }
@@ -620,9 +481,9 @@ Rectangle {
 
                     enabled: root.singleMode
 
-                    tip: "重置缩放比例"
+                    tip: qsTr("重置缩放比例")
 
-                    Accessible.name: "重置缩放比例"
+                    Accessible.name: qsTr("重置缩放比例")
 
                     onClicked: root.fit()
                 }
@@ -640,9 +501,9 @@ Rectangle {
                     enabled: root.canZoom
                              && root.zoomLevel < root.maximumZoom
 
-                    tip: "放大（Ctrl + 滚轮）"
+                    tip: qsTr("放大（Ctrl + 滚轮）")
 
-                    Accessible.name: "放大"
+                    Accessible.name: qsTr("放大")
 
                     onClicked: root.zoom(1.2)
                 }
@@ -654,16 +515,16 @@ Rectangle {
 
                 ChartButton {
                     text: root.ui.gridMode
-                          ? "单张视图"
-                          : "网格视图"
+                          ? qsTr("单张视图")
+                          : qsTr("网格视图")
 
                     selected: root.ui.gridMode
 
                     enabled: root.b.active
 
                     tip: root.ui.gridMode
-                         ? "返回当前分组的单张预览"
-                         : "以网格浏览多个分组"
+                         ? qsTr("返回当前分组的单张预览")
+                         : qsTr("以网格浏览多个分组")
 
                     onClicked:
                         root.ui.switchGrid(!root.ui.gridMode)
@@ -682,7 +543,7 @@ Rectangle {
 
                         anchors.fill: parent
 
-                        text: "交互模式"
+                        text: qsTr("交互模式")
 
                         enabled: false
                     }
@@ -696,8 +557,8 @@ Rectangle {
 
                     ToolTip.text:
                         root.b.capabilities.plotly
-                        ? "当前预览使用静态图表，暂不支持交互模式。"
-                        : "当前环境不支持交互模式，可使用缩放和拖动查看图表。"
+                        ? qsTr("当前预览使用静态图表，暂不支持交互模式。")
+                        : qsTr("当前环境不支持交互模式，可使用缩放和拖动查看图表。")
                 }
 
                 Item {
@@ -708,11 +569,11 @@ Rectangle {
                 ChartButton {
                     id: exportButton
 
-                    text: "导出"
+                    text: qsTr("导出")
 
                     enabled: root.currentImageReady
 
-                    tip: "复制图像或导出图表及数据"
+                    tip: qsTr("复制图像或导出图表及数据")
 
                     onClicked: {
                         chartMenu.popup(
@@ -932,18 +793,18 @@ Rectangle {
                             return root.message
 
                         if (root.imageLoadFailed)
-                            return "图表加载失败，请重新加载。"
+                            return qsTr("图表加载失败，请重新加载。")
 
                         if (root.message.length > 0)
                             return root.message
 
                         if (root.updating)
-                            return "正在加载图表…"
+                            return qsTr("正在加载图表…")
 
                         if (root.ui.groupCount === 0)
-                            return "暂无可预览的数据"
+                            return qsTr("暂无可预览的数据")
 
-                        return "当前分组暂无预览图表"
+                        return qsTr("当前分组暂无预览图表")
                     }
 
                     horizontalAlignment: Text.AlignHCenter
@@ -960,6 +821,7 @@ Rectangle {
                 }
 
                 Button {
+                    Accessible.name: String(text || "").replace(/&/g, "")
                     id: retryButton
 
                     Layout.alignment: Qt.AlignHCenter
@@ -967,7 +829,7 @@ Rectangle {
 
                     visible: root.renderFailed || root.imageLoadFailed
 
-                    text: "重新加载"
+                    text: qsTr("重新加载")
 
                     enabled: root.b.active && !root.b.busy
 
@@ -1068,7 +930,7 @@ Rectangle {
 
                         text: root.renderingMessage
                               ? root.message
-                              : "正在更新图表…"
+                              : qsTr("正在更新图表…")
 
                         color: theme.textSecondary
 
@@ -1266,10 +1128,10 @@ Rectangle {
 
                                             text: tileImage.status
                                                   === Image.Error
-                                                  ? "图表加载失败"
+                                                  ? qsTr("图表加载失败")
                                                   : String(
                                                         tile.modelData.status
-                                                        || "暂无预览"
+                                                        || qsTr("暂无预览")
                                                     )
 
                                             color: tileImage.status
@@ -1371,8 +1233,8 @@ Rectangle {
                             Layout.alignment: Qt.AlignHCenter
 
                             text: root.b.busy
-                                  ? "正在加载网格预览…"
-                                  : "暂无网格预览"
+                                  ? qsTr("正在加载网格预览…")
+                                  : qsTr("暂无网格预览")
 
                             color: theme.textSecondary
 
@@ -1388,7 +1250,7 @@ Rectangle {
                     spacing: 10
 
                     ChartButton {
-                        text: "上一页"
+                        text: qsTr("上一页")
 
                         enabled: root.b.gridPage > 0
                                  && !root.b.busy
@@ -1418,7 +1280,7 @@ Rectangle {
                     }
 
                     ChartButton {
-                        text: "下一页"
+                        text: qsTr("下一页")
 
                         enabled: root.b.gridPage
                                  < root.b.gridPages - 1
@@ -1477,7 +1339,7 @@ Rectangle {
                     spacing: 2
 
                     DetailTab {
-                        text: "数据摘要"
+                        text: qsTr("数据摘要")
 
                         selected: root.detailsExpanded
                                   && root.detailsTab === 0
@@ -1486,7 +1348,7 @@ Rectangle {
                     }
 
                     DetailTab {
-                        text: "日期状态"
+                        text: qsTr("日期状态")
 
                         selected: root.detailsExpanded
                                   && root.detailsTab === 1
@@ -1513,7 +1375,7 @@ Rectangle {
                         visible: root.width >= 760
                                  && !root.ui.gridMode
 
-                        text: "滚轮切换分组　Ctrl + 滚轮缩放"
+                        text: qsTr("滚轮切换分组　Ctrl + 滚轮缩放")
 
                         color: theme.textTertiary
 
@@ -1527,9 +1389,9 @@ Rectangle {
 
                         visible: root.width >= 460
 
-                        text: "已选择 "
+                        text: qsTr("已选择 ")
                               + root.ui.selectedCount
-                              + " 组"
+                              + qsTr(" 组")
 
                         color: theme.textSecondary
 
@@ -1538,12 +1400,12 @@ Rectangle {
 
                     ChartButton {
                         text: root.detailsExpanded
-                              ? "收起"
-                              : "展开"
+                              ? qsTr("收起")
+                              : qsTr("展开")
 
                         tip: root.detailsExpanded
-                             ? "收起底部详情"
-                             : "展开底部详情"
+                             ? qsTr("收起底部详情")
+                             : qsTr("展开底部详情")
 
                         onClicked:
                             root.detailsExpanded =
@@ -1619,11 +1481,11 @@ Rectangle {
                                     Layout.minimumWidth: 0
 
                                     text: root.ui.groupCount > 0
-                                          ? "当前分组 "
+                                          ? qsTr("当前分组 ")
                                             + (root.ui.currentGroup + 1)
                                             + " / "
                                             + root.ui.groupCount
-                                          : "暂无数据分组"
+                                          : qsTr("暂无数据分组")
 
                                     color: theme.textSecondary
 
@@ -1643,7 +1505,7 @@ Rectangle {
                                 spacing: 4
 
                                 Label {
-                                    text: "日期记录"
+                                    text: qsTr("日期记录")
 
                                     color: theme.textSecondary
 
@@ -1651,7 +1513,7 @@ Rectangle {
                                 }
 
                                 Label {
-                                    text: root.dateCount + " 条"
+                                    text: root.dateCount + qsTr(" 条")
 
                                     color: theme.textPrimary
 
@@ -1670,7 +1532,7 @@ Rectangle {
                                 spacing: 4
 
                                 Label {
-                                    text: "已勾选分组"
+                                    text: qsTr("已勾选分组")
 
                                     color: theme.textSecondary
 
@@ -1840,8 +1702,8 @@ Rectangle {
                             visible: dateList.count === 0
 
                             text: root.b.busy
-                                  ? "正在更新日期状态…"
-                                  : "当前分组暂无日期记录"
+                                  ? qsTr("正在更新日期状态…")
+                                  : qsTr("当前分组暂无日期记录")
 
                             color: theme.textTertiary
 
@@ -1861,7 +1723,7 @@ Rectangle {
         id: chartMenu
 
         LgMenuItem {
-            text: "复制图像"
+            text: qsTr("复制图像")
 
             enabled: root.currentImageReady
 
@@ -1869,7 +1731,7 @@ Rectangle {
         }
 
         LgMenuItem {
-            text: "另存为 PNG 图片…"
+            text: qsTr("另存为 PNG 图片…")
 
             enabled: root.currentImageReady
 
@@ -1879,7 +1741,7 @@ Rectangle {
         MenuSeparator {}
 
         LgMenuItem {
-            text: "另存为 SVG…"
+            text: qsTr("另存为 SVG…")
 
             enabled: root.currentImageReady
                      && !!root.b.capabilities.vector
@@ -1888,7 +1750,7 @@ Rectangle {
         }
 
         LgMenuItem {
-            text: "另存为 PDF…"
+            text: qsTr("另存为 PDF…")
 
             enabled: root.currentImageReady
                      && !!root.b.capabilities.vector
@@ -1899,7 +1761,7 @@ Rectangle {
         MenuSeparator {}
 
         LgMenuItem {
-            text: "导出数据为 CSV…"
+            text: qsTr("导出数据为 CSV…")
 
             enabled: root.currentImageReady
 

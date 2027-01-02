@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import logging
 import os
 import sys
 
@@ -14,6 +15,8 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
+
+log = logging.getLogger(__name__)
 
 
 def strategy_tariff_db():
@@ -53,14 +56,16 @@ def main(argv=None):
             cpu=CpuPerformanceOptions(enabled=True),
             gpu=GpuPerformanceOptions(enabled=True),
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("启动性能优化失败（不影响启动）：%s", exc)
 
     from lgui.theme import theme_map
     from pro_max.bridge.app import AppBridge
 
     argv = list(sys.argv if argv is None else argv)
     app = QGuiApplication(argv)
+    from lgui.i18n import install_translator
+    install_translator(app)   # translations/loomgrid_<lang>.qm（没有就退回 qsTr 源文）
     app.setApplicationName('LoomGrid Pro Max')
     app.setOrganizationName('LoomGrid')
     try:
@@ -69,8 +74,8 @@ def main(argv=None):
         _icon = os.path.join(HERE, 'resources', 'icon.ico')
         if os.path.exists(_icon):
             app.setWindowIcon(QIcon(_icon))
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("设置窗口图标失败：%s", exc)
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
     # 主窗口关闭 = 退出应用，直接 exit(0)。
@@ -84,8 +89,8 @@ def main(argv=None):
         from pro_max.analysis.legacy_symbols import _cleanup_orphan_tempfiles
 
         _cleanup_orphan_tempfiles()
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("清理残留临时文件失败：%s", exc)
 
     # 策略/电价配置与预览、专业分析共用同一个 Config 实例。
     # 以前 strategyApi 用一份独立 Config，但预览的 price_periods 却直接读
@@ -96,10 +101,14 @@ def main(argv=None):
     strategy_cfg = _StrategyConfig()
     bridge = AppBridge(
         services=build_app_services(config_manager=strategy_cfg),
-        version='0.9 Beta',
+        version='1.0 Beta',
     )
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
+    # 「一键方案」独立业务线（Pro Max 独占）：电费单+负荷→识别→配置→售前方案。
+    from pro_max.bridge.solution_bridge import SolutionBridge
+    solution_bridge = SolutionBridge()
+    engine.rootContext().setContextProperty('solution', solution_bridge)
     # 2026-12-27 Fluent 重构：初始 theme 跟 bridge.themeName（来自配置 dark_theme）
     # 一致，不再写死 deep（否则首屏主题与 app.themeName 打架）；第 7 轮：密度也跟配置的 density_mode（1=紧凑）。
     engine.rootContext().setContextProperty(

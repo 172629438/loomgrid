@@ -7,7 +7,6 @@
   ③ 跨午夜时段能被正确处理（valley 写成 (22, 6) 形式）
   ④ 同一条数据里 charge 与 discharge 不能重叠（同一时刻既充又放是矛盾配置）
 """
-import io
 import os
 import sys
 
@@ -15,7 +14,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 
-from services.tou import PROVINCE_TOU, derive_periods, list_provinces, periods_for
+from services.tou import PROVINCE_TOU, list_provinces, periods_for
 
 passed, failed = [], []
 

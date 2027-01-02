@@ -2,7 +2,11 @@
 """修复后综合自测 Batch2：P-15 / P-16 / P-19 / P-20 / P-21 / P-22"""
 import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-import importlib.util, sys, py_compile, io, contextlib
+import importlib.util
+import sys
+import py_compile
+import io
+import contextlib
 import numpy as np
 
 TARGET = _os.path.join(_ROOT, "apps", "负荷曲线批量生成Ultra.py")

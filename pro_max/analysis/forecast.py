@@ -1,15 +1,18 @@
 """负荷预测：七模型竞赛、集成、冷启动、区间与建议。"""
 
 from __future__ import annotations
+from typing import Any
 
 import csv
 import datetime as dt
 import io
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
+
+from core.advanced_params import get_param as _adv_param
 
 from ._shared import bind_source, source
 from .loadsim import industry_templates as _industry_templates
@@ -24,11 +27,13 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class ForecastConfig:
-    horizon_hours: int = 168
-    history_days: int = 60
+    # v3.2.31fix: 三个默认值接高级模式（FORECAST_HORIZON_HOURS / HISTORY_DAYS / FREQ_MINUTES）；
+    # 未开高级模式时与原来一致（168 / 60 / 15）。
+    horizon_hours: int = field(default_factory=lambda: int(_adv_param("FORECAST_HORIZON_HOURS")))
+    history_days: int = field(default_factory=lambda: int(_adv_param("FORECAST_HISTORY_DAYS")))
     confidence_levels: tuple = (0.80, 0.95)
     auto_model: bool = True
-    freq_minutes: int = 15
+    freq_minutes: int = field(default_factory=lambda: int(_adv_param("FORECAST_FREQ_MINUTES")))
     enable_decomposition: bool = True
     enable_recommendations: bool = True
 
@@ -56,7 +61,8 @@ class ForecastResult:
         start_date: str | None = None,
     ):
         n_pts = int(24 * 60 / freq_minutes)
-        horizon_pts = len(self.point)
+        point = self.point if self.point is not None else np.empty(0, dtype=float)
+        horizon_pts = len(point)
         n_days = int(np.ceil(horizon_pts / n_pts))
 
         base = dt.date.fromisoformat(
@@ -84,7 +90,7 @@ class ForecastResult:
                 ).isoformat()
 
                 values = [
-                    f"{self.point[day * n_pts + i]:.2f}"
+                    f"{point[day * n_pts + i]:.2f}"
                     if day * n_pts + i < horizon_pts else ""
                     for i in range(n_pts)
                 ]
@@ -110,7 +116,8 @@ class ForecastResult:
         fig.patch.set_facecolor("#FAFBFC")
 
         n_hist = len(self.history) if self.history is not None else 0
-        n_pred = len(self.point)
+        point = self.point if self.point is not None else np.empty(0, dtype=float)
+        n_pred = len(point)
 
         if n_hist:
             ax.plot(
@@ -126,7 +133,7 @@ class ForecastResult:
 
         ax.plot(
             x_pred,
-            self.point,
+            point,
             color="#E53935",
             lw=2.0,
             label=f"预测({self.model_name})",
@@ -202,9 +209,9 @@ class ForecastResult:
 class ForecastEngine:
     def __init__(self, config: ForecastConfig | None = None):
         self.config = config or ForecastConfig()
-        self._best_model = None
-        self._last_data = None
-        self._metrics_history = []
+        self._best_model: str | None = None
+        self._last_data: np.ndarray | None = None
+        self._metrics_history: list[dict[str, Any]] = []
 
     def _build_features(
         self,
@@ -356,14 +363,16 @@ class ForecastEngine:
         )
         return pred, error
 
-    @staticmethod
-    def _xgboost(train, train_feat, horizon):
+    def _xgboost(self, train, train_feat, horizon, n_pts=None):
         from xgboost import XGBRegressor
 
         cutoff = max(1, len(train) - horizon)
 
-        x_train = train_feat[:cutoff][-min(2000, cutoff):]
-        y_train = train[:cutoff][-min(2000, cutoff):]
+        # v3.2.31fix: feats[i] 已含 series[i]（lag1/window），预测目标是 series[i+1]；
+        # 原 y=train[:cutoff] 把同一行当目标（泄漏，且与递归预测从 feats[last] 推下一点的口径不一致）。
+        n_fit = max(1, min(cutoff, len(train) - 1))
+        x_train = train_feat[:n_fit][-min(2000, n_fit):]
+        y_train = train[1:n_fit + 1][-min(2000, n_fit):]
 
         model = XGBRegressor(
             n_estimators=100,
@@ -378,14 +387,15 @@ class ForecastEngine:
         model.fit(x_train, y_train)
 
         pred = np.zeros(horizon)
-        last_feat = train_feat[-1:].copy()
-
+        # v3.2.31fix: 原 np.roll 整个 9 列特征（滞后与日历特征全错位）。
+        # 每步把预测值接到序列末尾、用同一 _build_features 重建最后一行特征。
+        ext = [float(v) for v in train]
+        step_pts = int(n_pts) if n_pts else 96
         for index in range(horizon):
-            value = float(model.predict(last_feat)[0])
+            feats = self._build_features(np.asarray(ext, dtype=np.float64), step_pts)
+            value = float(model.predict(feats[-1:])[0])
             pred[index] = value
-
-            last_feat = np.roll(last_feat, -1, axis=1)
-            last_feat[0, -1] = value
+            ext.append(value)
 
         if cutoff > 1:
             count = min(horizon, len(x_train))
@@ -486,7 +496,7 @@ class ForecastEngine:
             (
                 "xgboost",
                 len(train) >= n_pts * 3 and train_feat.shape[0] >= 30,
-                lambda: self._xgboost(train, train_feat, horizon),
+                lambda: self._xgboost(train, train_feat, horizon, n_pts),
             ),
             (
                 "prophet",
@@ -550,13 +560,33 @@ class ForecastEngine:
         self._best_model = "none"
         return np.zeros(horizon)
 
-    def _holiday_adjustment(self, point):
+    def _holiday_adjustment(self, point, date_labels=None, holidays=None):
         try:
             from chinese_calendar import is_holiday, is_workday
         except ImportError:
-            return point, None
+            is_holiday = is_workday = None
 
+        # v3.2.31fix: 起始日从历史最后一天 +1 天推（原 date.today() 把预测日的节假日
+        # 系数按今天套；跨到 2027 还会抛 NotImplementedError 全部失效）。
+        # 调用方传入的 holidays 列表现在生效（优先级高于日历库）。
         today = dt.date.today()
+        if date_labels:
+            try:
+                today = dt.date.fromisoformat(str(date_labels[-1])[:10]) + dt.timedelta(days=1)
+            except Exception:
+                today = dt.date.today()
+        holiday_set = set()
+        for item in (holidays or []):
+            try:
+                if hasattr(item, 'year'):
+                    holiday_set.add(item)
+                else:
+                    holiday_set.add(dt.date.fromisoformat(str(item)[:10]))
+            except Exception:
+                continue
+        if is_holiday is None and not holiday_set:
+            return point, today
+
         adjustment = np.ones(len(point))
 
         for index in range(len(point)):
@@ -565,6 +595,11 @@ class ForecastEngine:
             )
             tomorrow = day + dt.timedelta(days=1)
 
+            if day in holiday_set:
+                adjustment[index] = 0.45
+                continue
+            if is_holiday is None:
+                continue
             try:
                 if is_holiday(day):
                     adjustment[index] = 0.45
@@ -806,7 +841,7 @@ class ForecastEngine:
         point = self._select_models(models, selection_errors, horizon)
         self._last_data = train
 
-        point, today = self._holiday_adjustment(point)
+        point, today = self._holiday_adjustment(point, date_labels, holidays)
         point = self._cold_start(load_array, point, today)
 
         resid = np.empty(0)
@@ -819,7 +854,7 @@ class ForecastEngine:
                 for name in holdout_errors:
                     hp += weights[name] / total_weight * holdout_models[name]
             else:
-                best = min(holdout_errors, key=holdout_errors.get)
+                best = min(holdout_errors, key=lambda n: holdout_errors[n])
                 hp = holdout_models[best]
             actual_hold = train[-horizon:]
             resid = actual_hold - hp
@@ -868,7 +903,7 @@ class ForecastEngine:
             lower_95=lower_95,
             upper_95=upper_95,
             history=train[-min(n_pts * 7, len(train)):],
-            model_name=self._best_model,
+            model_name=self._best_model or "",
             mape=mape,
             rmse=rmse,
             decomposition=decomposition,

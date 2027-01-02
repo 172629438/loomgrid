@@ -39,6 +39,10 @@ Canvas {
     readonly property real socH: Math.max(1, height - socTop - padB)
     readonly property string themeSig: String(theme.bg) + "|" + String(theme.accent)
                                       + "|" + String(theme.surfaceInput) + "|" + String(theme.textSecondary)
+                                      + "|" + String(theme.textPrimary) + "|" + String(theme.textTertiary)
+                                      + "|" + String(theme.warn) + "|" + String(theme.ok) + "|" + String(theme.info)
+                                      + "|" + String(theme.danger) + "|" + String(theme.borderSubtle)
+                                      + "|" + String(theme.glassPaneTop) + "|" + String(theme.glassBorder)
 
     onRowsChanged: requestPaint()
     onAnalysisChanged: requestPaint()
@@ -82,6 +86,32 @@ Canvas {
         return (owner >= 0 && rows && owner < rows.length) ? rows[owner] : null
     }
     function snap(minute, step) { return Math.round(minute / step) * step }
+    // 跨夜时段（end <= start）显示成 [start,1440] 与 [0,end] 两段；普通时段一段。
+    function segmentsOf(start, end) {
+        if (end <= start)
+            return [[start, 1440], [0, end]]
+        return [[start, end]]
+    }
+
+    // 拖拽中的时段是否与其它行重叠（用于预览变红 + 「重叠」提示）
+    function dragOverlap(d) {
+        if (!d || !rows || d.index < 0)
+            return false
+        var segs = segmentsOf(d.start, d.end)
+        for (var i = 0; i < rows.length; ++i) {
+            if (i === d.index)
+                continue
+            var other = rows[i]
+            var osegs = segmentsOf(other.start, other.end)
+            for (var a = 0; a < segs.length; ++a) {
+                for (var b = 0; b < osegs.length; ++b) {
+                    if (segs[a][0] < osegs[b][1] && osegs[b][0] < segs[a][1])
+                        return true
+                }
+            }
+        }
+        return false
+    }
     function stepFor(modifiers) {
         if (modifiers & Qt.ShiftModifier)
             return 60
@@ -307,9 +337,15 @@ Canvas {
                 return chart.drag.mode === "move" ? Qt.ClosedHandCursor : Qt.SizeHorCursor
             if (chart.hoverIndex >= 0) {
                 var row = chart.rowAtMinute(chart.hoverMinute)
-                if (row && !row.overnight) {
-                    if (chart.hoverMinute - row.start <= 20 || row.end - chart.hoverMinute <= 20)
+                if (row) {
+                    var m = chart.hoverMinute
+                    if (row.overnight) {
+                        // 跨夜块只允许改两头：头段 [0,end) 的末端、尾段 [start,1440) 的起点
+                        if ((m < row.end && row.end - m <= 20) || (m >= row.start && m - row.start <= 20))
+                            return Qt.SizeHorCursor
+                    } else if (m - row.start <= 20 || row.end - m <= 20) {
                         return Qt.SizeHorCursor
+                    }
                     return Qt.OpenHandCursor
                 }
             }
@@ -350,6 +386,14 @@ Canvas {
         ctx.fillRect(0, 0, w, h)
         if (cw <= 10 || socH <= 10)
             return
+        if (!chart.rows || chart.rows.length === 0) {
+            ctx.fillStyle = theme.textTertiary
+            ctx.font = "13px 'Microsoft YaHei UI'"
+            ctx.textAlign = "center"
+            ctx.textBaseline = "middle"
+            ctx.fillText(qsTr("还没有充放时段：点「＋ 时段」或应用模板 / 按省电价推导"), w / 2, h / 2)
+            return
+        }
 
         function ySoc(value) { return chart.socTop + (1 - Math.max(0, Math.min(100, value)) / 100) * chart.socH }
         function bandX(start, end) { return [chart.xOf(start), chart.xOf(end)] }
@@ -370,10 +414,12 @@ Canvas {
             if (hi < 0 || !chart.rows || hi >= chart.rows.length)
                 continue
             var hr = chart.rows[hi]
-            var spans = hr.end > hr.start ? [[hr.start, hr.end]] : [[hr.start, 1440], [0, hr.end]]
+            var spans = chart.segmentsOf(hr.start, hr.end)
             ctx.globalAlpha = rowHighlights[hI][1]
             ctx.fillStyle = theme.accent
             for (var sp = 0; sp < spans.length; ++sp) {
+                if (spans[sp][1] <= spans[sp][0])
+                    continue
                 ctx.fillRect(chart.xOf(spans[sp][0]), chart.padT, chart.xOf(spans[sp][1]) - chart.xOf(spans[sp][0]), chart.laneH + 12 + chart.socH)
             }
         }
@@ -450,8 +496,8 @@ Canvas {
 
         ctx.fillStyle = theme.textTertiary
         ctx.textAlign = "right"
-        ctx.fillText("充", chart.padL - 6, chart.padT + 7)
-        ctx.fillText("放", chart.padL - 6, chart.padT + chart.laneH - 7)
+        ctx.fillText(qsTr("充"), chart.padL - 6, chart.padT + 7)
+        ctx.fillText(qsTr("放"), chart.padL - 6, chart.padT + chart.laneH - 7)
 
         // SOC 曲线
         if (soc.length > 1) {
@@ -508,25 +554,36 @@ Canvas {
             ctx.restore()
         }
 
-        // 拖拽预览
+        // 拖拽预览（跨夜按两段画，不能只画一个负宽度矩形）
         var d = chart.drag
         if (d) {
-            var dgx0 = chart.xOf(d.start)
-            var dgx1 = chart.xOf(d.end)
-            ctx.globalAlpha = 0.26
-            ctx.fillStyle = theme.accent
-            ctx.fillRect(dgx0, chart.padT, Math.max(2, dgx1 - dgx0), chart.laneH + 12 + chart.socH)
-            ctx.globalAlpha = 0.9
-            ctx.strokeStyle = theme.accent
+            var dragClash = chart.dragOverlap(d)
+            var dragColor = dragClash ? theme.danger : theme.accent
+            var dragSegs = chart.segmentsOf(d.start, d.end)
+            ctx.fillStyle = dragColor
+            ctx.strokeStyle = dragColor
             ctx.lineWidth = 1.5
-            ctx.strokeRect(dgx0, chart.padT, Math.max(2, dgx1 - dgx0), chart.laneH + 12 + chart.socH)
+            for (var dsI = 0; dsI < dragSegs.length; ++dsI) {
+                var segStart = dragSegs[dsI][0]
+                var segEnd = dragSegs[dsI][1]
+                if (segEnd <= segStart)
+                    continue
+                var sgx0 = chart.xOf(segStart)
+                var sgW = Math.max(2, chart.xOf(segEnd) - sgx0)
+                ctx.globalAlpha = 0.26
+                ctx.fillRect(sgx0, chart.padT, sgW, chart.laneH + 12 + chart.socH)
+                ctx.globalAlpha = 0.9
+                ctx.strokeRect(sgx0, chart.padT, sgW, chart.laneH + 12 + chart.socH)
+            }
             ctx.globalAlpha = 1
             ctx.fillStyle = theme.textPrimary
             ctx.font = "12px 'Microsoft YaHei UI'"
             ctx.textAlign = "left"
             ctx.textBaseline = "top"
-            var label = chart.timeText(d.start) + "–" + chart.timeText(d.end) + " " + (d.flipped ? (d.type === "charge" ? "放电" : "充电") : (d.type === "charge" ? "充电" : "放电"))
-            var lx = Math.min(Math.max(dgx0 + 6, chart.padL + 2), chart.padL + chart.cw - 130)
+            var label = chart.timeText(d.start) + "–" + chart.timeText(d.end) + " " + (d.flipped ? (d.type === "charge" ? qsTr("放电") : qsTr("充电")) : (d.type === "charge" ? qsTr("充电") : qsTr("放电")))
+                                     + (dragClash ? qsTr(" · 重叠") : "")
+            var anchorX = Math.min(chart.xOf(d.start), chart.xOf(d.end))
+            var lx = Math.min(Math.max(anchorX + 6, chart.padL + 2), chart.padL + chart.cw - 130)
             ctx.fillText(label, lx, chart.padT + 2)
         }
 
@@ -580,10 +637,10 @@ Canvas {
             ctx.stroke()
             ctx.globalAlpha = 1
             var hrow = chart.rowAtMinute(chart.hoverMinute)
-            var line1 = chart.timeText(chart.hoverMinute) + (hrow ? ("  " + (hrow.type === "charge" ? "充电" : "放电") + " · " + hrow.priceLabel) : "  待机")
+            var line1 = chart.timeText(chart.hoverMinute) + (hrow ? ("  " + (hrow.type === "charge" ? qsTr("充电") : qsTr("放电")) + " · " + hrow.priceLabel) : qsTr("  待机"))
             var socValue = (chart.analysis && chart.analysis.soc && chart.analysis.soc[chart.hoverMinute] !== undefined)
                 ? chart.analysis.soc[chart.hoverMinute] : null
-            var line2 = socValue === null ? "" : ("SOC " + Number(socValue).toFixed(1) + "%" + (hrow && hrow.overnight ? " · 跨夜" : ""))
+            var line2 = socValue === null ? "" : ("SOC " + Number(socValue).toFixed(1) + "%" + (hrow && hrow.overnight ? qsTr(" · 跨夜") : ""))
             var tipW = 168
             var tipH = line2 === "" ? 26 : 42
             var tipX = Math.min(Math.max(4, chart.hoverX + 12), w - tipW - 4)

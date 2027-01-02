@@ -175,8 +175,7 @@ def simulate(
                     charge_kwh += accepted
                     cost += accepted * price
                     curtailed_charge += grid_kwh - accepted
-                    if day == 0:
-                        raw_warnings.append((minute, "soc_max"))
+                    raw_warnings.append((minute, "soc_max"))
                 else:
                     soc = min(soc_max, soc + gain)
                     charge_kwh += grid_kwh
@@ -192,8 +191,7 @@ def simulate(
                     discharge_kwh += delivered
                     income += delivered * price
                     curtailed_discharge += out_kwh - delivered
-                    if day == 0:
-                        raw_warnings.append((minute, "soc_min"))
+                    raw_warnings.append((minute, "soc_min"))
                 else:
                     soc = max(soc_min, soc - draw)
                     discharge_kwh += out_kwh
@@ -227,7 +225,8 @@ def simulate(
     return {
         "errors": errors,
         "valid": not errors,
-        "warnings": _merge_warnings(raw_warnings),
+        # 多日仿真：任意一天发生截断都要告警（同一分钟跨天去重后合并成区间）
+        "warnings": _merge_warnings(sorted(set(raw_warnings))),
         "soc": soc_series,
         "states": states,
         "owners": owners,

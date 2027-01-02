@@ -116,8 +116,8 @@ INCOMPLETE = {
 print("=" * 78)
 for name, spec in PROVINCE_TOU.items():
     print(f"\n{name}")
-    check(f"  有 source", bool(spec.get("source")), spec.get("source", "")[:40])
-    check(f"  有 checked", bool(spec.get("checked")), spec.get("checked", ""))
+    check("  有 source", bool(spec.get("source")), spec.get("source", "")[:40])
+    check("  有 checked", bool(spec.get("checked")), spec.get("checked", ""))
     months = spec.get("months") or {}
     if name in INCOMPLETE:
         # 缺口省：不要求 12 个月，但要求 note 里写明原因
@@ -125,7 +125,7 @@ for name, spec in PROVINCE_TOU.items():
               name in str(spec.get("note", "")) or "未查到" in str(spec.get("note", "")),
               spec.get("note", "")[:60])
     else:
-        check(f"  覆盖 12 个月", len(months) == 12, f"{len(months)} 个月")
+        check("  覆盖 12 个月", len(months) == 12, f"{len(months)} 个月")
     all_ok = True
     for m, tou in months.items():
         ps = derive_periods(tou)
@@ -149,7 +149,7 @@ for name, spec in PROVINCE_TOU.items():
                 if b0 < a1 and not (a0 > a1):   # 不跨午夜时才算重叠
                     all_ok = False
                     print(f"    {m} 月 {t} 时段重叠: {iv[i]} / {iv[i+1]}")
-    check(f"  每月都有充有放、时段不重叠", all_ok)
+    check("  每月都有充有放、时段不重叠", all_ok)
 
 print()
 print("=" * 78)

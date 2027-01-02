@@ -47,10 +47,16 @@ def _get_operating_days():
     try:
         from services.config import Config
 
-        value = Config().app_set("operating_days", CAP_DAYS_PER_YEAR)
+        # v3.2.31fix: 高级模式 CAP_DAYS_PER_YEAR 覆盖作为 app setting 缺省值。
+        from core.advanced_params import get_param as _adv_get
+        value = Config().app_set("operating_days", _adv_get("CAP_DAYS_PER_YEAR"))
         return int(value)
     except Exception:
-        return CAP_DAYS_PER_YEAR
+        try:
+            from core.advanced_params import get_param as _adv_get2
+            return int(_adv_get2("CAP_DAYS_PER_YEAR"))
+        except Exception:
+            return CAP_DAYS_PER_YEAR
 
 
 def _infer_dt_minutes(time_labels, n_points):
@@ -86,13 +92,25 @@ def estimate_dr_revenue(rated_power_kw, discharge_hours, province=None,
             )
 
     dr_capacity = rated_power_kw * discharge_hours  # kWh
-    dr_revenue = dr_capacity * dr_price * effective_days
+    # v3.2.31fix: 年响应小时 = 有效天数 × 每次放电时长，且不得超过该省 max_hours 上限
+    # （浙江 180h/年；原 120天×11h=1320h 把回收期 3.47 年压到 1.16 年）。
+    annual_hours = float(effective_days) * float(discharge_hours)
+    _max_hours = None
+    if province and province in DR_SUBSIDY_DB:
+        _max_hours = DR_SUBSIDY_DB[province].get("max_hours")
+    if _max_hours is not None and annual_hours > float(_max_hours):
+        annual_hours = float(_max_hours)
+    dr_revenue = rated_power_kw * dr_price * annual_hours
     return {
         "dr_price": dr_price,
         "effective_days": effective_days,
+        "annual_hours": round(annual_hours, 1),
         "discharge_per_event_kwh": dr_capacity,
         "annual_dr_revenue": round(dr_revenue, 0),
-        "note": f'基于{province or "默认"}DR补贴{dr_price}元/kWh×{effective_days}天估算',
+        "note": (
+            f'基于{province or "默认"}DR补贴{dr_price}元/kWh×{annual_hours:g}h/年估算'
+            + (f'（上限{_max_hours}h）' if _max_hours is not None else '')
+        ),
     }
 
 
@@ -285,8 +303,8 @@ def mute_warning(warning_type: str, config) -> None:
         if warning_type not in muted:
             muted.append(warning_type)
             config.set_app("muted_warnings", muted)
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("保存静默告警配置失败：%s", exc)
 
 
 # ── v2.26 批量项目（Ultra 原语义）──────────────────────────

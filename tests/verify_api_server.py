@@ -3,7 +3,6 @@
 
 不是只看进程活着——要真打 /api/health 与 /api/ingest/groups。
 """
-import io
 import json
 import os
 import subprocess

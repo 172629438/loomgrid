@@ -65,7 +65,7 @@ jobs:
           pip install -r .github/workflows/requirements-ci.txt ruff mypy
 
       - name: Ruff (all packages)
-        run: ruff check algorithms core services api plotting lgui pro pro_max
+        run: ruff check algorithms core services api plotting lgui pro pro_max tests
 
       - name: Layering (AST)
         run: python tools/check_layering.py

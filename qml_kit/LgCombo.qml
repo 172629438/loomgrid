@@ -6,6 +6,8 @@ import QtQuick.Controls
 ComboBox {
     id: control
 
+    // 无障碍：没有外部标签时至少报出当前选中项。
+    Accessible.name: displayText
     implicitHeight: theme.controlHeight
     font.pixelSize: theme.fControl
     hoverEnabled: true

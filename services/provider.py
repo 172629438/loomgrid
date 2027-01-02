@@ -472,6 +472,18 @@ class DataProvider:
                 grp_clean = grp[['__dt__', '__load__']].copy()
                 grp_clean['__d__'] = grp_clean['__dt__'].dt.date
                 grp_clean['__t__'] = grp_clean['__dt__'].dt.floor('min').dt.time
+                # v3.2.31fix: prev_day 下跨月 24:00 只改了 __ym__（归上月），__dt__ 仍是
+                # 次月 1 日 00:00 → 上月组多出「下月 1 日」幽灵日期行、24:00 值落进 00:00 槽。
+                # 用「__ym__ ≠ __dt__ 的年-月」识别这些行，把物理日期归回前一天并保留 24:00 槽。
+                if '__ym__' in grp.columns and len(grp):
+                    _changed = grp['__ym__'].astype(str) != grp['__dt__'].dt.strftime('%Y-%m')
+                    if bool(_changed.fillna(False).any()):
+                        _mask = _changed.to_numpy(dtype=bool, na_value=False)
+                        grp_clean['__t__'] = grp_clean['__t__'].astype(object)
+                        grp_clean.loc[_mask, '__d__'] = (
+                            grp['__dt__'].iloc[_mask] - pd.Timedelta(days=1)
+                        ).dt.date.to_numpy()
+                        grp_clean.loc[_mask, '__t__'] = '24:00'
                 grp_agg = grp_clean.groupby(['__d__', '__t__'])['__load__'].mean().reset_index()
                 piv = grp_agg.pivot(index='__d__', columns='__t__', values='__load__')
                 dates = [d.strftime('%Y-%m-%d') if hasattr(d, 'strftime') else _fmt_date(d) for d in piv.index]

@@ -130,7 +130,7 @@ ScrollView {
                     visible: section.warning
                              && !header.checked
 
-                    text: "请检查"
+                    text: qsTr("请检查")
 
                     font: root.face(theme.fCaption, false)
                     color: theme.danger
@@ -401,20 +401,20 @@ ScrollView {
             rowSpacing: theme.sp2
 
             PanelButton {
-                text: "表号-年月"
+                text: qsTr("表号-年月")
 
                 onClicked: root.b.setField(
                     editor.field,
-                    "{table_no}_{year_month}_负荷曲线"
+                    qsTr("{table_no}_{year_month}_负荷曲线")
                 )
             }
 
             PanelButton {
-                text: "年月"
+                text: qsTr("年月")
 
                 onClicked: root.b.setField(
                     editor.field,
-                    "{year_month}_负荷曲线"
+                    qsTr("{year_month}_负荷曲线")
                 )
             }
         }
@@ -432,7 +432,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "输出目录"
+            title: qsTr("输出目录")
 
             expanded: true
 
@@ -443,7 +443,7 @@ ScrollView {
 
                 text: root.f.output_dir || ""
 
-                Accessible.name: "输出目录"
+                Accessible.name: qsTr("输出目录")
 
                 ToolTip.visible: hovered && text.length > 0
                 ToolTip.delay: 400
@@ -459,7 +459,7 @@ ScrollView {
                 PanelButton {
                     Layout.preferredWidth: 68
 
-                    text: "浏览"
+                    text: qsTr("浏览")
 
                     onClicked: root.dialogs.chooseFolder()
                 }
@@ -467,12 +467,12 @@ ScrollView {
                 PanelButton {
                     Layout.preferredWidth: 106
 
-                    text: "新建文件夹"
+                    text: qsTr("新建文件夹")
 
                     onClicked: root.dialogs.askText(
-                        "新建文件夹",
-                        "输入文件夹名称",
-                        "新输出目录",
+                        qsTr("新建文件夹"),
+                        qsTr("输入文件夹名称"),
+                        qsTr("新输出目录"),
                         function(name) {
                             root.b.createFolder(name)
                         }
@@ -482,7 +482,7 @@ ScrollView {
                 PanelButton {
                     Layout.preferredWidth: 68
 
-                    text: "打开"
+                    text: qsTr("打开")
 
                     onClicked: root.b.openOutputDir()
                 }
@@ -498,7 +498,7 @@ ScrollView {
                 currentIndex: -1
 
                 displayText: currentIndex < 0
-                             ? "最近使用的输出目录…"
+                             ? qsTr("最近使用的输出目录…")
                              : currentText
 
                 ToolTip.visible: hovered && currentIndex >= 0
@@ -526,7 +526,7 @@ ScrollView {
 
                 hoverEnabled: true
 
-                text: "按表号创建子文件夹"
+                text: qsTr("按表号创建子文件夹")
 
                 font: root.face(theme.fControl, false)
 
@@ -565,7 +565,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "文件命名"
+            title: qsTr("文件命名")
 
             expanded: true
 
@@ -573,7 +573,7 @@ ScrollView {
 
             TemplateEditor {
                 field: "filename_template"
-                caption: "输出文件名模板"
+                caption: qsTr("输出文件名模板")
 
                 invalid: Boolean(root.v.filenameWarning)
             }
@@ -606,13 +606,13 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "图表标题"
+            title: qsTr("图表标题")
 
             expanded: true
 
             TemplateEditor {
                 field: "title_template"
-                caption: "图表标题模板"
+                caption: qsTr("图表标题模板")
             }
 
             Label {
@@ -645,7 +645,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "导出当前分组"
+            title: qsTr("导出当前分组")
 
             expanded: false
 
@@ -660,7 +660,7 @@ ScrollView {
                 rowSpacing: theme.sp2
 
                 PanelButton {
-                    text: "PNG 图片"
+                    text: qsTr("PNG 图片")
 
                     enabled: Boolean(root.b.imageUrl)
                              && !root.b.busy
@@ -669,7 +669,7 @@ ScrollView {
                 }
 
                 PanelButton {
-                    text: "CSV 数据"
+                    text: qsTr("CSV 数据")
 
                     enabled: !root.b.busy
 
@@ -677,7 +677,7 @@ ScrollView {
                 }
 
                 PanelButton {
-                    text: "SVG 矢量图"
+                    text: qsTr("SVG 矢量图")
 
                     enabled: root.b.capabilities.vector
                              && !root.b.busy
@@ -686,7 +686,7 @@ ScrollView {
                 }
 
                 PanelButton {
-                    text: "PDF 矢量图"
+                    text: qsTr("PDF 矢量图")
 
                     enabled: root.b.capabilities.vector
                              && !root.b.busy
@@ -698,7 +698,7 @@ ScrollView {
             HintLabel {
                 visible: !root.b.capabilities.vector
 
-                text: "当前环境不支持 SVG 和 PDF 矢量图导出。"
+                text: qsTr("当前环境不支持 SVG 和 PDF 矢量图导出。")
             }
 
             Rectangle {
@@ -710,7 +710,7 @@ ScrollView {
             }
 
             PanelButton {
-                text: "导出中间宽表（检查数据透视）"
+                text: qsTr("导出中间宽表（检查数据透视）")
 
                 enabled: !root.b.busy
 
@@ -723,7 +723,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "参数模板"
+            title: qsTr("参数模板")
 
             expanded: false
 
@@ -732,7 +732,7 @@ ScrollView {
 
                 model: root.b.templates
 
-                displayText: currentText || "选择参数模板…"
+                displayText: currentText || qsTr("选择参数模板…")
 
                 ToolTip.visible: hovered
                                  && currentText.length > 0
@@ -757,11 +757,11 @@ ScrollView {
                 rowSpacing: theme.sp2
 
                 PanelButton {
-                    text: "保存为模板"
+                    text: qsTr("保存为模板")
 
                     onClicked: root.dialogs.askText(
-                        "保存参数模板",
-                        "输入模板名称",
+                        qsTr("保存参数模板"),
+                        qsTr("输入模板名称"),
                         "",
                         function(name) {
                             root.b.saveTemplate(name)
@@ -770,7 +770,7 @@ ScrollView {
                 }
 
                 PanelButton {
-                    text: "预览模板"
+                    text: qsTr("预览模板")
 
                     enabled: Boolean(templates.currentText)
 
@@ -780,13 +780,13 @@ ScrollView {
                 }
 
                 PanelButton {
-                    text: "导入模板…"
+                    text: qsTr("导入模板…")
 
                     onClicked: root.dialogs.importTemplate()
                 }
 
                 PanelButton {
-                    text: "导出模板…"
+                    text: qsTr("导出模板…")
 
                     enabled: Boolean(templates.currentText)
 

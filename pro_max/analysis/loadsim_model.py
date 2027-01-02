@@ -323,8 +323,8 @@ def load_statistics(load_array) -> dict:
         / arr.shape[1]
     )
 
-    peak = np.max(arr)
-    avg = np.mean(arr)
+    peak: float = float(np.max(arr))
+    avg: float = float(np.mean(arr))
 
     par = peak / max(avg, 1e-9)
     lf = avg / max(peak, 1e-9)
@@ -842,7 +842,7 @@ def quick_bess_calc(
     arr = data["load_array"]
 
     daily_avg_load = np.mean(arr)
-    daily_peak_load = np.max(arr)
+    daily_peak_load: float = float(np.max(arr))
 
     daily_charge_kwh = min(
         power_kw * 8,

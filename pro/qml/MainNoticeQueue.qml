@@ -49,7 +49,7 @@ QtObject {
     function information(title, message) {
         enqueue({
             kind: "information",
-            title: String(title || "提示"),
+            title: String(title || qsTr("提示")),
             message: String(message || "")
         })
     }
@@ -57,13 +57,13 @@ QtObject {
     function warning(title, message) {
         enqueue({
             kind: "warning",
-            title: String(title || "提示"),
+            title: String(title || qsTr("提示")),
             message: String(message || "")
         })
     }
 
     function error(title, message) {
-        const errorTitle = String(title || "错误")
+        const errorTitle = String(title || qsTr("错误"))
         const errorMessage = String(message || "")
 
         errorReported(
@@ -81,7 +81,7 @@ QtObject {
     function question(title, message, callback) {
         enqueue({
             kind: "question",
-            title: String(title || "确认"),
+            title: String(title || qsTr("确认")),
             message: String(message || ""),
             callback: callback
         })
@@ -90,7 +90,7 @@ QtObject {
     function generation(message, directory, report, canReturn) {
         enqueue({
             kind: "generation",
-            title: "生成完成",
+            title: qsTr("生成完成"),
             message: String(message || ""),
             directory: directory,
             report: report,
@@ -155,7 +155,7 @@ QtObject {
 
         function onImportConfirmRequested(message) {
             root.question(
-                "确认",
+                qsTr("确认"),
                 message,
                 function(accepted) {
                     root.tools.resolveImportConfig(accepted)
@@ -165,7 +165,7 @@ QtObject {
 
         function onRelaunchConfirmRequested(message) {
             root.question(
-                "管理员权限会限制拖放",
+                qsTr("管理员权限会限制拖放"),
                 message,
                 function(accepted) {
                     root.tools.resolveRelaunch(accepted)

@@ -72,19 +72,19 @@ def main():
         out.append("## %s: %s" % (key, os.path.basename(old)))
         out.append("- old top-level funcs: %d; classes: %d; new pkg py files: %d; new symbols(+shared): %d"
                    % (len(funcs), len(classes), len(files), len(names)))
-        miss_f = [(n, l) for n, l in funcs if n not in names]
+        miss_f = [(n, ln) for n, ln in funcs if n not in names]
         out.append("- top-level funcs not present by name anywhere: %d / %d" % (len(miss_f), len(funcs)))
         out.append("")
         out.append("### unmatched top-level functions (name-based, incl. shared packages)")
         out.append("")
-        for n, l in miss_f:
-            out.append("- `%s` (L%d)" % (n, l))
+        for n, ln in miss_f:
+            out.append("- `%s` (L%d)" % (n, ln))
         out.append("")
         out.append("### old top-level classes (all)")
         out.append("")
-        for n, l, m in classes:
+        for n, ln, m in classes:
             hit = "yes" if n in names else "no"
-            out.append("- %s (L%d, %d methods) → new has name: %s" % (n, l, m, hit))
+            out.append("- %s (L%d, %d methods) → new has name: %s" % (n, ln, m, hit))
         out.append("")
     io.open(OUT, "w", encoding="utf-8").write("\n".join(out))
     print("wrote", OUT)

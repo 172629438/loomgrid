@@ -82,15 +82,20 @@ ignore = ["E701", "E702", "E501"]  # 多语句一行 / 长行：3.6 万行单文
 
 [tool.ruff.lint.per-file-ignores]
 "algorithms/*.py" = ["F811"]        # try/except 双向 import 的同名定义
+"tests/*" = ["E402", "E741", "E731"]  # 测试：先 sys.path/env 再 import、l/O/I 作为循环变量、lambda 赋值
 
 [tool.mypy]
 python_version = "3.10"
 ignore_missing_imports = true
 follow_imports = "skip"
-# v0.6.1：从 5 个文件扩到四个包（algorithms/core/services/api，43 个文件 0 错误）
+# v0.6.1：从 5 个文件扩到四个包（algorithms/core/services/api）；2026-12-31 再扩 lgui / plotting / pro_max/model / pro_max/solution（106 文件），同日扩到全包 pro + pro_max
 files = [
   "algorithms",
   "core",
   "services",
   "api",
+  "lgui",
+  "plotting",
+  "pro",
+  "pro_max",
 ]

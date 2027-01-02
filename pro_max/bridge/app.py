@@ -40,6 +40,9 @@ from pro_max.model.ui_logic import (
 )
 
 
+_log = logging.getLogger(__name__)
+
+
 STATE_TEXT = {
     "idle": "就绪",
     "starting": "准备中",
@@ -90,7 +93,7 @@ def _tool_fallback_route(name, preview_ui) -> bool:
             if callable(runner):
                 runner(action, {})
         except Exception:
-            pass
+            _log.exception("工具菜单回落动作 %s 执行失败", action)
 
     if action and _opener_accepts_pending_action(opener):
         try:
@@ -154,21 +157,21 @@ class AppBridge(QObject):
     toolsChanged = Signal()
 
     logLine = Signal(str)
-    logBatch = Signal("QVariantList")
+    logBatch = Signal("QVariantList")  # type: ignore[arg-type]
     expandLog = Signal()
     finished = Signal(object)
-    dialogRequested = Signal(int, str, "QVariantMap")
+    dialogRequested = Signal(int, str, "QVariantMap")  # type: ignore[arg-type]
     dismissRunDialogs = Signal()
     previewReady = Signal(str)
 
     toast = Signal(str, str)
     message = Signal(str, str)
     question = Signal(int, str, str, bool)
-    completed = Signal("QVariantMap")
+    completed = Signal("QVariantMap")  # type: ignore[arg-type]
     welcomeRequested = Signal()
     closeReady = Signal()
     engineModeChanged = Signal(str)
-    toolRequested = Signal(str, "QVariantMap")
+    toolRequested = Signal(str, "QVariantMap")  # type: ignore[arg-type]
 
     _event = Signal(object)
 
@@ -327,7 +330,7 @@ class AppBridge(QObject):
     def runDialogs(self):
         return self._dialog_router
 
-    @Property("QVariantMap", notify=themeChanged)
+    @Property("QVariantMap", notify=themeChanged)  # type: ignore[arg-type]
     def skin(self):
         # RunPanelWindow / MappingDialog / ExportConfirmDialog 用的 skin 别名
         t = self._theme_tokens()
@@ -403,11 +406,11 @@ class AppBridge(QObject):
     def progressMax(self):
         return self._progress_max
 
-    @Property("QVariantList", notify=filesChanged)
+    @Property("QVariantList", notify=filesChanged)  # type: ignore[arg-type]
     def files(self):
         return [r["path"] for r in self._rows]
 
-    @Property("QVariantList", notify=filesChanged)
+    @Property("QVariantList", notify=filesChanged)  # type: ignore[arg-type]
     def fileRows(self):
         return [dict(r) for r in self._rows]
 
@@ -448,18 +451,18 @@ class AppBridge(QObject):
             self._palette_name,
         )
 
-    @Property("QVariantMap", notify=settingsChanged)
+    @Property("QVariantMap", notify=settingsChanged)  # type: ignore[arg-type]
     def settings(self):
         return dict(self._cfg)
 
-    @Property("QVariantList", notify=settingsChanged)
+    @Property("QVariantList", notify=settingsChanged)  # type: ignore[arg-type]
     def recentFiles(self):
         return [
             p for p in self._cfg["recent_files"]
             if os.path.isfile(p)
         ][:8]
 
-    @Property("QVariantList", notify=settingsChanged)
+    @Property("QVariantList", notify=settingsChanged)  # type: ignore[arg-type]
     def recentDirs(self):
         return [
             p for p in self._cfg["recent_output_dirs"]
@@ -470,7 +473,7 @@ class AppBridge(QObject):
     def version(self):
         return self._version
 
-    @Property("QVariantList", notify=toolsChanged)
+    @Property("QVariantList", notify=toolsChanged)  # type: ignore[arg-type]
     def missingDependencies(self):
         return list(self._missing)
 
@@ -478,7 +481,7 @@ class AppBridge(QObject):
         """Runner 读取工作台设置（与 services.config.Config.app_set 同形）。"""
         return self._cfg.get(key, default)
 
-    @Property("QVariantMap", notify=toolsChanged)
+    @Property("QVariantMap", notify=toolsChanged)  # type: ignore[arg-type]
     def capabilities(self):
         names = (
             "health", "simulation", "batch", "diagnosis",
@@ -841,6 +844,68 @@ class AppBridge(QObject):
             return
         self._cfg["quick_mode"] = bool(enabled)
         self._save()
+        self.settingsChanged.emit()
+
+    # ---------- 高级模式（可自定义工程/经济参数，v3.2.31 新增） ----------
+
+    @Property(bool, notify=settingsChanged)
+    def advancedMode(self):
+        """高级模式开关：开 → 下面 advancedParams 里的覆盖值生效。"""
+        from core import advanced_params as ap
+        return ap.advanced_enabled()
+
+    @Slot(bool)
+    def setAdvancedMode(self, enabled):
+        from core import advanced_params as ap
+        try:
+            ap.set_advanced_enabled(bool(enabled))
+        except Exception as exc:
+            self.message.emit("高级模式", str(exc))
+            return
+        self.settingsChanged.emit()
+
+    @Property("QVariantList", notify=settingsChanged)  # type: ignore[arg-type]
+    def advancedParams(self):
+        """全部可自定义参数（name/label/group/unit/desc/min/max/default/value/overridden）。"""
+        from core import advanced_params as ap
+        return ap.params_view()
+
+    @Slot(str, float)
+    def setAdvancedParam(self, name, value):
+        from core import advanced_params as ap
+        try:
+            ap.set_param(name, value)
+        except Exception as exc:
+            self.message.emit("高级参数", str(exc))
+            return
+        self.settingsChanged.emit()
+
+    @Slot(str)
+    def resetAdvancedParam(self, name):
+        from core import advanced_params as ap
+        ap.reset_param(name)
+        self.settingsChanged.emit()
+
+    @Slot()
+    def resetAdvancedParams(self):
+        from core import advanced_params as ap
+        ap.reset_all_params()
+        self.settingsChanged.emit()
+
+    @Property(str, notify=settingsChanged)
+    def effConvention(self):
+        """效率口径：rte（系统效率=往返 RTE，单边=√eff）/ oneway（旧单次因子）。"""
+        from core import advanced_params as ap
+        return ap.get_eff_convention()
+
+    @Slot(str)
+    def setEffConvention(self, name):
+        from core import advanced_params as ap
+        try:
+            ap.set_eff_convention(name)
+        except Exception as exc:
+            self.message.emit("效率口径", str(exc))
+            return
         self.settingsChanged.emit()
 
     @Slot("QVariantMap")
@@ -1217,8 +1282,8 @@ class AppBridge(QObject):
                     ),
                 )
                 return
-        except (ImportError, OSError):
-            pass
+        except (ImportError, OSError) as exc:
+            _log.debug("内存预警评估失败，直接继续：%s", exc)
 
         self._launch(output_dir)
 
@@ -2650,8 +2715,8 @@ class AppBridge(QObject):
 
         try:
             self._preview_ui.shutdown()
-        except Exception:
-            pass
+        except Exception as exc:
+            self._logger.warning("预览界面关闭失败：%s", exc)
 
         if self._log_handler:
             self._logger.removeHandler(self._log_handler)

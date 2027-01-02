@@ -127,7 +127,7 @@ def main() -> int:
     api_charge = sum(segs[0]["charge"])
     api_discharge_day0 = float(segs[0]["discharge"][0])
     api_discharge = sum(segs[0]["discharge"])
-    print(f"\n[后端 API 同口径]")
+    print("\n[后端 API 同口径]")
     print(f"  充电段 第 1 天 charge     = {api_charge_day0:,.3f} kWh")
     print(f"  充电段 全月 charge 合计   = {api_charge:,.3f} kWh（{len(segs[0]['charge'])} 天）")
     print(f"  放电段 第 1 天 discharge = {api_discharge_day0:,.3f} kWh")

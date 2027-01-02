@@ -38,7 +38,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import sys
 
 GH = r"C:\Users\LENOVO\.hanako\tools\gh\bin\gh.exe"
 REPO = "172629438/loomgrid"
@@ -138,10 +137,10 @@ def compose(core: str, tag: str, zip_name: str, zip_mb: float,
 # ── Pro / Pro Max（v0.4 Beta 起）────────────────────────────────────
 # 前三版（v0.1–v0.3 Beta）的 Release 正文是手写的版本指引；从 v0.4 Beta 起走这里，
 # 保持「开头下载指引 + 末尾版本指引」两段与主旧线一致（小老板 2026-10-29 定的铁律）。
-PROD_PRO = "pro-v0.9-beta"
-PROD_PROMAX = "pro-max-v0.9-beta"
-PREV_PRO = "pro-v0.8-beta"
-PREV_PROMAX = "pro-max-v0.8-beta"
+PROD_PRO = "pro-v1.0-beta"
+PROD_PROMAX = "pro-max-v1.0-beta"
+PREV_PRO = "pro-v0.9-beta"
+PREV_PROMAX = "pro-max-v0.9-beta"
 
 
 def version_guide_pro(tag: str, prod_pro: str = PROD_PRO,

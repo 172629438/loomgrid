@@ -9,7 +9,7 @@ ApplicationWindow {
 
     visible: true
 
-    title: "LoomGrid 设计系统 · DesignGallery"
+    title: qsTr("LoomGrid 设计系统 · DesignGallery")
 
     width: 1240
     height: 880
@@ -192,7 +192,7 @@ ApplicationWindow {
             spacing: paletteCard.theme.sp3
 
             Label {
-                text: "色板"
+                text: qsTr("色板")
 
                 font.pixelSize: paletteCard.theme.fSectionTitle
                 font.weight: Font.DemiBold
@@ -264,37 +264,37 @@ ApplicationWindow {
         readonly property var samples: [
             {
                 token: "fDisplay",
-                sample: "工作区概览",
+                sample: qsTr("工作区概览"),
                 strong: true
             },
             {
                 token: "fPageTitle",
-                sample: "负荷数据分析",
+                sample: qsTr("负荷数据分析"),
                 strong: true
             },
             {
                 token: "fDialogTitle",
-                sample: "导入数据",
+                sample: qsTr("导入数据"),
                 strong: true
             },
             {
                 token: "fSectionTitle",
-                sample: "处理参数",
+                sample: qsTr("处理参数"),
                 strong: true
             },
             {
                 token: "fBody",
-                sample: "选择需要处理的数据文件。",
+                sample: qsTr("选择需要处理的数据文件。"),
                 strong: false
             },
             {
                 token: "fBodyStrong",
-                sample: "已完成数据校验",
+                sample: qsTr("已完成数据校验"),
                 strong: true
             },
             {
                 token: "fControl",
-                sample: "开始处理",
+                sample: qsTr("开始处理"),
                 strong: false
             },
             {
@@ -304,12 +304,12 @@ ApplicationWindow {
             },
             {
                 token: "fTableHeader",
-                sample: "平均负荷 (kW)",
+                sample: qsTr("平均负荷 (kW)"),
                 strong: true
             },
             {
                 token: "fCaption",
-                sample: "支持 CSV 和 XLSX 文件",
+                sample: qsTr("支持 CSV 和 XLSX 文件"),
                 strong: false
             },
             {
@@ -324,7 +324,7 @@ ApplicationWindow {
             },
             {
                 token: "fStatus",
-                sample: "就绪 · 共 96 条记录",
+                sample: qsTr("就绪 · 共 96 条记录"),
                 strong: false
             }
         ]
@@ -336,7 +336,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
 
                 Label {
-                    text: "字体阶梯"
+                    text: qsTr("字体阶梯")
 
                     font.pixelSize: typographyCard.theme.fSectionTitle
                     font.weight: Font.DemiBold
@@ -349,7 +349,7 @@ ApplicationWindow {
                 }
 
                 Label {
-                    text: "13 个文本角色"
+                    text: qsTr("13 个文本角色")
 
                     font.pixelSize: typographyCard.theme.fCaption
 
@@ -455,19 +455,19 @@ ApplicationWindow {
         readonly property var buttonRows: [
             {
                 variant: "primary",
-                caption: "开始处理"
+                caption: qsTr("开始处理")
             },
             {
                 variant: "secondary",
-                caption: "选择文件"
+                caption: qsTr("选择文件")
             },
             {
                 variant: "ghost",
-                caption: "清空"
+                caption: qsTr("清空")
             },
             {
                 variant: "danger",
-                caption: "删除"
+                caption: qsTr("删除")
             }
         ]
 
@@ -478,7 +478,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
 
                 Label {
-                    text: "按钮与输入控件"
+                    text: qsTr("按钮与输入控件")
 
                     font.pixelSize: controlsCard.theme.fSectionTitle
                     font.weight: Font.DemiBold
@@ -491,7 +491,7 @@ ApplicationWindow {
                 }
 
                 Label {
-                    text: "按 Tab 键检查焦点环"
+                    text: qsTr("按 Tab 键检查焦点环")
 
                     font.pixelSize: controlsCard.theme.fCaption
 
@@ -516,9 +516,9 @@ ApplicationWindow {
 
                 Repeater {
                     model: [
-                        "正常",
-                        "悬停预览",
-                        "禁用"
+                        qsTr("正常"),
+                        qsTr("悬停预览"),
+                        qsTr("禁用")
                     ]
 
                     delegate: Label {
@@ -608,7 +608,7 @@ ApplicationWindow {
                 Label {
                     Layout.preferredWidth: 86
 
-                    text: "输入框"
+                    text: qsTr("输入框")
 
                     font.pixelSize: controlsCard.theme.fControl
 
@@ -616,13 +616,14 @@ ApplicationWindow {
                 }
 
                 TextField {
+                    Accessible.name: placeholderText
                     id: exampleInput
 
                     Layout.fillWidth: true
                     Layout.minimumWidth: 120
                     Layout.preferredHeight: controlsCard.theme.inputHeight
 
-                    placeholderText: "请输入项目名称"
+                    placeholderText: qsTr("请输入项目名称")
 
                     selectByMouse: true
 
@@ -667,9 +668,10 @@ ApplicationWindow {
                 }
 
                 CheckBox {
+                    Accessible.name: String(text || "").replace(/&/g, "")
                     id: exampleCheck
 
-                    text: "自动校验"
+                    text: qsTr("自动校验")
                     checked: true
 
                     hoverEnabled: true
@@ -772,22 +774,22 @@ ApplicationWindow {
 
         readonly property var tableRows: [
             [
-                "时间",
-                "负荷 (kW)",
-                "光伏 (kW)",
-                "校验状态"
+                qsTr("时间"),
+                qsTr("负荷 (kW)"),
+                qsTr("光伏 (kW)"),
+                qsTr("校验状态")
             ],
             [
                 "2026-01-01 08:00",
                 "1,286.42",
                 "128.60",
-                "正常"
+                qsTr("正常")
             ],
             [
                 "2026-01-01 08:15",
                 "1,342.18",
                 "156.32",
-                "待复核"
+                qsTr("待复核")
             ]
         ]
 
@@ -798,7 +800,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
 
                 Label {
-                    text: "页签与表格"
+                    text: qsTr("页签与表格")
 
                     font.pixelSize: dataCard.theme.fSectionTitle
                     font.weight: Font.DemiBold
@@ -811,7 +813,7 @@ ApplicationWindow {
                 }
 
                 Label {
-                    text: "2 条示例记录"
+                    text: qsTr("2 条示例记录")
 
                     font.pixelSize: dataCard.theme.fCaption
 
@@ -846,9 +848,9 @@ ApplicationWindow {
 
                 Repeater {
                     model: [
-                        "数据预览",
-                        "统计摘要",
-                        "异常记录"
+                        qsTr("数据预览"),
+                        qsTr("统计摘要"),
+                        qsTr("异常记录")
                     ]
 
                     delegate: TabButton {
@@ -1082,26 +1084,26 @@ ApplicationWindow {
 
         readonly property var messages: [
             {
-                title: "信息",
-                description: "已载入示例数据",
+                title: qsTr("信息"),
+                description: qsTr("已载入示例数据"),
                 ink: theme.info,
                 fill: theme.infoBg
             },
             {
-                title: "成功",
-                description: "数据校验已完成",
+                title: qsTr("成功"),
+                description: qsTr("数据校验已完成"),
                 ink: theme.ok,
                 fill: theme.okBg
             },
             {
-                title: "警告",
-                description: "存在 2 条待复核记录",
+                title: qsTr("警告"),
+                description: qsTr("存在 2 条待复核记录"),
                 ink: theme.warn,
                 fill: theme.warnBg
             },
             {
-                title: "错误",
-                description: "无法读取源文件",
+                title: qsTr("错误"),
+                description: qsTr("无法读取源文件"),
                 ink: theme.danger,
                 fill: theme.dangerBg
             }
@@ -1225,7 +1227,7 @@ ApplicationWindow {
                     spacing: page.theme.sp4
 
                     Label {
-                        text: "设计系统"
+                        text: qsTr("设计系统")
 
                         font.pixelSize: page.theme.fDisplay
                         font.weight: Font.DemiBold
@@ -1265,8 +1267,8 @@ ApplicationWindow {
                             anchors.centerIn: parent
 
                             text: page.theme.name === "deep"
-                                ? "深色主题"
-                                : "浅色主题"
+                                ? qsTr("深色主题")
+                                : qsTr("浅色主题")
 
                             font.pixelSize: page.theme.fControl
 
@@ -1276,8 +1278,8 @@ ApplicationWindow {
 
                     Label {
                         text: page.theme.compact
-                            ? "紧凑密度"
-                            : "标准密度"
+                            ? qsTr("紧凑密度")
+                            : qsTr("标准密度")
 
                         font.pixelSize: page.theme.fControl
 
@@ -1381,7 +1383,7 @@ ApplicationWindow {
                 }
 
                 Label {
-                    text: "就绪"
+                    text: qsTr("就绪")
 
                     font.pixelSize: page.theme.fStatus
 
@@ -1399,7 +1401,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "DesignGallery · 设计系统预览"
+                    text: qsTr("DesignGallery · 设计系统预览")
 
                     font.pixelSize: page.theme.fStatus
 
@@ -1409,8 +1411,8 @@ ApplicationWindow {
                 }
 
                 Label {
-                    text: "控件 " + page.theme.controlHeight
-                          + " px  /  行高 " + page.theme.rowHeight
+                    text: qsTr("控件 ") + page.theme.controlHeight
+                          + qsTr(" px  /  行高 ") + page.theme.rowHeight
                           + " px"
 
                     font.pixelSize: page.theme.fStatus

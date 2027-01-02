@@ -42,7 +42,10 @@ def price_map_from_tou(province: str, month: int | None = None, flat_price: floa
     entry = None
     if month is not None:
         entry = months.get(str(int(month)))
-    if entry is None and months:
+        if entry is None:
+            # 该月没有政策数据 → 默认五段电价（不借用别的月份，与界面「按默认五段电价估算」一致）
+            return dict(DEFAULT_PRICES)
+    elif months:
         entry = next(iter(months.values()))
     ratios = (entry or {}).get("ratios") or {}
     if not ratios:

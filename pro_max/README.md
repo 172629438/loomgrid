@@ -1,6 +1,6 @@
-# LoomGrid Pro Max（v0.9 Beta）
+# LoomGrid Pro Max（v1.0 Beta）
 
-> 2026-12-30 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `0.9.0-beta`，`pro_max/app.py` 的窗口版本为 `0.9 Beta`。
+> 2027-01-02 现行主线。`pro_max/__init__.py` 的 `__version__` 为 `1.0.0-beta`，`pro_max/app.py` 的窗口版本为 `1.0 Beta`。
 > Pro Max 是 Ultra v3.2.10 的 QML + Qt Quick 重构体，入口 `python -m pro_max`。`apps/负荷曲线批量生成Ultra.py` 与 `legacy/` 仅作历史、回滚与对拍参考。
 > 架构背景见 `docs/adr/0003-pro-max-architecture.md`（2026-12-24 设计稿）。**§D2 的 18 文件表是设计稿，不是现状**；接手先读该文顶部的「2026-12-27 实施现状」。
 
@@ -26,7 +26,7 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 | `pro_max/app.py` · `__main__.py` | 入口：`freeze_support()` → `QGuiApplication` + `QQmlApplicationEngine`；创建共享 `services.config.Config`，经 `build_app_services(config_manager=...)` 装配 `AppBridge`，再接策略桥、`PreviewBridge`、`ProfessionalBridge` |
 | `pro_max/contracts.py` | 数据契约：`RunSpec` + 三个 dialog kind（预览/导出确认的答复是 dict，见 `bridge/app.py::_auto_reply`） |
 | `pro_max/pipeline/` | `stages.py` / `runner.py` / `workers.py` / `headless.py` / `cache.py` / `ultra_provider.py` / `ultra_scan.py` |
-| `pro_max/bridge/` | `app.py`（`AppBridge`）、`preview.py`（`PreviewBridge`，含专业分析入口）、`professional.py`（`ProfessionalBridge`）、`strategy_bridge.py`、`run_dialogs.py`、`auxiliary.py`、`analysis_bridge.py`、`professional_link.py` |
+| `pro_max/bridge/` | 共 9 个 `.py`（含 `__init__.py`）：`app.py`（`AppBridge`）、`preview.py`（`PreviewBridge`，含专业分析入口）、`professional.py`（`ProfessionalBridge`）、`strategy_bridge.py`、`run_dialogs.py`、`auxiliary.py`、`professional_link.py`、`solution_bridge.py`（一键方案）。`analysis_bridge.py` 2026-12-31 删除（从未接线，仅测试引用） |
 | `pro_max/professional/` | 专业分析适配层，共 11 个 `.py`（含 `__init__.py`）：`model.py`、`services.py`、`adapters.py`、`actions.py`、`actions_extended.py`、`economics.py`、`exports.py`、`presentation.py`、`simulation_apply.py`、`wiring.py` 等；`wiring.py::build_professional_services()` 是生产装配入口 |
 | `pro_max/analysis/` | **45 个 `.py`**（含 `__init__.py`、`_shared.py`、`_source.py`）纯 Python 分析层，不依赖 Qt、不 import `pro`：`engineer.py`、`finance.py`、`dispatch.py`、`demand.py`、`optimizer.py`、`forecast.py`、`mpc.py`、`settlement.py`、`extensions.py`、`risk.py`、`report.py`、`capacity.py`、`pv*.py`、`loadsim*.py`、`tariff*.py`、`ultra_legacy.py` 等；完整清单见 ADR-0003 顶部 |
 | `pro_max/qml/` | `Main.qml`、预览家族（`PreviewDialog.qml`、`PreviewChart.qml`、`PreviewCurvePanel.qml`、`PreviewDataPanel.qml`、`PreviewOutputPanel.qml`、`PreviewStrategyPanel.qml`、`PreviewPopups.qml`）、`ProfessionalWindow.qml`、`ProfessionalTable.qml`、`MappingDialog.qml`、`ExportConfirmDialog.qml`、`WorkbenchDialogs.qml`、`RunPanelWindow.qml`、`strategy/` 等 |
@@ -34,6 +34,18 @@ res = run_headless(RunSpec(files=[...], output_dir="out", mappings={...}))
 | `pro_max/imaging/` | QQuickImageProvider + 预览渲染；`render.py` 当前仍走 `plotting.curves._draw_curves_core`，与导出侧 `ultra_plot` 仍是两处渲染源 |
 | `pro_max/model/preview_model.py` · `preview_services.py` · `preview_jobs.py` · `ui_logic.py` · `dialog_models.py` · `dialog_sessions.py` | 预览模型/服务/任务、工作台逻辑与对话框模型（原在包根，2026-12-30 归入 `model/`） |
 | `../core/` · `../services/` · `../plotting/` · `../algorithms/` · `../lgui/` · `../qml_kit/` | 两线共享；Pro Max 不 import `pro`（并行度策略走 `services.batch_policy`，QML 共享组件走 `qml_kit/`）；`bridge/`、`pipeline/`、`model/` 仍与 Pro 同构分叉 |
+
+## 一键方案（独立业务线，2026-12-31）
+
+入口：主窗 `储能分析(&A)` → `一键方案…` → `SolutionWizard`（`pro_max/qml/solution/`，QML context property `solution`）。
+
+- `pro_max/solution/`：`bill_pdf.py`（电费单 PDF：书签=账单，含主表号 `meter_no`）、`bill_xlsx.py`（电费汇总 xlsx 回落，同口径）、`load_input.py`（负荷 xlsx：明细表 / 通用长表 / 宽表）、`load_profile.py`、`province/loader.py`（按标签解析省收益模型 xlsx；模板 `templates/储能收益测算-<省>.xlsx`）、`revenue.py`（10 年收益与回本期）、`sizing.py`（候选枚举 + 推荐）、`charts.py`、`proposal/pptx_writer.py`（1211 母版填充）、`export_xlsx.py`、`pipeline.py`。
+- `pro_max/bridge/solution_bridge.py`：线程执行 analyze/generate；槽 `analyze`（兼容旧签名）/ `analyzeWithShave` / `analyzeFull(bill,load,province,outDir,shaveKw,params,site)` / `generate` / `reset` / `openPath` / `openDir` / `glossary` / `tips` / `sampleFiles` / `writeCollectTemplate` / `versionList` / `diffVersions` / `compareLatestVersions` / `trackActual` / `portfolio` / `portfolioAt`；属性 `busy/state/summary/curveUrl/candidates/recommendedUnits/recommendedModel/result/province/accountName/params/site/provinces/defaultOutDir`。
+- 回归：`tests/test_solution.py`（13 条）+ `tests/test_solution_v2.py`（13 条）；夹具 `tests/fixtures/solution/{bill.pdf,load.xlsx,bill_summary.xlsx}`。
+- 省模型：把 `储能收益测算-<省>.xlsx` 放进 `pro_max/solution/province/templates/` 即可；电费汇总 xlsx 的地址不带省名，需在界面填省份。
+- **2.0 功能（14 项）**：`finance_model.py`（现金流/NPV/IRR/动态回收期/LCOS/假设参数覆盖）、`reconcile.py`（电费单 vs 负荷 对账 + 负荷质量）、`sensitivity.py`（4 因素 ± 三情景 + Tornado + 现金流图）、`province/generic.py`（无模板时按 `services.tou` 33 省分时政策推导通用模型）、`business.py`（自投/EMC/融资租赁）、`boq.py`（工程量清单 xlsx）、`checklist.py`（接入条件校核）、`versions.py`（版本快照+差异）、`demand_sim.py`（真实负荷需量控制仿真）、`tracking.py`（投后跟踪）、`portfolio.py`（项目台账 `out_dir/项目台账.json`）、`docs.py`（Word 技术协议模板 + HTML 报告）、`onboarding.py`（术语/步骤/收资模板/示例数据）。
+- 2.0 产物：PPTX 35 页（母版 29 + 追加 6：2.7 财务/2.8 敏感性/1.11 数据校核/2.9 商务模式/2.10 接入校核/附 假设）、`收益测算.xlsx` 9 sheet（加 现金流/敏感性/数据校核/商务模式/接入校核/需量仿真）、`工程量清单.xlsx`、`技术协议（模板）.docx`、`方案报告.html`、`版本/时间_项目.json`、`项目台账.json`、`敏感性_龙卷风.png`、`现金流_年净与累计.png`。
+- 边界：Pro 不含此业务线（`tests/test_solution.py::test_architecture_solution_is_pro_max_only` 守住）。
 
 ## 现状与边界（已核对）
 

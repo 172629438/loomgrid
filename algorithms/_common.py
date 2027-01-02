@@ -136,6 +136,12 @@ def _normalize_time_key(key: str) -> str:
         _mm = int(_cn.group(2) or 0)
         if (0 <= _hh < 24 and 0 <= _mm < 60) or (_hh == 24 and _mm == 0):
             return f"{_hh}:{_mm:02d}"
+    # v3.2.31fix: 与 core.timegrid 对齐——「零点/零时」与三位纯数字 HMM（800 → 8:00）
+    if k in ('零点', '零点钟', '零时'):
+        return "0:00"
+    _hm3 = re.fullmatch(r'(\d)(\d{2})', k)
+    if _hm3 and int(_hm3.group(2)) < 60:
+        return f"{int(_hm3.group(1))}:{_hm3.group(2)}"
     return k
 
 
@@ -223,6 +229,17 @@ def _parse_min(t) -> int:
             minutes = h * MINUTES_PER_HOUR + m_val
             TIME_CACHE.put(key, (minutes, f"{h:02d}:{m_val:02d}"))
             return minutes
+    # v3.2.31fix: 中文时段前缀（下午/晚上/上午/凌晨…）——原被 _TIME_HHMM_RE.search
+    # 抽成 8:00（下午8:00 → 480，应 1200）；复用 _to_hour(strict) 的同一个解析。
+    if key[:2] in ('凌晨', '早上', '上午', '中午', '下午', '晚上', '白天', '夜里'):
+        try:
+            _cn_h = _to_hour(key, strict=True)
+        except ValueError:
+            _cn_h = None
+        if _cn_h is not None:
+            _mins = int(round(_cn_h * 60))
+            TIME_CACHE.put(key, (_mins, f"{_mins // 60:02d}:{_mins % 60:02d}"))
+            return _mins
     # v2.28fix: 负号前缀保护——防止"-1:00"被_TiME_HHMM_RE误匹配为"1:00"
     if key.startswith('-'):
         TIME_CACHE.put(key, (INVALID_MINUTES, key))
@@ -513,4 +530,11 @@ def _normalize_time_column_name(col_name: str) -> str:
         if 1 <= slot <= 96:
             minutes = (slot - 1) * 15
             return f"{minutes // 60}:{minutes % 60:02d}"
+    # v3.2.31fix: 与 core.timegrid._normalize_time_column_name 对齐
+    _cs = str(col_name).strip()
+    if _cs in ('零点', '零点钟', '零时'):
+        return '0:00'
+    _hm3 = re.fullmatch(r'(\d)(\d{2})', _cs)
+    if _hm3 and int(_hm3.group(2)) < 60:
+        return f"{int(_hm3.group(1))}:{_hm3.group(2)}"
     return col_name

@@ -182,7 +182,7 @@ Rectangle {
         result.done = result.success + result.warning + result.error
 
         if (knownSizes === rows.length)
-            result.sizeText = "约 " + formatSize(totalBytes)
+            result.sizeText = qsTr("约 ") + formatSize(totalBytes)
 
         return result
     }
@@ -337,15 +337,15 @@ Rectangle {
 
     function statusText(status) {
         if (status === "success")
-            return "成功"
+            return qsTr("成功")
 
         if (status === "warning")
-            return "警告"
+            return qsTr("警告")
 
         if (status === "error")
-            return "失败"
+            return qsTr("失败")
 
-        return "待处理"
+        return qsTr("待处理")
     }
 
     function statusColor(status) {
@@ -365,10 +365,10 @@ Rectangle {
         var parts = [String(row.path || "")]
 
         if (!showSizeColumn && row.sizeText)
-            parts.push("大小：" + row.sizeText)
+            parts.push(qsTr("大小：") + row.sizeText)
 
         if (!showHealthColumn && hasHealthValue(row))
-            parts.push("健康评分：" + row.health)
+            parts.push(qsTr("健康评分：") + row.health)
 
         if (row.healthDetail)
             parts.push(String(row.healthDetail))
@@ -487,7 +487,7 @@ Rectangle {
             spacing: 8
 
             Text {
-                text: "输入文件"
+                text: qsTr("输入文件")
                 color: theme.textPrimary
 
                 font.pixelSize: theme.fSectionTitle
@@ -508,7 +508,7 @@ Rectangle {
             Text {
                 visible: root.selectionCount > 0
 
-                text: "已选择 " + root.selectionCount + " 个"
+                text: qsTr("已选择 ") + root.selectionCount + qsTr(" 个")
 
                 color: theme.textSecondary
                 font.pixelSize: theme.fCaption
@@ -520,7 +520,7 @@ Rectangle {
                          && !root.narrow
                          && root.width >= 560
 
-                text: "拖动行末手柄调整顺序"
+                text: qsTr("拖动行末手柄调整顺序")
 
                 color: theme.textTertiary
                 font.pixelSize: theme.fCaption
@@ -562,7 +562,7 @@ Rectangle {
 
                         visible: tableFrame.height >= 90
 
-                        text: "拖放 Excel 或 CSV 文件到此处"
+                        text: qsTr("拖放 Excel 或 CSV 文件到此处")
 
                         color: theme.textPrimary
                         font.pixelSize: theme.fBodyStrong
@@ -577,7 +577,7 @@ Rectangle {
 
                         visible: tableFrame.height >= 160
 
-                        text: "也可以添加文件夹，批量导入负荷数据。"
+                        text: qsTr("也可以添加文件夹，批量导入负荷数据。")
 
                         color: theme.textSecondary
                         font.pixelSize: theme.fCaption
@@ -587,11 +587,12 @@ Rectangle {
                     }
 
                     Button {
+                        Accessible.name: String(text || "").replace(/&/g, "")
                         id: emptyAddButton
 
                         anchors.horizontalCenter: parent.horizontalCenter
 
-                        text: "添加文件"
+                        text: qsTr("添加文件")
 
                         implicitWidth: Math.ceil(contentItem.implicitWidth) + 32
                         implicitHeight: theme.controlHeight
@@ -660,7 +661,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
 
-                            text: "文件名"
+                            text: qsTr("文件名")
                             color: theme.textSecondary
 
                             font.pixelSize: theme.fTableHeader
@@ -676,7 +677,7 @@ Rectangle {
 
                             visible: root.showSizeColumn
 
-                            text: "大小"
+                            text: qsTr("大小")
                             color: theme.textSecondary
 
                             font.pixelSize: theme.fTableHeader
@@ -692,7 +693,7 @@ Rectangle {
 
                             visible: root.showHealthColumn
 
-                            text: "健康评分"
+                            text: qsTr("健康评分")
                             color: theme.textSecondary
 
                             font.pixelSize: theme.fTableHeader
@@ -706,7 +707,7 @@ Rectangle {
                             Layout.minimumWidth: root.statusColumnWidth
                             Layout.maximumWidth: root.statusColumnWidth
 
-                            text: "状态"
+                            text: qsTr("状态")
                             color: theme.textSecondary
 
                             font.pixelSize: theme.fTableHeader
@@ -753,7 +754,7 @@ Rectangle {
                     // 保留滚动能力，即使任务运行时也可核对文件队列。
                     interactive: root.dragSource < 0
 
-                    Accessible.name: "输入文件列表"
+                    Accessible.name: qsTr("输入文件列表")
 
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
@@ -912,7 +913,7 @@ Rectangle {
                                 id: rowMenu
 
                                 LgMenuItem {
-                                    text: "移除选中"
+                                    text: qsTr("移除选中")
 
                                     enabled: root.interactionEnabled
                                              && !app.locked
@@ -922,7 +923,7 @@ Rectangle {
                                 }
 
                                 LgMenuItem {
-                                    text: "全选"
+                                    text: qsTr("全选")
 
                                     enabled: root.interactionEnabled
                                              && !app.locked
@@ -934,7 +935,7 @@ Rectangle {
                                 MenuSeparator {}
 
                                 LgMenuItem {
-                                    text: "撤销上一步"
+                                    text: qsTr("撤销上一步")
 
                                     enabled: root.interactionEnabled
                                              && !app.locked
@@ -1094,7 +1095,7 @@ Rectangle {
 
                                     ToolTip.visible: containsMouse && !pressed
                                     ToolTip.delay: 650
-                                    ToolTip.text: "拖动调整文件顺序"
+                                    ToolTip.text: qsTr("拖动调整文件顺序")
                                 }
                             }
                         }

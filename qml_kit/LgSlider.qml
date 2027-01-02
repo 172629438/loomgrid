@@ -5,6 +5,8 @@ import QtQuick.Controls
 Slider {
     id: control
 
+    // 无障碍：读屏名称带上当前数值（value 可能是小数）。
+    Accessible.name: qsTr("滑块 ") + String(Math.round(value * 100) / 100)
     implicitHeight: 28
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus

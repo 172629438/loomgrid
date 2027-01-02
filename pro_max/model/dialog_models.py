@@ -92,7 +92,7 @@ class PVFeedbackModel:
             for d in range(n_days)
         ]
 
-        total_energy = np.sum(daily_neg_energy)
+        total_energy: float = float(np.sum(daily_neg_energy))
 
         max_power = (
             max(daily_neg_max_power)

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Any
 
 from pathlib import Path
 
@@ -53,7 +54,7 @@ class ModeBridge(QObject):
             province,
         )
 
-    @Property("QVariantMap", constant=True)
+    @Property("QVariantMap", constant=True)  # type: ignore[arg-type]
     def status(self):
         return self._status
 
@@ -102,7 +103,7 @@ class ProfessionalFlow(QObject):
         self.current: ProfessionalBridge | None = None
         self._chooser = None
         # 保活窗口：CppOwnership 下由应用负责生命周期。window.destroyed 后再删 bridge。
-        self._live = {}
+        self._live: dict[int, tuple[Any, Any]] = {}
 
     def _create(self, filename, bridge):
         url = QUrl.fromLocalFile(str(QML_ROOT / filename))

@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import logging
 import os
 import threading
 
@@ -32,6 +33,7 @@ from pro.model.export_confirm import (
 from pro.model.preview_settings import mult_input
 from services.config import _default_scan_workers
 
+log = logging.getLogger(__name__)
 
 
 def _scan_workers():
@@ -176,8 +178,8 @@ class Runner(QThread):
                 from services.batch_policy import mapping_timeout_seconds
                 if self.config_manager is not None:
                     _timeout = float(mapping_timeout_seconds(self.config_manager))
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("读取映射超时设置失败，回退 %.0fs：%s", _timeout, exc)
             ans = self.channel.ask(KIND_MAPPING, {
                 'file_path': fp, 'file_name': fname,
                 'sheets': sheets, 'columns': cols, 'suggested': suggested,
@@ -276,8 +278,8 @@ class Runner(QThread):
                 self._log(_msg)
             self._plot_workers = int(_plan.plot_workers)
             _scanw = int(_plan.scan_workers)
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("资源计划计算失败，沿用默认并发：%s", exc)
         self.summaries, _notes = stages.scan_all(
             self.mappings, shared_cache=shared_cache,
             workers=_scanw, cancel_event=self._cancel,
@@ -426,8 +428,8 @@ class Runner(QThread):
                 try:
                     from pro.pipeline.quick_mode import persist_preview_preferences
                     persist_preview_preferences(self.config_manager, qs, self.output_dir)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("保存快速模式预览偏好失败：%s", exc)
             else:
                 preview_payload = {
                     'summaries': summaries,

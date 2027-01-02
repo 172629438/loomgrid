@@ -16,6 +16,7 @@ ScrollView {
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     TextArea {
+        Accessible.name: qsTr("只读文本")
         id: textArea
 
         width: textScroll.availableWidth

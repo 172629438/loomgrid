@@ -7,7 +7,7 @@ AuxiliaryWindow {
 
     dialogKind: "feedback"
 
-    title: "光伏返送详情"
+    title: qsTr("光伏返送详情")
 
     minimumWidth: 700
     minimumHeight: 440
@@ -140,7 +140,7 @@ AuxiliaryWindow {
             spacing: theme.sp3
 
             Label {
-                text: "选择月份:"
+                text: qsTr("选择月份:")
                 color: theme.textPrimary
 
                 font.pixelSize: theme.fBody
@@ -241,9 +241,9 @@ AuxiliaryWindow {
 
                         isHeader: true
 
-                        dateText: "日期"
-                        energyText: "返送电量 (kWh)"
-                        powerText: "最大返送功率 (kW)"
+                        dateText: qsTr("日期")
+                        energyText: qsTr("返送电量 (kWh)")
+                        powerText: qsTr("最大返送功率 (kW)")
 
                         endPadding: tablePanel.lastColumnPadding
                     }
@@ -335,7 +335,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 112
 
-                text: "确定"
+                text: qsTr("确定")
 
                 highlighted: true
 

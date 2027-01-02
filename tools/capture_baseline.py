@@ -559,8 +559,6 @@ def main():
         else:
             ok_stages = [k for k, v in rec["stages"].items()
                          if isinstance(v, dict) and v.get("grade")]
-            errs = [i for i in rec.get("inputs", []) if i]
-            n_err = sum(1 for i in rec["inputs"] if False)
             print(f"  {sc_meta['id']:3s} {sc_meta['name']:24s} 阶段 {','.join(ok_stages)}")
         with open(os.path.join(sdir, "manifest.json"), "w", encoding="utf-8") as f:
             json.dump(rec, f, ensure_ascii=False, indent=2)

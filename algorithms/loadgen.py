@@ -215,10 +215,19 @@ def _generate_load_profile(industry: str, daily_kwh: float, peak_kw: float, n_da
                 season_factor = SEASON_FACTORS['spring']
         else:
             season_factor = 1.0
-        profile = base_profile * smoothed[d] * atten * season_factor + equipment_profile / max(peak_kw, 1)
-        actual_daily = np.sum(np.maximum(profile, 0)) * dt_hours
-        scale = daily_kwh / max(actual_daily, 1e-9)
-        load_array[d] = profile * scale
+        # v3.2.31fix: 噪声/周末/季节因子作用于「日能量」而不是形状（原式平滑/衰减/季节在
+        # 逐日重归一到 daily_kwh 时被精确除回去 → cv/season/weekend/seed 全部无效）。
+        shape = base_profile + equipment_profile / max(peak_kw, 1)
+        actual_daily = np.sum(np.maximum(shape, 0)) * dt_hours
+        target_kwh = daily_kwh * smoothed[d] * atten * season_factor
+        scale = target_kwh / max(actual_daily, 1e-9)
+        load_array[d] = shape * scale
+
+    # daily_kwh 是「日均用电量」：把逐日因子均值归一到 1，保证全期平均日能量 == daily_kwh。
+    if n_days > 0 and daily_kwh > 0:
+        _mean_energy = float(np.sum(load_array) * dt_hours / n_days)
+        if _mean_energy > 1e-12:
+            load_array *= daily_kwh / _mean_energy
 
     # 按索引算分钟（round），不能用 int(h%1*60) 截断：144 点时 00:49 应为 00:50、288 点时 00:24 应为 00:25。
     time_labels = []

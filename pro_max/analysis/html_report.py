@@ -276,6 +276,54 @@ def _template_data(
     }
 
 
+def _fallback_overview(diag, sc) -> list[str]:
+    """基础 HTML 报告：「项目概况」+「推荐储能配置」两节。"""
+    return [
+        "<h2>📋 项目概况</h2>",
+        _metrics([
+            ("有效数据天数", diag.get("total_days", "-")),
+            ("采样分辨率", diag.get("resolution", "-")),
+            ("用电类型", diag.get("type", "-")),
+            ("年最大需量", f"{diag.get('max_demand', '-')} kW"),
+        ]),
+        "<h2>🔋 推荐储能配置</h2>",
+        _metrics([
+            ("推荐功率", f"{sc.get('power_kW', '-')} kW"),
+            ("推荐容量", f"{sc.get('capacity_kWh', '-')} kWh"),
+            ("放电深度", f"{sc.get('dod', 90)}%"),
+            ("充放电效率", f"{sc.get('efficiency', 90)}%"),
+        ]),
+        '<div class="callout">'
+        "💡 <strong>配置建议:</strong>"
+        "基于历史负荷数据与充放电空间分析,"
+        "推荐以上参数组合以平衡投资回报与系统可用性."
+        "额定功率应能覆盖峰时放电需求,容量满足谷时充电空间."
+        "</div>",
+    ]
+
+
+def _fallback_disclaimer() -> list[str]:
+    """基础 HTML 报告：「重要声明」一节。"""
+    return [
+        "<h2>⚠️ 重要声明</h2>",
+        '<div class="warn-box">'
+        "<p><strong>1. 数据依赖:</strong>"
+        "本报告基于提供的历史负荷数据测算."
+        "若数据未覆盖全年典型工况"
+        "(如夏季空调负荷、冬季供暖负荷),测算结果可能偏差.</p>"
+        "<p><strong>2. 政策风险:</strong>"
+        "峰谷电价政策、需量电费政策可能调整,"
+        "实际收益受政策变动影响.</p>"
+        "<p><strong>3. 现场条件:</strong>"
+        "储能系统实际安装需结合现场勘测,"
+        "确认空间、通风、消防、并网接入等条件.</p>"
+        "<p><strong>4. 设备选型:</strong>"
+        "最终设备型号、品牌需结合商务谈判确认,"
+        "本报告提供的是技术参数建议.</p>"
+        "</div>",
+    ]
+
+
 def _fallback_html(
     rows,
     econ,
@@ -304,26 +352,7 @@ def _fallback_html(
         f'<p class="date">报告生成时间: {_text(now)}</p>',
         "</div>",
         '<div class="page">',
-        "<h2>📋 项目概况</h2>",
-        _metrics([
-            ("有效数据天数", diag.get("total_days", "-")),
-            ("采样分辨率", diag.get("resolution", "-")),
-            ("用电类型", diag.get("type", "-")),
-            ("年最大需量", f"{diag.get('max_demand', '-')} kW"),
-        ]),
-        "<h2>🔋 推荐储能配置</h2>",
-        _metrics([
-            ("推荐功率", f"{sc.get('power_kW', '-')} kW"),
-            ("推荐容量", f"{sc.get('capacity_kWh', '-')} kWh"),
-            ("放电深度", f"{sc.get('dod', 90)}%"),
-            ("充放电效率", f"{sc.get('efficiency', 90)}%"),
-        ]),
-        '<div class="callout">'
-        "💡 <strong>配置建议:</strong>"
-        "基于历史负荷数据与充放电空间分析,"
-        "推荐以上参数组合以平衡投资回报与系统可用性."
-        "额定功率应能覆盖峰时放电需求,容量满足谷时充电空间."
-        "</div>",
+        *_fallback_overview(diag, sc),
         "<h2>⚡ 充放电空间分析</h2>",
         _metrics([
             ("年充电量", f"{econ['annual_charge_kwh']:,.0f} kWh"),
@@ -401,22 +430,7 @@ def _fallback_html(
             ("需量波动率", f"{diag.get('demand_volatility', '-')}%"),
             ("峰谷比", diag.get("peak_valley_ratio", "-")),
         ]),
-        "<h2>⚠️ 重要声明</h2>",
-        '<div class="warn-box">'
-        "<p><strong>1. 数据依赖:</strong>"
-        "本报告基于提供的历史负荷数据测算."
-        "若数据未覆盖全年典型工况"
-        "(如夏季空调负荷、冬季供暖负荷),测算结果可能偏差.</p>"
-        "<p><strong>2. 政策风险:</strong>"
-        "峰谷电价政策、需量电费政策可能调整,"
-        "实际收益受政策变动影响.</p>"
-        "<p><strong>3. 现场条件:</strong>"
-        "储能系统实际安装需结合现场勘测,"
-        "确认空间、通风、消防、并网接入等条件.</p>"
-        "<p><strong>4. 设备选型:</strong>"
-        "最终设备型号、品牌需结合商务谈判确认,"
-        "本报告提供的是技术参数建议.</p>"
-        "</div>",
+        *_fallback_disclaimer(),
         _ext_html_section(diag.get("extensions", {})),
         '<div class="footer">',
         "<p>由 负荷曲线批量生成工具 Ultra 自动生成 | "

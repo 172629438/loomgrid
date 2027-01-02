@@ -18,7 +18,7 @@ Item {
     property Item backdropSource: null
 
     readonly property bool closeQuestionActive:
-        noticeDialog.visible && currentNotice.title === "确认退出"
+        noticeDialog.visible && currentNotice.title === qsTr("确认退出")
 
     readonly property bool modalOpen:
         noticeDialog.visible || settingsDlg.visible
@@ -69,51 +69,51 @@ Item {
     }
 
     function openShortcuts() {
-        helpDlg.title = "快捷键一览"
+        helpDlg.title = qsTr("快捷键一览")
         helpText.text =
-                "文件与项目\n\n"
-                + "Ctrl+O / Ctrl+V    添加文件\n"
-                + "Ctrl+S             保存项目\n"
-                + "Ctrl+E             打开输出目录\n"
-                + "Ctrl+A             全选文件列表\n"
-                + "Ctrl / Shift       多选或连续选择\n"
-                + "Del / Backspace    删除选中的文件\n\n"
-                + "运行与界面\n\n"
-                + "Ctrl+R             开始处理\n"
-                + "Ctrl+Enter         开始处理\n"
-                + "Esc                取消处理\n"
-                + "Ctrl+T             切换界面主题\n"
-                + "F1                 用户手册\n"
-                + "Ctrl+Q             退出程序"
+                qsTr("文件与项目\n\n")
+                + qsTr("Ctrl+O / Ctrl+V    添加文件\n")
+                + qsTr("Ctrl+S             保存项目\n")
+                + qsTr("Ctrl+E             打开输出目录\n")
+                + qsTr("Ctrl+A             全选文件列表\n")
+                + qsTr("Ctrl / Shift       多选或连续选择\n")
+                + qsTr("Del / Backspace    删除选中的文件\n\n")
+                + qsTr("运行与界面\n\n")
+                + qsTr("Ctrl+R             开始处理\n")
+                + qsTr("Ctrl+Enter         开始处理\n")
+                + qsTr("Esc                取消处理\n")
+                + qsTr("Ctrl+T             切换界面主题\n")
+                + qsTr("F1                 用户手册\n")
+                + qsTr("Ctrl+Q             退出程序")
 
         helpDlg.open()
     }
 
     function openManual() {
-        helpDlg.title = "用户手册 · 工作台"
+        helpDlg.title = qsTr("用户手册 · 工作台")
 
         helpText.text =
-                "一、导入数据\n\n"
-                + "使用添加文件或拖放，将 CSV、XLS、XLSX、XLSM、XLSB 文件导入工作台。"
-                + "目录会递归扫描。列表右侧的拖动手柄用于调整顺序。\n\n"
-                + "二、配置映射\n\n"
-                + "根据数据格式选择日期、时间、资产与负荷列。"
-                + "长表、宽表和示数表在映射阶段配置。\n\n"
-                + "三、预览与生成\n\n"
-                + "开始处理后，按阶段完成数据扫描与预览。"
-                + "勾选需要导出的分组，并在导出确认窗口核对清单。\n\n"
-                + "四、快速模式\n\n"
-                + "快速模式跳过预览，使用保存的默认图表参数。"
-                + "建议首次使用时关闭快速模式。\n\n"
-                + "五、主题\n\n"
-                + "界面深色主题与图表暗色背景独立。"
-                + "调整界面主题不会改变已选图表参数。\n\n"
-                + "六、输出与报告\n\n"
-                + "输出完成后可打开输出目录、HTML 生成报告及 Excel 明细。"
-                + "测算参数保存在输出目录的 .测算参数.json 中。\n\n"
-                + "七、数据质量\n\n"
-                + "健康评分用于判断数据完整性、分辨率、异常情况和采样稳定性。"
-                + "对低质量数据进行项目经济测算时，应先核对原始数据。"
+                qsTr("一、导入数据\n\n")
+                + qsTr("使用添加文件或拖放，将 CSV、XLS、XLSX、XLSM、XLSB 文件导入工作台。")
+                + qsTr("目录会递归扫描。列表右侧的拖动手柄用于调整顺序。\n\n")
+                + qsTr("二、配置映射\n\n")
+                + qsTr("根据数据格式选择日期、时间、资产与负荷列。")
+                + qsTr("长表、宽表和示数表在映射阶段配置。\n\n")
+                + qsTr("三、预览与生成\n\n")
+                + qsTr("开始处理后，按阶段完成数据扫描与预览。")
+                + qsTr("勾选需要导出的分组，并在导出确认窗口核对清单。\n\n")
+                + qsTr("四、快速模式\n\n")
+                + qsTr("快速模式跳过预览，使用保存的默认图表参数。")
+                + qsTr("建议首次使用时关闭快速模式。\n\n")
+                + qsTr("五、主题\n\n")
+                + qsTr("界面深色主题与图表暗色背景独立。")
+                + qsTr("调整界面主题不会改变已选图表参数。\n\n")
+                + qsTr("六、输出与报告\n\n")
+                + qsTr("输出完成后可打开输出目录、HTML 生成报告及 Excel 明细。")
+                + qsTr("测算参数保存在输出目录的 .测算参数.json 中。\n\n")
+                + qsTr("七、数据质量\n\n")
+                + qsTr("健康评分用于判断数据完整性、分辨率、异常情况和采样稳定性。")
+                + qsTr("对低质量数据进行项目经济测算时，应先核对原始数据。")
 
         helpDlg.open()
     }
@@ -122,19 +122,19 @@ Item {
         var dependencies = app.dependencyStatus()
         var text = "LoomGrid Pro Max"
                 + (app.version ? " v" + app.version : "")
-                + "\n\n负荷曲线批量生成与储能分析平台"
-                + "\n\n可选依赖：\n"
+                + qsTr("\n\n负荷曲线批量生成与储能分析平台")
+                + qsTr("\n\n可选依赖：\n")
 
         for (var i = 0; i < dependencies.length; ++i) {
             var d = dependencies[i]
             text += "\n" + d.name + "："
-                    + (d.installed ? "已安装" : "未安装")
+                    + (d.installed ? qsTr("已安装") : qsTr("未安装"))
         }
 
-        text += "\n\n按 F1 查看用户手册。"
+        text += qsTr("\n\n按 F1 查看用户手册。")
 
         enqueue({
-            "title": "关于 LoomGrid Pro Max",
+            "title": qsTr("关于 LoomGrid Pro Max"),
             "text": text
         })
     }
@@ -289,6 +289,7 @@ Item {
                 clip: true
 
                 TextArea {
+                    Accessible.name: qsTr("通知内容")
                     id: noticeText
                     readOnly: true
                     selectByMouse: true
@@ -308,7 +309,7 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "否"
+                    text: qsTr("否")
                     visible: root.currentNotice.token !== undefined
                     highlighted: !root.currentNotice.defaultYes
                     onClicked: root.respond(false)
@@ -317,7 +318,7 @@ Item {
                 LgButton {
                     implicitHeight: theme.ctlMd
                     text: root.currentNotice.token !== undefined
-                          ? "是" : "确定"
+                          ? qsTr("是") : qsTr("确定")
                     highlighted: root.currentNotice.defaultYes === true
                     onClicked: root.respond(true)
                 }
@@ -329,7 +330,7 @@ Item {
         id: settingsDlg
         width: Math.min(590, root.width - 60)
         height: Math.min(620, root.height - 40)
-        title: "系统设置"
+        title: qsTr("系统设置")
 
         standardButtons: Dialog.Ok | Dialog.Cancel
 
@@ -357,12 +358,13 @@ Item {
                     Layout.fillWidth: true
 
                     Label {
-                        text: "并行处理线程数"
+                        text: qsTr("并行处理线程数")
                         color: theme.textPrimary
                         Layout.fillWidth: true
                     }
 
                     LgSpin {
+                        Accessible.name: qsTr("并行处理线程数")
                         id: scanSpin
                         editable: true
                         from: 1
@@ -374,12 +376,13 @@ Item {
                     Layout.fillWidth: true
 
                     Label {
-                        text: "绘图进程数"
+                        text: qsTr("绘图进程数")
                         color: theme.textPrimary
                         Layout.fillWidth: true
                     }
 
                     LgSpin {
+                        Accessible.name: qsTr("绘图进程数")
                         id: plotSpin
                         editable: true
                         from: 1
@@ -392,7 +395,7 @@ Item {
                     spacing: 8
 
                     Label {
-                        text: "界面配色"
+                        text: qsTr("界面配色")
                         color: theme.textPrimary
                         Layout.fillWidth: true
                     }
@@ -414,9 +417,10 @@ Item {
                     }
 
                     LgCombo {
+                        Accessible.name: qsTr("配色方案")
                         id: paletteBox
                         Layout.preferredWidth: 160
-                        model: ["曜石黄铜", "墨玉青", "赤铜岩", "冷钢蓝"]
+                        model: [qsTr("曜石黄铜"), qsTr("墨玉青"), qsTr("赤铜岩"), qsTr("冷钢蓝")]
                         property var paletteKeys: [
                             "obsidian", "jade", "copper", "steel"
                         ]
@@ -425,42 +429,42 @@ Item {
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: motionBox
-                    text: "启用界面动效"
+                    text: qsTr("启用界面动效")
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: skipBox
-                    text: "跳过窗口入场动效"
+                    text: qsTr("跳过窗口入场动效")
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: debugBox
-                    text: "调试模式"
+                    text: qsTr("调试模式")
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: welcomeBox
-                    text: "启动时显示欢迎对话框"
+                    text: qsTr("启动时显示欢迎对话框")
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: chartDarkBox
-                    text: "默认使用暗色图表（独立于界面主题）"
+                    text: qsTr("默认使用暗色图表（独立于界面主题）")
                 }
 
                 LgCheck {
                     implicitHeight: theme.ctlSm
                     id: autoOutputBox
-                    text: "生成完成后自动打开输出目录"
+                    text: qsTr("生成完成后自动打开输出目录")
                 }
 
 
                 Label {
-                    text: "日志目录"
+                    text: qsTr("日志目录")
                     color: theme.textSecondary
                 }
 
@@ -468,6 +472,7 @@ Item {
                     Layout.fillWidth: true
 
                     LgTextField {
+                        Accessible.name: qsTr("日志目录")
                         id: logPath
                         Layout.fillWidth: true
                         selectByMouse: true
@@ -475,13 +480,158 @@ Item {
 
                     LgButton {
                         implicitHeight: theme.ctlMd
-                        text: "浏览"
+                        text: qsTr("浏览")
 
                         onClicked: {
                             folderPicker.targetKind = "log"
                             folderPicker.currentFolder =
                                     app.fileUrl(logPath.text)
                             folderPicker.open()
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: app.advancedMode
+                              ? qsTr("高级模式：已开启（工程参数可自定义）")
+                              : qsTr("高级模式：关闭（使用默认工程参数）")
+                        color: theme.textSecondary
+                    }
+
+                    LgButton {
+                        implicitHeight: theme.ctlMd
+                        text: qsTr("高级模式参数…")
+                        onClicked: {
+                            advancedDlg.reloadDraft()
+                            advancedDlg.open()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 高级模式参数（v3.2.31 新增）：原写死的工程/经济参数在高级模式下可逐项自定义。
+    Modal {
+        id: advancedDlg
+
+        width: Math.min(640, root.width - 60)
+        height: Math.min(660, root.height - 40)
+
+        title: qsTr("高级模式参数")
+
+        standardButtons: Dialog.Close
+
+        property var advancedDraft: []
+
+        function reloadDraft() {
+            var src = app.advancedParams
+            var out = []
+            for (var i = 0; i < src.length; ++i)
+                out.push(src[i])
+            advancedDraft = out
+        }
+
+        onOpened: reloadDraft()
+
+        Connections {
+            target: app
+            function onSettingsChanged() {
+                if (advancedDlg.visible)
+                    advancedDlg.reloadDraft()
+            }
+        }
+
+        contentItem: ScrollView {
+            clip: true
+
+            ColumnLayout {
+                width: advancedDlg.availableWidth - 18
+                spacing: 10
+
+                LgCheck {
+                    id: advancedModeBox
+                    text: qsTr("启用高级模式（允许自定义下方参数；关闭时一律回到默认值）")
+                    checked: app.advancedMode
+                    onClicked: app.setAdvancedMode(checked)
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("系统效率口径")
+                        color: theme.textPrimary
+                    }
+
+                    LgCombo {
+                        Accessible.name: qsTr("系统效率口径")
+                        id: effConvBox
+                        Layout.preferredWidth: 260
+                        model: [qsTr("往返 RTE（单边 = √系统效率）"), qsTr("单次因子（旧口径，单边 = 系统效率）")]
+                        property var effKeys: ["rte", "oneway"]
+                        currentIndex: Math.max(0, effKeys.indexOf(app.effConvention))
+                        onActivated: app.setEffConvention(effKeys[currentIndex])
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("改动即时生效并写入配置；「恢复默认」清掉该项覆盖。")
+                    color: theme.textTertiary
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                Repeater {
+                    model: advancedDlg.advancedDraft
+
+                    delegate: RowLayout {
+                        required property var modelData
+                        required property int index
+
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            color: modelData.overridden ? theme.accent : theme.textPrimary
+                            elide: Text.ElideRight
+                        }
+
+                        LgTextField {
+                            Layout.preferredWidth: 110
+                            enabled: app.advancedMode
+                            text: String(modelData.value)
+                            Accessible.name: modelData.label
+                            onEditingFinished: {
+                                var v = Number(text)
+                                if (isFinite(v))
+                                    app.setAdvancedParam(modelData.name, v)
+                                else
+                                    text = String(modelData.value)
+                            }
+                        }
+
+                        Label {
+                            Layout.preferredWidth: 52
+                            text: modelData.unit || ""
+                            color: theme.textSecondary
+                            elide: Text.ElideRight
+                        }
+
+                        LgButton {
+                            text: qsTr("恢复默认")
+                            enabled: app.advancedMode && modelData.overridden
+                            onClicked: app.resetAdvancedParam(modelData.name)
                         }
                     }
                 }
@@ -650,7 +800,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
 
-                        text: "开始使用 LoomGrid Pro Max"
+                        text: qsTr("开始使用 LoomGrid Pro Max")
 
                         color: theme.textPrimary
 
@@ -671,11 +821,11 @@ Item {
                         flat: true
                         text: "×"
 
-                        Accessible.name: "关闭引导"
+                        Accessible.name: qsTr("关闭引导")
 
                         ToolTip.visible: hovered
                         ToolTip.delay: 500
-                        ToolTip.text: "关闭引导"
+                        ToolTip.text: qsTr("关闭引导")
 
                         onClicked: welcomeDlg.close()
                     }
@@ -686,7 +836,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "导入负荷数据，完成曲线核对、储能分析与结果导出。"
+                    text: qsTr("导入负荷数据，完成曲线核对、储能分析与结果导出。")
 
                     color: theme.textSecondary
                     font.pixelSize: 14
@@ -702,9 +852,9 @@ Item {
 
                     Repeater {
                         model: [
-                            "添加 Excel 或 CSV 文件",
-                            "核对字段映射与负荷曲线",
-                            "生成图表或进入专业分析"
+                            qsTr("添加 Excel 或 CSV 文件"),
+                            qsTr("核对字段映射与负荷曲线"),
+                            qsTr("生成图表或进入专业分析")
                         ]
 
                         delegate: RowLayout {
@@ -768,7 +918,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "首次使用建议关闭快速模式，以便检查数据。"
+                    text: qsTr("首次使用建议关闭快速模式，以便检查数据。")
 
                     color: theme.textSecondary
                     font.pixelSize: 13
@@ -790,7 +940,7 @@ Item {
                         Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                         Layout.maximumWidth: welcomeContent.width
 
-                        text: "查看手册"
+                        text: qsTr("查看手册")
 
                         onClicked: root.openManual()
                     }
@@ -799,7 +949,7 @@ Item {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                         Layout.maximumWidth: welcomeContent.width
 
-                        text: "关闭引导"
+                        text: qsTr("关闭引导")
                         highlighted: true
 
                         onClicked: welcomeDlg.close()
@@ -819,7 +969,7 @@ Item {
 
                     checked: false
 
-                    text: "下次启动时显示欢迎页"
+                    text: qsTr("下次启动时显示欢迎页")
 
                     font.pixelSize: 13
 
@@ -852,6 +1002,7 @@ Item {
             clip: true
 
             TextArea {
+                Accessible.name: qsTr("帮助内容")
                 id: helpText
                 readOnly: true
                 selectByMouse: true
@@ -867,7 +1018,7 @@ Item {
     Modal {
         id: tourDlg
 
-        title: "工作台导览"
+        title: qsTr("工作台导览")
         width: Math.min(490, root.width - 60)
 
         contentItem: ColumnLayout {
@@ -875,7 +1026,7 @@ Item {
 
             Label {
                 Layout.fillWidth: true
-                text: "步骤 " + (root.tourStep + 1) + " / 4"
+                text: qsTr("步骤 ") + (root.tourStep + 1) + " / 4"
                 color: theme.accent
                 font.bold: true
                 font.pixelSize: theme.fs4
@@ -886,10 +1037,10 @@ Item {
                 wrapMode: Text.Wrap
 
                 text: [
-                    "在左侧添加文件，或直接拖放 Excel、CSV 文件和目录。",
-                    "确认输出目录。首次使用建议关闭快速模式。",
-                    "点击开始处理，依次配置列映射、预览和导出清单。",
-                    "生成后打开报告。如需进一步测算，可从工具菜单进入分析模块。"
+                    qsTr("在左侧添加文件，或直接拖放 Excel、CSV 文件和目录。"),
+                    qsTr("确认输出目录。首次使用建议关闭快速模式。"),
+                    qsTr("点击开始处理，依次配置列映射、预览和导出清单。"),
+                    qsTr("生成后打开报告。如需进一步测算，可从工具菜单进入分析模块。")
                 ][root.tourStep]
 
                 color: theme.textPrimary
@@ -900,7 +1051,7 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "上一步"
+                    text: qsTr("上一步")
                     enabled: root.tourStep > 0
                     onClicked: root.tourStep--
                 }
@@ -909,7 +1060,7 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: root.tourStep === 3 ? "完成" : "下一步"
+                    text: root.tourStep === 3 ? qsTr("完成") : qsTr("下一步")
                     highlighted: true
                     onClicked: {
                         if (root.tourStep === 3)
@@ -925,7 +1076,7 @@ Item {
     Modal {
         id: resultDlg
 
-        title: root.result.count > 0 ? "生成完成" : "未生成图表"
+        title: root.result.count > 0 ? qsTr("生成完成") : qsTr("未生成图表")
         width: Math.min(680, root.width - 60)
         height: Math.min(450, root.height - 40)
 
@@ -935,9 +1086,9 @@ Item {
             Label {
                 Layout.fillWidth: true
 
-                text: "成功生成 " + (root.result.count || 0)
-                      + " 张图表，失败 "
-                      + (root.result.failed || []).length + " 项"
+                text: qsTr("成功生成 ") + (root.result.count || 0)
+                      + qsTr(" 张图表，失败 ")
+                      + (root.result.failed || []).length + qsTr(" 项")
 
                 font.pixelSize: theme.fs4
                 font.bold: true
@@ -945,6 +1096,7 @@ Item {
             }
 
             LgTextField {
+                Accessible.name: qsTr("输出目录")
                 Layout.fillWidth: true
                 readOnly: true
                 selectByMouse: true
@@ -957,6 +1109,7 @@ Item {
                 clip: true
 
                 TextArea {
+                    Accessible.name: qsTr("处理结果")
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
@@ -970,15 +1123,15 @@ Item {
                         var failed = root.result.failed || []
 
                         if (failed.length)
-                            return "失败清单：\n" + failed.join("\n")
+                            return qsTr("失败清单：\n") + failed.join("\n")
 
                         if (!root.result.count)
-                            return "请检查源文件是否为空、列映射是否正确，"
-                                    + "以及扫描阶段是否发现有效数据。"
+                            return qsTr("请检查源文件是否为空、列映射是否正确，")
+                                    + qsTr("以及扫描阶段是否发现有效数据。")
 
-                        return "图表生成完成。\n\n"
-                                + "报告：" + (root.result.report || "未生成")
-                                + "\n明细：" + (root.result.excel || "未生成")
+                        return qsTr("图表生成完成。\n\n")
+                                + qsTr("报告：") + (root.result.report || qsTr("未生成"))
+                                + qsTr("\n明细：") + (root.result.excel || qsTr("未生成"))
                     }
                 }
             }
@@ -990,33 +1143,33 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "打开文件夹"
+                    text: qsTr("打开文件夹")
                     onClicked: app.openOutput()
                 }
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "复制路径"
+                    text: qsTr("复制路径")
                     onClicked: app.copyText(root.result.output_dir)
                 }
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "打开报告"
+                    text: qsTr("打开报告")
                     enabled: !!root.result.report
                     onClicked: app.openPath(root.result.report)
                 }
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "Excel 明细"
+                    text: qsTr("Excel 明细")
                     enabled: !!root.result.excel
                     onClicked: app.openPath(root.result.excel)
                 }
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "重试失败项"
+                    text: qsTr("重试失败项")
                     visible: root.result.canRetry === true
 
                     onClicked: {
@@ -1030,7 +1183,7 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "返回预览"
+                    text: qsTr("返回预览")
                     visible: root.result.canPreview === true
 
                     onClicked: {
@@ -1044,7 +1197,7 @@ Item {
 
     Modal {
         id: retryDlg
-        title: "智能重试"
+        title: qsTr("智能重试")
         width: Math.min(420, root.width - 60)
 
         standardButtons: Dialog.Ok | Dialog.Cancel
@@ -1058,11 +1211,12 @@ Item {
             spacing: 12
 
             Label {
-                text: "选择重试编码"
+                text: qsTr("选择重试编码")
                 color: theme.textPrimary
             }
 
             LgCombo {
+                Accessible.name: qsTr("选择重试编码")
                 id: retryEncoding
                 Layout.fillWidth: true
 
@@ -1077,7 +1231,7 @@ Item {
     Modal {
         id: batchDlg
 
-        title: "批量处理项目"
+        title: qsTr("批量处理项目")
         width: Math.min(650, root.width - 60)
         height: Math.min(450, root.height - 40)
 
@@ -1085,13 +1239,13 @@ Item {
             spacing: 10
 
             Label {
-                text: "可以多次添加项目目录。"
+                text: qsTr("可以多次添加项目目录。")
                 color: theme.textSecondary
             }
 
             LgButton {
                 implicitHeight: theme.ctlMd
-                text: "添加项目目录…"
+                text: qsTr("添加项目目录…")
                 onClicked: {
                     folderPicker.targetKind = "batch"
                     folderPicker.open()
@@ -1123,7 +1277,7 @@ Item {
 
                     LgButton {
                         implicitHeight: theme.ctlMd
-                        text: "移除"
+                        text: qsTr("移除")
 
                         onClicked: {
                             var rows = root.batchDirs.slice()
@@ -1141,13 +1295,13 @@ Item {
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "取消"
+                    text: qsTr("取消")
                     onClicked: batchDlg.close()
                 }
 
                 LgButton {
                     implicitHeight: theme.ctlMd
-                    text: "开始批量处理"
+                    text: qsTr("开始批量处理")
                     enabled: root.batchDirs.length > 0
                     highlighted: true
 
@@ -1166,7 +1320,7 @@ Item {
         property string targetKind: ""
 
         title: targetKind === "log"
-               ? "选择日志目录" : "选择项目目录"
+               ? qsTr("选择日志目录") : qsTr("选择项目目录")
 
         onAccepted: {
             var folder = app.localPath(selectedFolder)

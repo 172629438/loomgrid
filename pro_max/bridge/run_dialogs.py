@@ -290,7 +290,7 @@ class ExportBridge(PanelBridge):
     def rows(self):
         return self._rows
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def stats(self):
         if not self._s:
             return {
@@ -553,7 +553,7 @@ class MappingBridge(PanelBridge):
     def sampleModel(self):
         return self._sample
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def state(self):
         if not self._s:
             return {

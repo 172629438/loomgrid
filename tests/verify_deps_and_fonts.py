@@ -116,7 +116,7 @@ for r in FUSION_ROOTS:
         files += [os.path.join(dp, f) for f in fns if f.endswith(".py")]
 
 STDLIB = set(getattr(sys, "stdlib_module_names", ()))
-LOCAL = {"core", "services", "plotting", "ui", "apps"}
+LOCAL = {"core", "services", "plotting", "ui", "apps", "algorithms"}  # algorithms 是仓库内本地包
 tops = set()
 for p in files:
     try:

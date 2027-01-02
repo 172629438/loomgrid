@@ -6,7 +6,9 @@
     python tools/tariff_audit.py --check  # 有硬过期/缺失月份 → exit 1
 """
 from __future__ import annotations
-import os, sys, datetime
+import os
+import sys
+import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:

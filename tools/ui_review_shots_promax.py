@@ -10,7 +10,6 @@ ProfessionalWindow 是 ApplicationWindow；auxiliary 4 件是 auxiliary/Auxiliar
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
 import tempfile
@@ -371,7 +370,7 @@ def _pmax_preview_pass(sh, app, b, w):
             while time.time() - t0 < 8:
                 app.processEvents()
                 ww = sh.find_top(title_sub)
-                if ww is not None and not ww.property('visible') is False:
+                if ww is not None and ww.property('visible') is not False:
                     break
                 time.sleep(0.05)
             if ww is not None:

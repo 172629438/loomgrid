@@ -102,6 +102,7 @@ Control {
         spacing: 0
 
         LgTextField {
+            Accessible.name: control.hint.length > 0 ? control.hint : qsTr("数值输入")
             id: field
 
             Layout.fillWidth: true
@@ -159,6 +160,7 @@ Control {
             Layout.fillHeight: true
 
             ToolButton {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
@@ -173,6 +175,7 @@ Control {
             }
 
             ToolButton {
+                Accessible.name: String(text || "").replace(/&/g, "")
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 

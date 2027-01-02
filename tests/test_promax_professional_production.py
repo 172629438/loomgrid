@@ -245,10 +245,10 @@ def test_rainflow_annual_cycles_helper():
 
     from pro_max.professional.economics import _rainflow_annual_cycles
 
-    # 全平深度 → 雨流无循环 → 0（不会把 annual_cycles 抬上去）
+    # v3.2.31fix: 恒定每日满充满放 95 kWh（cap·dod=95）→ 每天 1 次等效满循环 → 365 次/年（原返回 0）
     flat = {"m": SimpleNamespace(charge=[np.array([95.0, 95.0])],
                                  discharge=[np.array([95.0, 95.0])])}
-    assert _rainflow_annual_cycles(flat, 100.0, 0.95) == 0.0
+    assert abs(_rainflow_annual_cycles(flat, 100.0, 0.95) - 365.0) < 1e-6
 
     # 起伏深度 → efc > 0 → 年等效循环 > 0
     wave = {"m": SimpleNamespace(charge=[np.array([95.0, 0.0, 95.0, 0.0])],

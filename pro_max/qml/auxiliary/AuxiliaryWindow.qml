@@ -357,7 +357,7 @@ Window {
             windowFade.enter()
 
             if (snapshot.grid && snapshot.grid.warning) {
-                root.notify("警告", snapshot.grid.warning)
+                root.notify(qsTr("警告"), snapshot.grid.warning)
             }
         }
 
@@ -471,7 +471,7 @@ Window {
 
                     visible: noticePopup.confirmAction !== null
 
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: noticePopup.close()
                 }
@@ -479,7 +479,7 @@ Window {
                 ActionButton {
                     Layout.minimumWidth: 88
 
-                    text: "确定"
+                    text: qsTr("确定")
 
                     highlighted: true
 

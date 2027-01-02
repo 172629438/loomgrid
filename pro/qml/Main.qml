@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumHeight: 600
     visible: true
 
-    title: "LoomGrid Pro — 负荷曲线批量生成"
+    title: qsTr("LoomGrid Pro — 负荷曲线批量生成")
     color: theme.bg
 
     // 工作区环境光：极轻的纵向明暗过渡，给纸面/石墨底一点深度，不抢内容。
@@ -117,32 +117,32 @@ ApplicationWindow {
 
     readonly property string statusText: {
         if (scanning)
-            return "正在读取文件信息…"
+            return qsTr("正在读取文件信息…")
 
         if (running && cancellationRequested)
-            return "正在取消处理…"
+            return qsTr("正在取消处理…")
 
         if (running)
-            return app.status || "正在处理"
+            return app.status || qsTr("正在处理")
 
         if (transientStatus.length > 0)
             return transientStatus
 
-        return app.status || "就绪"
+        return app.status || qsTr("就绪")
     }
 
     readonly property string fileSummary: {
         let text = fileCount > 0
-                   ? "共 " + fileCount + " 个文件"
-                   : "0 个文件"
+                   ? qsTr("共 ") + fileCount + qsTr(" 个文件")
+                   : qsTr("0 个文件")
 
         if (fileCount > 0 && filePanel.stats.size_text)
             text += "  ·  " + filePanel.stats.size_text
 
         if (filePanel.stats.unknown)
-            text += "  ·  " + filePanel.stats.unknown + " 个大小未知"
+            text += "  ·  " + filePanel.stats.unknown + qsTr(" 个大小未知")
 
-        return text + "  ·  已选 " + selectedCount + " 个"
+        return text + qsTr("  ·  已选 ") + selectedCount + qsTr(" 个")
     }
 
     Core.Settings {
@@ -235,7 +235,7 @@ ApplicationWindow {
 
         filePanel.resetColumns()
 
-        showStatus("已重置窗口布局")
+        showStatus(qsTr("已重置窗口布局"))
     }
 
     function requestAddFiles() {
@@ -275,8 +275,8 @@ ApplicationWindow {
         const serial = taskSerial
 
         notices.question(
-            "取消处理",
-            "确定取消当前处理任务？\n已经完成的输出文件将保留。",
+            qsTr("取消处理"),
+            qsTr("确定取消当前处理任务？\n已经完成的输出文件将保留。"),
             function(accepted) {
                 if (!accepted
                         || !win.running
@@ -293,36 +293,36 @@ ApplicationWindow {
 
     function showManual() {
         notices.information(
-            "使用手册",
-            "添加文件\n"
-            + "点击工具栏中的「添加文件」，或将 Excel、CSV 文件及文件夹拖入文件区。\n\n"
-            + "检查文件\n"
-            + "单击选择文件，按住 Ctrl 可多选，按住 Shift 可连续选择。"
-            + "双击文件可打开所在位置，右键可查看完整路径和文件详情。\n\n"
-            + "开始处理\n"
-            + "点击「开始处理」，根据提示完成字段映射、预览及导出确认。\n\n"
-            + "快速模式\n"
-            + "启用后跳过预览设置，但仍需确认生成。\n\n"
-            + "查看结果\n"
-            + "生成完成后可打开输出目录。处理过程及错误信息可在「处理日志」中查看。"
+            qsTr("使用手册"),
+            qsTr("添加文件\n")
+            + qsTr("点击工具栏中的「添加文件」，或将 Excel、CSV 文件及文件夹拖入文件区。\n\n")
+            + qsTr("检查文件\n")
+            + qsTr("单击选择文件，按住 Ctrl 可多选，按住 Shift 可连续选择。")
+            + qsTr("双击文件可打开所在位置，右键可查看完整路径和文件详情。\n\n")
+            + qsTr("开始处理\n")
+            + qsTr("点击「开始处理」，根据提示完成字段映射、预览及导出确认。\n\n")
+            + qsTr("快速模式\n")
+            + qsTr("启用后跳过预览设置，但仍需确认生成。\n\n")
+            + qsTr("查看结果\n")
+            + qsTr("生成完成后可打开输出目录。处理过程及错误信息可在「处理日志」中查看。")
         )
     }
 
     function showShortcuts() {
         notices.information(
-            "快捷键说明",
-            "Ctrl+O          添加文件\n"
-            + "Ctrl+A          全选文件\n"
-            + "Del               移除选中\n"
-            + "Backspace    移除选中（文件列表内）\n"
-            + "Ctrl+Enter    开始处理\n"
-            + "F5                开始处理（兼容快捷键）\n"
-            + "Ctrl+L          展开或收起处理日志\n"
-            + "Ctrl+T          切换浅色与深色主题\n"
-            + "Esc              取消运行任务 / 取消文件选择\n"
-            + "F1                使用手册\n"
-            + "Alt+F4          退出\n"
-            + "Ctrl+Q          退出（兼容快捷键）"
+            qsTr("快捷键说明"),
+            qsTr("Ctrl+O          添加文件\n")
+            + qsTr("Ctrl+A          全选文件\n")
+            + qsTr("Del               移除选中\n")
+            + qsTr("Backspace    移除选中（文件列表内）\n")
+            + qsTr("Ctrl+Enter    开始处理\n")
+            + qsTr("F5                开始处理（兼容快捷键）\n")
+            + qsTr("Ctrl+L          展开或收起处理日志\n")
+            + qsTr("Ctrl+T          切换浅色与深色主题\n")
+            + qsTr("Esc              取消运行任务 / 取消文件选择\n")
+            + qsTr("F1                使用手册\n")
+            + qsTr("Alt+F4          退出\n")
+            + qsTr("Ctrl+Q          退出（兼容快捷键）")
         )
     }
 
@@ -331,11 +331,11 @@ ApplicationWindow {
             return
 
         notices.information(
-            "处理结果",
+            qsTr("处理结果"),
             generationResult.message
             + (
                 generationResult.directory
-                ? "\n\n输出目录：\n" + generationResult.directory
+                ? qsTr("\n\n输出目录：\n") + generationResult.directory
                 : ""
             )
         )
@@ -453,7 +453,7 @@ ApplicationWindow {
             ToolButton {
                 id: addCommand
 
-                text: "添加文件..."
+                text: qsTr("添加文件...")
                 enabled: win.editable
 
                 implicitHeight: theme.controlHeight
@@ -464,7 +464,7 @@ ApplicationWindow {
                 topPadding: 0
                 bottomPadding: 0
 
-                Accessible.name: "添加文件"
+                Accessible.name: qsTr("添加文件")
 
                 contentItem: RowLayout {
                     id: addContent
@@ -530,13 +530,13 @@ ApplicationWindow {
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 700
-                ToolTip.text: "添加文件 (Ctrl+O)"
+                ToolTip.text: qsTr("添加文件 (Ctrl+O)")
 
                 onClicked: win.requestAddFiles()
             }
 
             LgButton {
-                text: "移除选中"
+                text: qsTr("移除选中")
                 variant: "ghost"
 
                 enabled: win.editable && win.selectedCount > 0
@@ -545,7 +545,7 @@ ApplicationWindow {
             }
 
             LgButton {
-                text: "清空列表"
+                text: qsTr("清空列表")
                 variant: "ghost"
 
                 enabled: win.editable && win.hasFiles
@@ -563,7 +563,7 @@ ApplicationWindow {
             }
 
             LgButton {
-                text: "打开输出目录"
+                text: qsTr("打开输出目录")
                 variant: "ghost"
 
                 onClicked: win.toolsBridge.openOutput()
@@ -622,7 +622,7 @@ ApplicationWindow {
 
             if (item && item.kind === "generation") {
                 win.generationResult = {
-                    message: String(item.message || "生成完成"),
+                    message: String(item.message || qsTr("生成完成")),
                     directory: item.directory || "",
                     report: item.report || "",
                     signature: win.queueSignature
@@ -630,8 +630,8 @@ ApplicationWindow {
 
                 win.showStatus(
                     app.canRetryFailed
-                    ? "处理完成，部分文件失败"
-                    : "生成完成"
+                    ? qsTr("处理完成，部分文件失败")
+                    : qsTr("生成完成")
                 )
             }
 
@@ -674,10 +674,10 @@ ApplicationWindow {
             errorMessage: win.lastError
 
             queueStatus: win.running
-                         ? "批次处理中"
+                         ? qsTr("批次处理中")
                          : win.hasGenerationResult
-                           ? "见处理结果"
-                           : "待处理"
+                           ? qsTr("见处理结果")
+                           : qsTr("待处理")
 
             onAddRequested: win.requestAddFiles()
             onAddFolderRequested: win.requestAddFolder()
@@ -686,7 +686,7 @@ ApplicationWindow {
 
             onErrorDetailsRequested: {
                 notices.information(
-                    "错误详情",
+                    qsTr("错误详情"),
                     win.lastError
                 )
             }
@@ -716,7 +716,7 @@ ApplicationWindow {
                 LgCheck {
                     id: quickModeCheck
 
-                    text: "快速模式"
+                    text: qsTr("快速模式")
 
                     enabled: win.editable
                     checked: win.toolsBridge.quickMode
@@ -738,7 +738,7 @@ ApplicationWindow {
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 700
-                    ToolTip.text: "跳过预览设置，仍需确认生成"
+                    ToolTip.text: qsTr("跳过预览设置，仍需确认生成")
                 }
 
                 Text {
@@ -747,7 +747,7 @@ ApplicationWindow {
 
                     visible: !win.hasGenerationResult
 
-                    text: "跳过预览，仍需确认生成"
+                    text: qsTr("跳过预览，仍需确认生成")
 
                     color: theme.textSecondary
                     font.pixelSize: theme.fControl
@@ -793,7 +793,7 @@ ApplicationWindow {
                 LgButton {
                     visible: win.hasGenerationResult
 
-                    text: "查看结果"
+                    text: qsTr("查看结果")
                     variant: "ghost"
 
                     onClicked: win.showGenerationResult()
@@ -803,7 +803,7 @@ ApplicationWindow {
                     visible: win.hasGenerationResult
                              && app.canRetryFailed
 
-                    text: "重试失败项"
+                    text: qsTr("重试失败项")
                     variant: "secondary"
 
                     enabled: win.editable
@@ -815,7 +815,7 @@ ApplicationWindow {
                     visible: win.hasGenerationResult
                              && !app.canRetryFailed
 
-                    text: "打开输出目录"
+                    text: qsTr("打开输出目录")
                     variant: "secondary"
 
                     onClicked: win.openResultDirectory()
@@ -827,7 +827,7 @@ ApplicationWindow {
                     Layout.preferredWidth: 116
                     Layout.preferredHeight: theme.primaryHeight
 
-                    text: "开始处理"
+                    text: qsTr("开始处理")
                     variant: "primary"
                     size: "lg"
 
@@ -858,8 +858,8 @@ ApplicationWindow {
 
                     Text {
                         text: win.cancellationRequested
-                              ? "正在取消处理…"
-                              : "正在处理"
+                              ? qsTr("正在取消处理…")
+                              : qsTr("正在处理")
 
                         color: theme.textPrimary
 
@@ -904,7 +904,7 @@ ApplicationWindow {
                     LgButton {
                         visible: !win.cancellationRequested
 
-                        text: "取消处理"
+                        text: qsTr("取消处理")
                         variant: "secondary"
 
                         onClicked: win.requestCancel()
@@ -989,14 +989,14 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
 
-            text: "处理日志"
+            text: qsTr("处理日志")
 
             leftPadding: theme.sp4
             rightPadding: theme.sp4
             topPadding: 0
             bottomPadding: 0
 
-            Accessible.name: win.logExpanded ? "收起日志" : "展开日志"
+            Accessible.name: win.logExpanded ? qsTr("收起日志") : qsTr("展开日志")
 
             background: Rectangle {
                 color: logToggle.down
@@ -1045,7 +1045,7 @@ ApplicationWindow {
                 }
 
                 Text {
-                    text: "处理日志"
+                    text: qsTr("处理日志")
 
                     color: theme.textPrimary
 
@@ -1056,7 +1056,7 @@ ApplicationWindow {
                 Text {
                     visible: logModel.count > 0
 
-                    text: logModel.count + " 条"
+                    text: logModel.count + qsTr(" 条")
 
                     color: theme.textTertiary
 
@@ -1068,7 +1068,7 @@ ApplicationWindow {
                 }
 
                 Text {
-                    text: logModel.errorCount + " 条错误"
+                    text: logModel.errorCount + qsTr(" 条错误")
 
                     color: logModel.errorCount > 0
                            ? theme.danger
@@ -1082,7 +1082,7 @@ ApplicationWindow {
             ToolTip.delay: 700
 
             ToolTip.text: (
-                win.logExpanded ? "收起日志" : "展开日志"
+                win.logExpanded ? qsTr("收起日志") : qsTr("展开日志")
             ) + " (Ctrl+L)"
 
             onClicked: win.toggleLog()
@@ -1153,7 +1153,7 @@ ApplicationWindow {
 
                 visible: logModel.count === 0
 
-                text: "暂无处理日志"
+                text: qsTr("暂无处理日志")
 
                 color: theme.textTertiary
                 font.pixelSize: theme.fControl
@@ -1222,15 +1222,15 @@ ApplicationWindow {
     NativeDialogs.FileDialog {
         id: fileDialog
 
-        title: "选择负荷数据文件"
+        title: qsTr("选择负荷数据文件")
 
         fileMode: NativeDialogs.FileDialog.OpenFiles
 
         nameFilters: [
             "Excel / CSV (*.xlsx *.xls *.xlsm *.xlsb *.csv)",
-            "Excel 文件 (*.xlsx *.xls *.xlsm *.xlsb)",
-            "CSV 文件 (*.csv)",
-            "所有文件 (*)"
+            qsTr("Excel 文件 (*.xlsx *.xls *.xlsm *.xlsb)"),
+            qsTr("CSV 文件 (*.csv)"),
+            qsTr("所有文件 (*)")
         ]
 
         onAccepted: {
@@ -1246,7 +1246,7 @@ ApplicationWindow {
     NativeDialogs.FolderDialog {
         id: folderDialog
 
-        title: "选择负荷数据文件夹"
+        title: qsTr("选择负荷数据文件夹")
 
         onAccepted: {
             if (!win.editable)
@@ -1257,8 +1257,8 @@ ApplicationWindow {
             // 复用现有文件夹拖放链路，不新增后台方法。
             if (!app.input.canDrop(urls)) {
                 notices.warning(
-                    "无法添加文件夹",
-                    "所选文件夹无法读取，或不包含支持的数据文件。"
+                    qsTr("无法添加文件夹"),
+                    qsTr("所选文件夹无法读取，或不包含支持的数据文件。")
                 )
 
                 return
@@ -1300,7 +1300,7 @@ ApplicationWindow {
 
         closePolicy: Popup.NoAutoClose
 
-        title: item ? (item.title || "提示") : "提示"
+        title: item ? (item.title || qsTr("提示")) : qsTr("提示")
 
         padding: theme.sp4
 
@@ -1336,6 +1336,7 @@ ApplicationWindow {
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 TextArea {
+                    Accessible.name: qsTr("通知内容")
                     id: noticeMessage
 
                     text: noticeDialog.item
@@ -1370,7 +1371,7 @@ ApplicationWindow {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.directory
 
-                    text: "打开输出目录"
+                    text: qsTr("打开输出目录")
                     variant: "primary"
 
                     onClicked: notices.resolve("openDirectory")
@@ -1380,7 +1381,7 @@ ApplicationWindow {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.directory
 
-                    text: "复制路径"
+                    text: qsTr("复制路径")
                     variant: "secondary"
 
                     onClicked: notices.resolve("copyDirectory")
@@ -1390,7 +1391,7 @@ ApplicationWindow {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.report
 
-                    text: "打开报告"
+                    text: qsTr("打开报告")
                     variant: "secondary"
 
                     onClicked: notices.resolve("openReport")
@@ -1400,7 +1401,7 @@ ApplicationWindow {
                     visible: noticeDialog.generation
                              && app.canRetryFailed
 
-                    text: "重试失败项"
+                    text: qsTr("重试失败项")
                     variant: "secondary"
 
                     enabled: win.editable
@@ -1415,7 +1416,7 @@ ApplicationWindow {
                     visible: noticeDialog.generation
                              && !!noticeDialog.item.canReturn
 
-                    text: "返回预览"
+                    text: qsTr("返回预览")
                     variant: "secondary"
 
                     onClicked: notices.resolve("returnPreview")
@@ -1428,7 +1429,7 @@ ApplicationWindow {
                                  && app.canRetryFailed
                              )
 
-                    text: "复制错误信息"
+                    text: qsTr("复制错误信息")
                     variant: "secondary"
 
                     onClicked: {
@@ -1436,14 +1437,14 @@ ApplicationWindow {
                         noticeMessage.copy()
                         noticeMessage.deselect()
 
-                        win.showStatus("已复制错误信息")
+                        win.showStatus(qsTr("已复制错误信息"))
                     }
                 }
 
                 LgButton {
                     visible: noticeDialog.question
 
-                    text: "确认"
+                    text: qsTr("确认")
                     variant: "primary"
 
                     onClicked: notices.resolve("yes")
@@ -1452,7 +1453,7 @@ ApplicationWindow {
                 LgButton {
                     visible: noticeDialog.question
 
-                    text: "取消"
+                    text: qsTr("取消")
                     variant: "secondary"
 
                     onClicked: notices.resolve("no")
@@ -1462,7 +1463,7 @@ ApplicationWindow {
                     visible: !!noticeDialog.item
                              && !noticeDialog.question
 
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     variant: noticeDialog.generation
                              ? "secondary"
@@ -1489,13 +1490,13 @@ ApplicationWindow {
 
         function onStrategySelected(province) {
             logModel.appendMessage(
-                "已选择时段策略：" + province
+                qsTr("已选择时段策略：") + province
             )
         }
 
         function onStrategySaved(province) {
             logModel.appendMessage(
-                "已保存时段策略：" + province
+                qsTr("已保存时段策略：") + province
             )
         }
     }

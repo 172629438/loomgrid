@@ -8,6 +8,7 @@ configs = {year: {month: {"src": "7月", "strategy": "平均曲线|最大需量�
 from __future__ import annotations
 
 import calendar
+from dataclasses import replace
 
 import numpy as np
 
@@ -88,14 +89,23 @@ def apply_simulation_configs(model, configs) -> int:
         if src_month is None:
             continue
 
+        # v3.2.31fix: 源月优先取同一年（原只看月份序号，跨年数据会取错年份）；
+        # 没有同年源月再回落第一个同月。
         src_item = None
+        _fallback = None
         for k2, it2 in model.monthly_data.items():
             try:
-                if int(str(it2.month)[5:7]) == src_month:
+                if int(str(it2.month)[5:7]) != src_month:
+                    continue
+                if str(it2.month)[:4] == f"{y:04d}":
                     src_item = it2
                     break
+                if _fallback is None:
+                    _fallback = it2
             except Exception:
                 continue
+        if src_item is None:
+            src_item = _fallback
 
         if src_item is None or src_item is item:
             continue
@@ -111,11 +121,21 @@ def apply_simulation_configs(model, configs) -> int:
             date_labels=src_item.date_labels,
         )
 
-        item.load_array = sim
-        item.date_labels = [
-            "%04d-%02d-%02d" % (y, m, d + 1) for d in range(target_days)
-        ]
-        item.simulated = True
+        # v3.2.31fix: 不原地改共享 MonthData（fork 子模型会污染父模型）——复制一份替换。
+        model.monthly_data[key] = replace(
+            item,
+            load_array=sim,
+            date_labels=[
+                "%04d-%02d-%02d" % (y, m, d + 1) for d in range(target_days)
+            ],
+            simulated=True,
+        )
         changed += 1
+
+    # v3.2.31fix: 改完月数据后让缓存失效（原由 bridge 侧手工调 invalidate）。
+    if changed:
+        _invalidate = getattr(model, "invalidate", None)
+        if callable(_invalidate):
+            _invalidate()
 
     return changed

@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "../../qml_kit"
+import "filelist_parts"
 
 Item {
     id: root
@@ -20,7 +21,7 @@ Item {
     property bool compactMode: theme.compact
 
     property string errorMessage: ""
-    property string queueStatus: "待处理"
+    property string queueStatus: qsTr("待处理")
 
     property var selectedPaths: []
 
@@ -120,92 +121,11 @@ Item {
     // 使用矢量路径，不依赖图标字体、平台字形或外部图片。
     // ============================================================
 
-    component FileGlyph: Item {
-        id: glyph
-
-        property color ink: theme.textTertiary
-        property bool detailed: false
-
-        implicitWidth: 18
-        implicitHeight: 18
-
-        Shape {
-            width: 24
-            height: 24
-
-            transformOrigin: Item.TopLeft
-
-            scale: Math.min(glyph.width, glyph.height) / 24
-
-            ShapePath {
-                strokeColor: glyph.ink
-                fillColor: theme.transparent
-
-                strokeWidth: 1.45
-
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-
-                PathSvg {
-                    path: "M 5 2.5 L 14 2.5 L 20 8.5 "
-                          + "L 20 21.5 L 5 21.5 Z "
-                          + "M 14 2.5 L 14 8.5 L 20 8.5"
-                }
-            }
-
-            ShapePath {
-                strokeColor: glyph.ink
-                fillColor: theme.transparent
-
-                strokeWidth: 1.25
-
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-
-                PathSvg {
-                    path: "M 8 12 L 17 12 "
-                          + "M 8 15.5 L 17 15.5 "
-                          + "M 8 19 L 14 19"
-                }
-            }
-        }
-    }
 
     // ============================================================
     // 复用表格文字单元格
     // ============================================================
 
-    component TableCell: Text {
-        property bool headerCell: false
-
-        height: parent.height
-
-        leftPadding: theme.sp2
-        rightPadding: theme.sp2
-
-        font.pixelSize: headerCell
-                        ? theme.fTableHeader
-                        : theme.fTable
-
-        font.weight: headerCell
-                     ? Font.DemiBold
-                     : Font.Normal
-
-        color: headerCell
-               ? theme.textSecondary
-               : theme.textPrimary
-
-        textFormat: Text.PlainText
-
-        verticalAlignment: Text.AlignVCenter
-
-        elide: Text.ElideMiddle
-
-        maximumLineCount: 1
-        wrapMode: Text.NoWrap
-
-        clip: true
-    }
 
     // ============================================================
     // 表头列宽拖柄
@@ -213,76 +133,6 @@ Item {
     // 鼠标坐标映射到固定表头，防止拖柄移动后局部坐标反复跳变。
     // ============================================================
 
-    component ColumnGrip: MouseArea {
-        id: grip
-
-        required property int sourceWidth
-
-        property bool reversed: false
-
-        property real pressPosition: 0
-        property int pressWidth: 0
-
-        signal resizeTo(int value)
-        signal resetRequested()
-
-        width: 9
-        height: parent.height
-
-        hoverEnabled: true
-
-        acceptedButtons: Qt.LeftButton
-
-        cursorShape: Qt.SplitHCursor
-
-        preventStealing: true
-
-        z: 5
-
-        onPressed: function(mouse) {
-            pressPosition = mapToItem(
-                tableHeader,
-                mouse.x,
-                mouse.y
-            ).x
-
-            pressWidth = sourceWidth
-        }
-
-        onPositionChanged: function(mouse) {
-            if (!pressed)
-                return
-
-            const currentPosition = mapToItem(
-                tableHeader,
-                mouse.x,
-                mouse.y
-            ).x
-
-            const delta = currentPosition - pressPosition
-
-            resizeTo(
-                Math.round(
-                    pressWidth + (reversed ? -delta : delta)
-                )
-            )
-        }
-
-        onDoubleClicked: resetRequested()
-
-        Rectangle {
-            anchors.centerIn: parent
-
-            width: grip.pressed || grip.containsMouse ? 2 : 1
-
-            height: parent.height
-                    - (grip.pressed || grip.containsMouse ? 6 : 14)
-
-            color: grip.pressed || grip.containsMouse
-                   ? theme.accent
-                   : theme.border
-        }
-    }
 
     // ============================================================
     // 列宽及选择操作
@@ -560,7 +410,7 @@ Item {
             spacing: theme.sp2
 
             Text {
-                text: "输入文件"
+                text: qsTr("输入文件")
 
                 color: theme.textPrimary
 
@@ -583,7 +433,7 @@ Item {
             Text {
                 visible: root.selectedPaths.length > 0
 
-                text: "已选 " + root.selectedPaths.length + " 个"
+                text: qsTr("已选 ") + root.selectedPaths.length + qsTr(" 个")
 
                 color: theme.textSecondary
 
@@ -644,7 +494,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "查看详情"
+                    text: qsTr("查看详情")
 
                     variant: "ghost"
                     size: "sm"
@@ -653,7 +503,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     variant: "ghost"
                     size: "sm"
@@ -729,7 +579,7 @@ Item {
 
                         headerCell: true
 
-                        text: "文件名"
+                        text: qsTr("文件名")
                     }
 
                     TableCell {
@@ -739,7 +589,7 @@ Item {
 
                         headerCell: true
 
-                        text: "所在位置"
+                        text: qsTr("所在位置")
                     }
 
                     TableCell {
@@ -747,7 +597,7 @@ Item {
 
                         headerCell: true
 
-                        text: "大小"
+                        text: qsTr("大小")
 
                         horizontalAlignment: Text.AlignRight
 
@@ -759,7 +609,7 @@ Item {
 
                         headerCell: true
 
-                        text: "状态"
+                        text: qsTr("状态")
 
                         leftPadding: theme.sp3
                     }
@@ -1236,7 +1086,7 @@ Item {
                         anchors.horizontalCenter:
                             parent.horizontalCenter
 
-                        text: "添加负荷数据文件"
+                        text: qsTr("添加负荷数据文件")
 
                         color: theme.textPrimary
 
@@ -1248,8 +1098,8 @@ Item {
                         anchors.horizontalCenter:
                             parent.horizontalCenter
 
-                        text: "将 Excel、CSV 文件或文件夹拖到这里，\n"
-                              + "或点击工具栏中的「添加文件」。"
+                        text: qsTr("将 Excel、CSV 文件或文件夹拖到这里，\n")
+                              + qsTr("或点击工具栏中的「添加文件」。")
 
                         color: theme.textSecondary
 
@@ -1272,7 +1122,7 @@ Item {
                         anchors.horizontalCenter:
                             parent.horizontalCenter
 
-                        text: "支持 XLSX、XLS、XLSM、XLSB、CSV"
+                        text: qsTr("支持 XLSX、XLS、XLSM、XLSB、CSV")
 
                         color: theme.textTertiary
 
@@ -1307,7 +1157,7 @@ Item {
                         anchors.horizontalCenter:
                             parent.horizontalCenter
 
-                        text: "正在读取文件信息…"
+                        text: qsTr("正在读取文件信息…")
 
                         color: theme.textSecondary
 
@@ -1328,7 +1178,7 @@ Item {
         parent: root
 
         LgMenuItem {
-            text: "打开文件所在位置"
+            text: qsTr("打开文件所在位置")
 
             enabled: root.contextPath.length > 0
 
@@ -1336,7 +1186,7 @@ Item {
         }
 
         LgMenuItem {
-            text: "文件详情..."
+            text: qsTr("文件详情...")
 
             enabled: root.contextPath.length > 0
 
@@ -1346,7 +1196,7 @@ Item {
         MenuSeparator {}
 
         LgMenuItem {
-            text: "全选"
+            text: qsTr("全选")
 
             enabled: root.rows.length > 0
 
@@ -1355,10 +1205,10 @@ Item {
 
         LgMenuItem {
             text: root.selectedPaths.length > 1
-                  ? "移除选中的 "
+                  ? qsTr("移除选中的 ")
                     + root.selectedPaths.length
-                    + " 个文件"
-                  : "从列表中移除"
+                    + qsTr(" 个文件")
+                  : qsTr("从列表中移除")
 
             enabled: root.editable
                      && root.selectedPaths.length > 0
@@ -1377,7 +1227,7 @@ Item {
         parent: root
 
         LgMenuItem {
-            text: "添加文件..."
+            text: qsTr("添加文件...")
 
             enabled: root.editable
 
@@ -1385,7 +1235,7 @@ Item {
         }
 
         LgMenuItem {
-            text: "添加文件夹..."
+            text: qsTr("添加文件夹...")
 
             enabled: root.editable
 
@@ -1395,7 +1245,7 @@ Item {
         MenuSeparator {}
 
         LgMenuItem {
-            text: "全选"
+            text: qsTr("全选")
 
             enabled: root.rows.length > 0
 
@@ -1403,7 +1253,7 @@ Item {
         }
 
         LgMenuItem {
-            text: "清空列表"
+            text: qsTr("清空列表")
 
             enabled: root.editable && root.rows.length > 0
 
@@ -1426,7 +1276,7 @@ Item {
 
         modal: true
 
-        title: "文件详情"
+        title: qsTr("文件详情")
 
         closePolicy: Popup.CloseOnEscape
 
@@ -1467,7 +1317,7 @@ Item {
             }
 
             Text {
-                text: "完整路径"
+                text: qsTr("完整路径")
 
                 color: theme.textSecondary
                 font.pixelSize: theme.fControl
@@ -1491,6 +1341,7 @@ Item {
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 TextArea {
+                    Accessible.name: qsTr("文件路径")
                     id: detailPath
 
                     text: root.detailRow
@@ -1527,7 +1378,7 @@ Item {
                 spacing: theme.sp3
 
                 Text {
-                    text: "大小"
+                    text: qsTr("大小")
 
                     color: theme.textSecondary
                     font.pixelSize: theme.fControl
@@ -1553,7 +1404,7 @@ Item {
                 spacing: theme.sp2
 
                 LgButton {
-                    text: "打开所在位置"
+                    text: qsTr("打开所在位置")
 
                     variant: "secondary"
 
@@ -1566,7 +1417,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "复制路径"
+                    text: qsTr("复制路径")
 
                     variant: "secondary"
 
@@ -1582,7 +1433,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     variant: "primary"
 
@@ -1633,7 +1484,7 @@ Item {
             Text {
                 Layout.fillWidth: true
 
-                text: "确认清空列表"
+                text: qsTr("确认清空列表")
 
                 color: theme.textPrimary
 
@@ -1644,9 +1495,9 @@ Item {
             Text {
                 Layout.fillWidth: true
 
-                text: "确定从列表中移除全部 "
+                text: qsTr("确定从列表中移除全部 ")
                       + root.rows.length
-                      + " 个文件？\n此操作不会删除磁盘上的原始文件。"
+                      + qsTr(" 个文件？\n此操作不会删除磁盘上的原始文件。")
 
                 color: theme.textSecondary
 
@@ -1665,7 +1516,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "取消"
+                    text: qsTr("取消")
 
                     variant: "secondary"
 
@@ -1673,7 +1524,7 @@ Item {
                 }
 
                 LgButton {
-                    text: "清空"
+                    text: qsTr("清空")
 
                     variant: "danger"
 

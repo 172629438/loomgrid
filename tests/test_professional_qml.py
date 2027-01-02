@@ -10,7 +10,6 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QObject, Property, Slot, QUrl
-from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlEngine, QQmlComponent
 
 
@@ -131,19 +130,8 @@ class SmokeBridge(QObject):
         pass
 
 
-@pytest.fixture(scope="module")
-def gui():
-    return QGuiApplication.instance() or QGuiApplication([])
+def _load_window(gui, filename):
 
-
-@pytest.mark.parametrize(
-    "filename",
-    [
-        "ProfessionalModeDialog.qml",
-        "ProfessionalWindow.qml",
-    ],
-)
-def test_professional_window_loads(gui, filename):
     engine = QQmlEngine()
     errors = []
 
@@ -230,3 +218,29 @@ def test_professional_window_loads(gui, filename):
     window.deleteLater()
     engine.deleteLater()
     gui.processEvents()
+
+
+def test_professional_window_loads():
+    """子进程里逐个加载（同 test_preview_qml：离屏 Qt 在完整套件里 deleteLater/processEvents 会 access violation）。"""
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    here = Path(__file__).resolve().parent
+    for filename in ("ProfessionalModeDialog.qml", "ProfessionalWindow.qml"):
+        code = (
+            "import os, sys\n"
+            "os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')\n"
+            "sys.path.insert(0, r'%s')\n"
+            "sys.path.insert(0, r'%s')\n"
+            "from PySide6.QtGui import QGuiApplication\n"
+            "app = QGuiApplication([])\n"
+            "from test_professional_qml import _load_window\n"
+            "_load_window(app, r'%s')\n"
+            "print('PRO_QML_OK')\n"
+        ) % (str(root), str(here), filename)
+        env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, "-c", code], cwd=str(root), capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=240, env=env)
+        out = (r.stdout or "") + (r.stderr or "")
+        assert r.returncode == 0 and "PRO_QML_OK" in out, filename + "\n" + out[-2000:]

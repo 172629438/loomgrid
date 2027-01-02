@@ -185,7 +185,7 @@ class MappingBridge(QObject):
         self._pending_last = None
         self._previous_page = None
 
-    @Property("QVariantMap", notify=pageChanged)
+    @Property("QVariantMap", notify=pageChanged)  # type: ignore[arg-type]
     def page(self):
         return {
             "columns": list(self._page.get("columns", [])),
@@ -198,14 +198,14 @@ class MappingBridge(QObject):
             ),
         }
 
-    @Property("QVariantMap", notify=formChanged)
+    @Property("QVariantMap", notify=formChanged)  # type: ignore[arg-type]
     def form(self):
         return {
             **copy.deepcopy(self._state.form),
             "marks": copy.deepcopy(self._state.marks),
         }
 
-    @Property("QVariantMap", notify=uiChanged)
+    @Property("QVariantMap", notify=uiChanged)  # type: ignore[arg-type]
     def ui(self):
         return {
             "active": self._token >= 0,

@@ -168,7 +168,7 @@ Item {
                 Text {
                     height: 20
 
-                    text: "释放以添加文件"
+                    text: qsTr("释放以添加文件")
 
                     color: theme.textPrimary
 

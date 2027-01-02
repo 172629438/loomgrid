@@ -120,3 +120,102 @@ def test_pro_max_preview_and_export_share_one_render_source() -> None:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         assert "from plotting.curves import" not in text, path
+
+
+# ── 2026-12-31 全仓打磨回归：静默异常台账 / QML 懒加载 / qml_kit 无障碍 / i18n 扫描 / tests ruff ──
+"""全仓打磨回归：静默异常台账、QML 懒加载、qml_kit 无障碍、i18n 扫描、tests ruff 门禁。"""
+
+import importlib.util
+import subprocess
+import sys
+
+
+
+def _load_tool(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _chk_silent_except_baseline_does_not_regress():
+    mod = _load_tool("audit_silent_except")
+    rows = mod.scan()
+    assert len(rows) <= 113, f"pass-only except 回涨到 {len(rows)}（先用 tools/audit_silent_except.py 定位）"
+
+
+def _chk_critical_silent_excepts_now_log():
+    checks = {
+        "pro_max/bridge/professional.py": ("按模式 %s 打开专业分析窗口失败", "应用光伏匹配结果失败", "应用仿真配置失败"),
+        "pro_max/bridge/app.py": ("工具菜单回落动作 %s 执行失败", "预览界面关闭失败"),
+        "pro_max/app_services.py": ("数据覆写后清理诊断缓存失败（可能显示旧诊断）：%s",),
+        "pro_max/solution/pipeline.py": ("项目台账写入失败：%s",),
+        "pro/pipeline/runner.py": ("读取映射超时设置失败，回退 %.0fs：%s",),
+    }
+    for rel, tokens in checks.items():
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for tok in tokens:
+            assert tok in text, (rel, tok)
+
+
+def _chk_main_qml_lazy_loads_solution_wizard():
+    main = (ROOT / "pro_max" / "qml" / "Main.qml").read_text(encoding="utf-8")
+    assert "solutionWizardLoader" in main
+    assert "active: false" in main
+    assert "function openSolutionWizard()" in main
+    assert "win.openSolutionWizard()" in main
+    assert "        id: solutionWizard\n" not in main       # 不再启动即实例化 ApplicationWindow
+    assert 'import "solution"' not in main
+
+
+def _chk_qml_kit_components_expose_accessible_names():
+    kit = ROOT / "qml_kit"
+    for name in ("LgButton", "LgTextField", "LgCheck", "LgRadio", "LgCombo", "LgSlider", "LgSpin", "LgMenuItem"):
+        text = (kit / f"{name}.qml").read_text(encoding="utf-8")
+        assert "Accessible.name:" in text, name
+
+
+def _chk_i18n_scan_reports_solution_wizard_fully_wrapped():
+    mod = _load_tool("i18n_scan")
+    rows = {r["file"]: r for r in mod.scan()}
+    row = rows["pro_max/qml/solution/SolutionWizard.qml"]
+    assert row["total"] >= 100 and row["missing"] == 0
+    assert sum(r["wrapped"] for r in rows.values()) >= 125
+
+
+def _chk_tests_dir_is_ruff_clean():
+    r = subprocess.run([sys.executable, "-m", "ruff", "check", "tests"], cwd=str(ROOT),
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+    assert r.returncode == 0, (r.stdout or r.stderr)[-800:]
+
+
+def _chk_perf_harness_matches_app_context():
+    text = (ROOT / "tools" / "perf_pro_max.py").read_text(encoding="utf-8")
+    assert "setContextProperty('solution', _solution)" in text
+    assert "from pro_max.bridge.solution_bridge import SolutionBridge" in text
+
+def test_repo_polish_regressions():
+    """一条测试跑完 7 个全仓打磨回归断言（合并测试项，避免多用测试项）。"""
+    _chk_silent_except_baseline_does_not_regress()
+    _chk_critical_silent_excepts_now_log()
+    _chk_main_qml_lazy_loads_solution_wizard()
+    _chk_qml_kit_components_expose_accessible_names()
+    _chk_i18n_scan_reports_solution_wizard_fully_wrapped()
+    _chk_tests_dir_is_ruff_clean()
+    _chk_perf_harness_matches_app_context()
+    _chk_round2_deliverables()
+
+def _chk_round2_deliverables():
+    """第二轮打磨的产物/接线存在性（i18n 构建、翻译装载、无障碍盘点、SolutionWizard Esc）。"""
+    for rel in ("tools/i18n_build.py", "tools/qml_a11y_scan.py", "lgui/i18n.py",
+                "translations/loomgrid_zh_CN.ts", "translations/loomgrid_zh_CN.qm",
+                "docs/KEYBOARD-A11Y.md"):
+        assert (ROOT / rel).is_file(), rel
+    assert (ROOT / "translations" / "loomgrid_zh_CN.qm").stat().st_size > 0
+    for app in ("pro/app.py", "pro_max/app.py"):
+        assert "install_translator(app)" in (ROOT / app).read_text(encoding="utf-8"), app
+    wiz = (ROOT / "pro_max" / "qml" / "solution" / "SolutionWizard.qml").read_text(encoding="utf-8")
+    assert 'sequence: "Escape"' in wiz and "!assumePopup.opened" in wiz
+    i18n = (ROOT / "tools" / "i18n_scan.py")
+    assert i18n.is_file()
+

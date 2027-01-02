@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import "strategy" as Strategy
 import "../../qml_kit"
+import "preview_parts"
 
 ApplicationWindow {
     id: root
@@ -130,7 +131,7 @@ ApplicationWindow {
         if (month)
             return month
 
-        return "负荷曲线预览"
+        return qsTr("负荷曲线预览")
     }
 
     readonly property bool canMovePrevious:
@@ -175,172 +176,11 @@ ApplicationWindow {
            | Qt.WindowMinMaxButtonsHint
            | Qt.WindowCloseButtonHint
 
-    title: "负荷曲线预览与设置"
+    title: qsTr("负荷曲线预览与设置")
 
     // 本窗口统一按钮样式，避免 Basic 默认按钮在深色主题下失配。
-    component WorkButton: Button {
-        id: control
 
-        property bool primary: false
-        property bool subtle: false
-        property bool selected: false
-        property string tip: ""
 
-        hoverEnabled: true
-
-        implicitHeight: control.primary
-                        ? theme.primaryHeight
-                        : theme.controlHeight
-
-        implicitWidth: Math.max(
-            32,
-            contentItem.implicitWidth + leftPadding + rightPadding
-        )
-
-        leftPadding: 12
-        rightPadding: 12
-        topPadding: 0
-        bottomPadding: 0
-
-        font.pixelSize: theme.fControl
-        font.bold: primary || selected
-
-        Accessible.name: text
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: {
-                if (!control.enabled)
-                    return control.subtle
-                           ? theme.transparent
-                           : theme.disabledBg
-
-                if (control.primary) {
-                    if (control.down)
-                        return theme.accentPressed
-
-                    if (control.hovered)
-                        return theme.accentHover
-
-                    return theme.accent
-                }
-
-                if (control.down)
-                    return theme.surfacePressed
-
-                if (control.selected)
-                    return control.hovered
-                           ? theme.selectionHover
-                           : theme.selection
-
-                if (control.hovered)
-                    return theme.surfaceHover
-
-                return control.subtle
-                       ? theme.transparent
-                       : theme.surfaceRaised
-            }
-
-            border.width: control.visualFocus ? 2 : 1
-
-            border.color: {
-                if (control.visualFocus)
-                    return theme.focus
-
-                if (control.primary || control.subtle)
-                    return theme.transparent
-
-                if (control.selected)
-                    return theme.accent
-
-                return theme.border
-            }
-        }
-
-        contentItem: Text {
-            text: control.text
-
-            font: control.font
-
-            color: !control.enabled
-                   ? theme.textDisabled
-                   : control.primary
-                     ? theme.onAccent
-                     : control.selected
-                       ? theme.accent
-                       : theme.textPrimary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-        }
-
-        ToolTip.visible: hovered && tip.length > 0
-        ToolTip.delay: 500
-        ToolTip.text: tip
-    }
-
-    component SeparatorLine: Rectangle {
-        implicitHeight: 1
-        implicitWidth: 1
-
-        color: theme.borderSubtle
-    }
-
-    component PanelTab: Button {
-        id: tabControl
-
-        property bool selected: false
-
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-
-        implicitHeight: theme.tabHeight
-        implicitWidth: 56
-
-        padding: 0
-
-        font.pixelSize: theme.fControl
-        font.bold: selected
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: tabControl.down
-                   ? theme.surfacePressed
-                   : tabControl.hovered
-                     ? theme.surfaceHover
-                     : theme.transparent
-
-            Behavior on color {
-                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
-            }
-
-            border.width: tabControl.visualFocus ? 2 : 0
-            border.color: theme.focus
-        }
-
-        contentItem: Text {
-            text: tabControl.text
-            font: tabControl.font
-
-            color: tabControl.selected
-                   ? theme.accent
-                   : theme.textSecondary
-
-            Behavior on color {
-                ColorAnimation { duration: theme.motionOn ? theme.dur1 : 0 }
-            }
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-
-            textFormat: Text.PlainText
-        }
-    }
 
     function selectSettingsTab(index, focusTab) {
         var target = Math.max(0, Math.min(3, Number(index)))
@@ -534,8 +374,8 @@ ApplicationWindow {
             return
 
         popups.confirm(
-            "重新配置映射",
-            "将关闭当前预览并重新开始文件映射，继续？",
+            qsTr("重新配置映射"),
+            qsTr("将关闭当前预览并重新开始文件映射，继续？"),
             function() {
                 if (root.b.active && !root.b.busy)
                     root.b.remap()
@@ -548,8 +388,8 @@ ApplicationWindow {
             return
 
         popups.confirm(
-            "恢复默认",
-            "恢复倍率、容量设置、标题和初始输出目录？",
+            qsTr("恢复默认"),
+            qsTr("恢复倍率、容量设置、标题和初始输出目录？"),
             function() {
                 if (root.b.active && !root.b.busy)
                     root.b.resetDefaults()
@@ -882,10 +722,10 @@ ApplicationWindow {
 
                     Repeater {
                         model: [
-                            "字段映射",
-                            "曲线预览",
-                            "生成确认",
-                            "生成"
+                            qsTr("字段映射"),
+                            qsTr("曲线预览"),
+                            qsTr("生成确认"),
+                            qsTr("生成")
                         ]
 
                         delegate: RowLayout {
@@ -1020,13 +860,13 @@ ApplicationWindow {
                     WorkButton {
                         visible: !root.narrowLayout
 
-                        text: "上一组"
+                        text: qsTr("上一组")
 
                         subtle: true
 
                         enabled: root.canMovePrevious
 
-                        tip: "上一组（左方向键）"
+                        tip: qsTr("上一组（左方向键）")
 
                         onClicked: root.b.move(-1)
                     }
@@ -1052,6 +892,7 @@ ApplicationWindow {
                             spacing: 4
 
                             LgSpin {
+                                Accessible.name: qsTr("跳转到组")
                                 id: jump
 
                                 Layout.preferredWidth:
@@ -1082,7 +923,7 @@ ApplicationWindow {
 
                                 ToolTip.visible: hovered
                                 ToolTip.delay: 500
-                                ToolTip.text: "输入组号直接跳转"
+                                ToolTip.text: qsTr("输入组号直接跳转")
 
                                 onValueModified: {
                                     if (value - 1 !== root.currentGroup)
@@ -1111,13 +952,13 @@ ApplicationWindow {
                     WorkButton {
                         visible: !root.narrowLayout
 
-                        text: "下一组"
+                        text: qsTr("下一组")
 
                         subtle: true
 
                         enabled: root.canMoveNext
 
-                        tip: "下一组（右方向键）"
+                        tip: qsTr("下一组（右方向键）")
 
                         onClicked: root.b.move(1)
                     }
@@ -1133,11 +974,11 @@ ApplicationWindow {
                     WorkButton {
                         id: professionalButton
 
-                        text: "专业分析"
+                        text: qsTr("专业分析")
 
                         enabled: root.b.active
 
-                        tip: "选择专业分析模式或分析当前分组"
+                        tip: qsTr("选择专业分析模式或分析当前分组")
 
                         onClicked: profMenu.open()
 
@@ -1147,7 +988,7 @@ ApplicationWindow {
                             y: professionalButton.height + 4
 
                             LgMenuItem {
-                                text: "分析当前"
+                                text: qsTr("分析当前")
 
                                 enabled: root.b.active
                                          && !root.b.busy
@@ -1159,7 +1000,7 @@ ApplicationWindow {
                             MenuSeparator {}
 
                             LgMenuItem {
-                                text: "模式 A · 需量管理"
+                                text: qsTr("模式 A · 需量管理")
 
                                 enabled: root.b.active
 
@@ -1168,7 +1009,7 @@ ApplicationWindow {
                             }
 
                             LgMenuItem {
-                                text: "模式 B · 纯光伏消纳"
+                                text: qsTr("模式 B · 纯光伏消纳")
 
                                 enabled: root.b.active
 
@@ -1177,7 +1018,7 @@ ApplicationWindow {
                             }
 
                             LgMenuItem {
-                                text: "模式 C · 光伏 + 峰谷"
+                                text: qsTr("模式 C · 光伏 + 峰谷")
 
                                 enabled: root.b.active
 
@@ -1189,14 +1030,14 @@ ApplicationWindow {
 
                     WorkButton {
                         text: root.compact
-                              ? "退出专注"
-                              : "专注模式"
+                              ? qsTr("退出专注")
+                              : qsTr("专注模式")
 
                         selected: root.compact
 
                         tip: root.compact
-                             ? "恢复数据导航、设置和日期状态"
-                             : "隐藏辅助面板，扩大图表区域"
+                             ? qsTr("恢复数据导航、设置和日期状态")
+                             : qsTr("隐藏辅助面板，扩大图表区域")
 
                         onClicked: root.toggleFocusMode()
                     }
@@ -1367,7 +1208,7 @@ ApplicationWindow {
                         spacing: 6
 
                         Label {
-                            text: "分组"
+                            text: qsTr("分组")
 
                             color: theme.textPrimary
 
@@ -1416,9 +1257,9 @@ ApplicationWindow {
 
                             font.pixelSize: theme.fSectionTitle
 
-                            tip: "关闭数据导航"
+                            tip: qsTr("关闭数据导航")
 
-                            Accessible.name: "关闭数据导航"
+                            Accessible.name: qsTr("关闭数据导航")
 
                             onClicked: root.closeNavigation()
                         }
@@ -1434,7 +1275,7 @@ ApplicationWindow {
                     Layout.bottomMargin: 10
                     Layout.preferredHeight: theme.inputHeight
 
-                    placeholderText: "搜索组号或已加载名称"
+                    placeholderText: qsTr("搜索组号或已加载名称")
 
                     selectByMouse: true
 
@@ -1478,9 +1319,9 @@ ApplicationWindow {
 
                         text: "×"
 
-                        tip: "清除搜索"
+                        tip: qsTr("清除搜索")
 
-                        Accessible.name: "清除搜索"
+                        Accessible.name: qsTr("清除搜索")
 
                         onClicked: {
                             navigationSearch.clear()
@@ -1574,9 +1415,9 @@ ApplicationWindow {
 
                             Accessible.name:
                                 knownTitle
-                                ? "第 " + (groupIndex + 1)
-                                  + " 组，" + knownTitle
-                                : "第 " + (groupIndex + 1) + " 组"
+                                ? qsTr("第 ") + (groupIndex + 1)
+                                  + qsTr(" 组，") + knownTitle
+                                : qsTr("第 ") + (groupIndex + 1) + qsTr(" 组")
 
                             background: Rectangle {
                                 radius: theme.radiusCtl
@@ -1643,9 +1484,9 @@ ApplicationWindow {
 
                                     text: groupDelegate.knownTitle
                                           || (
-                                              "第 "
+                                              qsTr("第 ")
                                               + (groupDelegate.groupIndex + 1)
-                                              + " 组"
+                                              + qsTr(" 组")
                                           )
 
                                     color: groupDelegate.current
@@ -1683,8 +1524,8 @@ ApplicationWindow {
                         visible: navigationList.count === 0
 
                         text: root.groupCount === 0
-                              ? "暂无数据分组"
-                              : "没有匹配的分组"
+                              ? qsTr("暂无数据分组")
+                              : qsTr("没有匹配的分组")
 
                         color: theme.textTertiary
 
@@ -1712,13 +1553,13 @@ ApplicationWindow {
                     WorkButton {
                         Layout.fillWidth: true
 
-                        text: "定位当前"
+                        text: qsTr("定位当前")
 
                         subtle: true
 
                         enabled: root.groupCount > 0
 
-                        tip: "清除搜索并定位当前预览分组"
+                        tip: qsTr("清除搜索并定位当前预览分组")
 
                         onClicked: {
                             navigationSearch.clear()
@@ -1729,13 +1570,13 @@ ApplicationWindow {
                     WorkButton {
                         Layout.fillWidth: true
 
-                        text: "重配映射"
+                        text: qsTr("重配映射")
 
                         subtle: true
 
                         enabled: root.b.active && !root.b.busy
 
-                        tip: "重新配置字段映射"
+                        tip: qsTr("重新配置字段映射")
 
                         onClicked: root.requestRemap()
                     }
@@ -1832,7 +1673,7 @@ ApplicationWindow {
                         Label {
                             Layout.fillWidth: true
 
-                            text: "预览设置"
+                            text: qsTr("预览设置")
 
                             color: theme.textPrimary
 
@@ -1853,9 +1694,9 @@ ApplicationWindow {
 
                             font.pixelSize: theme.fSectionTitle
 
-                            tip: "关闭预览设置"
+                            tip: qsTr("关闭预览设置")
 
-                            Accessible.name: "关闭预览设置"
+                            Accessible.name: qsTr("关闭预览设置")
 
                             onClicked: root.closeSettings()
                         }
@@ -1876,7 +1717,7 @@ ApplicationWindow {
 
                         Repeater {
                             id: settingsTabs
-                            model: ["数据", "曲线", "策略", "输出"]
+                            model: [qsTr("数据"), qsTr("曲线"), qsTr("策略"), qsTr("输出")]
 
                             delegate: PanelTab {
                                 required property int index
@@ -1963,11 +1804,11 @@ ApplicationWindow {
 
                             visible: root.currentTab === 0
 
-                            text: "重配映射"
+                            text: qsTr("重配映射")
 
                             enabled: root.b.active && !root.b.busy
 
-                            tip: "重新配置映射并返回字段映射步骤"
+                            tip: qsTr("重新配置映射并返回字段映射步骤")
 
                             onClicked: root.requestRemap()
                         }
@@ -1977,7 +1818,7 @@ ApplicationWindow {
 
                             visible: root.currentTab === 2
 
-                            text: "充放电策略管理"
+                            text: qsTr("充放电策略管理")
 
                             skin: root.host.skin
 
@@ -1991,7 +1832,7 @@ ApplicationWindow {
 
                             visible: root.currentTab === 2
 
-                            text: "充放策略生成器"
+                            text: qsTr("充放策略生成器")
 
                             skin: root.host.skin
 
@@ -2007,13 +1848,13 @@ ApplicationWindow {
 
                             visible: root.currentTab === 3
 
-                            text: "脱敏生成"
+                            text: qsTr("脱敏生成")
 
                             enabled: root.b.active
                                      && !root.b.busy
                                      && !!root.b.capabilities.desensitize
 
-                            tip: "使用脱敏配置生成输出"
+                            tip: qsTr("使用脱敏配置生成输出")
 
                             onClicked:
                                 root.b.invoke("desensitize")
@@ -2095,7 +1936,7 @@ ApplicationWindow {
                     spacing: 6
 
                     WorkButton {
-                        text: "恢复默认"
+                        text: qsTr("恢复默认")
 
                         subtle: true
 
@@ -2109,11 +1950,11 @@ ApplicationWindow {
                     }
 
                     WorkButton {
-                        text: "收起设置"
+                        text: qsTr("收起设置")
 
                         subtle: true
 
-                        tip: "收起设置并扩大图表区域"
+                        tip: qsTr("收起设置并扩大图表区域")
 
                         onClicked: root.closeSettings()
                     }
@@ -2152,12 +1993,12 @@ ApplicationWindow {
 
             Label {
                 text: root.narrowLayout
-                      ? "已勾选 " + root.selectedCount + " 组"
-                      : "已勾选 "
+                      ? qsTr("已勾选 ") + root.selectedCount + qsTr(" 组")
+                      : qsTr("已勾选 ")
                         + root.selectedCount
                         + " / "
                         + root.validCount
-                        + " 组"
+                        + qsTr(" 组")
 
                 color: theme.accent
 
@@ -2202,7 +2043,7 @@ ApplicationWindow {
                 Layout.minimumWidth: 0
 
                 text: root.b.busy
-                      ? "正在处理，请稍候…"
+                      ? qsTr("正在处理，请稍候…")
                       : root.narrowLayout
                         ? ""
                         : String(root.f.output_dir || "")
@@ -2231,7 +2072,7 @@ ApplicationWindow {
                          && !root.settingsVisible
                          && !root.compact
 
-                text: "恢复默认"
+                text: qsTr("恢复默认")
 
                 subtle: true
 
@@ -2241,21 +2082,21 @@ ApplicationWindow {
             }
 
             WorkButton {
-                text: "返回"
+                text: qsTr("返回")
 
                 enabled: root.b.active && !root.b.busy
 
-                tip: "返回字段映射并重新配置映射"
+                tip: qsTr("返回字段映射并重新配置映射")
 
                 onClicked: root.requestRemap()
             }
 
             WorkButton {
-                text: "取消"
+                text: qsTr("取消")
 
                 enabled: root.b.active
 
-                tip: "取消本次预览"
+                tip: qsTr("取消本次预览")
 
                 onClicked: root.requestCancel()
             }
@@ -2263,7 +2104,7 @@ ApplicationWindow {
             WorkButton {
                 id: generationButton
 
-                text: "生成图表"
+                text: qsTr("生成图表")
 
                 primary: true
 
@@ -2274,7 +2115,7 @@ ApplicationWindow {
                          && !root.b.busy
                          && root.selectedCount > 0
 
-                tip: "进入生成确认"
+                tip: qsTr("进入生成确认")
 
                 onClicked: root.b.finish()
             }
@@ -2282,7 +2123,7 @@ ApplicationWindow {
             WorkButton {
                 id: generationMore
 
-                text: "更多"
+                text: qsTr("更多")
 
                 subtle: true
 
@@ -2291,7 +2132,7 @@ ApplicationWindow {
 
                 enabled: root.b.active
 
-                tip: "其他生成与预览操作"
+                tip: qsTr("其他生成与预览操作")
 
                 onClicked: generationMenu.open()
 
@@ -2302,7 +2143,7 @@ ApplicationWindow {
                     y: -height - 4
 
                     LgMenuItem {
-                        text: "脱敏生成"
+                        text: qsTr("脱敏生成")
 
                         enabled: root.b.active
                                  && !root.b.busy
@@ -2315,7 +2156,7 @@ ApplicationWindow {
                     MenuSeparator {}
 
                     LgMenuItem {
-                        text: "恢复默认"
+                        text: qsTr("恢复默认")
 
                         enabled: root.b.active && !root.b.busy
 

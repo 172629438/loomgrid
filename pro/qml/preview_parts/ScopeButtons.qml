@@ -24,7 +24,7 @@ RowLayout {
         leftPadding: 3
         rightPadding: 3
 
-        text: "应用至当前"
+        text: qsTr("应用至当前")
 
         enabled: host.hasCurrent
 
@@ -42,7 +42,7 @@ RowLayout {
         leftPadding: 3
         rightPadding: 3
 
-        text: "应用至勾选"
+        text: qsTr("应用至勾选")
 
         onClicked: host.scopeApply(
             scopeButtons.kind, "selected"
@@ -58,7 +58,7 @@ RowLayout {
         leftPadding: 3
         rightPadding: 3
 
-        text: "应用至全部"
+        text: qsTr("应用至全部")
 
         onClicked: host.scopeApply(
             scopeButtons.kind, "all"
@@ -75,7 +75,7 @@ RowLayout {
         leftPadding: 2
         rightPadding: 2
 
-        text: "撤销"
+        text: qsTr("撤销")
 
         onClicked: host.run(
             scopeButtons.kind === "mult"

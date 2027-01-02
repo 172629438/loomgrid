@@ -53,67 +53,47 @@ def enable_default_extensions():
 
 
 def _rainflow_cycle_count(soc_sequence, capacity_kwh=1000):
-    seq = np.asarray(soc_sequence, dtype=np.float64)
+    """SOC 轨迹 → 等效满循环 / 半循环直方图（委托 algorithms.battery.rainflow_count）。
 
+    v3.2.31fix: 旧实现自带另一套 4 点式，只在严格符号翻转处取转折点——SOC 平台
+    （充满/放空后 delta=0）会把转折点全部吞掉，闭合循环只记 1 个半循环；与
+    algorithms.battery 的口径（去重转折点 + 吞吐 EFC）不一致（平台 SOC 下 EFC 0.13 vs 9.0）。
+    现只保留 battery 一套实现：全循环振幅记两个半循环、残余半循环照算，
+    EFC = Σ半振幅/2 = 吞吐量/(2·容量)。
+    """
+    from algorithms.battery import rainflow_count
+
+    empty = {
+        "equivalent_full_cycles": 0,
+        "half_cycles": [],
+        "dod_bins": {},
+        "total_throughput_kwh": 0.0,
+    }
+
+    seq = np.asarray(soc_sequence, dtype=np.float64)
     if seq.size < 3:
-        return {
-            "equivalent_full_cycles": 0,
-            "half_cycles": [],
-            "dod_bins": {},
-            "total_throughput_kwh": 0.0,
-            "note": "序列太短,跳过Rainflow",
-        }
+        return dict(empty, note="序列太短,跳过Rainflow")
 
     if seq.max() > 1.5:
         seq = seq / 100.0
-
     seq = np.clip(seq, 0.0, 1.0)
 
-    turning_points = [0]
+    try:
+        rc = rainflow_count(seq.tolist(), capacity_ref=1.0)
+    except Exception:
+        return dict(empty, note="无有效循环")
 
-    for i in range(1, len(seq) - 1):
-        if (
-            (seq[i] - seq[i - 1])
-            * (seq[i + 1] - seq[i]) < 0
-        ):
-            turning_points.append(i)
+    cycles = [float(v) for v in (rc.get("cycles") or [])]
+    halves = [float(v) for v in (rc.get("half_cycles") or [])]
+    half_amps = []
+    for r in cycles:
+        half_amps.append(r)
+        half_amps.append(r)
+    half_amps.extend(halves)
+    half_amps = [a for a in half_amps if a > 0.005]
 
-    turning_points.append(len(seq) - 1)
-
-    half_cycles = []
-    stack = []
-
-    for index in turning_points:
-        stack.append((index, seq[index]))
-
-        while len(stack) >= 4:
-            a0, a1, a2, a3 = stack[-4:]
-
-            range_y = abs(a2[1] - a1[1])
-            range_x = abs(a0[1] - a3[1])
-
-            if range_y <= range_x:
-                if range_y > 0.005:
-                    half_cycles.append(float(range_y))
-
-                stack.pop(-2)
-                stack.pop(-2)
-            else:
-                break
-
-    for i in range(len(stack) - 1):
-        dod = abs(stack[i + 1][1] - stack[i][1])
-        if dod > 0.005:
-            half_cycles.append(float(dod))
-
-    if not half_cycles:
-        return {
-            "equivalent_full_cycles": 0,
-            "half_cycles": [],
-            "dod_bins": {},
-            "total_throughput_kwh": 0.0,
-            "note": "无有效循环",
-        }
+    if not half_amps:
+        return dict(empty, note="无有效循环")
 
     bins = {
         "0-20%": 0,
@@ -123,9 +103,7 @@ def _rainflow_cycle_count(soc_sequence, capacity_kwh=1000):
         "80-100%": 0,
     }
 
-    equivalent_full = 0.0
-
-    for dod in half_cycles:
+    for dod in half_amps:
         if dod <= 0.20:
             bins["0-20%"] += 1
         elif dod <= 0.40:
@@ -137,19 +115,16 @@ def _rainflow_cycle_count(soc_sequence, capacity_kwh=1000):
         else:
             bins["80-100%"] += 1
 
-        equivalent_full += dod / 2.0
-
-    throughput = sum(
-        dod * capacity_kwh for dod in half_cycles
-    )
+    equivalent_full = sum(half_amps) / 2.0
+    throughput = sum(half_amps) * capacity_kwh
 
     return {
         "equivalent_full_cycles": round(equivalent_full, 2),
-        "half_cycles": len(half_cycles),
+        "half_cycles": len(half_amps),
         "dod_bins": bins,
         "total_throughput_kwh": round(throughput, 1),
         "note": (
-            f"共计{len(half_cycles)}个半循环,"
+            f"共计{len(half_amps)}个半循环,"
             f"等效{equivalent_full:.1f}个全循环"
         ),
     }
@@ -350,7 +325,13 @@ def _joint_optimize_lp(
     objective = np.zeros(n_vars)
     objective[i_ch:i_ch + n] = weight_energy * prices * dt_h
     objective[i_dis:i_dis + n] = -weight_energy * prices * dt_h
-    objective[i_grid] = weight_demand
+    demand_price = 0.0
+    try:
+        demand_price = float(tariff_info.get("demand", 0.0) or 0.0)
+    except (TypeError, ValueError, AttributeError):
+        demand_price = 0.0
+    # v3.2.31fix: 需量目标要乘需量电价（元/kW），原先是裸权重 1.0 与元量纲混加。
+    objective[i_grid] = weight_demand * demand_price
 
     bounds = (
         [(0, power_kw)] * n
@@ -382,6 +363,14 @@ def _joint_optimize_lp(
             ub_val.append(value)
         b_ub.append(rhs)
 
+    # v3.2.31fix: soc[t] 定义为「时段 t 末」电量；t=0 的充放电同样要进守恒
+    # （原递推从 t=1 开始，第 0 步放电不扣 SOC，每天白送一格套利电量）。
+    add_eq((
+        (i_soc, 1.0),
+        (i_ch, -eff_c * dt_h),
+        (i_dis, dt_h / eff_d),
+    ), init_soc)
+
     for t in range(1, n):
         add_eq((
             (i_soc + t, 1.0),
@@ -390,15 +379,15 @@ def _joint_optimize_lp(
             (i_dis + t, dt_h / eff_d),
         ), 0.0)
 
-    add_eq(((i_soc, 1.0),), init_soc)
-
-    # 以下符号与旧源码一致，不在本次迁移中修正。
     for i in range(n):
+        # v3.2.31fix: 约束应为 grid ≥ load + ch − dis（原符号写反成 load − ch + dis）。
         add_ub((
-            (i_ch + i, -1.0),
-            (i_dis + i, 1.0),
+            (i_ch + i, 1.0),
+            (i_dis + i, -1.0),
             (i_grid, -1.0),
         ), -load_flat[i])
+        # v3.2.31fix: 放电不得超过当时负荷（原模型可按零售峰价凭空卖电）
+        add_ub(((i_dis + i, 1.0),), max(0.0, float(load_flat[i])))
 
     delta_tol = 0.20 * capacity_kwh
 
@@ -453,7 +442,6 @@ def _joint_optimize_lp(
         charge = solved.x[i_ch:i_ch + n]
         discharge = solved.x[i_dis:i_dis + n]
         soc = solved.x[i_soc:i_soc + n]
-        max_grid = solved.x[i_grid]
 
         grid_import = load_flat + charge - discharge
 
@@ -463,11 +451,11 @@ def _joint_optimize_lp(
         daily_save = float(cost_bare - cost_storage) / max(n_days, 1)
 
         soc_pred = np.zeros(n)
-        soc_pred[0] = init_soc
 
-        for t in range(1, n):
+        for t in range(n):
+            prev = init_soc if t == 0 else soc_pred[t - 1]
             soc_pred[t] = (
-                soc_pred[t - 1]
+                prev
                 + eff_c * charge[t] * dt_h
                 - discharge[t] * dt_h / eff_d
             )
@@ -485,7 +473,7 @@ def _joint_optimize_lp(
             "optimal_soc_kwh": [
                 round(float(v), 1) for v in soc[:96]
             ],
-            "max_grid_import_kw": round(float(max_grid), 1),
+            "max_grid_import_kw": round(float(np.max(load_flat + charge - discharge)), 1),
             "energy_cost_with_storage": round(
                 float(cost_storage), 2
             ),
@@ -566,7 +554,7 @@ def _estimate_degradation(
     k_cyc = k_cyc_25 * accel_cyc
 
     yearly_soh = []
-    cumulative_cycles = 0
+    cumulative_cycles = 0.0
     replacement_year = None
 
     for year in range(1, project_life_years + 1):
@@ -737,15 +725,19 @@ def _simulate_soc_for_rainflow(
             dt = 1.0 / n_points * 24
 
             if codes[t] == 1:
+                # v3.2.31fix: 充电上限除 η（soc 增量 = charge*dt*η）——原缺 /η，
+                # 到顶后 soc 越过 soc_max 再由 clamp 扣回（凭空少电）。
                 charge = (
-                    min(power_kw, (soc_max - soc) / dt)
+                    min(power_kw, (soc_max - soc) / (dt * eff_one_way))
                     if dt > 0 else 0
                 )
                 soc += charge * dt * eff_one_way
 
             elif codes[t] == 2:
+                # v3.2.31fix: 放电上限乘 η（soc 减量 = discharge*dt/η）——原缺 *η，
+                # 见底后 soc 越过 soc_min 再由 clamp 补回（凭空造电）。与 dispatch 已修公式一致。
                 discharge = (
-                    min(power_kw, (soc - soc_min) / dt)
+                    min(power_kw, (soc - soc_min) * eff_one_way / dt)
                     if dt > 0 else 0
                 )
                 soc -= discharge * dt / eff_one_way

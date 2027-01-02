@@ -30,7 +30,7 @@ if ROOT not in sys.path:
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Basic')
 
-from PySide6.QtCore import QObject, QMetaObject, QUrl  # noqa: E402
+from PySide6.QtCore import QObject, QUrl  # noqa: E402
 from PySide6.QtGui import QGuiApplication, QImage  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
 
@@ -515,7 +515,7 @@ def run_scenario(name):
              '没记录到拒绝清空')
     if not any(s == 'mapping' for s in sc.states) and name != 'badonly':
         errs.append('没看到 mapping 阶段')
-    if any('处理线程异常' in l for l in sc.logs):
+    if any('处理线程异常' in ln for ln in sc.logs):
         errs.append('日志里出现「处理线程异常」')
 
     # 严格模式：真点按钮不应走 fallback（与 e2e_pro 同口径）
@@ -581,7 +581,7 @@ def main(argv):
         proc = subprocess.run(
             [sys.executable, os.path.abspath(__file__), '--one', n],
             capture_output=True, text=True, encoding='utf-8', errors='replace')
-        line = next((l for l in proc.stdout.splitlines() if l.startswith('@@RESULT@@')), None)
+        line = next((ln for ln in proc.stdout.splitlines() if ln.startswith('@@RESULT@@')), None)
         if line is None:
             print(proc.stdout[-2000:])
             print(proc.stderr[-2000:])

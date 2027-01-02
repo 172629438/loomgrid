@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 
 from ._source import DEFAULT_API, UltraAPI
+from core.advanced_params import get_param as _adv_param
 
 log = logging.getLogger(__name__)
 
@@ -103,8 +104,16 @@ def load_dict_to_series(
 
 
 def _parse_time_min(value: str) -> int:
-    parts = value.strip().split(":")
-    return int(parts[0]) * 60 + int(parts[1])
+    # v3.2.31fix: 校验范围——原实现把 24:15 / 08:75 这类非法时刻照单全收，
+    # 偏移量滚到次日（25:00 → 1500 分）与 core/_common 的 INVALID 口径分叉。
+    parts = str(value).strip().split(":")
+    if len(parts) < 2:
+        raise ValueError(f"非法时刻标签: {value!r}")
+    h = int(parts[0])
+    m = int(parts[1])
+    if not (0 <= m < 60) or not (0 <= h < 24 or (h == 24 and m == 0)):
+        raise ValueError(f"非法时刻标签: {value!r}")
+    return h * 60 + m
 
 
 def periods_to_price_series(
@@ -132,7 +141,10 @@ def periods_to_price_series(
 
 @dataclass
 class DemandConfig:
-    window_minutes: int = 15
+    # v3.2.31fix: 需量滑窗时长接高级模式（DEMAND_WINDOW_MINUTES，默认 15 分钟）。
+    window_minutes: int = field(
+        default_factory=lambda: int(_adv_param("DEMAND_WINDOW_MINUTES"))
+    )
     window_type: str = "sliding"
     demand_price: float = 0.0
     power_unit: str = "kW"

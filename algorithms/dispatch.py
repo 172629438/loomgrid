@@ -142,35 +142,60 @@ def simulate_daily_dispatch(load_array: np.ndarray, time_labels: list, periods: 
                 seg_code[hit] = 1
             elif p['type'] in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL):
                 seg_code[hit] = 2
-    dt = 1.0 / n_points * 24  # 时间步长(小时)
+    # v3.2.31fix: 时间步长按时间标签差分算（原 24/n_points）。97 列 00:00..24:00 的日曲线
+    # 被均分成 97 份 → 每个受控时段少 1.03%（800→791.75 kWh）；24:00 只作日终点不占间隔。
+    _valid_hours = bool(
+        hours.size == n_points
+        and np.isfinite(hours).all()
+        and np.all(hours >= 0) and np.all(hours <= 24)
+        and (n_points <= 1 or np.all(np.diff(hours) > 0))
+    )
+    if _valid_hours:
+        _diff = np.diff(hours)
+        dt_arr = np.empty(n_points, dtype=float)
+        dt_arr[:-1] = _diff
+        dt_arr[-1] = float(_diff[-1]) if _diff.size else 24.0 / n_points
+    else:
+        dt_arr = np.full(n_points, 24.0 / n_points)
+    # v3.2.31fix（性能）：内层 365×96 步改用 Python list 索引（numpy 标量取/写比 list 慢数倍），
+    # 每天先写暂存 list 再整行赋回；语义与原逐点写完全一致。
+    _rows = np.asarray(load_array, dtype=float).tolist()
+    _codes = seg_code.tolist()
+    _dts = [float(x) for x in dt_arr]
+    _min = min
+    _max = max
     for d in range(n_days):
-        soc_trajectory[d, 0] = soc / capacity_kwh * 100
+        _row = _rows[d]
+        _traj = [0.0] * (n_points + 1)
+        _traj[0] = soc / capacity_kwh * 100
+        _ch = 0.0
+        _dis = 0.0
         for t in range(n_points):
-            seg_code_t = seg_code[t]
-            load = load_array[d, t]
-            if np.isnan(load):
+            dt = _dts[t]
+            seg_code_t = _codes[t]
+            load = _row[t]
+            if load != load:
                 # 缺失负荷不调度，但电池状态必须延续。
-                soc_trajectory[d, t + 1] = soc_trajectory[d, t]
+                _traj[t + 1] = _traj[t]
                 continue
             if seg_code_t == 1:
-                # v3.2.5fix: 可充上限要除 η（soc 增量是 power*dt*η），原来少除→充电保守
-                charge_power = min(power_kw, (soc_high - soc) / (dt * efficiency)) if soc < soc_high else 0
-                # v2.16: 变压器负载校验 - 当前负荷+充电功率不得超过变压器安全上限
+                charge_power = _min(power_kw, (soc_high - soc) / (dt * efficiency)) if soc < soc_high else 0
                 if xfmr_limit is not None and charge_power > 0:
-                    available_headroom = max(0, xfmr_limit - load)
+                    available_headroom = _max(0, xfmr_limit - load)
                     if charge_power > available_headroom:
-                        charge_power = 0.0 if available_headroom <= 0.01 else min(charge_power, available_headroom)
+                        charge_power = 0.0 if available_headroom <= 0.01 else _min(charge_power, available_headroom)
                         xfmr_events += 1
                 soc += charge_power * dt * efficiency
-                charge_kwh[d] += charge_power * dt
+                _ch += charge_power * dt
             elif seg_code_t == 2:
-                # v3.2.5fix: 可放上限要乘 η（soc 减量是 power*dt/η），原来不乘→超放后靠 clamp 补能
-                discharge_power = min(power_kw, (soc - soc_low) * efficiency / dt) if soc > soc_low else 0
+                discharge_power = _min(power_kw, (soc - soc_low) * efficiency / dt) if soc > soc_low else 0
                 soc -= discharge_power * dt / efficiency
-                discharge_kwh[d] += discharge_power * dt
-            soc = max(soc_low, min(soc_high, soc))
-            soc_trajectory[d, t + 1] = soc / capacity_kwh * 100
-
+                _dis += discharge_power * dt
+            soc = _max(soc_low, _min(soc_high, soc))
+            _traj[t + 1] = soc / capacity_kwh * 100
+        soc_trajectory[d] = np.asarray(_traj)
+        charge_kwh[d] += _ch
+        discharge_kwh[d] += _dis
     return {'soc_trajectory': soc_trajectory, 'charge_kwh': charge_kwh,
             'discharge_kwh': discharge_kwh, 'final_soc': soc / capacity_kwh * 100,
             'transformer_limit_events': xfmr_events}
@@ -271,14 +296,33 @@ def greedy_dispatch_annual(
     total_curtail = 0.0
     direct_use = 0.0
 
+    # v3.2.31fix（性能）：8760 步内层改 Python list 索引 + 末了再转回 ndarray，语义不变。
+    _lds = np.asarray(load_kw, dtype=float).tolist()
+    _rens = np.asarray(renewable, dtype=float).tolist()
+    _soc_list = [0.0] * n
+    _gi_list = [0.0] * n
+    _ch_list = [0.0] * n
+    _dis_list = [0.0] * n
+    _cur_list = [0.0] * n
+    _min = min
+    _max = max
+    from math import isfinite as _isfinite
+    missing_steps = 0
     for t in range(n):
-        ld = load_kw[t]
-        ren = renewable[t]
+        ld = _lds[t]
+        if not _isfinite(ld):
+            # 缺失负荷步不调度、SOC 延续（与 simulate_daily_dispatch 同口径）。
+            missing_steps += 1
+            _soc_list[t] = soc
+            continue
+        ren = _rens[t]
+        if not _isfinite(ren):
+            ren = 0.0
         total_load += ld * dt_hours
         total_gen += ren * dt_hours
 
         # 1) 新能源直供
-        direct = min(ren, ld)
+        direct = _min(ren, ld)
         direct_use += direct * dt_hours
         surplus = ren - direct
         deficit = ld - direct
@@ -287,37 +331,39 @@ def greedy_dispatch_annual(
         ch_power = 0.0
         if surplus > 0 and soc < soc_max:
             max_ch_energy = (soc_max - soc) / eta_c
-            max_ch_power = min(Pmax, max_ch_energy / dt_hours)
-            ch_power = min(surplus, max_ch_power)
+            max_ch_power = _min(Pmax, max_ch_energy / dt_hours)
+            ch_power = _min(surplus, max_ch_power)
             soc += ch_power * eta_c * dt_hours
-            bess_ch[t] = ch_power
+            _ch_list[t] = ch_power
         # v3.2.10: 弃电记账必须在「soc 是否已满」的条件之外。
-        # 旧写法把 curtail 包在 `soc < soc_max` 里：soc 已满时整块跳过 →
-        # surplus 全丢但不记弃电（实测 total_gen 14400 / direct 12000 / curtail 0，
-        # 残差 2400 kWh），能量不守恒。
         if surplus > ch_power:
-            curtail[t] = surplus - ch_power
-            total_curtail += curtail[t] * dt_hours
+            _cur_list[t] = surplus - ch_power
+            total_curtail += _cur_list[t] * dt_hours
 
         # 3) 缺额放电
         dis_power = 0.0
         if deficit > 0 and soc > soc_min:
             max_dis_energy = (soc - soc_min) * eta_d
-            max_dis_power = min(Pmax, max_dis_energy / dt_hours)
-            dis_power = min(deficit, max_dis_power)
+            max_dis_power = _min(Pmax, max_dis_energy / dt_hours)
+            dis_power = _min(deficit, max_dis_power)
             soc -= dis_power * dt_hours / eta_d
-            bess_dis[t] = dis_power
+            _dis_list[t] = dis_power
 
         # 4) 剩余缺额从电网购电
         net_deficit = deficit - dis_power
         if net_deficit > 0:
-            grid_import[t] = net_deficit
+            _gi_list[t] = net_deficit
             total_import += net_deficit * dt_hours
 
         # 夹具
-        soc = max(soc_min, min(soc_max, soc))
-        soc_arr[t] = soc
+        soc = _max(soc_min, _min(soc_max, soc))
+        _soc_list[t] = soc
 
+    soc_arr = np.asarray(_soc_list)
+    grid_import = np.asarray(_gi_list)
+    bess_ch = np.asarray(_ch_list)
+    bess_dis = np.asarray(_dis_list)
+    curtail = np.asarray(_cur_list)
     return {
         "soc": soc_arr,
         "grid_import": grid_import,
@@ -329,6 +375,7 @@ def greedy_dispatch_annual(
         "total_load": total_load,
         "total_import": total_import,
         "total_curtail": total_curtail,
+        "missing_steps": missing_steps,
     }
 
 
@@ -337,7 +384,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
                          soc_init=0.5, dt=0.25, demand_limit=None, demand_rate=0,
                          month_index=None, transformer_capacity=None,
                          revenue_basis='incremental',
-                         allow_export=None, export_limit_kw=None) -> dict:
+                         allow_export=None, export_limit_kw=None,
+                         pmax_charge=None, pmax_discharge=None) -> dict:
     """v3.2.10: 全局最优储能调度 (MILP, scipy.optimize.milp / HiGHS).
 
     相比旧版 linprog 实现，补上了三个建模缺口（2026-12-15 审查修复）：
@@ -352,9 +400,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         dis[t] 放电功率(kW)  [0, Pmax]
         soc[t] 时段末电量(kWh) [soc_min*E, soc_max*E]
         y[t]   0/1 充放态（1=可充, 0=可放）
-        peak   需量(kW)（demand_limit 给定时才存在）
+        peak   需量(kW)（demand_limit 或 demand_rate 给定时才存在）
 
-    目标: max sum((dis[t]*max(buy_price[t], sell_price[t]) - ch[t]*buy_price[t]) * dt) - peak*demand_rate
+    目标: min sum((grid_in[t]*buy_price[t] - grid_out[t]*sell_price[t]) * dt) + demand_rate*sum(peak)
 
     约束:
         - soc[t] = soc[t-1] + eta_c*ch[t]*dt - dis[t]/eta_d*dt,   soc[-1 起点] = soc_init*E
@@ -367,7 +415,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         buy_price: 购电价格(元/kWh), shape (T,)
         sell_price: 售电/节电价格(元/kWh), shape (T,)
         batt_kwh: 电池容量(kWh)
-        Pmax: 最大充放电功率(kW)
+        Pmax: 最大充放电功率(kW)（未单独给 pmax_charge/pmax_discharge 时两侧都用它）
+        pmax_charge: 可选，充电功率上限(kW)；默认取 Pmax。充电功率小于放电功率的电池给这个。
+        pmax_discharge: 可选，放电功率上限(kW)；默认取 Pmax。
         eta_c, eta_d: 充放电效率
         soc_min, soc_max: SOC比例限制
         soc_init: 初始SOC比例（同时是期末电量：日循环闭环，不允许把期初库存免费卖光）
@@ -375,7 +425,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         demand_limit: 需量上限(kW), None=不约束
         demand_rate: 需量费率(元/kW/周期)
         month_index: 可选，长度 T 的月份标识（1..12）。给定时「按月」各一个 peak
-            （需量电费 = demand_rate×Σ每月峰）；None → 沿用整段一个 peak 的旧行为
+            （需量电费 = demand_rate×Σ每月峰）；None → 整段一个 peak（demand_limit 或 demand_rate 非 0 时）
         transformer_capacity: 可选，变压器/并网容量（kW）。给定时加约束
             load[t] + ch[t] − dis[t] ≤ transformer_capacity（净购电不超它）；
             None → 不加（旧行为）
@@ -406,7 +456,9 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
         _midx = np.asarray([_mpos[m] for m in _mi], dtype=int)
         n_peak = len(months)
     else:
-        n_peak = 1 if demand_limit is not None else 0
+        # v3.2.31fix: demand_rate 非 0 也要建 peak 变量（原只认 demand_limit，
+        # 只想优化需量费而不设上限的调用方需量费静默为 0）。
+        n_peak = 1 if (demand_limit is not None or demand_rate) else 0
     # v3.2.5fix: 购售电分开建模（grid_in/grid_out + 方向互斥），不再用 max(buy,sell) 当所有放电收益。
     # revenue_basis: 'incremental'=无储能电费−有储能电费（默认）；'net'=−有储能电费
     if revenue_basis not in ('incremental', 'net'):
@@ -421,6 +473,10 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     load_arr = np.asarray(load_kw, dtype=float)
     buy = np.asarray(buy_price, dtype=float)
     sell = np.asarray(sell_price, dtype=float)
+    p_ch = float(Pmax if pmax_charge is None else pmax_charge)
+    p_dis = float(Pmax if pmax_discharge is None else pmax_discharge)
+    if p_ch < 0 or p_dis < 0 or not (np.isfinite(p_ch) and np.isfinite(p_dis)):
+        raise ValueError(f"充放电功率上限必须是非负有限数: pmax_charge={p_ch}, pmax_discharge={p_dis}")
     if any(a.shape != (T,) or not np.isfinite(a).all()
            for a in (load_arr, buy, sell)):
         raise ValueError("负荷与购售电价格必须是等长且有限的一维数组")
@@ -434,12 +490,15 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     # 弃光/限发变量：allow_export=False 时负负荷（或反送被禁）需要地方吸收，
     # 否则约束不可行（v0.6.1）。只在禁止反送时启用，不改变既有可行域大小。
     cur_idx = peak_idx + n_peak
-    if allow_export is False:
+    # v3.2.31fix: export_limit_kw（允许反送但限额）同样需要弃光/限发变量吸收余电，
+    # 否则负负荷超出「限额+可充电量」时约束无解（被误报为不可行）。
+    need_curtail = (allow_export is False) or (export_limit_kw is not None)
+    if need_curtail:
         n_vars = cur_idx + T
 
-    # 按每时段物理功率范围确定紧 Big-M。
-    max_in = np.maximum(load_arr + Pmax, 0.0)
-    max_out = np.maximum(Pmax - load_arr, 0.0)
+    # 按每时段物理功率范围确定紧 Big-M（充电上限 p_ch、放电上限 p_dis 可不同）。
+    max_in = np.maximum(load_arr + p_ch, 0.0)
+    max_out = np.maximum(p_dis - load_arr, 0.0)
 
     c = np.zeros(n_vars)
     c[gi:go] = buy * dt
@@ -450,8 +509,8 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     # 变量上下界
     lb = np.zeros(n_vars)
     ub = np.zeros(n_vars)
-    lb[:T] = 0.0; ub[:T] = Pmax
-    lb[T:2 * T] = 0.0; ub[T:2 * T] = Pmax
+    lb[:T] = 0.0; ub[:T] = p_ch
+    lb[T:2 * T] = 0.0; ub[T:2 * T] = p_dis
     lb[2 * T:3 * T] = soc_min * E; ub[2 * T:3 * T] = soc_max * E
     lb[3 * T:4 * T] = 0.0; ub[3 * T:4 * T] = 1.0
     ub[gi:go] = max_in
@@ -463,7 +522,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     elif export_limit_kw is not None:
         ub[go:gm] = np.minimum(ub[go:gm], float(export_limit_kw))
     ub[gm:peak_idx] = 1.0
-    if allow_export is False:
+    if need_curtail:
         lb[cur_idx:cur_idx + T] = 0.0
         ub[cur_idx:cur_idx + T] = np.maximum(-load_arr, 0.0)
     # 方向已由物理边界确定的时段，固定二值变量。
@@ -506,15 +565,15 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     # 终值闭环: soc[T-1] == soc_init*E（日循环；不允许把期初库存白卖到 soc_min）
     _put([T], [2 * T + T - 1], [1.0])
     con_lb[T] = con_ub[T] = E * soc_init
-    # 充放互斥: ch[t] <= Pmax*y[t] ; dis[t] <= Pmax*(1-y[t])（2T 行）
+    # 充放互斥: ch[t] <= p_ch*y[t] ; dis[t] <= p_dis*(1-y[t])（2T 行）
     _r_ch: np.ndarray = T + 1 + 2 * _t
     _r_dis: np.ndarray = _r_ch + 1
     _put(_r_ch, _t, np.ones(T))
-    _put(_r_ch, 3 * T + _t, np.full(T, -Pmax))
+    _put(_r_ch, 3 * T + _t, np.full(T, -p_ch))
     con_ub[_r_ch] = 0.0
     _put(_r_dis, T + _t, np.ones(T))
-    _put(_r_dis, 3 * T + _t, np.full(T, Pmax))
-    con_ub[_r_dis] = Pmax
+    _put(_r_dis, 3 * T + _t, np.full(T, p_dis))
+    con_ub[_r_dis] = p_dis
     # 电网平衡 + 购售互斥（每时段 3 行）
     _r_bal: np.ndarray = 3 * T + 1 + 3 * _t
     _r_in: np.ndarray = _r_bal + 1
@@ -523,7 +582,7 @@ def optimal_dispatch_lp(load_kw, buy_price, sell_price, batt_kwh=500, Pmax=250,
     _put(_r_bal, go + _t, np.full(T, -1.0))
     _put(_r_bal, _t, np.full(T, -1.0))
     _put(_r_bal, T + _t, np.ones(T))
-    if allow_export is False:
+    if need_curtail:
         _put(_r_bal, cur_idx + _t, np.full(T, -1.0))
     con_lb[_r_bal] = load_arr
     con_ub[_r_bal] = load_arr

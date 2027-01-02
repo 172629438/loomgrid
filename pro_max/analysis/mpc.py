@@ -220,7 +220,7 @@ class MPCController:
             time_labels,
         )
 
-        pred = forecast.point[:cfg.horizon_steps]
+        pred = (forecast.point if forecast.point is not None else np.zeros(cfg.horizon_steps))[:cfg.horizon_steps]
         pv_pred = np.zeros(cfg.horizon_steps)
 
         if pv_array is not None and pv_array.size > 0:
@@ -292,7 +292,7 @@ class MPCController:
 
                 if charge_power > threshold:
                     action = "charge"
-                    power = charge_power
+                    power = float(charge_power)
                     energy = power * dt
 
                     soc += energy * cfg.eta_ch / batt_kwh
@@ -333,7 +333,7 @@ class MPCController:
                 action=action,
                 power_kw=power,
                 energy_kwh=power * dt,
-                soc_before=trajectory[t],
+                soc_before=float(trajectory[t]),
                 soc_after=soc,
                 cost_saving=step_saving,
                 predicted_load=load,
@@ -347,7 +347,7 @@ class MPCController:
             f"策略: {'MILP+贪心' if milp_plan else '纯贪心'}",
         ]
 
-        orig_peak = np.max(net_load)
+        orig_peak: float = float(np.max(net_load))
         # 削峰 = 原峰值 − 执行/计划后净负荷峰值（旧式恒等于平均放电量，不是削峰）。
         _post_peak = float(orig_peak)
         if steps:

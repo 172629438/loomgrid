@@ -15,7 +15,7 @@ Dialog {
 
     readonly property bool hasMonths: months.length > 0
 
-    title: "光伏返送详情"
+    title: qsTr("光伏返送详情")
 
     width: Math.min(800, parent.width - 36)
     height: Math.min(620, parent.height - 36)
@@ -100,7 +100,7 @@ Dialog {
             }
 
             Caption {
-                text: "选择月份"
+                text: qsTr("选择月份")
             }
 
             LgCombo {
@@ -115,7 +115,7 @@ Dialog {
 
                 enabled: root.hasMonths
 
-                Accessible.name: "选择月份"
+                Accessible.name: qsTr("选择月份")
 
                 onActivated: {
                     root.bridge.selectPVMonth(currentText)
@@ -174,7 +174,7 @@ Dialog {
                     spacing: 5
 
                     Text {
-                        text: "月度汇总"
+                        text: qsTr("月度汇总")
 
                         color: theme.textSecondary
 
@@ -198,6 +198,7 @@ Dialog {
                         ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
                         TextArea {
+                            Accessible.name: qsTr("测算摘要")
                             id: summaryText
 
                             width: summaryScroll.availableWidth
@@ -234,7 +235,7 @@ Dialog {
                 spacing: 12
 
                 Text {
-                    text: "光伏返送明细"
+                    text: qsTr("光伏返送明细")
 
                     color: theme.textPrimary
 
@@ -286,7 +287,7 @@ Dialog {
                     Text {
                         Layout.fillWidth: true
 
-                        text: "暂无可查看的光伏返送数据"
+                        text: qsTr("暂无可查看的光伏返送数据")
 
                         color: theme.textPrimary
 
@@ -301,7 +302,7 @@ Dialog {
                         Layout.fillWidth: true
 
                         text: root.dataView.summary
-                              || "当前负荷数据中没有可供查看的月份。"
+                              || qsTr("当前负荷数据中没有可供查看的月份。")
 
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
@@ -353,7 +354,7 @@ Dialog {
             }
 
             LgButton {
-                text: "确定"
+                text: qsTr("确定")
 
                 onClicked: root.accept()
             }

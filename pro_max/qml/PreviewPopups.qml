@@ -63,7 +63,7 @@ Item {
         const list = root.ui.v.assets || []
 
         if (!list.length) {
-            inform("提示", "没有识别到任何表号")
+            inform(qsTr("提示"), qsTr("没有识别到任何表号"))
             return
         }
 
@@ -90,11 +90,11 @@ Item {
         saveKind = kind
 
         const mapping = {
-            "png": ["保存图片", "PNG 图片 (*.png)", "图表.png"],
-            "svg": ["保存矢量图", "SVG 文件 (*.svg)", "图表.svg"],
-            "pdf": ["保存矢量图", "PDF 文件 (*.pdf)", "图表.pdf"],
-            "csv": ["导出图表数据", "CSV 文件 (*.csv)", "负荷数据.csv"],
-            "xlsx": ["导出中间宽表", "Excel 文件 (*.xlsx)", "中间宽表.xlsx"]
+            "png": [qsTr("保存图片"), qsTr("PNG 图片 (*.png)"), qsTr("图表.png")],
+            "svg": [qsTr("保存矢量图"), qsTr("SVG 文件 (*.svg)"), qsTr("图表.svg")],
+            "pdf": [qsTr("保存矢量图"), qsTr("PDF 文件 (*.pdf)"), qsTr("图表.pdf")],
+            "csv": [qsTr("导出图表数据"), qsTr("CSV 文件 (*.csv)"), qsTr("负荷数据.csv")],
+            "xlsx": [qsTr("导出中间宽表"), qsTr("Excel 文件 (*.xlsx)"), qsTr("中间宽表.xlsx")]
         }
 
         const entry = mapping[kind]
@@ -123,8 +123,8 @@ Item {
         templateName = name
         saveKind = "template"
 
-        saveFile.title = "导出参数模板"
-        saveFile.nameFilters = ["JSON 文件 (*.json)"]
+        saveFile.title = qsTr("导出参数模板")
+        saveFile.nameFilters = [qsTr("JSON 文件 (*.json)")]
         saveFile.defaultSuffix = "json"
 
         const dir = root.ui.f.output_dir || ""
@@ -513,6 +513,7 @@ Item {
             ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
             TextArea {
+                Accessible.name: qsTr("信息内容")
                 id: infoText
 
                 width: infoScroll.availableWidth

@@ -11,6 +11,7 @@ import os
 import sys
 
 import numpy as np
+import datetime
 import pandas as pd
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -54,7 +55,11 @@ for raw, desc in (
     ("1/1 24:00", "无年份斜杠"),
 ):
     r = one(raw)
-    expect = pd.Timestamp("2026-01-02")
+    if desc == "无年份斜杠":
+        # 无年份输入会补「今年」→ 期望值随系统年份走（测试不再写死 2026）
+        expect = pd.Timestamp(f"{datetime.date.today().year}-01-02")
+    else:
+        expect = pd.Timestamp("2026-01-02")
     okv = pd.notna(r) and pd.Timestamp(r).normalize() == expect
     print(f"  {desc:12s} {raw:22s} → {r}")
     check(f"24:00 解析正确：{desc}", okv, str(r))

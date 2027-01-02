@@ -4,7 +4,11 @@ import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-import importlib.util, sys, io, contextlib, ast, traceback
+import importlib.util
+import sys
+import io
+import contextlib
+import ast
 
 TARGET = _os.path.join(_ROOT, "apps", "负荷曲线批量生成Ultra.py")
 results = []
@@ -34,7 +38,7 @@ for node in tree.body:
             if isinstance(n, ast.FunctionDef) and n.name in NEW[node.name]:
                 found[(node.name, n.name)] = n
 total = sum(len(v) for v in NEW.values())
-check(f"8 个方法全部落位", len(found) == total, f"{len(found)}/{total}")
+check("8 个方法全部落位", len(found) == total, f"{len(found)}/{total}")
 
 # 2) 导入并检查全局依赖
 spec = importlib.util.spec_from_file_location("ultra_sync", TARGET)

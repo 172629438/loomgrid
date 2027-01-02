@@ -11,7 +11,6 @@ import io
 import os
 import re
 import sys
-import tempfile
 
 import numpy as np
 
@@ -27,7 +26,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from core.models import PeriodType
 from plotting.curves import _draw_curves_core
 
 ok, bad = [], []

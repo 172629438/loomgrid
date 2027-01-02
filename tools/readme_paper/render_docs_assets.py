@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 
 from PIL import Image
 from playwright.sync_api import sync_playwright

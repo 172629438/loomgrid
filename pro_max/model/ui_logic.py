@@ -669,7 +669,7 @@ def write_generation_reports(
     summaries = list(summaries or [])
 
     now = datetime.now().isoformat(timespec="seconds")
-    response = {"report": "", "meta": "", "excel": "", "errors": []}
+    response: dict[str, Any] = {"report": "", "meta": "", "excel": "", "errors": []}
 
     def esc(value):
         return html.escape(str(value), quote=True)

@@ -61,11 +61,11 @@ def main() -> int:
 
     ctx3 = {"table_no": "X" * 80, "year_month": "2026-01"}
     fn3 = generate_filename(TEMPLATE, ctx3)
-    # _sanitize_name 的长度上限约束的是「不含扩展名」的主体（max_len=50，截断后以 ... 结尾），
+    # _sanitize_name 的长度上限约束的是「不含扩展名」的主体（max_len=50，截断后以单字符省略号 … 结尾），
     # 加 .png 之后总长会到 54。断言按实际契约写，不拍脑袋定总长。
     base3 = fn3[:-len(".png")]
-    check(len(base3) <= 50 and base3.endswith("..."),
-          "超长截断：主体 ≤ 50 且以 ... 结尾", f"base={len(base3)} total={len(fn3)}")
+    check(len(base3) <= 50 and base3.endswith("…"),
+          "超长截断：主体 ≤ 50 且以 … 结尾", f"base={len(base3)} total={len(fn3)}")
 
     ctx4 = {"table_no": "A\x00B\x1fC", "year_month": "2026-01"}
     fn4 = generate_filename(TEMPLATE, ctx4)

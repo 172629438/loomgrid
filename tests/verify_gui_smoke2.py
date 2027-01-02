@@ -4,7 +4,12 @@ import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-import importlib.util, sys, io, contextlib, traceback, faulthandler, tempfile
+import importlib.util
+import sys
+import io
+import contextlib
+import traceback
+import faulthandler
 import numpy as np
 
 faulthandler.dump_traceback_later(120, exit=True)

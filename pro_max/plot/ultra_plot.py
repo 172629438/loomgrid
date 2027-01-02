@@ -79,9 +79,26 @@ from PySide6.QtGui import (
     QSurfaceFormat, QPolygon, QKeySequence  # v2.27fix: 全局导入
 )
 
-def base_size(app: QApplication = None):
+def get_font_metrics(app: QApplication | None = None):
+    if app is None:
+        app = QApplication.instance()
+    if app:
+        return QFontMetrics(app.font())
+    return QFontMetrics(QFont())
+
+
+def base_size(app: QApplication | None = None):
     fm = get_font_metrics(app)
     return max(fm.height() * 1.5, 24)  # 舒适统一的基础尺寸
+
+def set_global_theme(theme: str):
+    global _current_theme
+    with _theme_lock:
+        _current_theme = theme
+
+_theme_lock = threading.Lock()  # v2.23: 主题变量线程安全锁（extract 漏带，2026-12-31 补回）
+_current_theme = 'light'
+
 
 def get_global_theme():
     with _theme_lock:
@@ -89,6 +106,8 @@ def get_global_theme():
 
 class DesignTokens:
     _qss_lock = threading.Lock()  # v2.23: QSS缓存线程安全锁
+    _qss_cache: str = ""
+    _qss_cache_key: tuple [object, ...] | None = None
     # ── 暖纸白 · Washi Ink v2(精炼浅色主题)──────────────────
     LIGHT = {
         'BG_MAIN': QColor("#F4F1EC"),        # 暖纸底(微调: 更柔和)
@@ -183,18 +202,12 @@ class DesignTokens:
         return cls.DARK if get_global_theme() == 'dark' else cls.LIGHT
 
     @classmethod
-    def generate_qss(cls, app: QApplication = None):
-        # QSS 缓存:同一主题避免重复生成(v2.23: 加锁防竞态)
-        cache_key = (get_global_theme(), app.objectName() if app and app.objectName() else (id(app) if app else None))
-        with cls._qss_lock:
-            if hasattr(cls, '_qss_cache') and cls._qss_cache_key == cache_key:
-                return cls._qss_cache
-        tokens = cls.current_tokens()
-        bsize = base_size(app)
+    @classmethod
+    def _qss_base(cls, tokens, bsize):
         radius_card = tokens['RADIUS_CARD']
         radius_btn = tokens['RADIUS_BTN']
         radius_input = tokens['RADIUS_INPUT']
-        result = f"""
+        return f"""
         QMainWindow {{ background-color: {tokens['BG_MAIN'].name()}; }}
         QWidget {{
             font-size: 12px; color: {tokens['TEXT_PRIMARY'].name()};
@@ -286,7 +299,14 @@ class DesignTokens:
             subcontrol-origin: margin; left: {bsize*0.4}px; padding: 0 {bsize*0.15}px;
             color: {tokens['TEXT_SECONDARY'].name()}; font-size: 11px;
         }}
-        QListWidget {{
+        """
+
+    @classmethod
+    def _qss_widgets(cls, tokens, bsize):
+        radius_card = tokens['RADIUS_CARD']
+        radius_btn = tokens['RADIUS_BTN']
+        radius_input = tokens['RADIUS_INPUT']
+        return f"""QListWidget {{
             border: 1px solid {tokens['BORDER'].name()}; border-radius: {radius_card}px;
             background: {tokens['BG_CONTENT'].name()}; color: {tokens['TEXT_PRIMARY'].name()};
             padding: 4px;
@@ -362,7 +382,15 @@ class DesignTokens:
             border-radius: 2px;
         }}
         QScrollArea {{ border: none; }}
-        /* ── 主操作按钮 ── */
+        """
+
+
+    @classmethod
+    def _qss_components(cls, tokens, bsize):
+        radius_card = tokens['RADIUS_CARD']
+        radius_btn = tokens['RADIUS_BTN']
+        radius_input = tokens['RADIUS_INPUT']
+        return f"""/* ── 主操作按钮 ── */
         #start_btn {{
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
                            stop:0 {tokens['ACCENT'].name()}, stop:1 {tokens['ACCENT_GRADIENT_END'].name()});
@@ -431,6 +459,18 @@ class DesignTokens:
         QMenu::item:selected {{ background: {tokens['ACCENT_LIGHT'].name()}; }}
         QMenu::separator {{ height: 1px; background: {tokens['BORDER'].name()}; margin: 4px 8px; }}
         """
+
+    @classmethod
+    def generate_qss(cls, app: QApplication | None = None):
+        # QSS 缓存:同一主题避免重复生成(v2.23: 加锁防竞态)
+        cache_key = (get_global_theme(), app.objectName() if app and app.objectName() else (id(app) if app else None))
+        with cls._qss_lock:
+            if hasattr(cls, '_qss_cache') and cls._qss_cache_key == cache_key:
+                return cls._qss_cache
+        tokens = cls.current_tokens()
+        bsize = base_size(app)
+        result = (cls._qss_base(tokens, bsize) + cls._qss_widgets(tokens, bsize)
+                   + cls._qss_components(tokens, bsize))
         # 缓存结果,避免重复字符串拼接(>50KB QSS)
         with cls._qss_lock:
             cls._qss_cache = result
@@ -513,12 +553,12 @@ try:
     if sys.stderr is not None:
         log.add(sys.stderr, colorize=True, format="<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>", level="INFO")
 except ImportError:
-    log = logging.getLogger("ultra")
-    log.setLevel(logging.INFO)
-    if not log.handlers and sys.stderr is not None:
+    log = logging.getLogger("ultra")  # type: ignore[assignment]
+    log.setLevel(logging.INFO)  # type: ignore[attr-defined]
+    if not log.handlers and sys.stderr is not None:  # type: ignore[attr-defined]
         _h = logging.StreamHandler(sys.stderr)
         _h.setFormatter(logging.Formatter("%(asctime)s | %(levelname)-8s | %(name)s - %(message)s", "%H:%M:%S"))
-        log.addHandler(_h)
+        log.addHandler(_h)  # type: ignore[attr-defined]
 
 _ERROR_TRANSLATION = {
     "MemoryError": "系统内存不足,请关闭其他程序或减少同时处理的文件数量",
@@ -731,11 +771,11 @@ def _parse_min(t) -> int:
         val = float(key)
         if 0 <= val <= 24:
             h = int(val)
-            m = int(round((val - h) * 60))
+            mins = int(round((val - h) * 60))
             if h == 24:
                 minutes, lbl = MINUTES_PER_DAY, '24:00'
             else:
-                minutes, lbl = h * MINUTES_PER_HOUR + m, f"{h:02d}:{m:02d}"
+                minutes, lbl = h * MINUTES_PER_HOUR + mins, f"{h:02d}:{mins:02d}"
             TIME_CACHE.put(key, (minutes, lbl))
             return minutes
         TIME_CACHE.put(key, (INVALID_MINUTES, key))
@@ -805,29 +845,13 @@ def _sanitize_name(s, max_len=MAX_FILENAME_LEN):
     return s[:max_len-3]+"..." if len(s) > max_len else s
 
 def _to_hour(v):
-    """v3.2fix(P-30): 将时段端点统一转为小时数(float)。
-    支持 float/int、"HH:MM"、"HH:MM:SS"、datetime.time。"""
-    if isinstance(v, bool):
+    """v3.2fix(P-30) / v3.2.31fix: 时段端点转小时数——委托 algorithms._common._to_hour。
+    原本地副本忽略「下午/晚上」前缀、丢秒、「8点30分」→0.0，与 algorithms 层漂移。"""
+    try:
+        from algorithms._common import _to_hour as _shared_to_hour
+        return _shared_to_hour(v)
+    except Exception:
         return 0.0
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        s = v.strip()
-        if ':' in s:
-            parts = s.split(':')
-            try:
-                hh = float(parts[0])
-                mm = float(parts[1]) if len(parts) > 1 else 0.0
-                return hh + mm / 60.0
-            except (ValueError, IndexError):
-                return 0.0
-        try:
-            return float(s)
-        except ValueError:
-            return 0.0
-    if hasattr(v, 'hour'):
-        return float(v.hour) + float(getattr(v, 'minute', 0) or 0) / 60.0
-    return 0.0
 
 def _normalize_periods(periods):
     """v3.2fix(P-30/P-32): 时段格式与类型词汇表归一化。
@@ -1066,21 +1090,28 @@ def _fit_gmm(load_array, k=3, max_iter=100, random_state=42, reg_covar=1e-6):
     if k < 2:
         return [(np.nanmean(arr, axis=0), 'GMM 均值')]
 
+    # v2.15: NaN 行预处理 - 用列均值填充,防止 GMM EM 迭代中全 NaN 传播
+    # v3.2.31fix: 挪到 k-means++ 初始化之前（原在初始化之后，抽到全 NaN 行会 NaN 传播/报错）。
+    nan_rows = np.all(np.isnan(arr), axis=1)
+    if nan_rows.any():
+        col_means = np.nanmean(arr, axis=0)
+        arr[nan_rows] = col_means
+        log.debug(f"GMM: {nan_rows.sum()} 个全 NaN 行已用列均值填充")
+    arr = np.nan_to_num(arr, nan=0.0)
+
     rng = np.random.RandomState(random_state)
     means = np.zeros((k, n_points))
     first_idx = rng.randint(n_days)
     means[0] = arr[first_idx].copy()
     for ci in range(1, k):
         dists = np.min([np.nansum((arr - means[j])**2, axis=1) for j in range(ci)], axis=0)
-        probs = dists / (dists.sum() + 1e-10)
-        means[ci] = arr[rng.choice(n_days, p=probs)].copy()
-
-    # v2.15: NaN 行预处理 - 用列均值填充,防止 GMM EM 迭代中全 NaN 传播
-    nan_rows = np.all(np.isnan(arr), axis=1)
-    if nan_rows.any():
-        col_means = np.nanmean(arr, axis=0)
-        arr[nan_rows] = col_means
-        log.debug(f"GMM: {nan_rows.sum()} 个全 NaN 行已用列均值填充")
+        # v3.2.31fix: 重复/相同负荷日 dists 全 0 → probs 全 0 → rng.choice 抛 ValueError
+        # （整次 GMM 返回空）。全 0 时回退随机选一天。
+        if float(np.nansum(dists)) <= 1e-12:
+            means[ci] = arr[rng.randint(n_days)].copy()
+        else:
+            probs = dists / float(np.nansum(dists))
+            means[ci] = arr[rng.choice(n_days, p=probs)].copy()
 
     weights = np.ones(k) / k
     vars_diag = np.ones((k, n_points)) * max(np.nanvar(arr), 1.0) * 0.5 + reg_covar  # v2.29fix: 加floor防NaN数据导致方差退化
@@ -1153,9 +1184,13 @@ def _fit_svd_reconstruct(load_array, n_components=0.90):
     results.append((pc1_curve, f'SVD PC1 ({var1:.0f}%方差)'))
 
     if n_comp > 1:
-        recon = mean_curve + (U[:, :n_comp] @ np.diag(S[:n_comp]) @ Vt[:n_comp, :]).mean(axis=0)
+        # v3.2.31fix: 原式 (U·S·Vt).mean(axis=0) 恒等于 mean_curve（中心化后 1ᵀU=0），
+        # 图例「SVD 重构」误导。改为取 |PC1 载荷| 最大那一天的低秩重建作代表曲线。
+        _rep_idx = int(np.argmax(np.abs(U[:, 0])))
+        _rep_scores = U[_rep_idx, :n_comp] * S[:n_comp]
+        recon = mean_curve + _rep_scores @ Vt[:n_comp, :]
         cum_var = np.sum(S[:n_comp]**2) / np.sum(S**2) * 100
-        results.append((recon, f'SVD 重构({n_comp}成分, {cum_var:.0f}%方差)'))
+        results.append((recon, f'SVD 重构(代表日{_rep_idx + 1}, {n_comp}成分, {cum_var:.0f}%方差)'))
 
     return results
 
@@ -1184,7 +1219,8 @@ def _fit_ahc_dtw(load_array, k=3, window_ratio=0.1, linkage='average'):
         "AHC-DTW outperformed K-means, K-medoids, and GMM"
     v2.27fix: 入口 NaN 检测,防止 NaN 传播至 DTW 距离矩阵.
     """
-    arr = np.asarray(load_array, dtype=np.float64)
+    # v3.2.31fix: copy —— 原先 asarray 后原地填 NaN 列均值，改坏调用方数组。
+    arr = np.array(load_array, dtype=np.float64, copy=True)
     if arr.ndim != 2 or arr.shape[0] < 2:
         return []
     # v2.27fix: 含 NaN 的行用列均值填充,防止 DTW 距离计算返回 NaN
@@ -1262,9 +1298,16 @@ def _fit_ahc_dtw(load_array, k=3, window_ratio=0.1, linkage='average'):
 
 def _fit_dtw_kmedoids(load_array, k=3, max_iter=100, random_state=42, window_ratio=0.1):
     """DTW + K-medoids 聚类."""
-    arr = np.asarray(load_array, dtype=np.float64)
+    # v3.2.31fix: copy + NaN 行用列均值填充（原 asarray 不填 NaN → DTW 距离 NaN，
+    # 簇退化为 1 天/簇）。
+    arr = np.array(load_array, dtype=np.float64, copy=True)
     if arr.ndim != 2 or arr.shape[0] < 2:
         return []
+    _nan_rows = np.any(np.isnan(arr), axis=1)
+    if _nan_rows.any():
+        _col_means = np.nanmean(arr, axis=0)
+        _col_means[np.isnan(_col_means)] = 0.0
+        arr[_nan_rows] = _col_means
     n_days, n_points = arr.shape
     k = min(k, n_days)
     if k < 1:
@@ -1689,7 +1732,7 @@ def _get_day_type(date_str: str, enable_holiday: bool = False) -> str:
     current_year = datetime.now().year
     if cache_year != current_year:
         _get_day_type.cache_clear()
-        _get_day_type._cache_year = current_year
+        _get_day_type._cache_year = current_year  # type: ignore[attr-defined]
     if enable_holiday and _is_holiday_available():
         try:
             if is_workday(dt):

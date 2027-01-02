@@ -9,7 +9,7 @@ AuxiliaryWindow {
 
     dialogKind: "simulation"
 
-    title: "负荷模拟配置"
+    title: qsTr("负荷模拟配置")
 
     minimumWidth: 650
     minimumHeight: 460
@@ -36,7 +36,7 @@ AuxiliaryWindow {
         root.gridData = grid
 
         if (showWarning && grid.warning)
-            root.notify("警告", grid.warning)
+            root.notify(qsTr("警告"), grid.warning)
     }
 
     onStarting: function(snapshot) {
@@ -65,7 +65,7 @@ AuxiliaryWindow {
             spacing: theme.sp3
 
             Label {
-                text: "目标年份:"
+                text: qsTr("目标年份:")
 
                 color: theme.textPrimary
 
@@ -140,7 +140,7 @@ AuxiliaryWindow {
                             Layout.preferredWidth:
                                 gridPanel.monthColumnWidth
 
-                            text: "月份"
+                            text: qsTr("月份")
 
                             color: theme.textSecondary
 
@@ -154,7 +154,7 @@ AuxiliaryWindow {
                             Layout.preferredWidth:
                                 gridPanel.statusColumnWidth
 
-                            text: "状态"
+                            text: qsTr("状态")
 
                             color: theme.textSecondary
 
@@ -169,7 +169,7 @@ AuxiliaryWindow {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
 
-                            text: "模拟策略"
+                            text: qsTr("模拟策略")
 
                             color: theme.textSecondary
 
@@ -185,7 +185,7 @@ AuxiliaryWindow {
                             Layout.preferredWidth:
                                 gridPanel.sourceColumnWidth
 
-                            text: "源月份"
+                            text: qsTr("源月份")
 
                             color: theme.textSecondary
 
@@ -290,7 +290,7 @@ AuxiliaryWindow {
                                             gridPanel.monthColumnWidth
 
                                         text: monthRow.modelData.month
-                                              + "月"
+                                              + qsTr("月")
 
                                         color: theme.textPrimary
 
@@ -337,8 +337,8 @@ AuxiliaryWindow {
 
                                                 text:
                                                     monthRow.modelData.existing
-                                                    ? "已有数据"
-                                                    : "缺失"
+                                                    ? qsTr("已有数据")
+                                                    : qsTr("缺失")
 
                                                 color:
                                                     monthRow.modelData.existing
@@ -427,7 +427,7 @@ AuxiliaryWindow {
             spacing: theme.sp4
 
             AuxiliaryWindow.ActionButton {
-                text: "自动推荐"
+                text: qsTr("自动推荐")
 
                 onClicked: {
                     const response = root.api.simulationRecommend()
@@ -446,7 +446,7 @@ AuxiliaryWindow {
 
                 implicitHeight: theme.controlHeight
 
-                text: "全部缺失月份使用平均曲线"
+                text: qsTr("全部缺失月份使用平均曲线")
 
                 hoverEnabled: true
 
@@ -479,7 +479,7 @@ AuxiliaryWindow {
             spacing: theme.sp2
 
             AuxiliaryWindow.ActionButton {
-                text: "恢复原始数据"
+                text: qsTr("恢复原始数据")
 
                 enabled: root.canRestore
 
@@ -487,8 +487,8 @@ AuxiliaryWindow {
 
                 onClicked: {
                     root.ask(
-                        "确认",
-                        "确定要恢复为原始数据,清除所有模拟结果吗?",
+                        qsTr("确认"),
+                        qsTr("确定要恢复为原始数据,清除所有模拟结果吗?"),
                         function() {
                             if (root.api.restoreSimulation())
                                 root.canRestore = false
@@ -504,7 +504,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
 
-                text: "取消"
+                text: qsTr("取消")
 
                 onClicked: root.cancelDialog()
             }
@@ -512,7 +512,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
 
-                text: "确定"
+                text: qsTr("确定")
 
                 highlighted: true
 
@@ -520,7 +520,7 @@ AuxiliaryWindow {
                     const warning = root.api.acceptSimulation()
 
                     if (warning)
-                        root.notify("警告", warning)
+                        root.notify(qsTr("警告"), warning)
                 }
             }
         }

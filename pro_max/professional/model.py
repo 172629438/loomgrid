@@ -296,7 +296,7 @@ class ProfessionalOptions:
             "sensitivity_valley",
         }
 
-        changes = {}
+        changes: dict[str, Any] = {}
 
         for key, value in values.items():
             if key == "mode" or key not in self.__dataclass_fields__:
@@ -329,12 +329,12 @@ class ProfessionalOptions:
                 changes[key] = value
 
             elif key in nullable_prices:
-                number = None if value is None else float(value)
+                price = None if value is None else float(value)
 
-                if number is not None and not math.isfinite(number):
+                if price is not None and not math.isfinite(price):
                     raise ValueError(f"{key} 不是有效数字")
 
-                changes[key] = number
+                changes[key] = price
 
             else:
                 changes[key] = str(value)
@@ -1187,7 +1187,7 @@ class ProfessionalModel:
                     f"{key}：未配置充放电策略"
                 )
 
-            segments = self.services.segment_periods(periods)
+            segments = self.services.require(self.services.segment_periods, "segment_periods")(periods)
 
             billing = (
                 item.billing
@@ -1200,7 +1200,7 @@ class ProfessionalModel:
 
             try:
                 charge, discharge, c_labels, d_labels = (
-                    self.services.segmented_spaces(
+                    self.services.require(self.services.segmented_spaces, "compute_segmented_spaces")(
                         arr,
                         item.time_labels,
                         segments,
@@ -1475,11 +1475,12 @@ class ProfessionalModel:
 
     def calculate_days(self) -> tuple[int, int]:
         needs = np.asarray(self.daily_needs(), dtype=float)
-
-        # COMPAT：采用 _calc_days_from_capacity，而非 _check_day_satisfied。
+        # v3.2.31fix: daily_needs 是「可用侧」需求；config_capacity 是装机容量
+        # （calculate_capacity 已除以 dod）。比较前必须乘回 dod 折成可用容量，否则满足天数虚高。
+        usable = self.options.config_capacity * self.options.dod / 100.0
         self.satisfied_days = int(
-            np.sum(needs <= self.options.config_capacity)
-        )
+            np.sum(needs <= usable)
+        ) if usable > 0 else 0
 
         self.effective_satisfied_days = (
             int(self.satisfied_days * 365.0 / self.available_days)

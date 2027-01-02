@@ -225,7 +225,7 @@ Rectangle {
         height: 28
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
-        Accessible.name: "关闭通知"
+        Accessible.name: qsTr("关闭通知")
         background: Rectangle {
             radius: root.tk.radiusCtl || root.tk.rad1
             color: closeButton.hovered ? root.tk.surfaceHover

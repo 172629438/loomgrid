@@ -5,6 +5,7 @@
 """
 
 from __future__ import annotations
+from core.advanced_params import get_param
 
 COAL_CAPACITY_PRICE = {
     # 330元/kW·年档
@@ -57,7 +58,8 @@ def calc_capacity_revenue(
         else:
             coal_price = 165
     if peak_duration is None or peak_duration <= 0:
-        peak_duration = PEAK_DURATION_DEFAULT
+        # v3.2.31fix: 高级模式可自定义（原写死 5.0h）。
+        peak_duration = float(get_param("CAP_PEAK_DURATION_H"))
 
     # 114号文退坡规则：2026-2030 按 100/90/80/70/60% 逐年退坡
     _DEGRADATION_SCHEDULE = {2026: 1.00, 2027: 0.90, 2028: 0.80, 2029: 0.70, 2030: 0.60}
@@ -72,7 +74,7 @@ def calc_capacity_revenue(
     ratio = min(discharge_hours / peak_duration, 1.0) if peak_duration > 0 else 0.0
     price_per_kw = coal_price * ratio
     annual_revenue = price_per_kw * power_kw
-    annual_energy = power_kw * discharge_hours * CAP_DAYS_PER_YEAR
+    annual_energy = power_kw * discharge_hours * float(get_param("CAP_DAYS_PER_YEAR"))
     price_per_kwh = annual_revenue / max(annual_energy, 1)
 
     return {

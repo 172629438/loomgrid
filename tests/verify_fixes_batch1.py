@@ -2,7 +2,12 @@
 """修复后综合自测：语法编译 + P-11 / P-03 / P-13 / P-14 / P-17 复测"""
 import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-import importlib.util, sys, types, py_compile, io, contextlib
+import importlib.util
+import sys
+import types
+import py_compile
+import io
+import contextlib
 import numpy as np
 
 TARGET = _os.path.join(_ROOT, "apps", "负荷曲线批量生成Ultra.py")

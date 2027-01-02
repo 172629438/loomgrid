@@ -257,6 +257,9 @@ class ExportSession:
                 value = float(text)
                 if not math.isfinite(value):
                     raise ValueError("倍率必须是有限数值")
+                # v3.2.31fix: 单行编辑与 batch_multiplier 同范围（原只查 finite，可写负/0/1e12）。
+                if not 0.01 <= value <= 10000000.0:
+                    raise ValueError("倍率应在 0.01 至 10000000 之间")
             except (TypeError, ValueError):
                 row.mult_text = f"{self.effective_multiplier(i):.4f}"
             else:
@@ -275,6 +278,8 @@ class ExportSession:
                 value = float(text)
                 if not math.isfinite(value):
                     raise ValueError("容量必须是有限数值")
+                if value < 0:  # v3.2.31fix: 与 batch_billing 一致，负容量拒绝
+                    raise ValueError("容量值不能为负数")
             except (TypeError, ValueError):
                 row.bill_text = self._effective_bill_text(i)
             else:
@@ -454,7 +459,7 @@ def read_columns_and_sample(
         if len(df.columns) == len(cols):
             df.columns = cols
         else:
-            seen = {}
+            seen: dict[str, int] = {}
             names = []
             for value in df.columns:
                 name = str(value)
@@ -998,7 +1003,7 @@ class MappingSession:
 
         self.warn_date()
 
-        result = {
+        result: dict[str, Any] = {
             "date_col": self.date.strip(),
             "time_col": self.time.strip() or None,
             "asset_col": self.asset.strip() or None,

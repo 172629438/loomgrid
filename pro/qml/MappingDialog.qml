@@ -66,15 +66,15 @@ Dialog {
     ]
 
     readonly property var delimiterLabels: [
-        "逗号 ,",
-        "分号 ;",
-        "制表符 Tab",
-        "竖线 |",
-        "空格"
+        qsTr("逗号 ,"),
+        qsTr("分号 ;"),
+        qsTr("制表符 Tab"),
+        qsTr("竖线 |"),
+        qsTr("空格")
     ]
 
     readonly property var optionalCols: {
-        var result = ["不使用"]
+        var result = [qsTr("不使用")]
 
         for (var i = 0; i < cols.length; ++i)
             result.push(String(cols[i]))
@@ -195,60 +195,60 @@ Dialog {
 
     readonly property string validationText: {
         if (reading)
-            return "正在读取列名与样例…"
+            return qsTr("正在读取列名与样例…")
 
         if (readFailed)
-            return "列名读取失败，请检查读取参数或重试。"
+            return qsTr("列名读取失败，请检查读取参数或重试。")
 
         if (!hasColumns)
-            return "请选择工作表"
+            return qsTr("请选择工作表")
 
         if (missingField === "date_col")
-            return "未指定日期列。请选择一个包含日期的字段。"
+            return qsTr("未指定日期列。请选择一个包含日期的字段。")
 
         if (missingField === "load_col") {
             return accumulated
-                ? "未指定示数列。请选择一个包含累计电度的字段。"
-                : "未指定负荷列。请选择一个包含负荷数据的字段。"
+                ? qsTr("未指定示数列。请选择一个包含累计电度的字段。")
+                : qsTr("未指定负荷列。请选择一个包含负荷数据的字段。")
         }
 
         if (missingField === "load_list") {
             return fmt === "accumulated"
-                ? "尚未选择示数列。请至少选择一个累计电度字段。"
-                : "尚未选择负荷列。请至少选择一个负荷字段。"
+                ? qsTr("尚未选择示数列。请至少选择一个累计电度字段。")
+                : qsTr("尚未选择负荷列。请至少选择一个负荷字段。")
         }
 
         if (fmt === "wide") {
-            return "已指定日期列「"
+            return qsTr("已指定日期列「")
                 + String(form.date_col)
-                + "」，已选择 "
+                + qsTr("」，已选择 ")
                 + selectedLoadCount
-                + " 个负荷时间点。"
+                + qsTr(" 个负荷时间点。")
         }
 
         if (fmt === "wide_transposed") {
-            return "已指定日期列「"
+            return qsTr("已指定日期列「")
                 + String(form.date_col)
-                + "」，已选择 "
+                + qsTr("」，已选择 ")
                 + selectedLoadCount
-                + " 个负荷数据列。"
+                + qsTr(" 个负荷数据列。")
         }
 
         if (fmt === "accumulated") {
-            return "已指定日期列「"
+            return qsTr("已指定日期列「")
                 + String(form.date_col)
-                + "」，已选择 "
+                + qsTr("」，已选择 ")
                 + selectedLoadCount
-                + " 个正向有功示数列。"
+                + qsTr(" 个正向有功示数列。")
         }
 
-        return "日期列「"
+        return qsTr("日期列「")
             + String(form.date_col)
             + "」"
             + (containsColumn(form.time_col)
-                ? "、时间列「" + String(form.time_col) + "」"
+                ? qsTr("、时间列「") + String(form.time_col) + "」"
                 : "")
-            + (accumulated ? "、示数列「" : "、负荷列「")
+            + (accumulated ? qsTr("、示数列「") : qsTr("、负荷列「"))
             + String(form.load_col)
             + "」。"
     }
@@ -306,7 +306,7 @@ Dialog {
         Math.max(300, parent.height - 36)
     )
 
-    title: "配置字段映射"
+    title: qsTr("配置字段映射")
 
     modal: true
     focus: true
@@ -462,21 +462,21 @@ Dialog {
         var roles = []
 
         if (form.date_col === name)
-            roles.push("日期")
+            roles.push(qsTr("日期"))
 
         if (!multi && form.time_col === name)
-            roles.push("时间")
+            roles.push(qsTr("时间"))
 
         if (form.asset_col === name)
-            roles.push("资产")
+            roles.push(qsTr("资产"))
 
         if (isLoad(name)) {
             roles.push(
-                accumulated ? "正向有功示数" : "负荷"
+                accumulated ? qsTr("正向有功示数") : qsTr("负荷")
             )
         }
 
-        return roles.length > 0 ? roles.join(" / ") : "忽略"
+        return roles.length > 0 ? roles.join(" / ") : qsTr("忽略")
     }
 
     function automaticRole(name) {
@@ -538,15 +538,15 @@ Dialog {
         var lines = [name]
 
         if (row.dtype)
-            lines.push("推断类型：" + plainValue(row.dtype))
+            lines.push(qsTr("推断类型：") + plainValue(row.dtype))
 
         for (var i = 0; i < 3; ++i) {
             var value = sampleValue(row, i)
 
             lines.push(
-                "第 "
+                qsTr("第 ")
                 + (headerRow + i + 1)
-                + " 行："
+                + qsTr(" 行：")
                 + (value.length > 0 ? value : "—")
             )
         }
@@ -556,22 +556,22 @@ Dialog {
 
     function formatExampleTip() {
         if (fmt === "wide") {
-            return "生成并打开宽表示例。一行一天，"
-                + "列名为 00:00、00:15 … 23:45 等时间点。"
+            return qsTr("生成并打开宽表示例。一行一天，")
+                + qsTr("列名为 00:00、00:15 … 23:45 等时间点。")
         }
 
         if (fmt === "wide_transposed") {
-            return "生成并打开转置宽表示例。列名为日期，"
-                + "第一列为 00:00、00:15 … 23:45 等时间点。"
+            return qsTr("生成并打开转置宽表示例。列名为日期，")
+                + qsTr("第一列为 00:00、00:15 … 23:45 等时间点。")
         }
 
         if (fmt === "accumulated") {
-            return "生成并打开正向有功示数表示例。"
-                + "日期与时间分列，负荷列为累计电度。"
+            return qsTr("生成并打开正向有功示数表示例。")
+                + qsTr("日期与时间分列，负荷列为累计电度。")
         }
 
-        return "生成并打开长表示例。一行一个时刻，"
-            + "采集时间与负荷数据分别放在不同列中。"
+        return qsTr("生成并打开长表示例。一行一个时刻，")
+            + qsTr("采集时间与负荷数据分别放在不同列中。")
     }
 
     // -----------------------------------------------------------------
@@ -799,7 +799,7 @@ Dialog {
                     spacing: 18
 
                     Text {
-                        text: "配置字段映射"
+                        text: qsTr("配置字段映射")
 
                         color: theme.textPrimary
 
@@ -823,10 +823,10 @@ Dialog {
 
                         Repeater {
                             model: [
-                                "字段映射",
-                                "曲线预览",
-                                "生成确认",
-                                "生成"
+                                qsTr("字段映射"),
+                                qsTr("曲线预览"),
+                                qsTr("生成确认"),
+                                qsTr("生成")
                             ]
 
                             delegate: RowLayout {
@@ -963,7 +963,7 @@ Dialog {
 
                     BodyText {
                         host: root
-                        text: "工作表"
+                        text: qsTr("工作表")
                         color: theme.textSecondary
                     }
 
@@ -987,7 +987,7 @@ Dialog {
 
                         displayText: count > 0
                                      ? currentText
-                                     : "请选择工作表"
+                                     : qsTr("请选择工作表")
 
                         enabled: !!dlg.ui.multi_sheet
                                  && !dlg.reading
@@ -1003,11 +1003,12 @@ Dialog {
 
                     BodyText {
                         host: root
-                        text: "标题行"
+                        text: qsTr("标题行")
                         color: theme.textSecondary
                     }
 
                     LgSpin {
+                        Accessible.name: qsTr("标题行")
                         id: headerSpin
 
                         Layout.preferredWidth: 108
@@ -1054,7 +1055,7 @@ Dialog {
 
                         ToolTip.visible: hovered
                         ToolTip.delay: 600
-                        ToolTip.text: "标题行从 1 开始计数"
+                        ToolTip.text: qsTr("标题行从 1 开始计数")
                     }
 
                     HelpIcon {
@@ -1070,7 +1071,7 @@ Dialog {
                     }
 
                     LgButton {
-                        text: dlg.readFailed ? "重试" : "刷新列名"
+                        text: dlg.readFailed ? qsTr("重试") : qsTr("刷新列名")
 
                         variant: "secondary"
 
@@ -1092,7 +1093,7 @@ Dialog {
                         host: root
                         visible: !!dlg.ui.multi_file
 
-                        text: "多文件"
+                        text: qsTr("多文件")
                         color: theme.textSecondary
                     }
                 }
@@ -1127,7 +1128,7 @@ Dialog {
 
                     CaptionText {
                         host: root
-                        text: "CSV 读取参数"
+                        text: qsTr("CSV 读取参数")
                         font.weight: Font.DemiBold
                     }
 
@@ -1140,7 +1141,7 @@ Dialog {
 
                     BodyText {
                         host: root
-                        text: "编码"
+                        text: qsTr("编码")
                         color: theme.textSecondary
                     }
 
@@ -1170,7 +1171,7 @@ Dialog {
 
                     BodyText {
                         host: root
-                        text: "分隔符"
+                        text: qsTr("分隔符")
                         color: theme.textSecondary
                     }
 
@@ -1204,7 +1205,7 @@ Dialog {
 
                     CaptionText {
                         host: root
-                        text: "修改读取参数后可刷新列名"
+                        text: qsTr("修改读取参数后可刷新列名")
                         color: theme.textTertiary
                     }
                 }
@@ -1311,7 +1312,7 @@ Dialog {
                                     host: root
                                     Layout.fillWidth: true
 
-                                    text: "数据格式"
+                                    text: qsTr("数据格式")
                                 }
 
                                 BusyIndicator {
@@ -1346,7 +1347,7 @@ Dialog {
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
 
-                                    text: "自动检测失败，请手动确认数据格式"
+                                    text: qsTr("自动检测失败，请手动确认数据格式")
 
                                     color: theme.warn
 
@@ -1370,13 +1371,13 @@ Dialog {
 
                                 FormatRadio {
                                     host: root
-                                    text: "宽表（多列时间点负荷）"
+                                    text: qsTr("宽表（多列时间点负荷）")
                                     formatValue: "wide"
                                 }
 
                                 FormatRadio {
                                     host: root
-                                    text: "长表（单列负荷）"
+                                    text: qsTr("长表（单列负荷）")
                                     formatValue: "long"
                                 }
 
@@ -1389,7 +1390,7 @@ Dialog {
 
                                     visible: dlg.fmt === "long"
 
-                                    text: "该负荷列是累计示数（自动差分为功率）"
+                                    text: qsTr("该负荷列是累计示数（自动差分为功率）")
 
                                     checked: !!dlg.form.long_acc
 
@@ -1420,21 +1421,21 @@ Dialog {
                                     ToolTip.delay: 500
 
                                     ToolTip.text:
-                                        "长表形态：一行一个时刻，负荷列为累计电度。"
-                                        + "\n日重置表会自动差分为功率；"
-                                        + "跳天不回落的月度累计表会报错，"
-                                        + "而不是静默出图。"
+                                        qsTr("长表形态：一行一个时刻，负荷列为累计电度。")
+                                        + qsTr("\n日重置表会自动差分为功率；")
+                                        + qsTr("跳天不回落的月度累计表会报错，")
+                                        + qsTr("而不是静默出图。")
                                 }
 
                                 FormatRadio {
                                     host: root
-                                    text: "转置宽表（日期作为负荷数据列）"
+                                    text: qsTr("转置宽表（日期作为负荷数据列）")
                                     formatValue: "wide_transposed"
                                 }
 
                                 FormatRadio {
                                     host: root
-                                    text: "正向有功示数表"
+                                    text: qsTr("正向有功示数表")
                                     formatValue: "accumulated"
                                 }
                             }
@@ -1445,8 +1446,8 @@ Dialog {
                                 visible: dlg.fmt === "accumulated"
 
                                 text:
-                                    "按日期分组、按时间顺序差分，"
-                                    + "自动计算平均功率。请勾选所有累积电度列。"
+                                    qsTr("按日期分组、按时间顺序差分，")
+                                    + qsTr("自动计算平均功率。请勾选所有累积电度列。")
 
                                 color: theme.textSecondary
                                 font.pixelSize: theme.fCaption
@@ -1458,7 +1459,7 @@ Dialog {
                             LgButton {
                                 Layout.alignment: Qt.AlignLeft
 
-                                text: "查看示例"
+                                text: qsTr("查看示例")
 
                                 variant: "ghost"
                                 size: "sm"
@@ -1484,7 +1485,7 @@ Dialog {
                                 host: root
                                 Layout.fillWidth: true
 
-                                text: "字段映射"
+                                text: qsTr("字段映射")
                             }
 
                             ColumnLayout {
@@ -1498,17 +1499,17 @@ Dialog {
                                     host: root
                                     id: dateField
 
-                                    caption: "日期列"
+                                    caption: qsTr("日期列")
                                     fieldKey: "date_col"
 
-                                    tip: "选择包含日期或完整采集时间的字段。"
+                                    tip: qsTr("选择包含日期或完整采集时间的字段。")
                                 }
 
                                 FieldEditor {
                                     host: root
                                     id: timeField
 
-                                    caption: "时间列"
+                                    caption: qsTr("时间列")
                                     fieldKey: "time_col"
 
                                     optional: true
@@ -1516,21 +1517,21 @@ Dialog {
                                     enabled: !dlg.multi
 
                                     tip: dlg.multi
-                                         ? "宽表或示数表时无需选择时间列，"
-                                           + "时间点由已有读取逻辑处理。"
-                                         : "可选。日期与时间分别存储时选择时间列。"
+                                         ? qsTr("宽表或示数表时无需选择时间列，")
+                                           + qsTr("时间点由已有读取逻辑处理。")
+                                         : qsTr("可选。日期与时间分别存储时选择时间列。")
                                 }
 
                                 FieldEditor {
                                     host: root
                                     id: assetField
 
-                                    caption: "资产列"
+                                    caption: qsTr("资产列")
                                     fieldKey: "asset_col"
 
                                     optional: true
 
-                                    tip: "可选。用于区分不同资产或计量对象。"
+                                    tip: qsTr("可选。用于区分不同资产或计量对象。")
                                 }
 
                                 FieldEditor {
@@ -1540,14 +1541,14 @@ Dialog {
                                     visible: !dlg.multi
 
                                     caption: dlg.accumulated
-                                             ? "示数列"
-                                             : "负荷列"
+                                             ? qsTr("示数列")
+                                             : qsTr("负荷列")
 
                                     fieldKey: "load_col"
 
                                     tip: dlg.accumulated
-                                         ? "选择包含累计电度的字段。"
-                                         : "选择包含负荷数据的字段。"
+                                         ? qsTr("选择包含累计电度的字段。")
+                                         : qsTr("选择包含负荷数据的字段。")
                                 }
                             }
 
@@ -1556,7 +1557,7 @@ Dialog {
 
                                 visible: !dlg.multi
 
-                                text: "时间列与资产列为可选字段。"
+                                text: qsTr("时间列与资产列为可选字段。")
 
                                 color: theme.textTertiary
                                 font.pixelSize: theme.fCaption
@@ -1592,15 +1593,15 @@ Dialog {
                                         Layout.fillWidth: true
 
                                         text: dlg.fmt === "accumulated"
-                                              ? "正向有功示数列"
-                                              : "负荷列"
+                                              ? qsTr("正向有功示数列")
+                                              : qsTr("负荷列")
                                     }
 
                                     CaptionText {
                                         host: root
-                                        text: "已选择 "
+                                        text: qsTr("已选择 ")
                                               + dlg.selectedLoadCount
-                                              + " 列"
+                                              + qsTr(" 列")
 
                                         color: dlg.selectedLoadCount > 0
                                                ? theme.textSecondary
@@ -1612,8 +1613,8 @@ Dialog {
                                     Layout.fillWidth: true
 
                                     text: dlg.pickingLoads
-                                          ? "完成选择"
-                                          : "选择负荷列…"
+                                          ? qsTr("完成选择")
+                                          : qsTr("选择负荷列…")
 
                                     variant: dlg.pickingLoads
                                              ? "primary"
@@ -1631,10 +1632,10 @@ Dialog {
                                     Layout.fillWidth: true
 
                                     text: dlg.pickingLoads
-                                          ? "在右侧字段表中勾选负荷列，"
-                                            + "可结合列名搜索核对样例。"
-                                          : "在右侧字段表核对用途和样例，"
-                                            + "选择需要参与计算的字段。"
+                                          ? qsTr("在右侧字段表中勾选负荷列，")
+                                            + qsTr("可结合列名搜索核对样例。")
+                                          : qsTr("在右侧字段表核对用途和样例，")
+                                            + qsTr("选择需要参与计算的字段。")
 
                                     color: theme.textTertiary
                                     font.pixelSize: theme.fCaption
@@ -1688,15 +1689,15 @@ Dialog {
                             SectionText {
                                 host: root
                                 text: dlg.pickingLoads
-                                      ? "选择负荷列"
-                                      : "工作表字段"
+                                      ? qsTr("选择负荷列")
+                                      : qsTr("工作表字段")
                             }
 
                             CaptionText {
                                 host: root
                                 visible: dlg.hasColumns
 
-                                text: dlg.cols.length + " 列"
+                                text: dlg.cols.length + qsTr(" 列")
 
                                 color: theme.textSecondary
                             }
@@ -1706,9 +1707,9 @@ Dialog {
                                 visible: dlg.hasColumns
                                          && tablePane.width >= 620
 
-                                text: "已采样 "
+                                text: qsTr("已采样 ")
                                       + dlg.sampleCount
-                                      + " 行"
+                                      + qsTr(" 行")
 
                                 color: theme.textTertiary
                             }
@@ -1722,12 +1723,12 @@ Dialog {
                                 visible: dlg.hasColumns
 
                                 text: dlg.pickingLoads
-                                      ? "已选择 "
+                                      ? qsTr("已选择 ")
                                         + dlg.selectedLoadCount
-                                        + " 列"
-                                      : "已映射 "
+                                        + qsTr(" 列")
+                                      : qsTr("已映射 ")
                                         + dlg.mappedCount
-                                        + " 列"
+                                        + qsTr(" 列")
 
                                 color: theme.textSecondary
 
@@ -1741,9 +1742,9 @@ Dialog {
                                          && dlg.unmappedCount > 0
                                          && tablePane.width >= 560
 
-                                text: "未映射 "
+                                text: qsTr("未映射 ")
                                       + dlg.unmappedCount
-                                      + " 列"
+                                      + qsTr(" 列")
 
                                 color: theme.textTertiary
                             }
@@ -1773,7 +1774,7 @@ Dialog {
 
                                 enabled: dlg.hasColumns
 
-                                placeholderText: "搜索列名…"
+                                placeholderText: qsTr("搜索列名…")
 
                                 selectByMouse: true
                                 hoverEnabled: true
@@ -1824,7 +1825,7 @@ Dialog {
 
                                     font.pixelSize: theme.fBodyStrong
 
-                                    Accessible.name: "清除搜索"
+                                    Accessible.name: qsTr("清除搜索")
 
                                     background: Rectangle {
                                         radius: theme.radiusCtl
@@ -1868,7 +1869,7 @@ Dialog {
                                 visible: !dlg.pickingLoads
                                 enabled: dlg.hasColumns
 
-                                text: "仅看未映射"
+                                text: qsTr("仅看未映射")
 
                                 onToggled: {
                                     fieldList.currentIndex = -1
@@ -1883,7 +1884,7 @@ Dialog {
                                 visible: dlg.pickingLoads
                                 enabled: dlg.hasColumns
 
-                                text: "仅看已选"
+                                text: qsTr("仅看已选")
 
                                 onToggled: {
                                     fieldList.currentIndex = -1
@@ -1900,7 +1901,7 @@ Dialog {
                             LgButton {
                                 visible: !dlg.pickingLoads
 
-                                text: "查看原始数据"
+                                text: qsTr("查看原始数据")
 
                                 variant: "ghost"
                                 size: "sm"
@@ -1913,13 +1914,13 @@ Dialog {
                                 ToolTip.delay: 500
 
                                 ToolTip.text:
-                                    "按工作表原始列顺序查看已读取的样例数据。"
+                                    qsTr("按工作表原始列顺序查看已读取的样例数据。")
                             }
 
                             LgButton {
                                 visible: dlg.pickingLoads
 
-                                text: "完成选择"
+                                text: qsTr("完成选择")
 
                                 variant: "secondary"
                                 size: "sm"
@@ -2123,17 +2124,17 @@ Dialog {
 
                                         text: {
                                             if (dlg.searchKeyword.length > 0)
-                                                return "没有匹配的字段"
+                                                return qsTr("没有匹配的字段")
 
                                             if (dlg.pickingLoads
                                                     && selectedOnly.checked) {
-                                                return "尚未选择负荷列"
+                                                return qsTr("尚未选择负荷列")
                                             }
 
                                             if (unmappedOnly.checked)
-                                                return "所有字段均已映射"
+                                                return qsTr("所有字段均已映射")
 
-                                            return "没有可显示的字段"
+                                            return qsTr("没有可显示的字段")
                                         }
 
                                         horizontalAlignment:
@@ -2145,7 +2146,7 @@ Dialog {
                                     LgButton {
                                         Layout.alignment: Qt.AlignHCenter
 
-                                        text: "清除筛选"
+                                        text: qsTr("清除筛选")
 
                                         variant: "ghost"
                                         size: "sm"
@@ -2179,7 +2180,7 @@ Dialog {
                                     host: root
                                     Layout.alignment: Qt.AlignHCenter
 
-                                    text: "正在读取列名与样例…"
+                                    text: qsTr("正在读取列名与样例…")
                                     color: theme.textSecondary
                                 }
                             }
@@ -2201,14 +2202,14 @@ Dialog {
                                     host: root
                                     Layout.alignment: Qt.AlignHCenter
 
-                                    text: "请选择工作表"
+                                    text: qsTr("请选择工作表")
                                 }
 
                                 CaptionText {
                                     host: root
                                     Layout.alignment: Qt.AlignHCenter
 
-                                    text: "读取工作表后，可在这里核对字段与数据样例。"
+                                    text: qsTr("读取工作表后，可在这里核对字段与数据样例。")
 
                                     color: theme.textTertiary
                                 }
@@ -2263,7 +2264,7 @@ Dialog {
                                                 host: root
                                                 Layout.fillWidth: true
 
-                                                text: "列名读取失败"
+                                                text: qsTr("列名读取失败")
 
                                                 color: theme.danger
                                             }
@@ -2287,10 +2288,10 @@ Dialog {
                                         Layout.fillWidth: true
 
                                         text: dlg.ui.is_csv
-                                              ? "请检查标题行、文件编码和分隔符，"
-                                                + "修改后重试。"
-                                              : "请检查工作表和标题行设置，"
-                                                + "修改后重试。"
+                                              ? qsTr("请检查标题行、文件编码和分隔符，")
+                                                + qsTr("修改后重试。")
+                                              : qsTr("请检查工作表和标题行设置，")
+                                                + qsTr("修改后重试。")
 
                                         color: theme.textSecondary
                                         font.pixelSize: theme.fBody
@@ -2305,7 +2306,7 @@ Dialog {
                                         spacing: 8
 
                                         LgButton {
-                                            text: "重试"
+                                            text: qsTr("重试")
 
                                             variant: "primary"
 
@@ -2315,7 +2316,7 @@ Dialog {
                                         }
 
                                         LgButton {
-                                            text: "跳过此文件"
+                                            text: qsTr("跳过此文件")
 
                                             variant: "secondary"
 
@@ -2325,12 +2326,12 @@ Dialog {
                                             ToolTip.delay: 500
 
                                             ToolTip.text:
-                                                "跳过此文件中的所有工作表，"
-                                                + "继续处理下一个文件。"
+                                                qsTr("跳过此文件中的所有工作表，")
+                                                + qsTr("继续处理下一个文件。")
                                         }
 
                                         LgButton {
-                                            text: "取消全部"
+                                            text: qsTr("取消全部")
 
                                             variant: "ghost"
 
@@ -2371,12 +2372,12 @@ Dialog {
                                     host: root
                                     text: dlg.filteredIndices.length
                                           === dlg.cols.length
-                                          ? "共 " + dlg.cols.length + " 列"
-                                          : "显示 "
+                                          ? qsTr("共 ") + dlg.cols.length + qsTr(" 列")
+                                          : qsTr("显示 ")
                                             + dlg.filteredIndices.length
                                             + " / "
                                             + dlg.cols.length
-                                            + " 列"
+                                            + qsTr(" 列")
 
                                     color: theme.textTertiary
                                 }
@@ -2406,7 +2407,7 @@ Dialog {
                                     host: root
                                     visible: dlg.sampleCount > 0
 
-                                    text: "样例来源：第 "
+                                    text: qsTr("样例来源：第 ")
                                           + (dlg.headerRow + 1)
                                           + "–"
                                           + (dlg.headerRow
@@ -2414,7 +2415,7 @@ Dialog {
                                                  3,
                                                  dlg.sampleCount
                                              ))
-                                          + " 行"
+                                          + qsTr(" 行")
 
                                     color: theme.textTertiary
                                 }
@@ -2480,7 +2481,7 @@ Dialog {
                         visible: dlg.missingField.length > 0
                                  && dlg.hasColumns
 
-                        text: "定位字段"
+                        text: qsTr("定位字段")
 
                         variant: "ghost"
                         size: "sm"
@@ -2527,13 +2528,13 @@ Dialog {
                     LgButton {
                         visible: dlg.backendNotes.length > 0
 
-                        text: "查看提示"
+                        text: qsTr("查看提示")
 
                         variant: "ghost"
                         size: "sm"
 
                         onClicked: dlg.showNotice(
-                            "映射与读取提示",
+                            qsTr("映射与读取提示"),
                             dlg.backendNotes
                         )
                     }
@@ -2563,7 +2564,7 @@ Dialog {
                         host: root
                         id: saveConfig
 
-                        text: "保存此配置以便下次自动推荐"
+                        text: qsTr("保存此配置以便下次自动推荐")
 
                         checked: true
                     }
@@ -2574,7 +2575,7 @@ Dialog {
 
                         visible: !!dlg.ui.multi_sheet
 
-                        text: "应用到所有工作表"
+                        text: qsTr("应用到所有工作表")
                     }
 
                     CompactCheck {
@@ -2583,14 +2584,14 @@ Dialog {
 
                         visible: !!dlg.ui.multi_file
 
-                        text: "应用到本次所有文件"
+                        text: qsTr("应用到本次所有文件")
 
                         ToolTip.visible: hovered
                         ToolTip.delay: 500
 
                         ToolTip.text:
-                            "将此映射应用于之后所有相同结构的文件，"
-                            + "跳过手动确认。"
+                            qsTr("将此映射应用于之后所有相同结构的文件，")
+                            + qsTr("跳过手动确认。")
                     }
 
                     Item {
@@ -2621,7 +2622,7 @@ Dialog {
                     spacing: 8
 
                     LgButton {
-                        text: "智能识别"
+                        text: qsTr("智能识别")
 
                         variant: "secondary"
 
@@ -2631,7 +2632,7 @@ Dialog {
                     }
 
                     LgButton {
-                        text: "上次配置"
+                        text: qsTr("上次配置")
 
                         variant: "secondary"
 
@@ -2641,7 +2642,7 @@ Dialog {
                     }
 
                     LgButton {
-                        text: "撤销上次映射"
+                        text: qsTr("撤销上次映射")
 
                         variant: "ghost"
 
@@ -2654,8 +2655,8 @@ Dialog {
                         ToolTip.delay: 500
 
                         ToolTip.text:
-                            "恢复到上次自动识别、应用上次配置"
-                            + "或可视化选列之前的状态。"
+                            qsTr("恢复到上次自动识别、应用上次配置")
+                            + qsTr("或可视化选列之前的状态。")
                     }
 
                     Item {
@@ -2663,7 +2664,7 @@ Dialog {
                     }
 
                     LgButton {
-                        text: "跳过此文件"
+                        text: qsTr("跳过此文件")
 
                         variant: "ghost"
 
@@ -2673,12 +2674,12 @@ Dialog {
                         ToolTip.delay: 500
 
                         ToolTip.text:
-                            "跳过此文件中的所有工作表，"
-                            + "继续处理下一个文件。"
+                            qsTr("跳过此文件中的所有工作表，")
+                            + qsTr("继续处理下一个文件。")
                     }
 
                     LgButton {
-                        text: "取消全部"
+                        text: qsTr("取消全部")
 
                         variant: "secondary"
 
@@ -2688,7 +2689,7 @@ Dialog {
                     LgButton {
                         Layout.preferredWidth: 104
 
-                        text: "确认"
+                        text: qsTr("确认")
 
                         variant: "primary"
                         size: "lg"
@@ -2700,7 +2701,7 @@ Dialog {
                         ToolTip.visible: hovered
                         ToolTip.delay: 500
 
-                        ToolTip.text: "确认当前映射并继续（Ctrl+Enter）"
+                        ToolTip.text: qsTr("确认当前映射并继续（Ctrl+Enter）")
                     }
                 }
             }
@@ -2749,519 +2750,17 @@ Dialog {
     // 还原成工作表的横向列结构，不宣称已读取整份原始数据。
     // -----------------------------------------------------------------
 
-    Dialog {
+    RawDialog {
         id: rawDlg
-        enter: LgPopupIn {}
-        exit: LgPopupOut {}
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-
-        modal: true
-        focus: true
-
-        padding: 18
-
-        width: Math.min(
-            1050,
-            Math.max(280, parent.width - 56)
-        )
-
-        height: Math.min(
-            390,
-            Math.max(230, parent.height - 56)
-        )
-
-        closePolicy: Popup.CloseOnEscape
-
-        header: null
-        footer: null
-
-        palette.windowText: theme.textPrimary
-        palette.text: theme.textPrimary
-        palette.buttonText: theme.textPrimary
-        palette.window: theme.surface
-        palette.base: theme.surfaceInput
-        palette.button: theme.surfaceRaised
-        palette.highlight: theme.accent
-        palette.highlightedText: theme.onAccent
-
-        background: Rectangle {
-            color: theme.surface
-
-            radius: theme.radiusPanel
-
-            border.width: 1
-            border.color: theme.borderStrong
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 12
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                spacing: 12
-
-                Text {
-                    text: "原始数据样例"
-
-                    color: theme.textPrimary
-
-                    font.pixelSize: theme.fDialogTitle
-                    font.weight: Font.DemiBold
-                }
-
-                CaptionText {
-                    host: root
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-
-                    text: dlg.ui.file_name || ""
-
-                    color: theme.textSecondary
-
-                    elide: Text.ElideMiddle
-                }
-
-                CaptionText {
-                    host: root
-                    text: dlg.cols.length + " 列"
-                }
-            }
-
-            CaptionText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "按工作表原始列顺序显示已读取的样例，"
-                      + "最多展示 3 行。可横向滚动核对全部字段。"
-
-                color: theme.textSecondary
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                Layout.minimumHeight: 0
-
-                color: theme.surfaceInput
-
-                radius: theme.radiusWork
-
-                border.width: 1
-                border.color: theme.border
-
-                clip: true
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 1
-
-                    spacing: 0
-
-                    // 左边固定工作表行号。
-                    Column {
-                        Layout.preferredWidth: 72
-                        Layout.fillHeight: true
-                        Layout.alignment: Qt.AlignTop
-
-                        clip: true
-
-                        Rectangle {
-                            width: 72
-                            height: 36
-
-                            color: theme.surfaceSubtle
-
-                            Text {
-                                anchors.centerIn: parent
-
-                                text: "行号"
-
-                                color: theme.textSecondary
-
-                                font.pixelSize: theme.fTableHeader
-                                font.weight: Font.DemiBold
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-
-                                width: 1
-                                height: parent.height
-
-                                color: theme.borderSubtle
-                            }
-
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-
-                                width: parent.width
-                                height: 1
-
-                                color: theme.border
-                            }
-                        }
-
-                        Repeater {
-                            model: Math.min(3, dlg.sampleCount)
-
-                            delegate: Rectangle {
-                                required property int index
-
-                                width: 72
-                                height: 36
-
-                                color: theme.surfaceSubtle
-
-                                Text {
-                                    anchors.centerIn: parent
-
-                                    text: String(
-                                        dlg.headerRow + index + 1
-                                    )
-
-                                    color: theme.textSecondary
-
-                                    font.pixelSize: theme.fTable
-                                }
-
-                                Rectangle {
-                                    anchors.right: parent.right
-
-                                    width: 1
-                                    height: parent.height
-
-                                    color: theme.borderSubtle
-                                }
-
-                                Rectangle {
-                                    anchors.bottom: parent.bottom
-
-                                    width: parent.width
-                                    height: 1
-
-                                    color: theme.borderSubtle
-                                }
-                            }
-                        }
-                    }
-
-                    ListView {
-                        id: rawColumns
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        clip: true
-
-                        orientation: ListView.Horizontal
-
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        reuseItems: true
-
-                        model: dlg.cols.length
-
-                        ScrollBar.horizontal: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                        }
-
-                        delegate: Item {
-                            id: rawColumn
-
-                            required property int index
-
-                            readonly property string columnName:
-                                index >= 0 && index < dlg.cols.length
-                                ? String(dlg.cols[index])
-                                : ""
-
-                            readonly property var sourceRow:
-                                dlg.rowForColumn(index)
-
-                            width: 158
-                            height: rawColumns.height
-
-                            Column {
-                                width: parent.width
-
-                                Rectangle {
-                                    width: rawColumn.width
-                                    height: 36
-
-                                    color: theme.surfaceSubtle
-
-                                    Text {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-
-                                        text: rawColumn.columnName
-
-                                        color: theme.textPrimary
-
-                                        font.pixelSize: theme.fTableHeader
-                                        font.weight: Font.DemiBold
-
-                                        verticalAlignment: Text.AlignVCenter
-                                        textFormat: Text.PlainText
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Rectangle {
-                                        anchors.right: parent.right
-
-                                        width: 1
-                                        height: parent.height
-
-                                        color: theme.borderSubtle
-                                    }
-
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-
-                                        width: parent.width
-                                        height: 1
-
-                                        color: theme.border
-                                    }
-
-                                    HoverHandler {
-                                        id: rawHeadingHover
-                                    }
-
-                                    ToolTip.visible: rawHeadingHover.hovered
-                                    ToolTip.delay: 500
-                                    ToolTip.text: rawColumn.columnName
-                                }
-
-                                Repeater {
-                                    model: Math.min(3, dlg.sampleCount)
-
-                                    delegate: Rectangle {
-                                        id: rawCell
-
-                                        required property int index
-
-                                        readonly property string value:
-                                            dlg.sampleValue(
-                                                rawColumn.sourceRow,
-                                                index
-                                            )
-
-                                        width: rawColumn.width
-                                        height: 36
-
-                                        color: rawCellHover.hovered
-                                               ? theme.surfaceHover
-                                               : theme.surface
-
-                                        Text {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 10
-
-                                            text: rawCell.value
-
-                                            color: theme.textPrimary
-
-                                            font.pixelSize: theme.fTable
-
-                                            verticalAlignment:
-                                                Text.AlignVCenter
-
-                                            textFormat: Text.PlainText
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Rectangle {
-                                            anchors.right: parent.right
-
-                                            width: 1
-                                            height: parent.height
-
-                                            color: theme.borderSubtle
-                                        }
-
-                                        Rectangle {
-                                            anchors.bottom: parent.bottom
-
-                                            width: parent.width
-                                            height: 1
-
-                                            color: theme.borderSubtle
-                                        }
-
-                                        HoverHandler {
-                                            id: rawCellHover
-                                        }
-
-                                        ToolTip.visible:
-                                            rawCellHover.hovered
-                                            && rawCell.value.length > 0
-
-                                        ToolTip.delay: 500
-                                        ToolTip.text: rawCell.value
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                CaptionText {
-                    host: root
-                    anchors.centerIn: parent
-
-                    visible: dlg.sampleCount === 0
-
-                    text: "暂无可显示的样例数据"
-                    color: theme.textTertiary
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "关闭"
-
-                    variant: "primary"
-
-                    onClicked: rawDlg.close()
-                }
-            }
-        }
+        host: dlg
     }
 
     // -----------------------------------------------------------------
     // 后端 notice 与读取提示
     // -----------------------------------------------------------------
 
-    Dialog {
+    NoticeDialog {
         id: noticeDlg
-        enter: LgPopupIn {}
-        exit: LgPopupOut {}
-
-        property string noticeTitle: ""
-        property string noticeText: ""
-
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-
-        modal: true
-        focus: true
-
-        width: Math.min(
-            520,
-            Math.max(260, parent.width - 40)
-        )
-
-        height: Math.min(
-            Math.max(190, parent.height - 40),
-            Math.max(
-                182,
-                noticeMessage.implicitHeight + 132
-            )
-        )
-
-        padding: 18
-
-        closePolicy: Popup.CloseOnEscape
-
-        header: null
-        footer: null
-
-        palette.windowText: theme.textPrimary
-        palette.text: theme.textPrimary
-        palette.buttonText: theme.textPrimary
-        palette.window: theme.surface
-        palette.base: theme.surfaceInput
-        palette.button: theme.surfaceRaised
-        palette.highlight: theme.accent
-        palette.highlightedText: theme.onAccent
-
-        background: Rectangle {
-            color: theme.surface
-
-            radius: theme.radiusPanel
-
-            border.width: 1
-            border.color: theme.borderStrong
-        }
-
-        onOpened: {
-            noticeScroll.contentItem.contentY = 0
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 14
-
-            Text {
-                Layout.fillWidth: true
-
-                text: noticeDlg.noticeTitle
-
-                color: theme.textPrimary
-
-                font.pixelSize: theme.fDialogTitle
-                font.weight: Font.DemiBold
-
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            ScrollView {
-                id: noticeScroll
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                Layout.minimumHeight: 0
-
-                clip: true
-
-                contentWidth: availableWidth
-                contentHeight: noticeMessage.implicitHeight
-
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                ScrollBar.vertical.policy: ScrollBar.AsNeeded
-
-                Text {
-                    id: noticeMessage
-
-                    width: Math.max(
-                        0,
-                        noticeScroll.availableWidth - 8
-                    )
-
-                    text: noticeDlg.noticeText
-
-                    color: theme.textSecondary
-
-                    font.pixelSize: theme.fBody
-
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WrapAnywhere
-                }
-            }
-
-            LgButton {
-                Layout.alignment: Qt.AlignRight
-
-                text: "知道了"
-
-                variant: "primary"
-
-                onClicked: noticeDlg.close()
-            }
-        }
+        host: dlg
     }
 }

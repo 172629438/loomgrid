@@ -275,7 +275,7 @@ def test_c_fallback_to_full_day_discharge():
 
 
 def test_combined_factor():
-    assert combined_factor(95, 93) == pytest.approx(0.8835)
+    assert combined_factor(95, 93) == pytest.approx(0.95 * 0.93 ** 0.5)
 
 
 def test_effective_days():
@@ -296,7 +296,7 @@ def test_zero_capacity_produces_zero_units():
     assert scale["units"] == 0
     assert scale["totalPower"] == 0
     assert scale["totalCapacity"] == 0
-    assert scale["rte"] == "88.35%"
+    assert scale["rte"] == "91.61%"   # v3.2.31fix: 往返 93% → 单边 sqrt(0.93)，DOD 95%×0.9644=91.61%
 
 
 def test_system_units_ceil():
@@ -522,7 +522,7 @@ def test_capacity_reverse(model):
     model.set_param("targetDays", 365)
     capacity = model.calculate_capacity()
 
-    assert capacity == pytest.approx(round(100 / 0.8835, 3))
+    assert capacity == pytest.approx(round(100 / (0.95 * 0.93 ** 0.5), 3))
 
 
 def test_satisfaction_uses_combined_factor(model):

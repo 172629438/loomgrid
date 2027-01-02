@@ -5,6 +5,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import ".."
 import "../../../qml_kit"
+import "group_period_parts"
 
 StrategyWindow {
     id: root
@@ -18,8 +19,8 @@ StrategyWindow {
     initialHeight: 700
 
     title: stateData.editing
-           ? "编辑策略组"
-           : "新建策略组"
+           ? qsTr("编辑策略组")
+           : qsTr("新建策略组")
 
     property var stateData: ({
         province: "",
@@ -167,8 +168,8 @@ StrategyWindow {
         let rows = selectedRows.slice()
 
         confirm(
-            "确认",
-            "删除选中的 " + rows.length + " 个时段?",
+            qsTr("确认"),
+            qsTr("删除选中的 ") + rows.length + qsTr(" 个时段?"),
             function() {
                 root.perform(
                     "deletePeriods",
@@ -185,8 +186,8 @@ StrategyWindow {
         }
 
         confirm(
-            "确认",
-            "清空所有时段?",
+            qsTr("确认"),
+            qsTr("清空所有时段?"),
             function() {
                 root.perform(
                     "clearPeriods",
@@ -205,8 +206,8 @@ StrategyWindow {
         let rows = selectedRows.slice()
 
         choose(
-            "修改类型",
-            "将选中的时段改为:",
+            qsTr("修改类型"),
+            qsTr("将选中的时段改为:"),
             stateData.labels,
             function(typeIndex) {
                 root.perform(
@@ -473,206 +474,11 @@ StrategyWindow {
         }
     }
 
-    component UiText: Text {
-        property var typeToken: root.skin.fBody
-        property bool emphasized: false
 
-        textFormat: Text.PlainText
 
-        color: root.skin.textPrimary
-
-        font: {
-            if (typeof typeToken === "number") {
-                return Qt.font({
-                    pixelSize: typeToken,
-                    weight: emphasized
-                            ? Font.DemiBold
-                            : Font.Normal
-                })
-            }
-
-            return typeToken
-        }
-
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
-
-    component Divider: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
-
-        color: root.skin.borderSubtle
-    }
-
-    component CommandDivider: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.preferredHeight: 18
-
-        color: root.skin.border
-    }
 
     // Basic CheckBox 保留原生键盘、点击和三态逻辑。
     // 指示器使用几何图形，不依赖特殊字体。
-    component MonthCheck: CheckBox {
-        id: checkControl
-
-        implicitHeight: root.skin.controlHeight
-
-        padding: 0
-
-        leftPadding: root.skin.sp2
-        rightPadding: root.skin.sp2
-
-        spacing: root.skin.sp2
-
-        hoverEnabled: true
-
-        readonly property bool hasMark:
-            checkState !== Qt.Unchecked
-
-        indicator: Rectangle {
-            id: checkBoxShape
-
-            implicitWidth: 16
-            implicitHeight: 16
-
-            x: checkControl.leftPadding
-
-            y: Math.round(
-                (checkControl.height - height) / 2
-            )
-
-            radius: Math.min(4, root.skin.radiusCtl)
-
-            color: {
-                if (!checkControl.enabled) {
-                    return root.skin.disabledBg
-                }
-
-                if (checkControl.hasMark) {
-                    if (checkControl.down) {
-                        return root.skin.accentPressed
-                    }
-
-                    if (checkControl.hovered) {
-                        return root.skin.accentHover
-                    }
-
-                    return root.skin.accent
-                }
-
-                if (checkControl.down) {
-                    return root.skin.surfacePressed
-                }
-
-                return root.skin.surfaceInput
-            }
-
-            border.width: 1
-
-            border.color: {
-                if (!checkControl.enabled) {
-                    return root.skin.border
-                }
-
-                if (checkControl.hasMark) {
-                    return color
-                }
-
-                return checkControl.hovered
-                        ? root.skin.accent
-                        : root.skin.borderStrong
-            }
-
-            Item {
-                anchors.centerIn: parent
-
-                width: 12
-                height: 12
-
-                visible: checkControl.checkState === Qt.Checked
-
-                Rectangle {
-                    x: 0.8
-                    y: 5.9
-
-                    width: 5.5
-                    height: 1.8
-
-                    radius: 0.9
-
-                    rotation: 45
-
-                    color: root.skin.onAccent
-                }
-
-                Rectangle {
-                    x: 3.4
-                    y: 5.0
-
-                    width: 8.5
-                    height: 1.8
-
-                    radius: 0.9
-
-                    rotation: -48
-
-                    color: root.skin.onAccent
-                }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-
-                width: 9
-                height: 2
-
-                radius: 1
-
-                visible: checkControl.checkState
-                         === Qt.PartiallyChecked
-
-                color: root.skin.onAccent
-            }
-        }
-
-        contentItem: UiText {
-            leftPadding: checkControl.indicator.width
-                         + checkControl.spacing
-
-            text: checkControl.text
-
-            typeToken: root.skin.fControl
-
-            color: checkControl.enabled
-                   ? root.skin.textPrimary
-                   : root.skin.textDisabled
-        }
-
-        background: Rectangle {
-            radius: root.skin.radiusCtl
-
-            color: {
-                if (!checkControl.enabled) {
-                    return root.skin.transparent
-                }
-
-                if (checkControl.down) {
-                    return root.skin.surfacePressed
-                }
-
-                if (checkControl.hovered) {
-                    return root.skin.surfaceHover
-                }
-
-                return root.skin.transparent
-            }
-
-            border.width: checkControl.visualFocus ? 2 : 0
-            border.color: root.skin.focus
-        }
-    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -694,20 +500,22 @@ StrategyWindow {
                 spacing: root.skin.sp3
 
                 UiText {
-                    text: "策略组名称:"
+                    host: root
+                    text: qsTr("策略组名称:")
 
                     typeToken: root.skin.fBodyStrong
                     emphasized: true
                 }
 
                 LgTextField {
+                    Accessible.name: qsTr("策略组名称")
                     id: nameField
 
                     Layout.fillWidth: true
                     Layout.minimumWidth: 120
                     Layout.preferredHeight: root.skin.inputHeight
 
-                    placeholderText: "如:夏季高峰"
+                    placeholderText: qsTr("如:夏季高峰")
 
                     selectByMouse: true
                     hoverEnabled: true
@@ -792,6 +600,7 @@ StrategyWindow {
                     border.color: root.skin.borderSubtle
 
                     UiText {
+                        host: root
                         id: provinceLabel
 
                         anchors.fill: parent
@@ -842,9 +651,10 @@ StrategyWindow {
                         spacing: root.skin.sp3
 
                         UiText {
+                            host: root
                             Layout.leftMargin: root.skin.sp2
 
-                            text: "适用月份"
+                            text: qsTr("适用月份")
 
                             typeToken: root.skin.fSectionTitle
 
@@ -862,11 +672,12 @@ StrategyWindow {
                             color: root.skin.surfaceSubtle
 
                             UiText {
+                                host: root
                                 id: monthCount
 
                                 anchors.centerIn: parent
 
-                                text: "已选 "
+                                text: qsTr("已选 ")
                                       + root.stateData.months.length
                                       + " / 12"
 
@@ -881,9 +692,10 @@ StrategyWindow {
                         }
 
                         MonthCheck {
+                            host: root
                             id: allMonthsCheck
 
-                            text: "全选所有月份"
+                            text: qsTr("全选所有月份")
 
                             tristate: true
 
@@ -921,7 +733,7 @@ StrategyWindow {
                         }
                     }
 
-                    Divider {}
+                    Divider { host: root }
 
                     GridLayout {
                         Layout.fillWidth: true
@@ -936,7 +748,7 @@ StrategyWindow {
 
                             delegate: MonthCheck {
                                 id: monthCheck
-
+                                host: root
                                 required property int index
 
                                 readonly property int month:
@@ -948,7 +760,7 @@ StrategyWindow {
                                 Layout.preferredHeight:
                                     root.skin.controlHeight - 2
 
-                                text: month + "月"
+                                text: month + qsTr("月")
 
                                 checked:
                                     root.stateData.months
@@ -1002,7 +814,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "添加"
+                                text: qsTr("添加")
                                 kind: "primary"
 
                                 onClicked: periodEditor.openPeriod(-1)
@@ -1011,7 +823,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "编辑"
+                                text: qsTr("编辑")
 
                                 enabled: root.selectedRows.length > 0
 
@@ -1021,7 +833,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "删除"
+                                text: qsTr("删除")
                                 kind: "danger"
 
                                 enabled: root.selectedRows.length > 0
@@ -1032,7 +844,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "清空"
+                                text: qsTr("清空")
 
                                 enabled:
                                     root.stateData.periods.length > 0
@@ -1043,7 +855,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "改类型"
+                                text: qsTr("改类型")
 
                                 enabled: root.selectedRows.length > 0
 
@@ -1051,6 +863,7 @@ StrategyWindow {
                             }
 
                             CommandDivider {
+                                host: root
                                 Layout.leftMargin: root.skin.sp1
                                 Layout.rightMargin: root.skin.sp1
                             }
@@ -1058,7 +871,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "经典模板"
+                                text: qsTr("经典模板")
 
                                 onClicked: root.perform(
                                     "preset",
@@ -1070,7 +883,7 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "夏季模板"
+                                text: qsTr("夏季模板")
 
                                 onClicked: root.perform(
                                     "preset",
@@ -1085,6 +898,7 @@ StrategyWindow {
                             }
 
                             CommandDivider {
+                                host: root
                                 Layout.leftMargin: root.skin.sp1
                                 Layout.rightMargin: root.skin.sp1
                             }
@@ -1092,13 +906,13 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "撤销"
+                                text: qsTr("撤销")
 
                                 enabled: root.stateData.canUndo
 
                                 ToolTip.visible: hovered
                                 ToolTip.delay: 500
-                                ToolTip.text: "撤销 Ctrl+Z"
+                                ToolTip.text: qsTr("撤销 Ctrl+Z")
 
                                 onClicked: root.undo()
                             }
@@ -1106,20 +920,20 @@ StrategyWindow {
                             StrategyButton {
                                 skin: root.skin
 
-                                text: "重做"
+                                text: qsTr("重做")
 
                                 enabled: root.stateData.canRedo
 
                                 ToolTip.visible: hovered
                                 ToolTip.delay: 500
-                                ToolTip.text: "重做 Ctrl+Y"
+                                ToolTip.text: qsTr("重做 Ctrl+Y")
 
                                 onClicked: root.redo()
                             }
                         }
                     }
 
-                    Divider {}
+                    Divider { host: root }
 
                     // 时段表头
                     Rectangle {
@@ -1137,11 +951,12 @@ StrategyWindow {
                             spacing: root.skin.sp3
 
                             UiText {
+                                host: root
                                 Layout.minimumWidth: 42
                                 Layout.preferredWidth: 42
                                 Layout.maximumWidth: 42
 
-                                text: "排序"
+                                text: qsTr("排序")
 
                                 typeToken: root.skin.fTableHeader
                                 emphasized: true
@@ -1152,11 +967,12 @@ StrategyWindow {
                             }
 
                             UiText {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
                                 Layout.preferredWidth: 160
 
-                                text: "开始"
+                                text: qsTr("开始")
 
                                 typeToken: root.skin.fTableHeader
                                 emphasized: true
@@ -1165,11 +981,12 @@ StrategyWindow {
                             }
 
                             UiText {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
                                 Layout.preferredWidth: 160
 
-                                text: "结束"
+                                text: qsTr("结束")
 
                                 typeToken: root.skin.fTableHeader
                                 emphasized: true
@@ -1178,11 +995,12 @@ StrategyWindow {
                             }
 
                             UiText {
+                                host: root
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
                                 Layout.preferredWidth: 220
 
-                                text: "类型"
+                                text: qsTr("类型")
 
                                 typeToken: root.skin.fTableHeader
                                 emphasized: true
@@ -1444,6 +1262,7 @@ StrategyWindow {
                                     }
 
                                     UiText {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
                                         Layout.preferredWidth: 160
@@ -1456,6 +1275,7 @@ StrategyWindow {
                                     }
 
                                     UiText {
+                                        host: root
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
                                         Layout.preferredWidth: 160
@@ -1532,6 +1352,7 @@ StrategyWindow {
                                             }
 
                                             UiText {
+                                                host: root
                                                 id: typeLabel
 
                                                 anchors.fill: parent
@@ -1559,6 +1380,7 @@ StrategyWindow {
                             }
 
                             UiText {
+                                host: root
                                 anchors.centerIn: parent
 
                                 width: Math.max(
@@ -1568,7 +1390,7 @@ StrategyWindow {
 
                                 visible: periodsView.count === 0
 
-                                text: "暂无时段，请添加或应用快速模板"
+                                text: qsTr("暂无时段，请添加或应用快速模板")
 
                                 typeToken: root.skin.fBody
 
@@ -1621,6 +1443,7 @@ StrategyWindow {
                     // 只读 24 小时预览。
                     // 无有效显示数据时不额外占用列表高度。
                     Divider {
+                        host: root
                         visible: root.previewSegments.length > 0
                     }
 
@@ -1808,6 +1631,7 @@ StrategyWindow {
                     }
 
                     UiText {
+                        host: root
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
 
@@ -1824,13 +1648,14 @@ StrategyWindow {
                     }
 
                     UiText {
+                        host: root
                         text: root.selectedRows.length
-                              ? "已选 "
+                              ? qsTr("已选 ")
                                 + root.selectedRows.length
-                                + " 项"
-                              : "共 "
+                                + qsTr(" 项")
+                              : qsTr("共 ")
                                 + root.stateData.periods.length
-                                + " 个时段"
+                                + qsTr(" 个时段")
 
                         typeToken: root.skin.fCaption
 
@@ -1867,10 +1692,11 @@ StrategyWindow {
                 spacing: root.skin.sp2
 
                 UiText {
+                    host: root
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "支持 Ctrl / Shift 多选，拖动左侧手柄调整顺序"
+                    text: qsTr("支持 Ctrl / Shift 多选，拖动左侧手柄调整顺序")
 
                     typeToken: root.skin.fCaption
 
@@ -1882,7 +1708,7 @@ StrategyWindow {
 
                     Layout.minimumWidth: 88
 
-                    text: "取消"
+                    text: qsTr("取消")
 
                     onClicked: root.close()
                 }
@@ -1892,7 +1718,7 @@ StrategyWindow {
 
                     Layout.minimumWidth: 88
 
-                    text: "保存"
+                    text: qsTr("保存")
                     kind: "primary"
 
                     onClicked: root.saveGroup()

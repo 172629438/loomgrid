@@ -77,7 +77,6 @@ def main(argv=None):
     if len(argv) >= 2 and argv[1] == '--one':
         idx = int(argv[2])
         app = QGuiApplication([])
-        import _e2e_fixtures as fx
         from ui_review_shots_promax import _Bundle
 
         tmp = tempfile.mkdtemp(prefix='lg_welcome_sweep_')
@@ -129,7 +128,7 @@ def main(argv=None):
     out = []
     p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', '0'],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
-    line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+    line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
     if not line:
         print('no output from idx 0:', p.stderr[-400:])
         return 1
@@ -138,7 +137,7 @@ def main(argv=None):
     for i in range(1, first.get('n_buttons', 0)):
         p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', str(i)],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
-        line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+        line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
         out.append(json.loads(line[len('@@SWEEP@@'):]) if line else {'idx': i, 'error': 'no output'})
 
     path = os.path.join(ROOT, 'build_release', 'ui_review', 'button_sweep_promax_welcome.json')

@@ -325,7 +325,7 @@ class PreviewBridge(QObject):
     def treeModel(self):
         return self._tree
 
-    @Property("QVariantMap", notify=viewChanged)
+    @Property("QVariantMap", notify=viewChanged)  # type: ignore[arg-type]
     def view(self):
         if not self.active:
             return {}
@@ -343,7 +343,7 @@ class PreviewBridge(QObject):
     def chartMessage(self):
         return self._chart_message
 
-    @Property("QVariantList", notify=chartChanged)
+    @Property("QVariantList", notify=chartChanged)  # type: ignore[arg-type]
     def dateRows(self):
         return list(self._date_rows)
 
@@ -361,18 +361,18 @@ class PreviewBridge(QObject):
             f"　已预览：{self._queue.completed_count} / {total}"
         )
 
-    @Property("QVariantList", notify=templatesChanged)
+    @Property("QVariantList", notify=templatesChanged)  # type: ignore[arg-type]
     def templates(self):
         return ["", *sorted(self._templates)]
 
-    @Property("QVariantList", notify=templatesChanged)
+    @Property("QVariantList", notify=templatesChanged)  # type: ignore[arg-type]
     def recentDirs(self):
         return [
             path for path in self._recent_dirs
             if os.path.isdir(path)
         ][:10]
 
-    @Property("QVariantList", notify=viewChanged)
+    @Property("QVariantList", notify=viewChanged)  # type: ignore[arg-type]
     def provinces(self):
         getter = self._services.get("preview_provinces")
 
@@ -384,7 +384,7 @@ class PreviewBridge(QObject):
             *(str(name) for name in getter()),
         ]
 
-    @Property("QVariantMap", notify=viewChanged)
+    @Property("QVariantMap", notify=viewChanged)  # type: ignore[arg-type]
     def capabilities(self):
         services = self._services
 
@@ -452,7 +452,7 @@ class PreviewBridge(QObject):
             (count + self._grid_size - 1) // self._grid_size,
         )
 
-    @Property("QVariantList", notify=gridChanged)
+    @Property("QVariantList", notify=gridChanged)  # type: ignore[arg-type]
     def gridRows(self):
         if not self.active:
             return []

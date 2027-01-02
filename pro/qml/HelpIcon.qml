@@ -30,7 +30,7 @@ AbstractButton {
     Accessible.role: Accessible.Button
 
     Accessible.name: spec
-                     ? (spec.title || "说明")
+                     ? (spec.title || qsTr("说明"))
                      : ""
 
     Accessible.description: spec
@@ -130,8 +130,8 @@ AbstractButton {
                 Layout.fillWidth: true
 
                 text: root.spec
-                      ? (root.spec.title || "说明")
-                      : "说明"
+                      ? (root.spec.title || qsTr("说明"))
+                      : qsTr("说明")
 
                 color: theme.textPrimary
 
@@ -184,7 +184,7 @@ AbstractButton {
 
                 Layout.alignment: Qt.AlignRight
 
-                text: "知道了"
+                text: qsTr("知道了")
                 variant: "primary"
 
                 onClicked: helpDlg.close()

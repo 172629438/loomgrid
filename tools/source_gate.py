@@ -36,6 +36,20 @@ TRACKED = [
     "legacy/备份程序.py",
 ]
 
+# v3.2.31fix: 产品源码目录（Pro/Pro Max/qml_kit/api/services/...）。
+# 旧 TRACKED 只有 4 个旧版单文件 → 255 项未提交改动仍报「所有源码均已提交」。
+SOURCE_DIRS = [
+    "algorithms", "core", "services", "api", "plotting", "lgui",
+    "pro", "pro_max", "qml_kit", "tools", "tests", "translations",
+    "docs", "assets", ".github",
+]
+
+
+def _dirty_source_dirs():
+    """当前产品源码目录里未提交/未跟踪的路径列表（空 = clean）。"""
+    r = git("status", "--porcelain", "--", *SOURCE_DIRS)
+    return [ln for ln in (r.stdout or "").splitlines() if ln.strip()]
+
 
 def git(*a, cwd=REPO):
     return subprocess.run(["git"] + list(a), cwd=cwd, capture_output=True,
@@ -69,10 +83,20 @@ def check() -> int:
         if st != "clean":
             bad.append(f)
 
+    dirty = _dirty_source_dirs()
+    if dirty:
+        print(f"\n[NG ] 产品源码目录有 {len(dirty)} 项未提交改动（git status --porcelain）:")
+        for ln in dirty[:15]:
+            print("      " + ln)
+        if len(dirty) > 15:
+            print(f"      … 另有 {len(dirty) - 15} 项")
+        bad.append("<source dirs>")
+
     if bad:
-        print(f"\n❌ {len(bad)} 个源码文件未提交。发版前必须先提交，")
+        print(f"\n❌ {len(bad)} 处源码未提交。发版前必须先提交，")
         print("   否则下一个版本覆盖本地文件后，这一版的源码将永久丢失。")
-        print("   修复：python tools/source_gate.py --fix -m \"commit 说明\"")
+        print("   修复：旧版 4 文件可用 python tools/source_gate.py --fix -m 提交说明；")
+        print("   其余产品源码请 git add -A && git commit。")
         return 1
     print("\n✅ 所有源码均已提交，可以发版。")
     return 0

@@ -143,7 +143,7 @@ def _set_holiday_available(flag: bool):
         with _HOLIDAY_LOCK:
             _HOLIDAY_OVERRIDE = flag
 
-    _get_day_type.cache_clear()
+    _get_day_type.cache_clear()  # type: ignore[attr-defined]
 
     clear = getattr(_timegrid._get_day_type, "cache_clear", None)
 
@@ -227,5 +227,5 @@ def _get_day_type(date_str: str, enable_holiday: bool = False) -> str:
     )
 
 
-_get_day_type.cache_clear = _cached_day_type.cache_clear
-_get_day_type.cache_info = _cached_day_type.cache_info
+_get_day_type.cache_clear = _cached_day_type.cache_clear  # type: ignore[attr-defined]
+_get_day_type.cache_info = _cached_day_type.cache_info  # type: ignore[attr-defined]

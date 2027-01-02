@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Any
 
 import logging
 import threading
@@ -60,10 +61,10 @@ class ProfessionalBridge(QObject):
         self._pv_multiplier = 1.0
         self._message = ""
 
-        self._state = {}
-        self._monthly = {"headers": [], "rows": []}
-        self._daily = {"headers": [], "rows": []}
-        self._simulation = {}
+        self._state: dict[str, Any] = {}
+        self._monthly: dict[str, Any] = {"headers": [], "rows": []}
+        self._daily: dict[str, Any] = {"headers": [], "rows": []}
+        self._simulation: dict[str, Any] = {}
         self._pv = {
             "headers": [],
             "rows": [],
@@ -89,7 +90,7 @@ class ProfessionalBridge(QObject):
         self._preview_pool = QThreadPool(self)
         self._preview_pool.setMaxThreadCount(1)
         self._preview_relay = _PreviewRelay(self)
-        self._preview_relay.done.connect(self._preview_done, Qt.QueuedConnection)
+        self._preview_relay.done.connect(self._preview_done, Qt.ConnectionType.QueuedConnection)
         self._preview_task = None
         self._preview_gen = 0
 
@@ -107,27 +108,27 @@ class ProfessionalBridge(QObject):
         self._publish_all()
         self._sync.start()
 
-    @Property("QVariantMap", notify=stateChanged)
+    @Property("QVariantMap", notify=stateChanged)  # type: ignore[arg-type]
     def state(self):
         return self._state
 
-    @Property("QVariantMap", notify=tablesChanged)
+    @Property("QVariantMap", notify=tablesChanged)  # type: ignore[arg-type]
     def monthly(self):
         return self._monthly
 
-    @Property("QVariantMap", notify=tablesChanged)
+    @Property("QVariantMap", notify=tablesChanged)  # type: ignore[arg-type]
     def daily(self):
         return self._daily
 
-    @Property("QVariantMap", notify=previewChanged)
+    @Property("QVariantMap", notify=previewChanged)  # type: ignore[arg-type]
     def preview(self):
         return self._preview
 
-    @Property("QVariantMap", notify=simulationChanged)
+    @Property("QVariantMap", notify=simulationChanged)  # type: ignore[arg-type]
     def simulation(self):
         return self._simulation
 
-    @Property("QVariantMap", notify=pvChanged)
+    @Property("QVariantMap", notify=pvChanged)  # type: ignore[arg-type]
     def pv(self):
         return self._pv
 

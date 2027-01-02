@@ -4,6 +4,202 @@
 
 > **编号约定（2026-12-23 起，见下）**：`site v3.2.x` = 站点 / README 迭代版本（v3.2.15 起；v3.2.11–14 为算法层版本）。`Ultra v3.2.10` / `Fusion v2.3.40` = 桌面程序版本——Ultra 的 3.2.x（v3.2.0–v3.2.10）与 site 的 3.2.x 是两套独立编号。`loomgrid-algos 3.2.5` = 算法包版本（pyproject）。
 
+> 当前现役版本：**pro v1.0 Beta / pro max v1.0 Beta**；下方「未发布（工作树）」为在研改动。
+
+---
+
+## pro v1.0 Beta / pro max v1.0 Beta — 效率口径共存 + 全面深度测试 + 1.0 打包 — 2027-01-02
+
+> 在 v0.9 Beta 之上：`pro/pro_max __version__ = 1.0.0-beta`，窗口版本 `1.0 Beta`。本版新增效率口径共存（系统效率 = RTE 默认，同时与「单次因子」旧口径共存）、高级模式 39 项参数、收尾清单 10 项口径修正、dispatch 性能优化（3.6–3.8×），并通过全量门禁与 EXE 冒烟。
+
+### 效率口径共存（系统效率 = RTE）
+- `app_settings.eff_convention` = `rte`（默认，单边 = √系统效率）/ `oneway`（旧「单次因子」，单边 = 系统效率）；`core/advanced_params.py` 新增 `EFF_CONVENTIONS` / `get_eff_convention()` / `set_eff_convention()` / `one_way_from_system()`。
+- Pro `combined_factor` 与 Pro Max `services.charge_efficiency` / `discharge_efficiency`、`economics` fallback 按口径换算；Pro Max 高级模式对话框新增「系统效率口径」下拉（`effConvention` / `setEffConvention`）。
+
+### 收尾清单（goal-00099449）
+- 方案 TOU 按省（F-LOAD-01）；方案财务同口径（F-SOL-01/F-DOC-01：「{N}年收益」按 years 动态）；雨流年循环 EFC（F-ECON-05）；StorageOptimizer 四指标同一现金流（F-OPT-03）；雨流 SOC 模拟 η（F-SOCSIM-01）；系统效率统一往返（F-EFF-01）；loadsim 默认均值校准（F-LOADSIM-01）。
+- 高级模式 39 项（新增 FORECAST_HORIZON_HOURS / HISTORY_DAYS / FREQ_MINUTES、DEMAND_WINDOW_MINUTES、PRO_DOD_PCT / PRO_SYS_EFF_PCT），ForecastConfig / DemandConfig / Pro defaults 接 `get_param`。
+- 性能：`simulate_daily_dispatch` 39.46→10.36 ms（≈3.8×）、`greedy_dispatch_annual` 66.39→18.57 ms（≈3.6×）。
+
+### 1.0 Beta 收尾（自驱收尾 goal）
+- **verify 全集**：`python tools/baseline_scenarios.py` 重新生成 18 场景 / 19 个样例输入（xlsx 已 gitignore）后，`run_all_tests.py --core` → **PASS 106 / FAIL 0 / ENV 0 / SKIP 0**；`verify_export_preview.py` 的超长截断断言改按实现契约（单字符省略号 `…`，主体 ≤50）。
+- **tools/ ruff 清理**：`ruff check tools` 51 → **0**（26 条 `--fix` + 24 条手工：lambda→def、`l`→`ln`、未用变量/导入）。
+- **母版不入库**：`pro_max/solution/proposal/assets/1211_master.pptx`（136.1 MB，超 GitHub 100 MB 单文件上限）加 `.gitignore` 规则 + `assets/README.md` 说明（打包时仍从本地打入 zip）。
+
+### 打包（1.0 Beta EXE）
+- `tools/pack_ui_exe.py`：Pro → `LoomGrid-Pro-v1.0-beta-win64.zip`（258 MB，SHA-256 `4CEA4A0E…D1945F7`）；Pro Max → `LoomGrid-ProMax-v1.0-beta-win64.zip`（418 MB，含一键方案 1211 母版 136 MB 与 pymupdf；SHA-256 `B03067DA…57AC06D`）。
+- 冻结包 `exe_deep_test.py all --with-e2e`：pro 9/9、pro_max 8/8 场景通过，出窗 / 存活 10s / WM_CLOSE / 退出码 0 全过；正式发行包 `verify_packaged_exe.py all` 通过（不含 e2e 脚本）。
+- README / docs 包体：Pro 258 MB、Pro Max 418 MB（原 262 MB，因一键方案母版 pptx 136 MB + pymupdf 36 MB 进包）。
+
+### 测试与门禁
+- pytest 1814 passed / 57 subtests；mypy 238 files 0 err；ruff 全过；doc_numbers 一致；e2e_pro 9/9、e2e_promax 8/8；`run_all_tests.py --core` PASS 97 / FAIL 0。
+
+---
+
+## 未发布（工作树）— 收尾清单（goal-00099449 round 1–9）— 2026-12-31
+
+- **方案 TOU 按省（F-LOAD-01）**：`solution/load_profile.build_profile(..., province=)` 按 `services.tou` 本省 TOU 分桶算 `tou_kwh`（福建保留原全年尖峰口径）；`pipeline.analyze_inputs` 透传 province；`_texts` 谷/峰段均值改按省 TOU。
+- **方案财务同口径（F-SOL-01 / F-DOC-01）**：`revenue.calc_candidate` 改与 `financial_summary` 同一现金流（含 O&M、残值、同 years），params 经 enumerate/pick/sensitivity 透传；docs/export_xlsx/versions 的「10 年收益」按 years 动态（`{N}年收益`、`total10y/years`）；福建锚点 total10y 3181075.34→3088420.35、624516.71→587454.72。
+- **雨流年循环（F-ECON-05）**：`_rainflow_annual_cycles` 改 EFC 正解（日 EFC = min(充,放)/(cap·dod)，年 = Σ×365/天数）；`StorageOptimizer._evaluate` 四指标统一到同一 10 年现金流（真 IRR、静态回收期、总利润；新增 simple_roi）。
+- **SOC 模拟（F-SOCSIM-01）**：`extensions._simulate_soc_for_rainflow` 充放上限补 η（与 dispatch 一致）。
+- **系统效率统一（F-EFF-01 决策）**：系统效率 = 往返 → 单边 sqrt；Pro `combined_factor` 用 sqrt(eff)，ProMax services charge/discharge_efficiency 默认 = sqrt(0.93)。
+- **loadsim 均值校准（F-LOADSIM-01 决策）**：`generate_load_profile` 默认 `calibrate_mean=True` 使年均 = avg_power_kw；`verify_loadsim_equiv` 比对用 `calibrate_mean=False` + 新增校准段。
+- **高级模式 39 项**：新增 FORECAST_HORIZON_HOURS/HISTORY_DAYS/FREQ_MINUTES、DEMAND_WINDOW_MINUTES、PRO_DOD_PCT/PRO_SYS_EFF_PCT；ForecastConfig/DemandConfig/Pro defaults 接 get_param。
+- **性能**：dispatch `simulate_daily_dispatch` 39.46→10.36 ms、`greedy_dispatch_annual` 66.39→18.57 ms（≈3.6–3.8×）。
+- **门禁**：pytest 1813 passed / 57 subtests；mypy 238 files 0；ruff 全过；doc_numbers 一致；e2e_pro 9/9、e2e_promax 8/8。
+
+## 未发布（工作树）— 自驱审查修复 round 1–14 + 高级模式可自定义参数 — 2026-12-31
+
+- **审查修复（round 1–14）**：P0 全部落地（diagnose periods 透传、联合 LP 三处、optimizer 需量/12、净需量法、rainflow 统一、runner 导出容量等）；P1 绝大多数修复：ingest 序列号日期、economics 需量电价/IRR 夹断标注/衰减几何化（只折减套利）、capacity scan_capacity 扣 O&M + degradation、sweep_capacity 铭牌容量、compare_schemes billing/平局「持平」、forecast 节假日起始日 + holidays + xgboost 递归特征、ultra_plot SVD/GMM/AHC/DTW 四处、PV MONTHLY_AVG 归一（1.266→1）、curve_fusion 整数分钟标签、curve_fit GMM NaN、ultra_ingest 斜杠日期 24:00、prev_day 跨月 24:00 归位（provider/core/ultra_scan）、tou effective_entry/ledger as_of、dispatch demand_rate 建 peak + greedy NaN、_common 时间解析 800/零点、FinanceEngine.irr 不截顶（99%→真实）、中文时段前缀（下午8:00→1200）、pareto 台数 ceil、StrategyStore 校验/重名/price_type + import_builtin 回滚、simulation_apply 跨年/不原地改/invalidate、demand._parse_time_min 范围校验、solution 文案年限/回款取财务口径、单柜容量动态化。
+- **高级模式（可自定义参数）**：新增 `core/advanced_params.py`（33 项注册表：容量与推荐 / 效率 / 经济参数 / 性能与缓存 / 数据与告警 / 统计拟合 / 方案对比），`UltraAPI.get` 覆盖层 + economics/legacy/capacity_revenue/compute_cache/tariff/curve_fit/pareto 接线；Pro Max 设置「高级模式参数…」入口 + `advancedDlg`；bridge API `advancedMode/advancedParams/setAdvancedParam/resetAdvancedParam/...`；存储 `app_settings.advanced_mode/advanced_params`，关闭高级模式回落默认值。README 新增「高级模式」章节（33 项参数表）。
+- **测试/门禁**：`test_deep_review_regressions.py` 14 → 47 条；pytest **1805 passed / 57 subtests**；mypy **238 files 0**；ruff 全过；doc_numbers 一致；e2e_pro 9/9、e2e_promax 8/8；qmllint StrategyStudio 403→400 警告。
+
+## 未发布（工作树）— 全仓深度打磨 · 第七轮：无障碍余量补齐 / 长函数再拆 / performance 补测 — 2026-12-31
+
+- **无障碍余量**：`StrategyWindow` / `WorkbenchDialogs` / `GroupPeriodEditDialog` 剩余 4 个 TextArea、3 个 LgCombo、4 个 LgTextField（含 13 个 `LgTextField` 改写后的新站点）补 `Accessible.name`；原生 `Button/CheckBox/ToolButton/TabButton` 26 处包装控件补 `Accessible.name: String(text || "").replace(/&/g, "")`。`tools/qml_a11y_scan.py`：**220 处 / 490 控件**（第一轮 179/486 → 194/490 → 220/490）；剩余 270 处（LgButton 140、LgMenuItem 127、LgCheck 34、LgRadio 5、LgSpin 1）全部已在 `qml_kit` 基件里带 `Accessible.name`。新增 6 条文案补英文（en 2659 条 0 unfinished）。
+- **长函数再拆**：`algorithms/trace.py::dispatch_breakdown` 182 → 146 行，需量费块抽为 `_demand_breakdown`（43 行，返回 `(enabled, demand_cost, baseline_demand_cost, error)`，month_index 长度校验报错口径不变）；`pro_max/analysis/html_report.py::_fallback_html` 159 → 125 行，抽出 `_fallback_overview`（24 行）与 `_fallback_disclaimer`（20 行），HTML 输出原样；生产包 ≥150 行函数 30 → 28。
+- **补测**：新增 `tests/test_promax_performance.py`（6 条）覆盖 `pro_max/imaging/performance.py` 的 `_performance_mask`、`_estimated_core_mask`、`_classify_gpu_names`、`_parse_wmic_names`、`limit_math_threads`、`configure_startup_performance`（覆盖率 31→34%，其余为 Windows 注册表/WMIC 实机调用）。pytest **1752 → 1758 passed**。
+- **README 数字**：`algorithms/` 行数因 trace 拆分 +9 → 4,038 → **4,047**（12 模块合计 3,456 → 3,465）；`doc_numbers.py --check` 恢复「全部一致」。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨 · 第六轮：审查后修复（mypy 扩包 / 低覆盖补测 / 无障碍 / 商务参数 / 英文审校）— 2026-12-31
+
+- **模板占位符提示修正**：`pro/qml/preview_parts/TemplateEditor.qml` 的变量提示 `{表号} {年月} {资产} {工作表}` 改为 `plotting/naming.py` 真正替换的 `{table_no} {year_month} {asset} {sheet}`；zh/en 译文同步。
+- **删除死代码** `pro_max/bridge/analysis_bridge.py`（129 语句，从未接线、仅测试引用）：删对应 5 个测试块、清 9 个 AST 节点；`pro_max/README.md`（bridge 10→9 个 .py）与 `docs/adr/0003-pro-max-architecture.md` 同步注明。
+- **mypy 扩包**：`[tool.mypy] files` 新增 `lgui`、`plotting`、`pro_max/model`、`pro_max/solution` → **57 → 106 文件 0 错误**。同日再把整个 `pro` + `pro_max` 也纳入 mypy → **237 文件 0 错误**（全量预跑 146 条：49 处 `@Property`/`@Signal` 的 str 参数补 `# type: ignore[arg-type]`；其余 97 条逐文件修——`pro/model/strategy.py` 的 `Period.price_type: NotRequired[str]`、`engineer.py` 的 `report: dict[str, Any]`、`forecast.py`/`mpc.py` 的 None 收窄与回调、`professional/model.py` 的 `services.require(...)` 调用、`pro_max/analysis/*` 与三个 bridge 的变量注解、`ultra_plot.py` 的 logger/缓存类属性注解等）；修掉 43 条报错（`lgui/theme.py` `PALETTE_STYLES: dict[str, dict[str, Any]]`、`lgui/strategy_studio_bridge.py` `@Property` 的 `type: ignore`、`lgui/strategy_studio_export.py` `QImage.save(str)` + `type: ignore`（运行期传 bytes 会抛错）、`pro_max/solution/revenue.py` None 守卫、`onboarding.py`、`proposal/extra_slides.py`、`bill_pdf.py`、`province/generic.py`、`reconcile.py`、`pro_max/model/{dialog_sessions,dialog_models,strategy,ui_logic}.py`）。
+- **低覆盖补测（+20 条）**：`tests/test_algo_casefile_diag_loadgen.py`（casefile 0→95%、diagnostics 8→58%、loadgen 11→61%）、`tests/test_professional_plot_preview.py`（professional_plot 8.8→97%）、`tests/test_promax_preview_queue.py`（preview_queue 30.4→92%）、`tests/test_lgui_e2e_hook.py`（e2e_hook 24.6→86%）、`tests/test_ultra_plot_tokens.py`（DesignTokens QSS）；另 `tests/test_solution_v2.py` 增商务参数用例。
+- **无障碍**：40+ 个 QML 文件给 99 处输入/下拉/滑块/只读文本控件补语义化 `Accessible.name`（`tools/qml_a11y_scan.py`：80 → 179 处 / 486 控件）；`SolutionWizard` 的 13 个单行 `LgTextField` 改多行以容纳新属性；新增文案 zh/en 译文同步（en 2650 条 0 unfinished）。
+- **solution 商务参数可调**：`finance_model.DEFAULT_PARAMS` 增 `emc_share_owner`(0.15) / `lease_down_rate`(0.15) / `lease_rate`(0.09) / `lease_years`(8) 并纳入 `normalize_params` 收敛（0..0.9 / 0..0.9 / 0..0.5 / 1..15 年）；`business.build_business` 未显式传 `biz` 时读 `params`（显式 `biz` 仍优先）；`SolutionWizard`「假设与接入条件」新增 4 个字段（EMC 业主分成 %、租赁首付 %EPC、租赁年租金 %EPC/年、租赁租期 (年)），`paramsObject/fillParams/resetParams` 全链路打通；弹层高度 580→650。
+- **英文审校**：修 4 条真实空格缺陷（`成功 `→`Succeeded: `、`警告 `→`Warnings: `、`失败 `→`Failed: `、` 季度：`→`: `）；删 en_US.ts 遗留的 293 条 vanished 旧消息（含旧占位符提示一条）；其余 70 条首尾空格差经分类全部为英文语法所需（54 条冒号后补空格、4 条括号前空格、12 条 ` · ` 分隔符宽度），非缺陷；剩 2 条含中文为路径/文件名（`LoomGrid方案`、`.测算参数.json`），1 条换行为竖排「匹配」英文逐字换行。
+- **长函数拆样 + 真 bug**：`pro_max/plot/ultra_plot.py::DesignTokens.generate_qss`（253 行）拆为 `generate_qss`(15) + `_qss_base`(97) + `_qss_widgets`(81) + `_qss_components`(73)，输出 QSS 与拆分前逐字节一致（dark 9308B / light 9322B，sha256 相同）；拆分中发现 `current_tokens/generate_qss` 依赖的 `_theme_lock`、`_current_theme`、`set_global_theme`、`get_font_metrics` 在抽取时被漏掉（一调用即 NameError），已按原 Ultra 程序补回并加测试。≥150 行生产函数 31 → 30。
+- **门禁**：pytest **1752 passed**（+20）、mypy 106 files 0、ruff 全过、doc_numbers 一致、e2e_pro 9/9、e2e_promax 8/8。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨 · 第五轮：剩余 7 个巨型 QML 全部拆分 — 2026-12-31
+
+- **pro/qml/PreviewDialog.qml**（4309 → 1054 行）：抽出 `preview_parts/KeySurface.qml`（3184 行）与 `AssetDialog.qml`。KeySurface 内的 17 个 id 被主文件函数引用（chart / inspectionTabs / imageFlick / treeList / leftPane / selectionMenu / chartMenu / templatePopup / provinceCombo …），在 KeySurface 根上以 `property alias <name>Ref: <name>` 暴露，主文件改走 `keySurface.<name>Ref`；`importDialog` 用 `property var` 注入。
+- **pro/qml/MappingDialog.qml**（3268 → 2766）：`mapping_parts/RawDialog.qml`、`NoticeDialog.qml`。
+- **pro/qml/ExportConfirmDialog.qml**（3638 → 2974）：`export_parts/{MessageDialog,IssueDialog,MultDialog,BillDialog,ResetDialog,FolderNameDialog}.qml`（`table/editor/dirEdit/messageDialog` 经 property 注入）。
+- **pro/qml/strategy/StrategyManager.qml**（2896 → 479）：`manager_parts/{GroupWindow,ProvWindow,TimeWindow,ManagerHome}.qml`；窗口互引用走 `ref_<id>` 属性（避免 `host: host` 式自引用），ManagerHome 内部 id（moreMenu/provinceSearch/generatorPanel）以 `property alias …Ref` 暴露并加 `id: managerHome`。
+- **pro_max/qml/MappingDialog.qml**（3120 → 2488）：13 个 inline component → `mapping_dialog_parts/`（`host: root`；RoleCell 的 `fieldsTable` 经 property 传入、MatrixLine 转发）。
+- **pro_max/qml/ExportConfirmDialog.qml**（1929 → 449）：5 个 → `export_confirm_parts/`（ExportConfirmPage 1318 行 + ActionButton/HeaderCell/GridCheckBox/GridCell）。
+- **pro_max/qml/strategy/GroupPeriodEditDialog.qml**（1904 → 1729）：4 个 → `group_period_parts/`。
+- 合计约 **9125 行** 从 7 个主文件移入各自 parts 目录；拆分后重建 i18n：zh_CN 2903 条消息 / 86 文件、en_US 2611 条译文，unfinished 均为 0。
+- 测试同步：`test_ui_control_polish` 的 radius 断言与 `test_ui_polish_v06` 的 page/tab 断言改读 `_surface`（含 parts）；`test_ui_control_polish` allowlist 加 `strategy/group_period_parts/MonthCheck.qml`（CheckBox）；`test_strategy_studio_ui` 的管理器断言读主文件 + manager_parts。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨 · 第四轮：英文译文 / 更多巨型 QML 拆分 — 2026-12-31
+
+- **英文译文**：`translations/loomgrid_en_US.ts` 全部填上英文（2104 条去重源串，按 UI 上下文译；含换行/占位空格的片段照原样保留；XML 实体 `&amp;` 等在匹配时还原），`lrelease` 出 `loomgrid_en_US.qm`；zh/en 两边 `unfinished` 均为 0。`tools/i18n_build.py` 增 EN_TS/EN_QM 的 lrelease 与 `--check`。
+- **巨型 QML 拆分（第二批，25 个 inline component）**：
+  - `qml_kit/StrategyStudio.qml` → `qml_kit/studio_parts/`（SButton / Card / FieldLabel）2918 → 2871 行；
+  - `pro/qml/ProfessionalWindow.qml` → `pro/qml/professional_parts/`（9 个：Caption/SmallText/Heading/SectionRule/FieldLabel/UnitText/Readout/ResultMetric/AnalysisTab）2302 → 2123；
+  - `pro_max/qml/strategy/StrategyManager.qml` → `strategy/manager_parts/`（Chevron/CommandButton/GroupCells）2849 → 2595；
+  - `pro_max/qml/Main.qml` → `main_parts/`（WorkButton/CommandDivider/HorizontalRule）2140 → 1974；
+  - `pro_max/qml/PreviewDialog.qml` → `preview_parts/`（WorkButton/SeparatorLine/PanelTab）2360 → 2200；
+  - `pro_max/qml/PreviewChart.qml` → `preview_chart_parts/`（ChartButton/ChartDivider/DetailTab）1910 → 1771；
+  - `pro/qml/FileListPanel.qml` → `filelist_parts/`（FileGlyph/TableCell/ColumnGrip）1693 → 1543。
+  合计移出约 **1095 行**；新 parts 文件里的相对目录 import 自动改了一层（`motion` / `strategy`）。
+- **拆分后 i18n 重建**：`i18n_build.py` → zh_CN 2542 条消息 / 67 文件、en_US 2533 条译文；两 .qm 重生成，unfinished 0。
+- 测试更新：`test_ui_polish_v06` 的 WorkButton 断言改指 `main_parts/WorkButton.qml`；`test_promax_ui7` 的 pressShift 文件列表同改。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨 · 第三轮：i18n 全量 / ProfessionalWindow 拆分 / 离屏崩溃根治 — 2026-12-31
+
+- **i18n 全量**：剩余 2960 + 61 + 2 条 QML 中文字面量全部包成 `qsTr(...)`（只跳过 `pro_max/qml/FilePanel.qml` 的 1 条对象键 `"字节": 1`）——`tools/i18n_scan.py`：3152 条 → 已包 **3151（100.0%）**。`tools/i18n_build.py` 重建 `translations/loomgrid_zh_CN.ts`（**2532 条消息 / 66 文件**）与 `loomgrid_zh_CN.qm`；新增 `translations/loomgrid_en_US.ts` 英文骨架（2531 条 unfinished，待译）。
+- **巨型 QML 拆分**：`pro_max/qml/ProfessionalWindow.qml` 的 5 个 inline component 抽成 `professional_parts/{ToolAction,NumericField,ParameterGroup,StrategyNotice,MethodPanel}.qml`，统一 `property var host` 承接原 `win.` 引用，70 个调用点补 `host: win`；ProfessionalWindow **5602 → 5277 行（−325）**，离屏加载 `isError False / created True`（950×560）。
+- **离屏 Qt access violation 根治**：定位为 Python 循环 GC 在 Qt 的 C++ 调用栈（`processEvents`）里回收 PySide 包装对象 → 完整套件偶发 0xC0000005。`tests/conftest.py`：会话期 `gc.disable()` + autouse fixture 在每条测试边界 `gc.collect(0)`、每 100 条一次 full `gc.collect()`；并补 `QT_QUICK_CONTROLS_STYLE=Basic`（与 app.py 一致——preview 测试改子进程隔离后主进程没人设它）。实测 **1732 passed / 95.4s**（与之前 95s 持平）。
+- 测试修正：`test_round8_leftovers` 的 `text: "跟随设计系统"` 断言改为 `qsTr("跟随设计系统")`（全量 qsTr 化后文案在 qsTr 里）。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨 · 第二轮：边界清理 — 2026-12-31
+
+- **覆盖补测**（并入 `tests/test_app_services.py` 的 bundle，子进程执行）：`pro/bridge/preview_services.py` 0% → 88%、`pro_max/imaging/render_worker.py` 0% → 96%、`services/pipeline/headless.py` 10.3% → 97%。11 个补测：`from_environment` / `LOOMGRID_CONFIG_FACTORY` / 假 QDialog 走 `manage_strategies`·`choose_professional`·`professional_window`；`render_worker_count` / `RenderWorkerSpec` / `_init_render_worker` / `_acquire_figure` 复用 / `_process_render_in_subprocess` 成功（PNG 魔数）与 OOM·ValueError·未初始化·形状异常；headless 全流程 / 失败进 failed / highlight_flags / 给定 mappings 与 settings / 报告生成失败 / make_report=False。
+- **i18n 产物**：新增 `tools/i18n_build.py`（pyside6-lupdate → 填 zh_CN identity → pyside6-lrelease）生成 `translations/loomgrid_zh_CN.ts`（116 条消息）与 `loomgrid_zh_CN.qm`（10,386 B）；`lgui/i18n.py::install_translator` 接入 `pro/app.py` 与 `pro_max/app.py`（没有 .qm 自动退回 qsTr 源文）；qml_kit 的 3 条无障碍文案（处理中/滑块/数值）也 qsTr 化。
+- **无障碍 / 键盘**：新增 `tools/qml_a11y_scan.py`（盘点：470 交互控件 / 80 Accessible.name / 23 focusPolicy / 27 Keys / 38 Shortcut）与 `docs/KEYBOARD-A11Y.md`（约定 + 快捷键清单 + Tab 顺序说明）；`SolutionWizard.qml` 加 Escape Shortcut（弹层打开时交给 Popup 自己关，busy 不打断）。
+- **离屏 Qt 稳定性**：`tests/test_professional_qml.py` 也改子进程隔离（原参数化 2 例合为 1 个子进程用例）；第二轮 11 条补测并入 `test_app_services.py`（子进程调用）、不新增测试项；全量测试项 1733 → 1732。**未根治**：完整套件里 `window.deleteLater(); app.processEvents()`（如 `test_promax_ui5.py:1326`）仍偶发 0xC0000005，属 conftest 已记录的既有问题（本轮同一状态放过 1732 passed 两次、也崩过）。
+
+---
+
+## 未发布（工作树）— 全仓深度打磨（懒加载 / 静默异常 / 覆盖 / 无障碍 / i18n / tests lint）— 2026-12-31
+
+- **QML 懒加载**：`pro_max/qml/Main.qml` 不再启动即实例化 `SolutionWizard`（`visible:false` 的 ApplicationWindow）；改 `Loader` + `openSolutionWizard()`，首次点「储能分析 → 一键方案…」才设 source + active（QUrl('') 是 JS 真值，用 `source.toString() === ""` 判空）。删掉 `import "solution"`。perf 3 次中位：2.246→2.241s（噪声内持平）、RSS 273.7→269.9 MB（−3.8MB）；离屏探针证实启动时 active=False/item=None，点击后 item 正常、visible=True。
+- **性能基线**：`tools/perf_pro_max.py` 子进程补 `solution` 上下文（之前缺它，Main.qml 加载期刷 `ReferenceError: solution is not defined` 污染测量）。3 次中位：ultra 0.891s/150.2MB、promax 2.241s/269.9MB；JSON 存 `loomgrid-audit/perf_*.json`。
+- **静默异常审计**：新增 `tools/audit_silent_except.py`（AST 找 pass-only except；`--check N` 超限退出 1）。修 21 处关键路径为日志：专业桥 open / apply_pv_match / 仿真配置、主桥工具回落动作 / 关闭预览、`app_services` 诊断缓存失效、solution 管线 docx / html / 版本 / 台账、pro runner 映射超时 / 资源计划 / 快速模式偏好、两个 app.py 的启动项、主题 setter、`mute_warning` 写配置。总数 134 → 113（余下为解析回退 / 清理 best-effort）；回归测试锁 113 上限。
+- **覆盖盲区补测**：并入 `tests/test_app_services.py::test_bridge_coverage_bundle`（7 个补测）—— `pro_max/bridge/analysis_bridge.py` 0% → 95%、`professional_link.py` 32.6% → 46%（`_variant` 各类型 / diagnose / sweepCapacity / generateReport / 失败与 busy / `_plot_options_dict` / `_indices`）。全量覆盖率快照见 `loomgrid-audit/cov.json`（208 文件、带 --cov 148.8s）。
+- **无障碍**：qml_kit 8 个组件加 `Accessible.name`（LgButton / LgTextField / LgCheck / LgRadio / LgCombo / LgSlider / LgSpin / LgMenuItem）；LgButton 名称去 `&` 助记符 + busy 描述 + `Accessible.onPressAction`；LgCheck / LgRadio 同步 checkable / checked；离屏探针读到 8 个组件名称与勾选态。
+- **i18n 基础**：新增 `tools/i18n_scan.py` 盘点 QML 中文硬编码（3152 条 / 143 文件，已包 qsTr 0 条）；`SolutionWizard.qml` 125 条全部 `qsTr(...)` 化（覆盖 4.0%），加载 / 测试仍过；其余未翻译。
+- **tests lint**：`ruff check tests --fix` 修 68 条（F401/F541/E401）；剩 144 条（E402×106、E741×27、E731×8、F841×2、F401×1）；E402/E741/E731 属测试写法加 `[tool.ruff.lint.per-file-ignores] "tests/*"`，另手工修 3 条（`test_promax_ui6` noqa、`test_v041_fixes` 未用 n_days、`verify_e2e` 未用 want）；`.github/workflows/ci.yml` ruff 行加 `tests`。全量 `ruff check … tests` 通过。
+- **文档**：`pro_max/README.md` 的 bridge 清单改回 10 个 `.py`（补 solution_bridge）并写全 2.0 槽位 / 属性、测试数 13+13；`doc_numbers --check` 一致。
+- 回归：并入 `tests/test_architecture_contracts.py::test_repo_polish_regressions`（7 条断言：静默异常上限 113、关键路径日志 token、Main.qml 懒加载 token、qml_kit Accessible、i18n 扫描、tests ruff、perf 上下文）。
+- **离屏 Qt 稳定性**：`tests/test_preview_qml.py` 的 QML 加载改独立子进程（与 `test_main_window_qml.py` 同法）；实测在完整套件里 `deleteLater()+processEvents()` 偶发 access violation（0xC0000005），同类在 `test_professional_qml.py:208` 复现，与本轮 Accessible 改动无关（撤回后仍崩），向已有文件加 1 条空测试不崩、新增测试项后易触发 → 新断言全部折成 2 条 bundle，测试项 1731 → 1733（第二轮结构调整为 1732）。
+---
+
+## 未发布（工作树）— 全仓小修 · 日期解析告警 — 2026-12-31
+
+- `core/ingest.py`（`_parse_dates` 兜底）与 `pro_max/plot/ultra_ingest.py::_to_dt` 在未指定格式时 `pd.to_datetime(series)` 会退回逐元素 dateutil 并刷 `UserWarning: Could not infer format`；改为 `format="mixed"`（pandas 3.0 原生支持）——告警消失，解析结果一致（test_conventions / core_ingest / ultra_legacy / data_format_matrix 57 passed）。
+
+---
+
+---
+
+## 未发布（工作树）— 一键方案 2.0 · 14 项功能补全 — 2026-12-31
+
+> Pro Max「一键方案」业务线（`pro_max/solution/` + `solution_bridge.py` + `SolutionWizard.qml`），Pro 不含。
+
+**P0 可信**
+- `finance_model.py`：现金流/NPV/IRR/静态与动态回收期/LCOS/ROI（年限 5–20，默认 10 与省模型一致；10 年后保持率按第 10 年持平）；`normalize_params/apply_model_overrides` 可改折现率/运维费率/年限/残值率/EPC 单价/DOD/效率/运行天数/需量电价/电价系数；xlsx 加「现金流」sheet、PPT 加「2.7 财务指标与现金流」与现金流图。
+- `reconcile.py`：电费单 vs 负荷 对账（年电量、最大需量、分时占比）+ 负荷质量（缺点/负功率点/反送）；PPT「1.11 数据校核」+ xlsx「数据校核」。
+- `sensitivity.py`：4 因素单因素（电价±20%、EPC±15%、天数±10%、需量±20%）+ 三情景（保守/基准/乐观）+ Tornado 图；PPT「2.8」+ xlsx「敏感性」。
+- `province/generic.py`：无省 xlsx 模板时按 `services.tou` 33 省分时政策推导通用模型（分钟加权充/放价、等效循环封顶 2.0/日、运行 300 天）；福建模板优先。
+**P1 商务与工程**
+- `business.py`：业主自投 / EMC 分享 / 融资租赁 三模式（业主与投资方各自的投入、首年、回本、IRR、NPV）；xlsx「商务模式」+ PPT「2.9」。
+- `boq.py`：按 EPC 拆分的 8 项工程量清单（概算）+ `{项目}_工程量清单.xlsx`。
+- `checklist.py`：变压器容量/场地面积/防火间距/反送/开关余量/接地电阻 6 项自动校核 + 4 项人工确认；PPT「2.10」+ xlsx「接入校核」。
+- `versions.py`：每次生成自动存版本快照（`版本/时间_项目.json`），桥可列版本并对最近两版做差异表（QML「版本对比…」）。
+- `demand_sim.py`：用真实 15 分钟负荷做规则化需量控制仿真（谷段充、超线放），验证「每月削 X kW」可达性（样例 5 台：11 月达 300、2 月 256 → 未完全达标）；xlsx「需量仿真」+ PPT「2.10」。
+**P2 运营与引导**
+- `tracking.py`：投后跟踪（基线 bill vs 实际 bill vs 预测，逐月偏差/达成率）；桥 `trackActual` + QML「投后跟踪…」。
+- `portfolio.py`：项目台账（生成时自动追加/按项目更新）+ 组合汇总；桥 `portfolio` + 向导底部台账摘要。
+- `docs.py`：Word《技术协议（模板）》+ 独立 HTML 方案报告（内嵌样式/图表）；+ `onboarding.py`：术语表 14 条、上手 5 步、收资清单模板 xlsx、示例数据（联星夹具）；桥 + QML「帮助 / 术语 / 收资模板…」。
+- 桥：`analyzeFull(bill, load, province, outDir, shaveKw, params, site)`、`params/site` 属性、`glossary/tips/sampleFiles/writeCollectTemplate/versionList/diffVersions/compareLatestVersions/trackActual/portfolio`；QML：假设与接入条件弹层、帮助弹层、版本对比弹层、投后跟弹层、结果栏「打开清单/协议/报告」。
+- 测试：新增 `tests/test_solution_v2.py`（13 条）+ 旧 solution 页数改 35；全量 **1731 passed / 57 subtests**；mypy / ruff / doc_numbers / e2e_promax 全过。
+
+---
+
+---
+
+## 未发布（工作树）— 充放策略生成器 · 深度打磨 — 2026-12-31
+
+> Pro / Pro Max 共用同一份 `services/strategy_studio` + `lgui/strategy_studio_bridge.py` + `qml_kit/StrategyStudio*.qml`。
+
+- **重叠判定改扫描线**：`periods.detect_overlap/validate_periods` 原来只比较排序后的相邻两段，嵌套/多重叠会漏标第三行；现在按「当前最远右端点」扫，全部标出并逐对给出重叠信息。
+- **MILP 最优解量化对齐逐分钟电价**：`optimize_schedule` 槽内部分功率改为挑「充电最便宜 / 放电最贵」的分钟（同价取靠前）；合并时段时「状态或电价类型变化」即拆段——结果 `price_type` 覆盖回分钟级后与求解时的电价版图完全一致。多省探针里 `profit − lpRevenue` 偏差从最多 ±3 元/日 收到 ≤0.15 元/日。
+- **不等充放功率不再失真**：`optimal_dispatch_lp` 新增可选 `pmax_charge` / `pmax_discharge`（默认仍为同一 `Pmax`，旧调用不变）；策略生成器传入真实充电/放电上限后，充 5kW/放 10kW 的电池不再出现「终点 SOC 50%→19%」的假闭环（现 50.02%，收益与 LP 差 0.01 元）。
+- **多日仿真截断告警**：`simulate` 原来只在第 0 天记 SOC 截断告警，后几天才截断时 `warnings` 为空（界面显示「SOC 截断 0 段」但截断电量>0）；现在任意一天都记，按分钟去重合并。
+- **桥：撤销/重做恢复 dirty 标志**（撤销回已保存状态不再显示「已修改」）；**addPeriod** 先找 60 分钟空档、没有回落到 30 分钟空档、全天排满明确报错（不再默默叠在 0 点）；**compareProvince** 按当前仿真天数计算（与弹层文案「按当前仿真天数」一致）。
+- **绘制画布 StrategyStudioChart.qml**：跨夜时段拖拽预览按 [start,1440]+[0,end] 两段画（此前画成 2px 宽）；跨夜块两端也可显示缩放光标（与 beginPress 的判定一致）；无时段时画布中央显示空态提示；`themeSig` 补齐全部用到的主题 token 便于换肤重绘；高亮/预览共用 `segmentsOf()`。
+- 第二轮补充：**边界样式数值归一**（`copy_boundary_style`：非数字/NaN 回落默认，线宽 0.5–12、透明度 0–1、填充宽度 1–200；show_fill 接受 "true" 字符串；空颜色回落默认），避免界面空串把 NaN 带进 QPainter；**桌面导出消毒后重名加 `(2)` 序号**（「A/B」与「A:B」不再互相覆盖）；**无 ratios 的省份**（西藏：有 5–10 月时段但无浮比）`estimate_year.hasPolicy=False`，缺月 `price_map_from_tou` 回落默认五段电价（与界面「按默认五段电价估算」文案一致）；**拖拽预览重叠高亮**（`dragOverlap()` → 预览变 danger 色并在标签加「· 重叠」）；修正边界样式弹层的说明文案。
+- 第三轮补充（审查）：**新建策略前未保存拦截**（`openNewPopup` 在 `st.dirty` 时提示「请先保存后再新建策略」，此前直接丢弃草稿）；**批量菜单文案随选择变化**（有勾选时「选中改为 X」，否则「全部改为 X」）；**上移/下移后清空勾选**（行下标已变）；**对比弹层给无效策略标「（无效）」红字**；**电池区补「重置」按钮**（接上原先未接线的 `resetBattery` 槽）；桥的名称类参数 None 安全（`_name_text()`：`saveBatteryPreset(None)` 不再存成名字 `None`，`createProvince/newStrategy/renameStrategy/copyStrategyTo` 同理）。
+- 测试 +11：嵌套重叠、非对齐价类边界的优化量化、不等充放功率、addPeriod 空档回落/排满报错、undo dirty、compare 天数、多日 warnings、边界样式归一、桌面导出重名、部分政策 hasPolicy、名称 None 安全；`test_strategy_studio.py` 42 条、四文件合计 56 条。全量 **1718 passed / 57 subtests**；mypy / ruff / doc_numbers / e2e_promax 全过。README 的 algorithms 行数同步（dispatch 750 / periods 227 / 合计 3,456 + 4,038）。
+
+---
+
+## 未发布（工作树）— Pro Max「一键方案」业务线 — 2026-12-31
+
+> Pro Max 独占，Pro 不含。
+
+- 新增 `pro_max/solution/`：电费单 PDF（书签=账单，35 张→12 月，主表号）/ 电费汇总 xlsx 回落；负荷 xlsx 识别（明细 / 通用长表 / 宽表）；省收益模型按标签解析（`templates/储能收益测算-福建.xlsx`）；候选枚举 + 推荐（需量削减目标可调）；月度/双月/24h 曲线；1211 母版 PPTX 填充（表号、运行策略随模型）；收益测算 xlsx；项目数据 JSON。
+- 新增 `pro_max/bridge/solution_bridge.py` 与 `pro_max/qml/solution/SolutionWizard.qml`；主窗「储能分析(&A) → 一键方案…」入口。
+- 测试 `tests/test_solution.py`（13 条）+ 夹具 `tests/fixtures/solution/{bill.pdf,load.xlsx,bill_summary.xlsx}`；`.gitignore` 放行省模型模板与夹具。
+- 动态页联动：p5 价差收益、p18 运行策略、p7–p12 表号随输入/模型变化；`项目数据.json` 记 `project_name` 与 `chosen`。
+- 全量回归：1707 passed / 57 subtests；mypy / ruff / doc_numbers / e2e_promax 全过。
+
 ---
 
 ## pro v0.9 Beta / pro max v0.9 Beta — 架构收敛 + 充放策略生成器融合 + 深度测试 — 2026-12-30

@@ -22,3 +22,7 @@ psutil
 jinja2
 pytest
 coverage
+# 一键方案（solution）测试所需：电费单 PDF 解析 / PPTX / DOCX
+pymupdf
+python-pptx
+python-docx

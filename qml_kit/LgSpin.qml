@@ -5,6 +5,8 @@ import QtQuick.Controls
 SpinBox {
     id: control
 
+    // 无障碍：读屏名称带上当前数值。
+    Accessible.name: qsTr("数值 ") + String(value)
     implicitHeight: theme.inputHeight
     font.pixelSize: theme.fControl
     editable: true

@@ -28,7 +28,7 @@ import pandas as pd  # noqa: E402
 
 from core.ingest import (  # noqa: E402
     _normalize_time_column_name, _parse_min, _parse_long_to_standard,
-    _smart_classify_columns, _to_dt, INVALID_MINUTES,
+    _smart_classify_columns, _to_dt,
 )
 
 PASS = FAIL = 0

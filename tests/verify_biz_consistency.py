@@ -33,7 +33,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import numpy as np  # noqa: E402
 
-from core.spaces import calc_capacity_for_days, calc_days_for_capacity  # noqa: E402
+from core.spaces import calc_capacity_for_days  # noqa: E402
 
 PASS = FAIL = 0
 

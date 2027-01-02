@@ -39,7 +39,7 @@ ApplicationWindow {
     // 由 Main.qml 在真正终止确认流程时清理 PreviewSession。
     signal completed(bool returnedToPreview)
 
-    title: "生成确认清单"
+    title: qsTr("生成确认清单")
 
     flags: Qt.Dialog
     modality: Qt.WindowModal
@@ -159,7 +159,7 @@ ApplicationWindow {
             return ""
 
         if (directoryEmpty)
-            return "请输入输出目录"
+            return qsTr("请输入输出目录")
 
         if (pathError.length > 0)
             return pathError
@@ -183,16 +183,16 @@ ApplicationWindow {
 
     readonly property string summaryText: {
         if (!initialized)
-            return "正在准备生成清单…"
+            return qsTr("正在准备生成清单…")
 
         if (api.checkedCount === 0)
-            return "至少勾选一张图表"
+            return qsTr("至少勾选一张图表")
 
-        return "将生成 "
+        return qsTr("将生成 ")
                + api.checkedCount
-               + " 张图表，其中 "
+               + qsTr(" 张图表，其中 ")
                + customCheckedCount
-               + " 张使用自定义参数。"
+               + qsTr(" 张使用自定义参数。")
     }
 
     readonly property string issueSummary: {
@@ -200,23 +200,23 @@ ApplicationWindow {
 
         if (existingFileCount > 0) {
             parts.push(
-                "输出目录中已有 "
+                qsTr("输出目录中已有 ")
                 + existingFileCount
-                + " 个同名文件，继续生成将覆盖这些文件。"
+                + qsTr(" 个同名文件，继续生成将覆盖这些文件。")
             )
         }
 
         if (conflictRowCount > 0) {
             parts.push(
                 conflictRowCount
-                + " 行存在文件名冲突，请检查输出文件名。"
+                + qsTr(" 行存在文件名冲突，请检查输出文件名。")
             )
         }
 
         var result = parts.join("  ")
 
         if (api.onlyCustom && result.length > 0)
-            result = "当前可见行：" + result
+            result = qsTr("当前可见行：") + result
 
         return result
     }
@@ -453,7 +453,7 @@ ApplicationWindow {
             return
 
         if (api.markedCount === 0) {
-            say("提示", "请先选中要修改的行")
+            say(qsTr("提示"), qsTr("请先选中要修改的行"))
             return
         }
 
@@ -478,7 +478,7 @@ ApplicationWindow {
             return
 
         if (api.markedCount === 0) {
-            say("提示", "请先选中要重置的行")
+            say(qsTr("提示"), qsTr("请先选中要重置的行"))
             return
         }
 
@@ -941,10 +941,10 @@ ApplicationWindow {
 
                 Repeater {
                     model: [
-                        "字段映射",
-                        "曲线预览",
-                        "生成确认",
-                        "生成"
+                        qsTr("字段映射"),
+                        qsTr("曲线预览"),
+                        qsTr("生成确认"),
+                        qsTr("生成")
                     ]
 
                     delegate: Item {
@@ -1067,7 +1067,7 @@ ApplicationWindow {
                     spacing: 4
 
                     Text {
-                        text: "确认生成"
+                        text: qsTr("确认生成")
 
                         color: dlg.t.textPrimary
 
@@ -1107,11 +1107,11 @@ ApplicationWindow {
 
                         anchors.centerIn: parent
 
-                        text: "已勾选 "
+                        text: qsTr("已勾选 ")
                               + dlg.api.checkedCount
                               + " / "
                               + dlg.api.totalCount
-                              + " 张"
+                              + qsTr(" 张")
 
                         color: dlg.api.checkedCount > 0
                                ? dlg.t.accent
@@ -1166,7 +1166,7 @@ ApplicationWindow {
                     Text {
                         id: directoryLabel
 
-                        text: "输出目录："
+                        text: qsTr("输出目录：")
 
                         color: dlg.directoryProblem.length > 0
                                ? dlg.t.danger
@@ -1186,9 +1186,9 @@ ApplicationWindow {
 
                         enabled: dlg.initialized
 
-                        placeholderText: "请输入输出目录"
+                        placeholderText: qsTr("请输入输出目录")
 
-                        Accessible.name: "输出目录"
+                        Accessible.name: qsTr("输出目录")
 
                         background: Rectangle {
                             color: dlg.directoryProblem.length > 0
@@ -1229,7 +1229,7 @@ ApplicationWindow {
                     }
 
                     LgButton {
-                        text: "浏览"
+                        text: qsTr("浏览")
 
                         enabled: dlg.initialized
 
@@ -1245,7 +1245,7 @@ ApplicationWindow {
                     }
 
                     LgButton {
-                        text: "新建文件夹"
+                        text: qsTr("新建文件夹")
                         variant: "ghost"
 
                         enabled: dlg.initialized
@@ -1257,13 +1257,13 @@ ApplicationWindow {
 
                             dlg.api.setOutputDir(dirEdit.text)
 
-                            folderNameEdit.text = "子目录"
+                            folderNameEdit.text = qsTr("子目录")
                             folderNameDialog.open()
                         }
                     }
 
                     LgButton {
-                        text: "打开文件夹"
+                        text: qsTr("打开文件夹")
                         variant: "ghost"
 
                         enabled: dlg.initialized
@@ -1298,12 +1298,12 @@ ApplicationWindow {
                                 return dlg.directoryProblem
 
                             if (dlg.checkingDirectory)
-                                return "正在检查输出目录…"
+                                return qsTr("正在检查输出目录…")
 
                             if (dlg.api.classify)
-                                return "将按表号创建子文件夹"
+                                return qsTr("将按表号创建子文件夹")
 
-                            return "生成文件将保存到所选输出目录"
+                            return qsTr("生成文件将保存到所选输出目录")
                         }
 
                         color: dlg.directoryProblem.length > 0
@@ -1428,7 +1428,7 @@ ApplicationWindow {
                 }
 
                 LgButton {
-                    text: "查看文件"
+                    text: qsTr("查看文件")
                     variant: "ghost"
 
                     onClicked: {
@@ -1480,14 +1480,14 @@ ApplicationWindow {
                     host: root
                     visible: dlg.width >= 1010
 
-                    text: "生成勾选"
+                    text: qsTr("生成勾选")
 
                     color: dlg.t.textSecondary
                     font.weight: Font.DemiBold
                 }
 
                 LgButton {
-                    text: "全选"
+                    text: qsTr("全选")
                     variant: "ghost"
 
                     enabled: dlg.initialized
@@ -1495,14 +1495,14 @@ ApplicationWindow {
                              && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "勾选全部图表，包括过滤隐藏的行"
+                    ToolTip.text: qsTr("勾选全部图表，包括过滤隐藏的行")
                     ToolTip.delay: 500
 
                     onClicked: dlg.changeCheckRange("all")
                 }
 
                 LgButton {
-                    text: "全不选"
+                    text: qsTr("全不选")
                     variant: "ghost"
 
                     enabled: dlg.initialized
@@ -1510,14 +1510,14 @@ ApplicationWindow {
                              && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "取消全部生成勾选，包括过滤隐藏的行"
+                    ToolTip.text: qsTr("取消全部生成勾选，包括过滤隐藏的行")
                     ToolTip.delay: 500
 
                     onClicked: dlg.changeCheckRange("none")
                 }
 
                 LgButton {
-                    text: "反选"
+                    text: qsTr("反选")
                     variant: "ghost"
 
                     enabled: dlg.initialized
@@ -1525,7 +1525,7 @@ ApplicationWindow {
                              && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "反转全部图表的生成勾选"
+                    ToolTip.text: qsTr("反转全部图表的生成勾选")
                     ToolTip.delay: 500
 
                     onClicked: dlg.changeCheckRange("invert")
@@ -1541,46 +1541,46 @@ ApplicationWindow {
                     host: root
                     visible: dlg.width >= 1040
 
-                    text: "批量修改"
+                    text: qsTr("批量修改")
 
                     color: dlg.t.textSecondary
                     font.weight: Font.DemiBold
                 }
 
                 LgButton {
-                    text: "倍率…"
+                    text: qsTr("倍率…")
                     variant: "ghost"
 
                     enabled: dlg.initialized && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "修改已选中行的倍率"
+                    ToolTip.text: qsTr("修改已选中行的倍率")
                     ToolTip.delay: 500
 
                     onClicked: dlg.beginBatch("multiplier")
                 }
 
                 LgButton {
-                    text: "容量…"
+                    text: qsTr("容量…")
                     variant: "ghost"
 
                     enabled: dlg.initialized && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "修改已选中行的容量线"
+                    ToolTip.text: qsTr("修改已选中行的容量线")
                     ToolTip.delay: 500
 
                     onClicked: dlg.beginBatch("billing")
                 }
 
                 LgButton {
-                    text: "重置自定义"
+                    text: qsTr("重置自定义")
                     variant: "ghost"
 
                     enabled: dlg.initialized && !editor.invalid
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "清除已选中行的自定义倍率和容量"
+                    ToolTip.text: qsTr("清除已选中行的自定义倍率和容量")
                     ToolTip.delay: 500
 
                     onClicked: dlg.askReset()
@@ -1602,7 +1602,7 @@ ApplicationWindow {
                 LgCheck {
                     id: customFilter
 
-                    text: "仅显示自定义项"
+                    text: qsTr("仅显示自定义项")
 
                     checked: dlg.api.onlyCustom
 
@@ -1618,7 +1618,7 @@ ApplicationWindow {
                     palette.text: dlg.t.textPrimary
 
                     ToolTip.visible: hovered
-                    ToolTip.text: "只改变表格显示，不改变生成勾选"
+                    ToolTip.text: qsTr("只改变表格显示，不改变生成勾选")
                     ToolTip.delay: 500
 
                     onToggled: dlg.setCustomFilter(checked)
@@ -1674,14 +1674,14 @@ ApplicationWindow {
                         host: root
                         width: dlg.checkWidth
 
-                        text: "选择"
+                        text: qsTr("选择")
 
                         HoverHandler {
                             id: checkHeaderHover
                         }
 
                         ToolTip.visible: checkHeaderHover.hovered
-                        ToolTip.text: "勾选需要生成的图表"
+                        ToolTip.text: qsTr("勾选需要生成的图表")
                         ToolTip.delay: 400
                     }
 
@@ -1689,7 +1689,7 @@ ApplicationWindow {
                         host: root
                         width: dlg.assetWidth
 
-                        text: "表号"
+                        text: qsTr("表号")
 
                         horizontalAlignment: Text.AlignLeft
                         leftPadding: 10
@@ -1699,14 +1699,14 @@ ApplicationWindow {
                         host: root
                         width: dlg.monthWidth
 
-                        text: "月份"
+                        text: qsTr("月份")
                     }
 
                     HeaderCell {
                         host: root
                         width: dlg.multiplierWidth
 
-                        text: "倍率"
+                        text: qsTr("倍率")
 
                         horizontalAlignment: Text.AlignRight
                         rightPadding: 10
@@ -1716,7 +1716,7 @@ ApplicationWindow {
                         host: root
                         width: dlg.billingWidth
 
-                        text: "容量线"
+                        text: qsTr("容量线")
 
                         horizontalAlignment: Text.AlignRight
                         rightPadding: 10
@@ -1726,7 +1726,7 @@ ApplicationWindow {
                         host: root
                         width: dlg.pathWidth
 
-                        text: "文件名预览"
+                        text: qsTr("文件名预览")
 
                         horizontalAlignment: Text.AlignLeft
                         leftPadding: 10
@@ -1736,14 +1736,14 @@ ApplicationWindow {
                         host: root
                         width: dlg.highlightWidth
 
-                        text: "高亮"
+                        text: qsTr("高亮")
                     }
 
                     HeaderCell {
                         host: root
                         width: dlg.statusWidth
 
-                        text: "状态"
+                        text: qsTr("状态")
                     }
                 }
 
@@ -1899,10 +1899,10 @@ ApplicationWindow {
                         && editor.invalid
 
                     readonly property bool ordinaryStatus:
-                        statusText === "就绪"
-                        || statusText === "正常"
-                        || statusText === "自定义"
-                        || statusText === "未勾选"
+                        statusText === qsTr("就绪")
+                        || statusText === qsTr("正常")
+                        || statusText === qsTr("自定义")
+                        || statusText === qsTr("未勾选")
 
                     width: dlg.lineWidth
                     height: dlg.tableRowHeight
@@ -2022,11 +2022,11 @@ ApplicationWindow {
                                 focusPolicy: Qt.NoFocus
 
                                 Accessible.name:
-                                    "生成 " + rowItem.assetText
+                                    qsTr("生成 ") + rowItem.assetText
                                     + " " + rowItem.monthText
 
                                 ToolTip.visible: hovered
-                                ToolTip.text: "是否生成该图表"
+                                ToolTip.text: qsTr("是否生成该图表")
                                 ToolTip.delay: 500
 
                                 onToggled: {
@@ -2092,7 +2092,7 @@ ApplicationWindow {
                             valueText: rowItem.multText
                             custom: rowItem.customMult
 
-                            tip: "自定义倍率"
+                            tip: qsTr("自定义倍率")
 
                             invalid: rowItem.cellError
                                      && editor.editingField === "multiplier"
@@ -2108,7 +2108,7 @@ ApplicationWindow {
                             valueText: rowItem.billText
                             custom: rowItem.customBill
 
-                            tip: "自定义容量"
+                            tip: qsTr("自定义容量")
 
                             invalid: rowItem.cellError
                                      && editor.editingField === "billing"
@@ -2166,11 +2166,11 @@ ApplicationWindow {
                                 focusPolicy: Qt.NoFocus
 
                                 Accessible.name:
-                                    "高亮 " + rowItem.assetText
+                                    qsTr("高亮 ") + rowItem.assetText
                                     + " " + rowItem.monthText
 
                                 ToolTip.visible: hovered
-                                ToolTip.text: "切换该图表的高亮标记"
+                                ToolTip.text: qsTr("切换该图表的高亮标记")
                                 ToolTip.delay: 500
 
                                 onToggled: {
@@ -2239,17 +2239,17 @@ ApplicationWindow {
 
                                     text: {
                                         if (rowItem.cellError)
-                                            return "输入无效"
+                                            return qsTr("输入无效")
 
                                         if (rowItem.hasBackendStatus)
                                             return rowItem.statusText
 
                                         if (!rowItem.included)
-                                            return "未勾选"
+                                            return qsTr("未勾选")
 
                                         return rowItem.custom
-                                               ? "自定义"
-                                               : "就绪"
+                                               ? qsTr("自定义")
+                                               : qsTr("就绪")
                                     }
 
                                     color: {
@@ -2325,8 +2325,8 @@ ApplicationWindow {
                     Layout.alignment: Qt.AlignHCenter
 
                     text: dlg.api.onlyCustom
-                          ? "没有自定义倍率或容量的图表"
-                          : "没有可生成的图表"
+                          ? qsTr("没有自定义倍率或容量的图表")
+                          : qsTr("没有可生成的图表")
 
                     color: dlg.t.textSecondary
 
@@ -2340,7 +2340,7 @@ ApplicationWindow {
 
                     visible: dlg.api.onlyCustom
 
-                    text: "取消“仅显示自定义项”即可查看全部图表"
+                    text: qsTr("取消“仅显示自定义项”即可查看全部图表")
 
                     color: dlg.t.textTertiary
                 }
@@ -2362,6 +2362,7 @@ ApplicationWindow {
                 clip: true
 
                 LgTextField {
+                    Accessible.name: qsTr("编辑单元格")
                     id: editor
 
                     property bool editing: false
@@ -2420,15 +2421,15 @@ ApplicationWindow {
 
                     readonly property string errorText: {
                         if (badMultiplier)
-                            return "倍率必须在 0.01 到 10000000 之间"
+                            return qsTr("倍率必须在 0.01 到 10000000 之间")
 
                         if (badBilling)
-                            return "容量必须在 0 到 10000000 之间"
+                            return qsTr("容量必须在 0 到 10000000 之间")
 
                         if (rejected) {
                             return editingField === "multiplier"
-                                   ? "倍率输入无效，请检查后重新输入"
-                                   : "容量输入无效，请检查后重新输入"
+                                   ? qsTr("倍率输入无效，请检查后重新输入")
+                                   : qsTr("容量输入无效，请检查后重新输入")
                         }
 
                         return ""
@@ -2661,9 +2662,9 @@ ApplicationWindow {
                 spacing: 10
 
                 Text {
-                    text: "已勾选生成 "
+                    text: qsTr("已勾选生成 ")
                           + dlg.api.checkedCount
-                          + " 张"
+                          + qsTr(" 张")
 
                     color: dlg.api.checkedCount > 0
                            ? dlg.t.accent
@@ -2681,9 +2682,9 @@ ApplicationWindow {
                 }
 
                 Text {
-                    text: "已选中 "
+                    text: qsTr("已选中 ")
                           + dlg.api.markedCount
-                          + " 行"
+                          + qsTr(" 行")
 
                     color: dlg.api.markedCount > 0
                            ? dlg.t.textPrimary
@@ -2699,9 +2700,9 @@ ApplicationWindow {
                     host: root
                     visible: dlg.api.onlyCustom
 
-                    text: "· 仅显示自定义项，共 "
+                    text: qsTr("· 仅显示自定义项，共 ")
                           + table.count
-                          + " 行"
+                          + qsTr(" 行")
 
                     color: dlg.t.accent
                 }
@@ -2717,7 +2718,7 @@ ApplicationWindow {
 
                     visible: !editor.invalid && dlg.width >= 980
 
-                    text: "双击编辑倍率或容量 · Ctrl / Shift 多选 · 空格切换勾选"
+                    text: qsTr("双击编辑倍率或容量 · Ctrl / Shift 多选 · 空格切换勾选")
 
                     color: dlg.t.textTertiary
                 }
@@ -2728,7 +2729,7 @@ ApplicationWindow {
 
                     visible: editor.invalid
 
-                    text: editor.errorText + "，按 Esc 放弃修改"
+                    text: editor.errorText + qsTr("，按 Esc 放弃修改")
 
                     color: dlg.t.danger
                 }
@@ -2787,16 +2788,16 @@ ApplicationWindow {
                             return editor.errorText
 
                         if (dlg.api.checkedCount === 0)
-                            return "至少勾选一张图表"
+                            return qsTr("至少勾选一张图表")
 
                         if (dlg.directoryProblem.length > 0)
                             return dlg.directoryProblem
 
                         if (dlg.checkingDirectory)
-                            return "正在检查输出目录…"
+                            return qsTr("正在检查输出目录…")
 
                         if (dlg.api.onlyCustom)
-                            return "生成范围包含已勾选的隐藏行"
+                            return qsTr("生成范围包含已勾选的隐藏行")
 
                         return ""
                     }
@@ -2825,7 +2826,7 @@ ApplicationWindow {
                 }
 
                 LgButton {
-                    text: "返回预览窗口"
+                    text: qsTr("返回预览窗口")
                     variant: "ghost"
 
                     visible: !dlg.quickMode
@@ -2835,7 +2836,7 @@ ApplicationWindow {
                 }
 
                 LgButton {
-                    text: "取消"
+                    text: qsTr("取消")
                     variant: "secondary"
 
                     onClicked: dlg.cancelGeneration()
@@ -2851,7 +2852,7 @@ ApplicationWindow {
                 Text {
                     visible: dlg.initialized
 
-                    text: dlg.api.checkedCount + " 张"
+                    text: dlg.api.checkedCount + qsTr(" 张")
 
                     color: dlg.canGenerate
                            ? dlg.t.accent
@@ -2864,7 +2865,7 @@ ApplicationWindow {
                 LgButton {
                     id: generateButton
 
-                    text: "确定生成"
+                    text: qsTr("确定生成")
                     variant: "primary"
 
                     Layout.preferredHeight: dlg.t.primaryHeight
@@ -2873,13 +2874,13 @@ ApplicationWindow {
                     enabled: dlg.canGenerate
 
                     Accessible.description:
-                        "确定生成 " + dlg.api.checkedCount + " 张图表"
+                        qsTr("确定生成 ") + dlg.api.checkedCount + qsTr(" 张图表")
 
                     ToolTip.visible: hovered
 
-                    ToolTip.text: "确定生成 "
+                    ToolTip.text: qsTr("确定生成 ")
                                   + dlg.api.checkedCount
-                                  + " 张"
+                                  + qsTr(" 张")
 
                     ToolTip.delay: 400
 
@@ -2896,7 +2897,7 @@ ApplicationWindow {
     Native.FolderDialog {
         id: folderPicker
 
-        title: "选择目录"
+        title: qsTr("选择目录")
 
         onAccepted: {
             if (!dlg.initialized)
@@ -2913,725 +2914,61 @@ ApplicationWindow {
     // 通用提示
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    MessageDialog {
         id: messageDialog
-
-        width: Math.min(460, dlg.width - 80)
-
-        title: dlg.messageTitle
-
-        contentItem: ColumnLayout {
-            spacing: 18
-
-            Flickable {
-                Layout.fillWidth: true
-
-                Layout.preferredHeight: Math.min(
-                    messageBody.implicitHeight,
-                    dlg.height * 0.45
-                )
-
-                contentWidth: width
-                contentHeight: messageBody.implicitHeight
-
-                clip: true
-
-                boundsBehavior: Flickable.StopAtBounds
-
-                ScrollBar.vertical: ScrollBar {
-                    policy: ScrollBar.AsNeeded
-                }
-
-                Text {
-                    id: messageBody
-
-                    width: Math.max(1, parent.width - 12)
-
-                    text: dlg.messageText
-
-                    color: dlg.t.textPrimary
-
-                    font.pixelSize: dlg.t.fBody
-
-                    textFormat: Text.PlainText
-                    wrapMode: Text.Wrap
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "确定"
-                    variant: "primary"
-
-                    onClicked: messageDialog.close()
-                }
-            }
-        }
-
-        onClosed: {
-            // start() 失败时，在告知用户之后关闭空窗口。
-            if (dlg.token < 0
-                    && !dlg.initialized
-                    && dlg.visible) {
-                dlg.hide()
-                return
-            }
-
-            if (editor.editing && editor.invalid)
-                Qt.callLater(editor.refocus)
-        }
+        host: dlg
+        editor: editor
     }
 
     // ------------------------------------------------------------
     // 覆盖与文件名冲突明细
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    IssueDialog {
         id: issueDialog
-
-        width: Math.min(760, dlg.width - 80)
-
-        title: "查看文件"
-
-        property int locateRid: -1
-
-        contentItem: ColumnLayout {
-            spacing: 12
-
-            Text {
-                Layout.fillWidth: true
-
-                text: dlg.issueSummary
-
-                color: dlg.conflictRowCount > 0
-                       ? dlg.t.danger
-                       : dlg.t.warn
-
-                font.pixelSize: dlg.t.fBody
-
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            CaptionText {
-                host: root
-                Layout.fillWidth: true
-
-                text: dlg.api.onlyCustom
-                      ? "当前仅列出可见的已勾选行。取消过滤可查看全部文件状态。"
-                      : "点击文件可定位到确认清单中的对应行。"
-
-                color: dlg.t.textSecondary
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-
-                Layout.preferredHeight: Math.min(
-                    330,
-                    Math.max(96, dlg.height * 0.42)
-                )
-
-                color: dlg.t.surface
-
-                radius: dlg.t.radiusCtl
-
-                border.width: 1
-                border.color: dlg.t.border
-
-                clip: true
-
-                ListView {
-                    id: issueList
-
-                    anchors.fill: parent
-                    anchors.margins: 1
-
-                    model: dlg.fileIssues
-
-                    clip: true
-
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                    }
-
-                    delegate: Rectangle {
-                        id: issueRow
-
-                        required property var modelData
-
-                        width: Math.max(1, issueList.width - 12)
-                        height: 50
-
-                        color: issueMouse.containsMouse
-                               ? dlg.t.surfaceHover
-                               : dlg.t.surface
-
-                        MouseArea {
-                            id: issueMouse
-
-                            anchors.fill: parent
-
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: {
-                                issueDialog.locateRid =
-                                    issueRow.modelData.rid
-
-                                issueDialog.close()
-                            }
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-
-                            spacing: 12
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-
-                                spacing: 3
-
-                                BodyText {
-                                    host: root
-                                    Layout.fillWidth: true
-
-                                    text: issueRow.modelData.path
-
-                                    elide: Text.ElideMiddle
-
-                                    HoverHandler {
-                                        id: issuePathHover
-                                    }
-
-                                    ToolTip.visible: issuePathHover.hovered
-                                                     && truncated
-
-                                    ToolTip.text: text
-                                    ToolTip.delay: 400
-                                }
-
-                                CaptionText {
-                                    host: root
-                                    Layout.fillWidth: true
-
-                                    text: issueRow.modelData.asset
-                                          + " · "
-                                          + issueRow.modelData.month
-
-                                    color: dlg.t.textTertiary
-                                }
-                            }
-
-                            Text {
-                                Layout.maximumWidth: 150
-
-                                text: issueRow.modelData.status
-
-                                color: issueRow.modelData.conflict
-                                       ? dlg.t.danger
-                                       : dlg.t.warn
-
-                                font.pixelSize: dlg.t.fCaption
-                                font.weight: Font.DemiBold
-
-                                textFormat: Text.PlainText
-                                elide: Text.ElideRight
-                            }
-
-                            CaptionText {
-                                host: root
-                                text: "定位"
-
-                                color: dlg.t.accent
-                            }
-                        }
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-
-                            height: 1
-                            color: dlg.t.borderSubtle
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                spacing: 8
-
-                LgButton {
-                    text: "显示全部"
-                    variant: "ghost"
-
-                    visible: dlg.api.onlyCustom
-
-                    onClicked: {
-                        issueDialog.locateRid = -1
-                        issueDialog.close()
-
-                        dlg.setCustomFilter(false)
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "关闭"
-                    variant: "primary"
-
-                    onClicked: issueDialog.close()
-                }
-            }
-        }
-
-        onOpened: {
-            locateRid = -1
-            issueList.positionViewAtBeginning()
-        }
-
-        onClosed: {
-            if (locateRid >= 0 && dlg.initialized) {
-                var targetRid = locateRid
-
-                locateRid = -1
-
-                Qt.callLater(function() {
-                    if (dlg.initialized)
-                        dlg.locateIssue(targetRid)
-                })
-            }
-        }
+        host: dlg
     }
 
     // ------------------------------------------------------------
     // 批量设置倍率
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    MultDialog {
         id: multDialog
-
-        width: Math.min(410, dlg.width - 80)
-
-        title: "批量设置倍率"
-
-        function submit() {
-            // 离开 SpinBox，提交用户手工输入的数值。
-            multSpin.focus = false
-
-            var value = multSpin.value / 100
-
-            if (dlg.api.batch(
-                    "multiplier",
-                    value.toFixed(2))) {
-                close()
-                dlg.scheduleScan()
-            }
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 12
-
-            BodyText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "输入新的倍率值："
-            }
-
-            CaptionText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "将修改已选中的 "
-                      + dlg.api.markedCount
-                      + " 行，不改变生成勾选。"
-
-                color: dlg.t.textSecondary
-            }
-
-            // SpinBox 使用整数存储，乘以 100 保持批量倍率两位小数。
-            LgSpin {
-                id: multSpin
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: dlg.t.inputHeight
-
-                from: 1
-                to: 1000000000
-
-                stepSize: 100
-
-                editable: true
-
-                value: 100
-
-                font.pixelSize: dlg.t.fControl
-
-                validator: DoubleValidator {
-                    bottom: 0.01
-                    top: 10000000.0
-
-                    decimals: 2
-
-                    notation: DoubleValidator.StandardNotation
-
-                    locale: multSpin.locale.name
-                }
-
-                textFromValue: function(value, locale) {
-                    return Number(value / 100).toLocaleString(
-                        locale,
-                        "f",
-                        2
-                    )
-                }
-
-                valueFromText: function(text, locale) {
-                    var value = Number.fromLocaleString(
-                        locale,
-                        text
-                    )
-
-                    if (!Number.isFinite(value))
-                        return multSpin.value
-
-                    return Math.round(value * 100)
-                }
-            }
-
-            CaptionText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "范围：0.01 ～ 10000000.00"
-
-                color: dlg.t.textTertiary
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 6
-
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "取消"
-                    variant: "secondary"
-
-                    onClicked: multDialog.close()
-                }
-
-                LgButton {
-                    text: "确定"
-                    variant: "primary"
-
-                    enabled: dlg.initialized
-                             && dlg.api.markedCount > 0
-
-                    onClicked: multDialog.submit()
-                }
-            }
-        }
-
-        onOpened: multSpin.forceActiveFocus()
-
-        onClosed: {
-            if (dlg.initialized && !messageDialog.visible)
-                table.forceActiveFocus()
-        }
+        host: dlg
+        table: table
+        messageDialog: messageDialog
     }
 
     // ------------------------------------------------------------
     // 批量设置容量
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    BillDialog {
         id: billDialog
-
-        width: Math.min(430, dlg.width - 80)
-
-        title: "批量设置容量"
-
-        function submit() {
-            // 保留后端已有的容量解析、清除与合法性判断。
-            var result = dlg.api.batch(
-                "billing",
-                batchBillEdit.text
-            )
-
-            if (result === false)
-                return
-
-            close()
-            dlg.scheduleScan()
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 12
-
-            BodyText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "输入容量值（留空表示删除容量）："
-            }
-
-            CaptionText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "将修改已选中的 "
-                      + dlg.api.markedCount
-                      + " 行，不改变生成勾选。"
-
-                color: dlg.t.textSecondary
-            }
-
-            FormField {
-                host: root
-                id: batchBillEdit
-
-                Layout.fillWidth: true
-
-                placeholderText: "留空清除容量"
-
-                onAccepted: billDialog.submit()
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 6
-
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "取消"
-                    variant: "secondary"
-
-                    onClicked: billDialog.close()
-                }
-
-                LgButton {
-                    text: "确定"
-                    variant: "primary"
-
-                    enabled: dlg.initialized
-                             && dlg.api.markedCount > 0
-
-                    onClicked: billDialog.submit()
-                }
-            }
-        }
-
-        onOpened: {
-            batchBillEdit.forceActiveFocus()
-            batchBillEdit.selectAll()
-        }
-
-        onClosed: {
-            if (dlg.initialized && !messageDialog.visible)
-                table.forceActiveFocus()
-        }
+        host: dlg
+        table: table
+        messageDialog: messageDialog
     }
 
     // ------------------------------------------------------------
     // 重置自定义确认
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    ResetDialog {
         id: resetDialog
-
-        width: Math.min(440, dlg.width - 80)
-
-        title: "确认"
-
-        contentItem: ColumnLayout {
-            spacing: 14
-
-            Text {
-                Layout.fillWidth: true
-
-                text: "清除选中行的所有自定义倍率和容量？"
-
-                color: dlg.t.textPrimary
-
-                font.pixelSize: dlg.t.fBodyStrong
-                font.weight: Font.DemiBold
-
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            Text {
-                Layout.fillWidth: true
-
-                text: "本次将重置 "
-                      + dlg.api.markedCount
-                      + " 行。生成勾选和高亮标记不会因本操作改变。"
-
-                color: dlg.t.textSecondary
-
-                font.pixelSize: dlg.t.fBody
-
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "否"
-                    variant: "secondary"
-
-                    onClicked: resetDialog.close()
-                }
-
-                LgButton {
-                    text: "是"
-                    variant: "primary"
-
-                    enabled: dlg.initialized
-                             && dlg.api.markedCount > 0
-
-                    onClicked: {
-                        resetDialog.close()
-
-                        dlg.api.resetCustom()
-                        dlg.scheduleScan()
-                    }
-                }
-            }
-        }
-
-        onClosed: {
-            if (dlg.initialized && !messageDialog.visible)
-                table.forceActiveFocus()
-        }
+        host: dlg
+        table: table
+        messageDialog: messageDialog
     }
 
     // ------------------------------------------------------------
     // 新建文件夹
     // ------------------------------------------------------------
 
-    ConfirmPopup {
-        host: root
+    FolderNameDialog {
         id: folderNameDialog
-
-        width: Math.min(430, dlg.width - 80)
-
-        title: "新建文件夹"
-
-        function submit() {
-            if (folderNameEdit.text.length === 0) {
-                close()
-                return
-            }
-
-            if (dlg.api.createFolder(folderNameEdit.text)) {
-                dirEdit.text = dlg.api.outputDir
-
-                dlg.pathError = ""
-                dlg.modelPathError = ""
-
-                close()
-
-                dlg.refreshDirectoryNow()
-            }
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 14
-
-            BodyText {
-                host: root
-                Layout.fillWidth: true
-
-                text: "输入文件夹名称："
-            }
-
-            FormField {
-                host: root
-                id: folderNameEdit
-
-                Layout.fillWidth: true
-
-                text: "子目录"
-
-                placeholderText: "请输入文件夹名称"
-
-                onAccepted: folderNameDialog.submit()
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                LgButton {
-                    text: "取消"
-                    variant: "secondary"
-
-                    onClicked: folderNameDialog.close()
-                }
-
-                LgButton {
-                    text: "确定"
-                    variant: "primary"
-
-                    onClicked: folderNameDialog.submit()
-                }
-            }
-        }
-
-        onOpened: {
-            folderNameEdit.forceActiveFocus()
-            folderNameEdit.selectAll()
-        }
+        host: dlg
+        dirEdit: dirEdit
     }
 }

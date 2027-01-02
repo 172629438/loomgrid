@@ -82,10 +82,11 @@ def resample_load_data(
         endpoint=False,
     )
 
-    # 保留旧标签生成方式，不改成四舍五入。
+    # v3.2.31fix: 原式用 int((h-int(h))*60) 截断浮点，5 分钟分辨率出现 00:24/00:34。
+    # 改按整数分钟生成标签（与 _uniform_time_labels 对齐）。
     new_labels = [
-        f"{int(h):02d}:{int((h - int(h)) * 60):02d}"
-        for h in new_hours
+        f"{int(round(i * target_minutes)) // 60:02d}:{int(round(i * target_minutes)) % 60:02d}"
+        for i in range(n_target)
     ]
 
     if target_minutes > current_minutes:

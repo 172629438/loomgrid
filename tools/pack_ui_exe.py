@@ -41,6 +41,7 @@ TARGETS = {
             ('pro/qml', 'pro/qml'),
             ('qml_kit', 'qml_kit'),
             ('pro/resources', 'pro/resources'),
+            ('translations', 'translations'),   # v3.2.31fix: 冻结包 i18n（原漏打 → 永远回退中文）
             ('LICENSE', '.'),
         ],
         'icon': os.path.join(REPO, 'pro', 'resources', 'icon.ico'),
@@ -52,6 +53,10 @@ TARGETS = {
             ('pro_max/qml', 'pro_max/qml'),
             ('qml_kit', 'qml_kit'),
             ('pro_max/resources', 'pro_max/resources'),
+            ('translations', 'translations'),   # v3.2.31fix: 冻结包 i18n
+            # v3.2.31fix: 一键方案需要的 PPTX 母版与省级收益模型 xlsx（原漏打 → 冻结版报「母版不存在」）
+            ('pro_max/solution/proposal/assets', 'pro_max/solution/proposal/assets'),
+            ('pro_max/solution/province/templates', 'pro_max/solution/province/templates'),
             ('LICENSE', '.'),
         ],
         'icon': os.path.join(REPO, 'pro_max', 'resources', 'icon.ico'),

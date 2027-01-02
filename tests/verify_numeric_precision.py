@@ -24,7 +24,7 @@ import numpy as np  # noqa: E402
 
 import core.spaces as S  # noqa: E402
 from core.spaces import (  # noqa: E402
-    calc_capacity_for_days, calc_days_for_capacity, compute_segmented_spaces,
+    calc_capacity_for_days, compute_segmented_spaces,
 )
 
 PASS = FAIL = 0

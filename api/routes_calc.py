@@ -98,7 +98,13 @@ def _to_internal_segments(req: SpacesRequest):
                 raise ValueError(
                     f"segments[{i}].type 必须为 charge 或 discharge，收到 {s.type!r}")
             ptype = PeriodType.CHARGE if t == "charge" else PeriodType.DISCHARGE
-            out.append({"start": s.start, "end": s.end, "type": ptype,
+            # v3.2.31fix: start/end 必须落在 0..24 小时——越界端点会被 segment_weights 外推，
+            # 单日能量可被放大数倍（原无校验）。
+            start, end = float(s.start), float(s.end)
+            if not (np.isfinite(start) and np.isfinite(end)) or not (0.0 <= start <= 24.0 and 0.0 <= end <= 24.0):
+                raise ValueError(
+                    f"segments[{i}].start/end 必须在 0~24 小时之间，收到 {s.start}~{s.end}")
+            out.append({"start": start, "end": end, "type": ptype,
                         "label": s.label or f"{'充电' if ptype is PeriodType.CHARGE else '放电'}{i + 1}",
                         "sub_periods": []})
         return out
@@ -128,6 +134,22 @@ def _segment_output_type(seg_type) -> str:
         return "discharge"
     return "flat"
 
+
+def _direction_lists(ch, dis, segs):
+    """按 segment 类型把 compute_segmented_spaces 的平行列表拆成方向列表。
+
+    v3.2.31fix: 每段在非本方向那一侧是占位零；用「nansum!=0」过滤会把
+    「真实但全期为 0 的段」一并删掉，导致后续充放对错位。按 type 拆则不会。
+    """
+    charge_dir, discharge_dir = [], []
+    for i, seg in enumerate(segs):
+        t = seg.get("type") if isinstance(seg, dict) else getattr(seg, "type", None)
+        text = str(getattr(t, "value", t)).strip().lower()
+        if t in (PeriodType.CHARGE, PeriodType.CHARGE_LABEL) or text in ("charge", "充电", "充电(低谷)"):
+            charge_dir.append(np.asarray(ch[i], dtype=float))
+        elif t in (PeriodType.DISCHARGE, PeriodType.DISCHARGE_LABEL) or text in ("discharge", "放电", "放电(高峰)"):
+            discharge_dir.append(np.asarray(dis[i], dtype=float))
+    return charge_dir, discharge_dir
 
 def _valid_dod(value) -> bool:
     """dod_percent 必须满足 0 < dod <= 100（0/负数/>100/NaN 全部拒绝）。"""
@@ -271,6 +293,10 @@ def satisfied_days(req: SatisfiedDaysRequest):
     if not _valid_dod(req.dod_percent):
         return _err("CALC_INVALID_DOD", "dod_percent 必须满足 0 < dod_percent <= 100",
                     {"dod_percent": req.dod_percent})
+    # v3.2.31fix: 0/负容量不是「满足」——原实现让 0、-1 判为 satisfied_days=1 / 365 天。
+    if not (np.isfinite(req.capacity_kwh) and req.capacity_kwh > 0):
+        return _err("CALC_INVALID_CAPACITY", "capacity_kwh 必须 > 0 且为有限数",
+                    {"capacity_kwh": req.capacity_kwh})
     sp = SpacesRequest(session_id=req.session_id, group=req.group,
                        segments=req.segments, periods=req.periods,
                        billing=req.billing, mode=mode,
@@ -298,13 +324,10 @@ def satisfied_days(req: SatisfiedDaysRequest):
     if n_days == 0:
         return _err("CALC_NO_DATA", "没有可用的逐日数据")
 
-    # ⚠️ 必须先剔除占位零段（与 Fusion 的 `_get_relevant_segments_for_month`
-    # 里的 `_drop_zero_segments` 一致）：
-    # compute_segmented_spaces 返回的四个列表里，每个段在非本方向那一侧是占位零。
-    # 不过滤的话「同一对里 cv 和 dv 都 ≥ 容量」永远不成立（总有一侧是 0），
-    # 满足天数恒为 0——这正是实测到的那个 0。
-    ch_nz = [np.asarray(a, dtype=float) for a in ch if float(np.nansum(a)) != 0.0]
-    dis_nz = [np.asarray(a, dtype=float) for a in dis if float(np.nansum(a)) != 0.0]
+    # v3.2.31fix: 按 segment 类型取方向列表（保留「真实但全期为 0 的段」）。
+    # 原实现用 nansum!=0 反推占位零，真实零段被误删后充放对整体错位
+    # （full_load 容量 160→20、满足天数 1→0）。
+    ch_dir, dis_dir = _direction_lists(ch, dis, segs)
 
     dod = float(req.dod_percent)
     usable_cap = req.capacity_kwh * dod / 100.0
@@ -312,12 +335,12 @@ def satisfied_days(req: SatisfiedDaysRequest):
     # 口径①：与 Fusion 界面一致（DOD 折算 + 逐对；任一对充放都够就算这天满足）
     satisfied = 0
     # 按序号成对；缺一侧的对不存在（旧实现补 inf 把「没有放电段」当成满足）
-    n_pairs = min(len(ch_nz), len(dis_nz))
+    n_pairs = min(len(ch_dir), len(dis_dir))
     for d in range(n_days):
         day_ok = False
         for i in range(n_pairs):
-            cv = float(ch_nz[i][d]) if d < len(ch_nz[i]) else 0.0
-            dv = float(dis_nz[i][d]) if d < len(dis_nz[i]) else 0.0
+            cv = float(ch_dir[i][d]) if d < len(ch_dir[i]) else 0.0
+            dv = float(dis_dir[i][d]) if d < len(dis_dir[i]) else 0.0
             if cv >= usable_cap and dv >= usable_cap:
                 day_ok = True
                 break
@@ -326,9 +349,9 @@ def satisfied_days(req: SatisfiedDaysRequest):
 
     # 口径②：core 的 calc_days_for_capacity（不折算，各段当日相加后比安装容量）
     try:
-        charge_daily = (np.sum(np.vstack(ch_nz), axis=0) if ch_nz
+        charge_daily = (np.sum(np.vstack(ch_dir), axis=0) if ch_dir
                         else np.zeros(n_days, dtype=float))
-        discharge_daily = (np.sum(np.vstack(dis_nz), axis=0) if dis_nz
+        discharge_daily = (np.sum(np.vstack(dis_dir), axis=0) if dis_dir
                            else np.zeros(n_days, dtype=float))
         satisfied_core = int(calc_days_for_capacity(
             req.capacity_kwh, charge_daily, discharge_daily))
@@ -567,16 +590,14 @@ def capacity(req: CapacityCalcRequest):
         return _err("CALC_INVALID_SEGMENT", f"未知口径：{req.basis}",
                     {"allowed": [b.value for b in DemandBasis]})
 
-    # ⚠️ drop_zero_placeholders=True 必须传：
-    # compute_segmented_spaces 的四个平行列表里，每个段在非本方向那一侧是占位零，
-    # 不过滤的话 min_feasible 与 full_load 都恒为 0（v2.3.10 修的那个缺陷）。
-    series = daily_demand_series(ch, dis, basis, drop_zero_placeholders=True)
+    # v3.2.31fix: 用 segment 类型取方向列表（保留真实零段），不再用 nansum!=0 猜占位零。
+    ch_dir, dis_dir = _direction_lists(ch, dis, segs)
+    series = daily_demand_series(ch_dir, dis_dir, basis)
     if series.size == 0:
         return _err("CALC_NO_DATA", "没有可用的逐日需求数据")
 
-    summary = summarize_daily_demand(ch, dis, basis,
-                                     target_days=req.target_days,
-                                     drop_zero_placeholders=True)
+    summary = summarize_daily_demand(ch_dir, dis_dir, basis,
+                                     target_days=req.target_days)
     # 与 summarize_daily_demand 同一口径：目标不可满足（target_days 超可用天数或 <1）时为 0，
     # 不再回退 np.max(series)（那会和 note「无法满足」自相矛盾）。
     value = float(summary.get("value_kwh") or 0.0)

@@ -427,13 +427,13 @@ solve_bess_arbitrage = getattr(
 )
 
 # 如果算法包已包含对应数据模型，也保持类型身份一致。
-BESSParams = getattr(_dispatch, "BESSParams", BESSParams)
-DispatchInput = getattr(
+BESSParams = getattr(_dispatch, "BESSParams", BESSParams)  # type: ignore[misc]
+DispatchInput = getattr(  # type: ignore[misc]
     _dispatch,
     "DispatchInput",
     DispatchInput,
 )
-DispatchResult = getattr(
+DispatchResult = getattr(  # type: ignore[misc]
     _dispatch,
     "DispatchResult",
     DispatchResult,

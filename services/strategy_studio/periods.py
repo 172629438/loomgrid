@@ -167,8 +167,8 @@ def expand_overnight(periods: Sequence[Mapping[str, Any]]) -> list[Period]:
     return result
 
 
-def detect_overlap(periods: Sequence[Mapping[str, Any]]) -> list[int]:
-    """返回参与重叠的行下标（展开跨夜后按起点排序，end > 下一段 start 即冲突）。"""
+def _expanded_intervals(periods: Sequence[Mapping[str, Any]]) -> list[tuple[int, int, int]]:
+    """展开跨夜 → [(start, end, index)]，按 (start, end) 升序。"""
     indexed: list[tuple[int, int, int]] = []
     for index, p in enumerate(periods):
         start = int(p.get("start", 0))
@@ -181,11 +181,30 @@ def detect_overlap(periods: Sequence[Mapping[str, Any]]) -> list[int]:
         else:
             indexed.append((start, end, index))
     indexed.sort(key=lambda item: (item[0], item[1]))
+    return indexed
+
+
+def _overlap_pairs(periods: Sequence[Mapping[str, Any]]) -> list[tuple[tuple[int, int, int], tuple[int, int, int]]]:
+    """所有重叠区间对（扫描线：维护「当前最远右端点」的区间，不只比较相邻两段）。
+
+    嵌套/多重叠（A 跨住 B、C 两段）时，只比较相邻两段会漏掉 C；这里按最大 end 扫一遍。
+    """
+    pairs: list[tuple[tuple[int, int, int], tuple[int, int, int]]] = []
+    best: tuple[int, int, int] | None = None
+    for item in _expanded_intervals(periods):
+        if best is not None and item[0] < best[1]:
+            pairs.append((best, item))
+        if best is None or item[1] > best[1]:
+            best = item
+    return pairs
+
+
+def detect_overlap(periods: Sequence[Mapping[str, Any]]) -> list[int]:
+    """返回参与重叠的行下标（展开跨夜后扫描线；嵌套/多重叠的每一行都标出）。"""
     rows: set[int] = set()
-    for first, second in zip(indexed, indexed[1:]):
-        if first[1] > second[0]:
-            rows.add(first[2])
-            rows.add(second[2])
+    for first, second in _overlap_pairs(periods):
+        rows.add(first[2])
+        rows.add(second[2])
     return sorted(rows)
 
 
@@ -211,15 +230,22 @@ def validate_periods(periods: Sequence[Mapping[str, Any]]) -> list[str]:
         price_type = p.get("price_type", "flat")
         if price_type not in PRICE_TYPES:
             errors.append(f"第 {row} 行：电价类型无效（需为尖峰/峰/平/谷/深谷）")
-    expanded = sorted(expand_overnight(periods), key=lambda item: (item["start"], item["end"]))
-    for first, second in zip(expanded, expanded[1:]):
-        if first["end"] > second["start"]:
-            errors.append(
-                "时段重叠："
-                f"{minutes_to_text(first['start'])}-{minutes_to_text(first['end'])}"
-                " 与 "
-                f"{minutes_to_text(second['start'])}-{minutes_to_text(second['end'])}"
-            )
+    seen_pairs: set[tuple[int, int]] = set()
+    overlap_msgs: list[str] = []
+    for first, second in _overlap_pairs(periods):
+        key = (min(first[2], second[2]), max(first[2], second[2]))
+        if key in seen_pairs:
+            continue
+        seen_pairs.add(key)
+        overlap_msgs.append(
+            "时段重叠："
+            f"{minutes_to_text(first[0])}-{minutes_to_text(first[1])}"
+            " 与 "
+            f"{minutes_to_text(second[0])}-{minutes_to_text(second[1])}"
+        )
+        if len(overlap_msgs) >= 6:
+            break
+    errors.extend(overlap_msgs)
     return errors
 
 

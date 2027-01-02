@@ -88,7 +88,7 @@ Panel {
                 anchors.fill: parent
                 visible: previewList.count === 0
 
-                message: "此策略组尚未配置时段"
+                message: qsTr("此策略组尚未配置时段")
             }
         }
     }

@@ -396,19 +396,27 @@ class Runner(QThread):
         self.output_dir = settings.get('output_dir', self.output_dir) or self.output_dir
         self.classify_by_asset = settings.get('classify_by_asset', False)
         self.price_periods = settings.get('price_periods', {}) or {}
-        self.selected_indices = list(settings.get('selected_indices', []))
+        self.selected_indices = [int(idx) for idx in settings.get('selected_indices', [])]
         self._highlight_flags = settings.get(
             'highlight_flags', {i: True for i in self.selected_indices}) or {}
 
     def _apply_export_decision(self, decision):
         if 'indices' in decision:
-            self.selected_indices = list(decision.get('indices', self.selected_indices))
+            self.selected_indices = [int(idx) for idx in decision.get('indices', self.selected_indices)]
         if decision.get('multipliers'):
             for k, v in decision['multipliers'].items():
                 self.per_group_multiplier[int(k)] = v
-        if decision.get('billings'):
-            for k, v in decision['billings'].items():
-                self.per_group_billing[int(k)] = v
+        if 'billings' in decision:
+            # v3.2.31fix: 确认清单的容量是本次勾选图表的完整最终结果。只 update 会让
+            # 已清空的容量在生成时经 billing_dict 回退又冒出来（Pro 侧 apply_confirm_billings 已修）。
+            confirmed = {int(k): v for k, v in (decision.get('billings') or {}).items()}
+            for idx in self.selected_indices:
+                idx = int(idx)
+                if idx not in confirmed:
+                    self.per_group_billing.pop(idx, None)
+                    self.billing_dict.pop(idx, None)
+            for idx, billing in confirmed.items():
+                self.per_group_billing[idx] = dict(billing)
         if decision.get('highlight_flags'):
             self._highlight_flags = {int(k): v for k, v in decision['highlight_flags'].items()}
         if decision.get('output_dir'):

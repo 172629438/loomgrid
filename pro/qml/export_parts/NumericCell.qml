@@ -65,8 +65,8 @@ Item {
     ToolTip.visible: numberHover.hovered && !editor.editing
 
     ToolTip.text: numeric.custom
-                  ? numeric.tip + " · 双击编辑"
-                  : "双击编辑"
+                  ? numeric.tip + qsTr(" · 双击编辑")
+                  : qsTr("双击编辑")
 
     ToolTip.delay: 450
 }

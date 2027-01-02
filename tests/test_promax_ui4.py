@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import csv
 import importlib
-import math
 import threading
 
 import numpy as np
@@ -562,15 +561,20 @@ def test_soc_not_silently_replaced():
         model.daily_needs()
 
 
-def test_satisfied_days_legacy_direction():
+def test_satisfied_days_uses_usable_capacity_after_dod():
     model = make_model()
 
-    model.options.config_capacity = 105
+    # dod 默认 95：可用 = 110 × 0.95 = 104.5 → needs [100, 110] 中仅 100 满足。
+    model.options.config_capacity = 110
 
     actual, effective = model.calculate_days()
 
     assert actual == 1
     assert effective == 182
+
+    # 同容量把 dod 调到 50 → 可用 55 → 0 天满足（旧实现按装机直接比会报 1）。
+    model.options.dod = 50
+    assert model.calculate_days() == (0, 0)
 
 
 def test_unit_scale_ceil():

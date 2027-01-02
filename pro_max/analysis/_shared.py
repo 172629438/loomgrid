@@ -90,8 +90,8 @@ def period_kind(value, *, extended: bool = False) -> int:
     """0=其他，1=充电，2=放电。"""
     period_type = source("PeriodType")
 
-    charge = (period_type.CHARGE, period_type.CHARGE_LABEL)
-    discharge = (period_type.DISCHARGE, period_type.DISCHARGE_LABEL)
+    charge: tuple[str, ...] = (period_type.CHARGE, period_type.CHARGE_LABEL)
+    discharge: tuple[str, ...] = (period_type.DISCHARGE, period_type.DISCHARGE_LABEL)
 
     if extended:
         charge += ("charge", "valley", "充电")

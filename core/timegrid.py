@@ -247,6 +247,28 @@ def _parse_min(t) -> int:
             TIME_CACHE.put(key, (minutes, lbl))
             return minutes
 
+    # v3.2.31fix: 中文时段前缀（下午/晚上/凌晨…）——原落到 _TIME_HHMM_RE.search
+    # 把「下午8:00」读成 08:00。与 algorithms._common._to_hour 的中文分支同口径。
+    for _pre in ('凌晨', '早上', '上午', '中午', '下午', '晚上', '白天', '夜里'):
+        if key.startswith(_pre):
+            _rest = key[len(_pre):].strip()
+            _pm_m = re.match(
+                r'^(\d{1,2})(?:\s*[:时点]\s*(半|\d{1,2})?\s*分?)?$',
+                _rest,
+            )
+            if _pm_m:
+                _hh = int(_pm_m.group(1))
+                _tail = _pm_m.group(2)
+                _mm = 30 if _tail == '半' else int(_tail or 0)
+                if _pre in ('下午', '晚上') and _hh < 12:
+                    _hh += 12
+                if 0 <= _hh < 24 and 0 <= _mm < 60:
+                    minutes = _hh * 60 + _mm
+                    lbl = f"{_hh:02d}:{_mm:02d}"
+                    TIME_CACHE.put(key, (minutes, lbl))
+                    return minutes
+            break
+
     if re.fullmatch(r'\d{1,2}:\d{2}', key):
         parts = key.split(':')
         h, m = int(parts[0]), int(parts[1])

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import "../../qml_kit"
+import "professional_parts"
 
 Window {
     id: root
@@ -38,7 +39,7 @@ Window {
             || (s.mode === "A" && (s.chargeOptions || []).length === 0))
 
     readonly property string provinceText:
-        s.province ? String(s.province) : "未选择"
+        s.province ? String(s.province) : qsTr("未选择")
 
     readonly property string contextMonth:
         s.dailyMonth || ((s.months || []).length > 0 ? s.months[0] : "")
@@ -64,7 +65,7 @@ Window {
     visible: false
     color: theme.bg
 
-    title: "专业分析 - 模式" + s.mode
+    title: qsTr("专业分析 - 模式") + s.mode
 
     // Basic 控件统一继承当前工作区的明暗主题。
     palette.window: theme.surface
@@ -164,7 +165,7 @@ Window {
             return text
 
         if (/^[+-]?\d+(?:\.\d+)?$/.test(text))
-            return text + " 天"
+            return text + qsTr(" 天")
 
         return text
     }
@@ -297,13 +298,13 @@ Window {
                 calculationFailed = true
 
                 if (!calculationNotice)
-                    calculationNotice = "计算未完成，请检查参数后重试。"
+                    calculationNotice = qsTr("计算未完成，请检查参数后重试。")
             } else {
                 dirty = false
             }
         } catch (error) {
             calculationFailed = true
-            calculationNotice = "计算失败：" + String(error)
+            calculationNotice = qsTr("计算失败：") + String(error)
         } finally {
             calculationAction = ""
         }
@@ -322,194 +323,14 @@ Window {
     // 本窗口内的轻量视觉组件。
     // -----------------------------------------------------------------
 
-    component Caption: Text {
-        color: theme.textSecondary
-        font.pixelSize: theme.fBody
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component SmallText: Text {
-        color: theme.textSecondary
-        font.pixelSize: theme.fCaption
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component Heading: Text {
-        color: theme.textPrimary
-        font.pixelSize: theme.fSectionTitle
-        font.weight: Font.DemiBold
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component SectionRule: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
 
-        implicitHeight: 1
-        color: theme.borderSubtle
-    }
 
-    component FieldLabel: Caption {
-        Layout.preferredWidth: 88
-        Layout.minimumWidth: 88
-    }
 
-    component UnitText: Text {
-        Layout.preferredWidth: 36
-        Layout.minimumWidth: 36
 
-        color: theme.textSecondary
-        font.pixelSize: 13
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-    }
 
-    component Readout: TextInput {
-        id: readout
-
-        readOnly: true
-        selectByMouse: true
-        activeFocusOnTab: true
-
-        clip: true
-
-        color: theme.textPrimary
-        selectionColor: theme.selection
-        selectedTextColor: theme.textPrimary
-
-        font.pixelSize: theme.fBody
-
-        verticalAlignment: TextInput.AlignVCenter
-
-        Accessible.name: text
-
-        HoverHandler {
-            id: readoutHover
-        }
-
-        ToolTip.visible:
-            readoutHover.hovered && readout.contentWidth > readout.width
-
-        ToolTip.delay: 500
-        ToolTip.text: readout.text
-    }
-
-    component ResultMetric: ColumnLayout {
-        id: metric
-
-        required property string valueText
-        required property string unitText
-        required property string labelText
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.minimumWidth: 0
-
-        spacing: 2
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            spacing: 5
-
-            Readout {
-                Layout.preferredWidth: implicitWidth
-                Layout.minimumWidth: 0
-                Layout.maximumWidth: Math.max(
-                    0,
-                    metric.width - metricUnit.implicitWidth - 8
-                )
-
-                text: metric.valueText
-
-                font.pixelSize: 22
-                font.weight: Font.DemiBold
-
-                Accessible.name:
-                    metric.labelText + " " + text + " " + metric.unitText
-            }
-
-            Text {
-                id: metricUnit
-
-                Layout.alignment: Qt.AlignBottom
-                Layout.bottomMargin: 2
-
-                text: metric.unitText
-
-                color: theme.textSecondary
-                font.pixelSize: 13
-            }
-
-            Item {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-            }
-        }
-
-        SmallText {
-            Layout.fillWidth: true
-            text: metric.labelText
-        }
-    }
-
-    component AnalysisTab: TabButton {
-        id: tab
-
-        implicitHeight: theme.tabHeight
-
-        contentItem: Text {
-            text: tab.text
-
-            color: tab.checked ? theme.textPrimary : theme.textSecondary
-
-            font.pixelSize: theme.fControl
-            font.weight: tab.checked ? Font.DemiBold : Font.Normal
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-
-        background: Rectangle {
-            color: tab.down
-                   ? theme.surfacePressed
-                   : tab.hovered
-                     ? theme.surfaceHover
-                     : theme.transparent
-
-            radius: theme.radiusCtl
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-
-                width: Math.min(60, parent.width - 20)
-                height: 3
-
-                visible: tab.checked
-
-                radius: 1.5
-                color: theme.accent
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-
-                visible: tab.visualFocus
-
-                color: theme.transparent
-                radius: theme.radiusCtl
-
-                border.width: 1
-                border.color: theme.focus
-            }
-        }
-    }
 
     // -----------------------------------------------------------------
     // 主工作区。
@@ -535,7 +356,7 @@ Window {
                 spacing: 16
 
                 Text {
-                    text: "专业分析"
+                    text: qsTr("专业分析")
 
                     color: theme.textPrimary
                     font.pixelSize: theme.fPageTitle
@@ -558,7 +379,7 @@ Window {
                             + (root.contextMonth
                                ? " · " + root.contextMonth
                                : "")
-                          : "未选择资产"
+                          : qsTr("未选择资产")
 
                     color: theme.textPrimary
                     elide: Text.ElideMiddle
@@ -578,13 +399,13 @@ Window {
 
                         anchors.centerIn: parent
 
-                        text: "已启用模拟"
+                        text: qsTr("已启用模拟")
                         color: theme.info
                     }
                 }
 
                 Caption {
-                    text: "模式 " + root.s.mode
+                    text: qsTr("模式 ") + root.s.mode
 
                     color: theme.textPrimary
                     font.weight: Font.DemiBold
@@ -593,7 +414,7 @@ Window {
                 Caption {
                     Layout.maximumWidth: 180
 
-                    text: "地区：" + root.provinceText
+                    text: qsTr("地区：") + root.provinceText
                     elide: Text.ElideRight
                 }
             }
@@ -651,12 +472,12 @@ Window {
                     Layout.minimumWidth: 0
 
                     text: !root.hasData
-                          ? "未选择可分析的负荷数据"
+                          ? qsTr("未选择可分析的负荷数据")
                           : (root.simulated
-                             ? "当前模拟后有 "
-                             : "当前仅有 ")
+                             ? qsTr("当前模拟后有 ")
+                             : qsTr("当前仅有 "))
                             + root.s.availableDays
-                            + " 天负荷数据，容量分析结果仅供参考。"
+                            + qsTr(" 天负荷数据，容量分析结果仅供参考。")
 
                     color: theme.textPrimary
                     elide: Text.ElideRight
@@ -667,7 +488,7 @@ Window {
 
                     visible: root.hasData
 
-                    text: "查看说明"
+                    text: qsTr("查看说明")
                     color: dataHelpHover.hovered
                            ? theme.accentHover
                            : theme.accent
@@ -748,14 +569,14 @@ Window {
                             spacing: 8
 
                             Heading {
-                                text: "分析参数"
+                                text: qsTr("分析参数")
                             }
 
                             ProfessionalHelp {
                                 helpText:
-                                    "额定充放电功率用于限制光伏消纳及负荷放电功率。\n"
-                                    + "负荷负值通常表示光伏返送。启用“忽略负荷负值”后，"
-                                    + "空间计算将忽略负荷负值。"
+                                    qsTr("额定充放电功率用于限制光伏消纳及负荷放电功率。\n")
+                                    + qsTr("负荷负值通常表示光伏返送。启用“忽略负荷负值”后，")
+                                    + qsTr("空间计算将忽略负荷负值。")
                             }
 
                             Item {
@@ -781,7 +602,7 @@ Window {
                             spacing: 6
 
                             Caption {
-                                text: "额定充放电功率"
+                                text: qsTr("额定充放电功率")
                             }
 
                             RowLayout {
@@ -814,7 +635,7 @@ Window {
 
                             visible: root.s.mode === "C"
 
-                            text: "启用需量限制"
+                            text: qsTr("启用需量限制")
                             checked: root.s.needCapacity
 
                             onClicked: {
@@ -835,7 +656,7 @@ Window {
                         LgCheck {
                             Layout.fillWidth: true
 
-                            text: "忽略负荷负值"
+                            text: qsTr("忽略负荷负值")
 
                             enabled: root.s.mode !== "B"
                             checked: root.s.ignoreNegative
@@ -849,8 +670,8 @@ Window {
                             Layout.fillWidth: true
 
                             text: root.s.mode === "B"
-                                  ? "纯光伏消纳模式使用负荷负值识别光伏返送。"
-                                  : "负值通常表示光伏返送。"
+                                  ? qsTr("纯光伏消纳模式使用负荷负值识别光伏返送。")
+                                  : qsTr("负值通常表示光伏返送。")
 
                             wrapMode: Text.Wrap
                         }
@@ -867,14 +688,14 @@ Window {
                             spacing: 8
 
                             Heading {
-                                text: "充放时段"
+                                text: qsTr("充放时段")
                             }
 
                             ProfessionalHelp {
                                 helpText:
-                                    "模式 A 使用充放电时段及容量线。\n"
-                                    + "模式 B 仅使用光伏返送，无需充放策略和容量线。\n"
-                                    + "模式 C 使用光伏充电及策略放电时段。"
+                                    qsTr("模式 A 使用充放电时段及容量线。\n")
+                                    + qsTr("模式 B 仅使用光伏返送，无需充放策略和容量线。\n")
+                                    + qsTr("模式 C 使用光伏充电及策略放电时段。")
                             }
 
                             Item {
@@ -888,7 +709,7 @@ Window {
                             spacing: 8
 
                             FieldLabel {
-                                text: "地区"
+                                text: qsTr("地区")
                             }
 
                             Caption {
@@ -913,7 +734,7 @@ Window {
                             spacing: 8
 
                             FieldLabel {
-                                text: "策略"
+                                text: qsTr("策略")
                             }
 
                             Caption {
@@ -921,10 +742,10 @@ Window {
                                 Layout.minimumWidth: 0
 
                                 text: root.s.mode === "B"
-                                      ? "无需配置"
+                                      ? qsTr("无需配置")
                                       : root.s.mode === "C"
-                                        ? "策略放电时段"
-                                        : "充放电时段"
+                                        ? qsTr("策略放电时段")
+                                        : qsTr("充放电时段")
 
                                 horizontalAlignment: Text.AlignRight
                                 color: theme.textPrimary
@@ -938,8 +759,8 @@ Window {
                             visible: root.s.mode !== "B"
 
                             text: root.missingSegments
-                                  ? "缺少可选时段，请先检查地区及充放时段策略。"
-                                  : "使用当前地区的时段策略。需要调整时，请在时段策略管理中修改。"
+                                  ? qsTr("缺少可选时段，请先检查地区及充放时段策略。")
+                                  : qsTr("使用当前地区的时段策略。需要调整时，请在时段策略管理中修改。")
 
                             color: root.missingSegments
                                    ? theme.warn
@@ -959,15 +780,15 @@ Window {
                             spacing: 8
 
                             Heading {
-                                text: "系统参数"
+                                text: qsTr("系统参数")
                             }
 
                             ProfessionalHelp {
                                 helpText:
-                                    "DOD：放电深度（SOC 窗口），不是系统效率。\n"
-                                    + "系统效率：AC-AC 往返效率，含 PCS、线损和辅助能耗。\n"
-                                    + "本分析中的综合效率 RTE = DOD × 系统效率，"
-                                    + "由后端自动计算。"
+                                    qsTr("DOD：放电深度（SOC 窗口），不是系统效率。\n")
+                                    + qsTr("系统效率：AC-AC 往返效率，含 PCS、线损和辅助能耗。\n")
+                                    + qsTr("本分析中的综合效率 RTE = DOD × 系统效率，")
+                                    + qsTr("由后端自动计算。")
                             }
 
                             Item {
@@ -1005,7 +826,7 @@ Window {
                             spacing: 8
 
                             FieldLabel {
-                                text: "系统效率"
+                                text: qsTr("系统效率")
                             }
 
                             ProfessionalNumber {
@@ -1030,7 +851,7 @@ Window {
                             spacing: 8
 
                             Caption {
-                                text: "综合效率（RTE）"
+                                text: qsTr("综合效率（RTE）")
                             }
 
                             Readout {
@@ -1055,14 +876,14 @@ Window {
                             spacing: 8
 
                             Heading {
-                                text: "设备参数"
+                                text: qsTr("设备参数")
                             }
 
                             ProfessionalHelp {
                                 helpText:
-                                    "单柜功率用于折算系统总功率。\n"
-                                    + "单柜数量 = 配置容量 ÷ 单柜容量，向上取整。\n"
-                                    + "系统总容量及可搬电量以实际计算结果为准。"
+                                    qsTr("单柜功率用于折算系统总功率。\n")
+                                    + qsTr("单柜数量 = 配置容量 ÷ 单柜容量，向上取整。\n")
+                                    + qsTr("系统总容量及可搬电量以实际计算结果为准。")
                             }
 
                             Item {
@@ -1075,7 +896,7 @@ Window {
                             spacing: 8
 
                             FieldLabel {
-                                text: "单柜功率"
+                                text: qsTr("单柜功率")
                             }
 
                             ProfessionalNumber {
@@ -1103,7 +924,7 @@ Window {
                             spacing: 8
 
                             FieldLabel {
-                                text: "单柜容量"
+                                text: qsTr("单柜容量")
                             }
 
                             ProfessionalNumber {
@@ -1196,15 +1017,15 @@ Window {
                                     background: Item {}
 
                                     AnalysisTab {
-                                        text: "月度汇总"
+                                        text: qsTr("月度汇总")
                                     }
 
                                     AnalysisTab {
-                                        text: "每日详情"
+                                        text: qsTr("每日详情")
                                     }
 
                                     AnalysisTab {
-                                        text: "空间预览"
+                                        text: qsTr("空间预览")
                                     }
 
                                     onCurrentIndexChanged: {
@@ -1246,7 +1067,7 @@ Window {
                                             Layout.preferredHeight: 28
 
                                             Heading {
-                                                text: "月度充放电空间"
+                                                text: qsTr("月度充放电空间")
                                             }
 
                                             Item {
@@ -1254,7 +1075,7 @@ Window {
                                             }
 
                                             SmallText {
-                                                text: "单位：kWh"
+                                                text: qsTr("单位：kWh")
                                             }
                                         }
 
@@ -1282,10 +1103,11 @@ Window {
                                             spacing: 10
 
                                             Caption {
-                                                text: "选择月份"
+                                                text: qsTr("选择月份")
                                             }
 
                                             LgCombo {
+                                                Accessible.name: qsTr("选择月份")
                                                 Layout.preferredWidth: 148
                                                 Layout.preferredHeight: theme.controlHeight
 
@@ -1308,7 +1130,7 @@ Window {
                                             }
 
                                             SmallText {
-                                                text: "单位：kWh"
+                                                text: qsTr("单位：kWh")
                                             }
                                         }
 
@@ -1336,10 +1158,11 @@ Window {
                                             spacing: 10
 
                                             Caption {
-                                                text: "月份"
+                                                text: qsTr("月份")
                                             }
 
                                             LgCombo {
+                                                Accessible.name: qsTr("月份")
                                                 id: previewMonth
 
                                                 Layout.preferredWidth: 136
@@ -1357,10 +1180,11 @@ Window {
                                             }
 
                                             Caption {
-                                                text: "第几天"
+                                                text: qsTr("第几天")
                                             }
 
                                             LgSpin {
+                                                Accessible.name: qsTr("第几天")
                                                 id: previewDay
 
                                                 Layout.preferredWidth: 112
@@ -1380,7 +1204,7 @@ Window {
                                             }
 
                                             LgButton {
-                                                text: "重画"
+                                                text: qsTr("重画")
 
                                                 enabled: previewMonth.currentIndex >= 0
 
@@ -1389,10 +1213,10 @@ Window {
 
                                             ProfessionalHelp {
                                                 helpText:
-                                                    "绿色：充电空间。\n"
-                                                    + "红色：放电空间。\n"
-                                                    + "金色：光伏返送。\n"
-                                                    + "图示面积回积结果与日表逐项核验。"
+                                                    qsTr("绿色：充电空间。\n")
+                                                    + qsTr("红色：放电空间。\n")
+                                                    + qsTr("金色：光伏返送。\n")
+                                                    + qsTr("图示面积回积结果与日表逐项核验。")
                                             }
 
                                             Item {
@@ -1408,7 +1232,7 @@ Window {
                                             spacing: 14
 
                                             Caption {
-                                                text: "充电空间："
+                                                text: qsTr("充电空间：")
                                                       + (root.previewCharge.text || "—")
 
                                                 color: root.previewCharge.ok === false
@@ -1417,7 +1241,7 @@ Window {
                                             }
 
                                             Caption {
-                                                text: "放电空间："
+                                                text: qsTr("放电空间：")
                                                       + (root.previewDischarge.text || "—")
 
                                                 color: root.previewDischarge.ok === false
@@ -1426,7 +1250,7 @@ Window {
                                             }
 
                                             Caption {
-                                                text: "光伏返送（全天）："
+                                                text: qsTr("光伏返送（全天）：")
                                                       + Number(
                                                           root.pvImage.pvEnergy || 0
                                                         ).toFixed(1)
@@ -1483,8 +1307,8 @@ Window {
 
                                                 text: root.pvImage.error
                                                       || (previewImage.status === Image.Error
-                                                          ? "预览图加载失败，请重画。"
-                                                          : "选好月份后自动绘制")
+                                                          ? qsTr("预览图加载失败，请重画。")
+                                                          : qsTr("选好月份后自动绘制"))
 
                                                 color: root.pvImage.error
                                                        || previewImage.status === Image.Error
@@ -1509,7 +1333,7 @@ Window {
                                     Heading {
                                         Layout.fillWidth: true
 
-                                        text: "未选择可分析的负荷数据"
+                                        text: qsTr("未选择可分析的负荷数据")
 
                                         horizontalAlignment: Text.AlignHCenter
                                     }
@@ -1517,7 +1341,7 @@ Window {
                                     Caption {
                                         Layout.fillWidth: true
 
-                                        text: "请选择包含负荷数据的资产后重新进入专业分析。"
+                                        text: qsTr("请选择包含负荷数据的资产后重新进入专业分析。")
 
                                         horizontalAlignment: Text.AlignHCenter
                                         wrapMode: Text.Wrap
@@ -1575,19 +1399,19 @@ Window {
                                     spacing: 8
 
                                     Heading {
-                                        text: "储能容量规划"
+                                        text: qsTr("储能容量规划")
                                     }
 
                                     ProfessionalHelp {
                                         helpText:
-                                            "两充两放：所有实际段参与独立评估。\n"
-                                            + "一充一放：按所选充电段、放电段评估，"
-                                            + "也可合并全部同向段。\n\n"
-                                            + "保守：每个参与段的空间均须满足可用容量。\n"
-                                            + "宽松：至少一个完整充放循环满足即可。\n\n"
-                                            + "目标天数按全年 365 天基准折算："
-                                            + "目标天数 × 实际数据天数 ÷ 365，向下取整。\n"
-                                            + "可用容量 = 配置容量 × DOD × 系统效率。"
+                                            qsTr("两充两放：所有实际段参与独立评估。\n")
+                                            + qsTr("一充一放：按所选充电段、放电段评估，")
+                                            + qsTr("也可合并全部同向段。\n\n")
+                                            + qsTr("保守：每个参与段的空间均须满足可用容量。\n")
+                                            + qsTr("宽松：至少一个完整充放循环满足即可。\n\n")
+                                            + qsTr("目标天数按全年 365 天基准折算：")
+                                            + qsTr("目标天数 × 实际数据天数 ÷ 365，向下取整。\n")
+                                            + qsTr("可用容量 = 配置容量 × DOD × 系统效率。")
                                     }
 
                                     Item {
@@ -1613,12 +1437,12 @@ Window {
 
                                         text: root.calculating
                                               ? (root.calculationAction === "capacity"
-                                                 ? "正在计算配置容量…"
-                                                 : "正在计算满足天数…")
+                                                 ? qsTr("正在计算配置容量…")
+                                                 : qsTr("正在计算满足天数…"))
                                               : root.calculationNotice
                                                 ? root.calculationNotice
                                                 : root.dirty
-                                                  ? "参数已修改，结果需重新计算"
+                                                  ? qsTr("参数已修改，结果需重新计算")
                                                   : ""
 
                                         color: root.calculationFailed
@@ -1646,7 +1470,7 @@ Window {
 
                                     visible: root.missingSegments
 
-                                    text: "当前缺少可选充放时段，请检查时段策略后重新计算。"
+                                    text: qsTr("当前缺少可选充放时段，请检查时段策略后重新计算。")
 
                                     color: theme.warn
                                     wrapMode: Text.Wrap
@@ -1664,18 +1488,19 @@ Window {
                                     // 规划模式。
                                     Caption {
                                         Layout.preferredWidth: 72
-                                        text: "规划模式"
+                                        text: qsTr("规划模式")
                                     }
 
                                     LgCombo {
+                                        Accessible.name: qsTr("规划模式")
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
                                         Layout.preferredHeight: theme.controlHeight
 
                                         model: [
-                                            "两充两放（独立评估）",
-                                            "一充一放"
+                                            qsTr("两充两放（独立评估）"),
+                                            qsTr("一充一放")
                                         ]
 
                                         currentIndex: root.oneOne ? 1 : 0
@@ -1693,18 +1518,19 @@ Window {
                                     // 评估策略。
                                     Caption {
                                         Layout.preferredWidth: 72
-                                        text: "评估策略"
+                                        text: qsTr("评估策略")
                                     }
 
                                     LgCombo {
+                                        Accessible.name: qsTr("评估策略")
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
                                         Layout.preferredHeight: theme.controlHeight
 
                                         model: [
-                                            "保守 · 每段都要够",
-                                            "宽松 · 任一次够即可"
+                                            qsTr("保守 · 每段都要够"),
+                                            qsTr("宽松 · 任一次够即可")
                                         ]
 
                                         currentIndex:
@@ -1723,10 +1549,11 @@ Window {
                                     // 一充一放的独立选段。
                                     Caption {
                                         visible: root.oneOne
-                                        text: "充电段"
+                                        text: qsTr("充电段")
                                     }
 
                                     LgCombo {
+                                        Accessible.name: qsTr("充电段")
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1753,10 +1580,11 @@ Window {
 
                                     Caption {
                                         visible: root.oneOne
-                                        text: "放电段"
+                                        text: qsTr("放电段")
                                     }
 
                                     LgCombo {
+                                        Accessible.name: qsTr("放电段")
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 210
                                         Layout.minimumWidth: 150
@@ -1783,7 +1611,7 @@ Window {
 
                                     // 目标天数。
                                     Caption {
-                                        text: "目标天数"
+                                        text: qsTr("目标天数")
                                     }
 
                                     RowLayout {
@@ -1793,6 +1621,7 @@ Window {
                                         spacing: 8
 
                                         LgSpin {
+                                            Accessible.name: qsTr("目标天数")
                                             Layout.preferredWidth: 120
                                             Layout.minimumWidth: 100
                                             Layout.preferredHeight: theme.controlHeight
@@ -1813,7 +1642,7 @@ Window {
                                         }
 
                                         SmallText {
-                                            text: "天 / 年"
+                                            text: qsTr("天 / 年")
                                         }
 
                                         Item {
@@ -1828,10 +1657,10 @@ Window {
                                         Layout.minimumWidth: 0
 
                                         text: (root.simulated
-                                               ? "模拟后 "
-                                               : "实际 ")
+                                               ? qsTr("模拟后 ")
+                                               : qsTr("实际 "))
                                               + root.daysText(root.s.availableDays)
-                                              + "  ·  等效分析 "
+                                              + qsTr("  ·  等效分析 ")
                                               + root.daysText(root.s.effectiveDays)
 
                                         wrapMode: Text.Wrap
@@ -1839,7 +1668,7 @@ Window {
 
                                     // 配置容量。
                                     Caption {
-                                        text: "配置容量"
+                                        text: qsTr("配置容量")
                                     }
 
                                     RowLayout {
@@ -1878,7 +1707,7 @@ Window {
                                         spacing: 8
 
                                         LgButton {
-                                            text: "计算配置容量"
+                                            text: qsTr("计算配置容量")
 
                                             enabled: root.hasData
                                                      && !root.calculating
@@ -1896,7 +1725,7 @@ Window {
 
                                     // 满足天数与等效满足天数。
                                     Caption {
-                                        text: "满足天数"
+                                        text: qsTr("满足天数")
                                     }
 
                                     RowLayout {
@@ -1920,7 +1749,7 @@ Window {
                                             Layout.fillWidth: true
                                             Layout.minimumWidth: 0
 
-                                            text: "等效满足天数 "
+                                            text: qsTr("等效满足天数 ")
                                                   + root.daysText(
                                                       root.s.annualizedDays
                                                     )
@@ -1936,14 +1765,14 @@ Window {
                                         spacing: 8
 
                                         LgButton {
-                                            text: "计算满足天数"
+                                            text: qsTr("计算满足天数")
 
                                             enabled: root.hasData
                                                      && !root.calculating
                                                      && root.hasCapacity
 
                                             ToolTip.visible: hovered && !enabled
-                                            ToolTip.text: "配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」"
+                                            ToolTip.text: qsTr("配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」")
                                             ToolTip.delay: 350
 
                                             onClicked: {
@@ -1963,7 +1792,7 @@ Window {
 
                                         visible: root.hasData && !root.hasCapacity
 
-                                        text: "配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」。"
+                                        text: qsTr("配置容量为 0，无法计算满足天数；请先填写容量或点击「计算配置容量」。")
 
                                         color: theme.warn
                                         wrapMode: Text.Wrap
@@ -2003,7 +1832,7 @@ Window {
                                 spacing: 12
 
                                 Heading {
-                                    text: "推荐配置"
+                                    text: qsTr("推荐配置")
                                 }
 
                                 Item {
@@ -2019,9 +1848,9 @@ Window {
 
                                     text: "DOD "
                                           + root.percentText(root.s.dod)
-                                          + "  ·  系统效率 "
+                                          + qsTr("  ·  系统效率 ")
                                           + root.percentText(root.s.efficiency)
-                                          + "  ·  综合效率 "
+                                          + qsTr("  ·  综合效率 ")
                                           + root.displayValue(root.scaleData.rte)
 
                                     font.pixelSize: theme.fCaption
@@ -2040,20 +1869,20 @@ Window {
 
                                 ResultMetric {
                                     valueText: root.scaleSummary.count
-                                    unitText: "台"
-                                    labelText: "单柜数量"
+                                    unitText: qsTr("台")
+                                    labelText: qsTr("单柜数量")
                                 }
 
                                 ResultMetric {
                                     valueText: root.scaleSummary.power
                                     unitText: "kW"
-                                    labelText: "系统总功率"
+                                    labelText: qsTr("系统总功率")
                                 }
 
                                 ResultMetric {
                                     valueText: root.scaleSummary.capacity
                                     unitText: "kWh"
-                                    labelText: "系统总容量"
+                                    labelText: qsTr("系统总容量")
                                 }
                             }
 
@@ -2064,9 +1893,9 @@ Window {
                                 visible: root.scaleSummary.valid && root.hasData
 
                                 text: root.scaleSummary.extra
-                                      || ("单柜功率 "
+                                      || (qsTr("单柜功率 ")
                                           + root.displayValue(root.s.unitPower)
-                                          + " kW  ·  单柜容量 "
+                                          + qsTr(" kW  ·  单柜容量 ")
                                           + root.displayValue(root.s.unitCapacity)
                                           + " kWh")
 
@@ -2094,6 +1923,7 @@ Window {
                                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                                 TextArea {
+                                    Accessible.name: qsTr("测算摘要")
                                     width: summaryFallbackScroll.availableWidth
 
                                     padding: 0
@@ -2102,9 +1932,9 @@ Window {
                                     selectByMouse: true
 
                                     text: !root.hasData
-                                          ? "未选择可分析的负荷数据"
+                                          ? qsTr("未选择可分析的负荷数据")
                                           : root.scaleText
-                                            || "设置规划参数后计算配置容量。"
+                                            || qsTr("设置规划参数后计算配置容量。")
 
                                     textFormat: TextEdit.PlainText
                                     wrapMode: TextEdit.Wrap
@@ -2155,7 +1985,7 @@ Window {
                 spacing: 10
 
                 LgButton {
-                    text: "负荷模拟"
+                    text: qsTr("负荷模拟")
 
                     enabled: !root.calculating
 
@@ -2166,7 +1996,7 @@ Window {
                 }
 
                 LgButton {
-                    text: "光伏返送详情"
+                    text: qsTr("光伏返送详情")
 
                     enabled: !root.calculating
 
@@ -2197,7 +2027,7 @@ Window {
                 }
 
                 LgButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     onClicked: root.bridge.requestClose()
                 }
@@ -2237,15 +2067,15 @@ Window {
             spacing: 12
 
             Heading {
-                text: "数据覆盖与容量分析"
+                text: qsTr("数据覆盖与容量分析")
             }
 
             Caption {
                 Layout.fillWidth: true
 
-                text: "当前参与分析的数据为 "
+                text: qsTr("当前参与分析的数据为 ")
                       + root.daysText(root.s.availableDays)
-                      + "。当数据未覆盖完整年度时，部分季节、节假日或异常负荷可能没有被充分体现。"
+                      + qsTr("。当数据未覆盖完整年度时，部分季节、节假日或异常负荷可能没有被充分体现。")
 
                 wrapMode: Text.Wrap
             }
@@ -2253,8 +2083,8 @@ Window {
             Caption {
                 Layout.fillWidth: true
 
-                text: "目标天数按全年 365 天基准折算。等效分析天数为目标天数乘以实际数据天数，"
-                      + "再除以 365 并向下取整。"
+                text: qsTr("目标天数按全年 365 天基准折算。等效分析天数为目标天数乘以实际数据天数，")
+                      + qsTr("再除以 365 并向下取整。")
 
                 wrapMode: Text.Wrap
             }
@@ -2262,8 +2092,8 @@ Window {
             Caption {
                 Layout.fillWidth: true
 
-                text: "容量规划结果仅供参考。可通过负荷模拟补全缺失月份，"
-                      + "模拟数据不等同于实际采集数据。"
+                text: qsTr("容量规划结果仅供参考。可通过负荷模拟补全缺失月份，")
+                      + qsTr("模拟数据不等同于实际采集数据。")
 
                 wrapMode: Text.Wrap
             }
@@ -2276,7 +2106,7 @@ Window {
                 }
 
                 LgButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
                     onClicked: dataExplanation.close()
                 }
             }

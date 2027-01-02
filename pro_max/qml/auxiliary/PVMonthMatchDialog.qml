@@ -9,7 +9,7 @@ AuxiliaryWindow {
 
     dialogKind: "match"
 
-    title: "光伏数据月份匹配"
+    title: qsTr("光伏数据月份匹配")
 
     minimumWidth: 650
     minimumHeight: 420
@@ -110,7 +110,7 @@ AuxiliaryWindow {
         Label {
             Layout.fillWidth: true
 
-            text: "请匹配客供负荷月份与光伏发电量月份："
+            text: qsTr("请匹配客供负荷月份与光伏发电量月份：")
 
             color: theme.textPrimary
 
@@ -146,7 +146,7 @@ AuxiliaryWindow {
 
                         leftPadding: theme.sp1
 
-                        text: "客供负荷月份"
+                        text: qsTr("客供负荷月份")
 
                         color: theme.textPrimary
 
@@ -250,6 +250,7 @@ AuxiliaryWindow {
                                 spacing: theme.sp1
 
                                 LgCheck {
+                                    Accessible.name: qsTr("选择该月份")
                                     id: includeCheck
 
                                     implicitHeight: theme.controlHeight
@@ -322,7 +323,7 @@ AuxiliaryWindow {
                 Layout.preferredWidth: 32
                 Layout.alignment: Qt.AlignVCenter
 
-                text: "→\n匹\n配"
+                text: qsTr("→\n匹\n配")
 
                 color: theme.accent
 
@@ -352,7 +353,7 @@ AuxiliaryWindow {
 
                         leftPadding: theme.sp1
 
-                        text: "光伏发电量月份"
+                        text: qsTr("光伏发电量月份")
 
                         color: theme.textPrimary
 
@@ -370,7 +371,7 @@ AuxiliaryWindow {
                         leftPadding: theme.sp1
                         rightPadding: theme.sp1
 
-                        text: "为每个负荷月份选择对应的光伏月份:"
+                        text: qsTr("为每个负荷月份选择对应的光伏月份:")
 
                         color: theme.textSecondary
 
@@ -391,7 +392,7 @@ AuxiliaryWindow {
                     AuxiliaryWindow.ActionButton {
                         Layout.fillWidth: true
 
-                        text: "应用匹配"
+                        text: qsTr("应用匹配")
 
                         onClicked: {
                             root.loadRows = root.api.applyMatch(
@@ -518,7 +519,7 @@ AuxiliaryWindow {
             spacing: theme.sp2
 
             AuxiliaryWindow.ActionButton {
-                text: "自动匹配"
+                text: qsTr("自动匹配")
 
                 onClicked: {
                     root.loadRows = root.api.autoMatch()
@@ -532,7 +533,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
 
-                text: "确认"
+                text: qsTr("确认")
 
                 highlighted: true
 
@@ -544,7 +545,7 @@ AuxiliaryWindow {
             AuxiliaryWindow.ActionButton {
                 Layout.minimumWidth: 104
 
-                text: "取消"
+                text: qsTr("取消")
 
                 onClicked: root.cancelDialog()
             }

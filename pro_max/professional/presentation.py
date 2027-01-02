@@ -193,7 +193,7 @@ def daily_table(
         + ["strong"]
     )
 
-    table = {
+    table: dict[str, Any] = {
         "headers": headers,
         "kinds": kinds,
         "rows": [],
@@ -520,9 +520,10 @@ def economic_text(economics: dict[str, Any]) -> str:
     value = economics.get("payback_years")
 
     try:
+        number = float(value) if value is not None else float("nan")
         payback = (
-            f"{float(value):.2f}年"
-            if math.isfinite(float(value))
+            f"{number:.2f}年"
+            if math.isfinite(number)
             else "无法计算"
         )
     except (ValueError, TypeError):

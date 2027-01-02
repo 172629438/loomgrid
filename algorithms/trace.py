@@ -74,6 +74,51 @@ def _empty_breakdown(reported=None, *, status: str, message: str,
     }
 
 
+def _demand_breakdown(result: dict, grid_in: np.ndarray, base_in: np.ndarray,
+                      month_index, rate_num: float, demand_limit
+                      ) -> tuple[bool, float, float, str | None]:
+    """需量费拆解：返回 (demand_enabled, demand_cost, baseline_demand_cost, 错误信息)。"""
+    if "demand_enabled" in result:
+        demand_enabled = bool(result.get("demand_enabled"))
+    elif "demand_cost" in result:
+        demand_enabled = True
+    elif "peak_demands" in result:
+        demand_enabled = True
+    elif demand_limit is not None or month_index is not None:
+        demand_enabled = True
+    else:
+        demand_enabled = False
+    if not demand_enabled:
+        return demand_enabled, 0.0, 0.0, None
+    result_demand_cost = _finite_float(result.get("demand_cost"))
+    result_base_demand = _finite_float(result.get("baseline_demand_cost"))
+    if result_demand_cost is not None:
+        demand_cost = result_demand_cost
+        baseline_demand_cost = result_base_demand if result_base_demand is not None else 0.0
+    elif month_index is not None:
+        mi = list(month_index)
+        if len(mi) != grid_in.size:
+            return demand_enabled, 0.0, 0.0, "month_index 必须与调度数组等长"
+        months = list(dict.fromkeys(mi))
+        positions = {m: j for j, m in enumerate(months)}
+        groups: np.ndarray = np.asarray([positions[m] for m in mi], dtype=int)
+        peaks = np.zeros(len(months))
+        base_peaks = np.zeros(len(months))
+        np.maximum.at(peaks, groups, grid_in)
+        np.maximum.at(base_peaks, groups, base_in)
+        demand_cost = float(peaks.sum() * rate_num)
+        baseline_demand_cost = float(base_peaks.sum() * rate_num)
+    else:
+        peak_demands = result.get("peak_demands")
+        if isinstance(peak_demands, dict) and peak_demands:
+            demand_cost = float(rate_num * sum(float(v) for v in peak_demands.values()))
+            baseline_demand_cost = result_base_demand or 0.0
+        else:
+            demand_cost = float(grid_in.max() * rate_num)
+            baseline_demand_cost = float(base_in.max() * rate_num)
+    return demand_enabled, demand_cost, baseline_demand_cost, None
+
+
 def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float = 0.25,
                        demand_rate: float = 0.0, month_index=None,
                        demand_limit=None, revenue_basis: str | None = None) -> dict:
@@ -175,49 +220,13 @@ def dispatch_breakdown(result: dict, load_kw, buy_price, sell_price, dt: float =
     charge_cost = cost_without_discharge - baseline_energy_cost
     discharge_revenue = cost_without_discharge - energy_cost
 
-    if "demand_enabled" in result:
-        demand_enabled = bool(result.get("demand_enabled"))
-    elif "demand_cost" in result:
-        demand_enabled = True
-    elif "peak_demands" in result:
-        demand_enabled = True
-    elif demand_limit is not None or month_index is not None:
-        demand_enabled = True
-    else:
-        demand_enabled = False
-
-    demand_cost = 0.0
-    baseline_demand_cost = 0.0
-    if demand_enabled:
-        result_demand_cost = _finite_float(result.get("demand_cost"))
-        result_base_demand = _finite_float(result.get("baseline_demand_cost"))
-        if result_demand_cost is not None:
-            demand_cost = result_demand_cost
-            if result_base_demand is not None:
-                baseline_demand_cost = result_base_demand
-        elif month_index is not None:
-            mi = list(month_index)
-            if len(mi) != T:
-                return _empty_breakdown(reported, status="invalid_shape",
-                                        message="month_index 必须与调度数组等长",
-                                        revenue_basis=basis)
-            months = list(dict.fromkeys(mi))
-            positions = {m: j for j, m in enumerate(months)}
-            groups: np.ndarray = np.asarray([positions[m] for m in mi], dtype=int)
-            peaks = np.zeros(len(months))
-            base_peaks = np.zeros(len(months))
-            np.maximum.at(peaks, groups, grid_in)
-            np.maximum.at(base_peaks, groups, base_in)
-            demand_cost = float(peaks.sum() * rate_num)
-            baseline_demand_cost = float(base_peaks.sum() * rate_num)
-        else:
-            peak_demands = result.get("peak_demands")
-            if isinstance(peak_demands, dict) and peak_demands:
-                demand_cost = float(rate_num * sum(float(v) for v in peak_demands.values()))
-                baseline_demand_cost = result_base_demand or 0.0
-            else:
-                demand_cost = float(grid_in.max() * rate_num)
-                baseline_demand_cost = float(base_in.max() * rate_num)
+    demand_enabled, demand_cost, baseline_demand_cost, _demand_error = (
+        _demand_breakdown(result, grid_in, base_in, month_index, rate_num, demand_limit)
+    )
+    if _demand_error is not None:
+        return _empty_breakdown(reported, status="invalid_shape",
+                                message=_demand_error,
+                                revenue_basis=basis)
 
     baseline_cost = baseline_energy_cost + baseline_demand_cost
     operating_cost = energy_cost + demand_cost

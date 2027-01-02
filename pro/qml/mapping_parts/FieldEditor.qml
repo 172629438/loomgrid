@@ -70,14 +70,14 @@ RowLayout {
         displayText: {
             if (!fieldEditor.enabled
                     && fieldEditor.fieldKey === "time_col") {
-                return "不使用"
+                return qsTr("不使用")
             }
 
             if (currentIndex < 0)
-                return fieldEditor.optional ? "不使用" : "请选择"
+                return fieldEditor.optional ? qsTr("不使用") : qsTr("请选择")
 
             if (fieldEditor.optional && currentIndex === 0)
-                return "不使用"
+                return qsTr("不使用")
 
             return currentText
         }
@@ -114,7 +114,7 @@ RowLayout {
             }
 
             if (fieldEditor.recommended && fieldEditor.enabled)
-                lines.push("自动识别")
+                lines.push(qsTr("自动识别"))
 
             if (fieldEditor.tip.length > 0)
                 lines.push(fieldEditor.tip)

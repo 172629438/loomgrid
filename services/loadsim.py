@@ -344,6 +344,15 @@ def generate_load_profile(config=None, seed=None):
         daily = np.maximum(daily, 0.0)
         result[day_idx] = daily
 
+    # ── 年均功率校准（v3.2.31fix · F-LOADSIM-01）─────────────────────────
+    # 原实现只把日典型曲线缩放到 [valley, peak] 再乘月系数/周末系数/噪声，从不校准均值：
+    # avg_power_kw 名不副实（探针差 −37%~+6%）。默认把全年统一乘一个系数，使均值恰为 avg_power_kw；
+    # config['calibrate_mean']=False 可回到旧行为（verify_loadsim_equiv 的逐元素等价用）。
+    if config.get('calibrate_mean', True):
+        _mean = float(result.mean()) if result.size else 0.0
+        if _mean > 1e-9 and float(avg_power) > 0:
+            result = result * (float(avg_power) / _mean)
+
     # ── 光伏叠加(可选) ──
     if pv_kw > 0:
         result = _add_pv_to_load(result, date_labels, pv_kw, n_points)

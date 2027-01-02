@@ -171,7 +171,7 @@ Rectangle {
         anchors.centerIn: parent
         visible: root.rows.length === 0
 
-        text: "暂无可用数据"
+        text: qsTr("暂无可用数据")
         font.pixelSize: theme.fs3
         color: theme.textTertiary
     }

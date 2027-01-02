@@ -54,6 +54,14 @@ def main() -> int:
         os.environ["LGM_DEV_TOOLS"] = "1"
     os.environ.setdefault("LGM_ALLOW_ROOTS", repo)
 
+    # v3.2.31fix: 绑定非回环地址时必须带 token（旧行为只打印警告，
+    # 任何客户端都能调 /api/ingest/allow 把任意 Excel/CSV 加入白名单）。
+    _loopback = args.host in ("127.0.0.1", "localhost", "::1")
+    if not _loopback and not os.environ.get("LGM_API_TOKEN"):
+        print("拒绝启动：绑定非回环地址时必须设置环境变量 LGM_API_TOKEN。", file=sys.stderr)
+        print("  否则任何能访问本端口的客户端都可调用 /api/ingest/* 读写本机文件。", file=sys.stderr)
+        return 1
+
     try:
         import uvicorn
     except ImportError:
@@ -69,7 +77,7 @@ def main() -> int:
         return 3
 
     n_routes = len(getattr(app, "routes", []))
-    print(f"LoomGrid Web API")
+    print("LoomGrid Web API")
     print(f"  仓库     {repo}")
     print(f"  路由     {n_routes} 个")
     print(f"  监听     http://{args.host}:{args.port}")

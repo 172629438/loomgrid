@@ -177,7 +177,7 @@ Panel {
                 anchors.fill: parent
                 visible: groupView.count === 0
 
-                message: "此省份尚未配置策略组"
+                message: qsTr("此省份尚未配置策略组")
             }
         }
     }

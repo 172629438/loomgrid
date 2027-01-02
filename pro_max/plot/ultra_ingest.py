@@ -51,12 +51,12 @@ try:
     if sys.stderr is not None:
         log.add(sys.stderr, colorize=True, format="<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>", level="INFO")
 except ImportError:
-    log = logging.getLogger("ultra")
-    log.setLevel(logging.INFO)
-    if not log.handlers and sys.stderr is not None:
+    log = logging.getLogger("ultra")  # type: ignore[assignment]
+    log.setLevel(logging.INFO)  # type: ignore[attr-defined]
+    if not log.handlers and sys.stderr is not None:  # type: ignore[attr-defined]
         _h = logging.StreamHandler(sys.stderr)
         _h.setFormatter(logging.Formatter("%(asctime)s | %(levelname)-8s | %(name)s - %(message)s", "%H:%M:%S"))
-        log.addHandler(_h)
+        log.addHandler(_h)  # type: ignore[attr-defined]
 
 _CLEAN_RE = re.compile(r'[\x00-\x1f\x7f]')
 
@@ -91,7 +91,7 @@ def _normalize_fullwidth_chars(s: str) -> str:
     """全角字符转半角,使用模块级预计算翻译表.
     注意:调用方应确保传入str类型,非str输入返回原值(调用方自行处理)."""
     if not isinstance(s, str):
-        return s  # type: ignore[return] — 调用方需自行类型守卫
+        return s  # 调用方需自行类型守卫
     return s.strip().translate(_FULLWIDTH_TRANS_TABLE)
 
 def _normalize_asset(val, fallback='未命名'):
@@ -123,7 +123,10 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         # v2.9c: 检测是否为日重置示数表(每日期初读数应接近 0)
         load_num = _get_pd().to_numeric(df[load_col], errors='coerce')
         df['__date__'] = df['__ts__'].dt.date
-        daily_min = df.groupby('__date__')[load_col].transform('min')
+        # v3.2.31fix: 用数值列做分组统计——原列可能是字符串 dtype（min 按字典序），
+        # 与 float 中位数比较会 TypeError，整次转换失败。
+        df['__load_num__'] = load_num
+        daily_min = df.groupby('__date__')['__load_num__'].transform('min')
         # 如果某天的所有读数都 > 当天最小值的 50%(即不存在接近 0 的读数),判定为非日重置
         non_reset_days = (daily_min > load_num.median() * 0.3)
         if non_reset_days.mean() > 0.5:
@@ -132,8 +135,8 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
             # 原判据只认「日初读数接近 0」，会把基准非 0 的日累计表误判成月累计而拒绝转换。
             _reset_like = False
             try:
-                _first = _get_pd().to_numeric(df.groupby('__date__')[load_col].first(), errors='coerce')
-                _last = _get_pd().to_numeric(df.groupby('__date__')[load_col].last(), errors='coerce')
+                _first = df.groupby('__date__')['__load_num__'].first()
+                _last = df.groupby('__date__')['__load_num__'].last()
                 if len(_first) >= 2:
                     _cross = _first.values[1:] - _last.values[:-1]
                     _cross = _cross[~np.isnan(_cross)]
@@ -153,8 +156,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         # 原逻辑把它当「换表/清零」标记 NaN，等于每天丢一个点。
         # 注意用 shift(-1)：示数差经 raw_diff=loads.diff().shift(-1) 归属到「起始时间」，
         # 所以跨天回落落在当天最后一个点上，不是次日首点。
-        df['__crossday__'] = df['__date__'].ne(df['__date__'].shift(-1))
-        df = df.drop(columns=['__date__'])
+        # v3.2.31fix: 跨天标记挪到每个资产组内算（原先在全局排序上 shift，多资产会错位）。
         group_cols = [asset_col] if asset_col and asset_col in df.columns else []
         # v2.15: pandas 3.x 不再接受空列表 groupby,无分组时用单一伪分组迭代
         groups = df.groupby(group_cols) if group_cols else [((), df)]
@@ -164,6 +166,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
             if cancel_event and cancel_event.is_set():
                 return df, False
             grp = grp.sort_values('__ts__')
+            crossday = grp['__date__'].ne(grp['__date__'].shift(-1))
             # v2.23: 多资产检测 - 无资产列时检查时间戳是否单调,重复时间戳可能意味着多个电表混在一起
             if not group_cols:
                 ts = grp['__ts__']
@@ -195,14 +198,13 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
                 power = raw_diff / safe_delta
             else:
                 power = raw_diff
+            # v3.2.31fix: 日复位表的跨天差值是「次日首点 − 当日末点」的巨幅负值，
+            # 不能当功率（否则每天末点 −395kW）。置 NaN → 该行随后 dropna。
+            power = power.mask(crossday, np.nan)
             # v2.9c: 检测换表/清零导致的大幅负跳变(负值超过日均耗电 5 倍)
             if len(power.dropna()) > 1:
                 avg_step = max(power.dropna().abs().median(), 0.001)  # v2.28fix: 最小值保护防零值误标记
                 negative_spikes = power[power < -5.0 * avg_step]
-                # v3.2.3fix(I7): 跨天回落不算换表/清零，否则日重置表每天丢一点
-                if '__crossday__' in grp.columns and len(negative_spikes) > 0:
-                    _keep = ~grp.loc[negative_spikes.index, '__crossday__'].fillna(False).astype(bool)
-                    negative_spikes = negative_spikes[_keep]
                 if len(negative_spikes) > 0:
                     log.warning(f"检测到 {len(negative_spikes)} 处可能的换表/清零导致的负跳变,已标记为 NaN")
                     power[negative_spikes.index] = np.nan
@@ -218,7 +220,7 @@ def _convert_accumulated_to_power(df, date_col, time_col, load_col, asset_col=No
         df = df.dropna(subset=['__ts__']).copy()
         df[load_col] = new_load
         df = df.dropna(subset=[load_col])
-        df = df.drop(columns=['__ts__', '__crossday__'], errors='ignore')
+        df = df.drop(columns=['__ts__', '__crossday__', '__date__', '__load_num__'], errors='ignore')
         log.info("累计示数已转换为示数差")
         return df, conversion_failed
     except Exception as e:
@@ -328,16 +330,24 @@ def _to_dt(series, fmt=None):
                 except (ValueError, TypeError):
                     continue
             else:
-                dt_series = pd_lib.to_datetime(series, errors='coerce')
+                dt_series = pd_lib.to_datetime(series, format='mixed', errors='coerce')
         except Exception:
-            dt_series = pd_lib.to_datetime(series, errors='coerce')
+            dt_series = pd_lib.to_datetime(series, format='mixed', errors='coerce')
     else:
         dt_series = pd_lib.to_datetime(series, format=fmt, errors='coerce')
     if isinstance(series, pd_lib.Series):
         mask_24 = series.astype(str).str.contains(r'24:00', na=False)
         if mask_24.any():
-            date_part = series.astype(str).str.extract(r'(\d{4}-\d{2}-\d{2})')[0]
-            dt_24 = pd_lib.to_datetime(date_part, errors='coerce') + pd_lib.Timedelta(days=1)
+            # v3.2.31fix: 原正则只认 YYYY-MM-DD，'2026/01/05 24:00' 的 date_part 为 NaN
+            # → dt 被清成 NaT 整行丢弃。先把 / . 归一成 -，再允 1~2 位月日。
+            _date_part = (
+                series.astype(str)
+                .str.replace(r'[/.]', '-', regex=True)
+                .str.extract(r'(\d{4}-\d{1,2}-\d{1,2})')[0]
+            )
+            dt_24 = pd_lib.to_datetime(
+                _date_part, format='mixed', errors='coerce'
+            ) + pd_lib.Timedelta(days=1)
             dt_series[mask_24] = dt_24[mask_24]
     return dt_series
 
@@ -390,6 +400,17 @@ def _scan_long_chunk(fp, sheet, mapping, df, fallback, monthly_stats, cancel_eve
         grp_clean = grp[['__dt__', '__load__']].copy()
         grp_clean['__d__'] = grp_clean['__dt__'].dt.date
         grp_clean['__t__'] = grp_clean['__dt__'].dt.floor('min').dt.time
+        # v3.2.31fix: prev_day 下跨月 24:00 的 __dt__ 仍是次月 1 日 00:00，归回前一天 + 24:00 槽。
+        if '__ym__' in grp.columns and len(grp):
+            _changed = grp['__ym__'].astype(str) != grp['__dt__'].dt.strftime('%Y-%m')
+            if bool(_changed.fillna(False).any()):
+                _mask = _changed.to_numpy(dtype=bool, na_value=False)
+                _pdl = _get_pd()
+                grp_clean['__t__'] = grp_clean['__t__'].astype(object)
+                grp_clean.loc[_mask, '__d__'] = (
+                    grp['__dt__'].iloc[_mask] - _pdl.Timedelta(days=1)
+                ).dt.date.to_numpy()
+                grp_clean.loc[_mask, '__t__'] = '24:00'
         grp_clean = grp_clean.drop_duplicates(subset=['__d__', '__t__'])
         if grp_clean.empty:
             continue

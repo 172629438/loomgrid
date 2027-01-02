@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -68,7 +67,8 @@ def run_algorithm() -> dict:
     prices = np.array([price_at(h) for h in hours])
 
     def load_at(h: float) -> float:
-        g = lambda c, s, a: a * np.exp(-((h - c) ** 2) / (2 * s * s))
+        def g(c, s, a):
+            return a * np.exp(-((h - c) ** 2) / (2 * s * s))
         v = (210 + g(10.5, 2.4, 300) + g(12.6, 0.7, -95)
              + g(17.2, 2.9, 390) + g(3.0, 2.2, -60))
         return float(max(v, 40.0))

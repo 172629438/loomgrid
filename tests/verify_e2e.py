@@ -442,7 +442,6 @@ def group_I():
     print("\n" + "=" * 74 + "\nI. 双端一致\n" + "=" * 74)
     for label, kind in (("工业双峰", "industrial"), ("光伏倒送", "pv"), ("商业单峰", "commercial")):
         fp = os.path.join(TMP, f"I_{kind}.xlsx")
-        want = expected_from_long(long_df(kind=kind))
         long_df(kind=kind).to_excel(fp, index=False)
         mats = {}
         for tag, mod in (("Ultra", U), ("Fusion", F)):

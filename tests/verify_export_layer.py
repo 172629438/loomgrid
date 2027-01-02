@@ -26,7 +26,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np  # noqa: E402
 
 from core.models import GroupSummary  # noqa: E402
-from plotting.naming import _sanitize_name, generate_filename  # noqa: E402
+from plotting.naming import generate_filename  # noqa: E402
 from services.export import (  # noqa: E402
     DEFAULT_FILENAME_TEMPLATE, export_csv, export_midwide, generate_report, plot_group,
 )

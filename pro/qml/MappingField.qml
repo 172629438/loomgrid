@@ -28,6 +28,7 @@ ColumnLayout {
     }
 
     LgCombo {
+        Accessible.name: qsTr("字段选择")
         id: combo
 
         Layout.fillWidth: true

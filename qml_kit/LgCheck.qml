@@ -6,6 +6,10 @@ import QtQuick.Controls
 CheckBox {
     id: control
 
+    // 无障碍：读屏名称/勾选态与原生文字保持同步。
+    Accessible.name: text
+    Accessible.checkable: true
+    Accessible.checked: checked
     implicitHeight: theme.controlHeight
     padding: 0
     leftPadding: 0

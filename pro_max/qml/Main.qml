@@ -6,6 +6,7 @@ import QtQuick.Window
 import QtQuick.Dialogs as Native
 import "motion" as Fx
 import "../../qml_kit"
+import "main_parts"
 
 ApplicationWindow {
     id: win
@@ -17,7 +18,7 @@ ApplicationWindow {
     minimumHeight: 560
 
     title: "LoomGrid Pro Max — "
-           + (projectName.length ? projectName : "未命名项目")
+           + (projectName.length ? projectName : qsTr("未命名项目"))
            + (workspaceModified ? " *" : "")
 
     color: theme.bg
@@ -142,176 +143,9 @@ ApplicationWindow {
     // 本窗口共用的 Fluent 控件
     // ------------------------------------------------------------
 
-    component WorkButton: Button {
-        id: control
-
-        property bool destructive: false
-        property bool primary: false
-
-        readonly property int motionDur: theme.motionOn
-            ? (theme.motionHover || theme.dur1) : 0
-
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-        padding: 0
-
-        leftPadding: primary ? 22 : flat ? 10 : 14
-        rightPadding: leftPadding
-
-        implicitHeight: primary ? theme.primaryHeight : theme.controlHeight
-        implicitWidth: Math.ceil(contentItem.implicitWidth)
-                       + leftPadding + rightPadding
-
-        font.pixelSize: theme.fControl
-        font.weight: primary ? Font.DemiBold : Font.Normal
-
-        // 按压只改表面明度 + 文字下沉 1px；整按钮缩放会让 13px 文字发糊。
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: {
-                if (!control.enabled)
-                    return control.flat ? theme.transparent : theme.disabledBg
-
-                // 主按钮由下方渐变层绘制（上亮下暗）；这里只负责其余变体。
-                if (control.primary)
-                    return theme.transparent
-
-                if (control.down)
-                    return theme.surfacePressed
-
-                if (control.hovered)
-                    return control.destructive
-                            ? theme.dangerBg : theme.surfaceHover
-
-                return control.flat ? theme.transparent : theme.surfaceRaised
-            }
-
-            border.width: control.flat || control.primary ? 0 : 1
-
-            border.color: control.destructive && control.enabled
-                            ? theme.danger : control.hovered && control.enabled
-                              ? theme.borderStrong : theme.border
-
-            // 主按钮材质：竖向强调色渐变 + 悬停提亮/按下压暗覆层。
-            Rectangle {
-                anchors.fill: parent
-                radius: theme.radiusCtl
-                visible: control.enabled && control.primary
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: theme.accentTop }
-                    GradientStop { position: 1.0; color: theme.accentBottom }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: theme.radiusCtl
-                    color: control.down ? theme.accentPressed : theme.accentHover
-                    opacity: control.down ? theme.accentPressAlpha
-                           : control.hovered ? theme.accentHoverAlpha : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: control.motionDur
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-                }
-            }
-
-            // 顶部 1px 高光：主按钮用强调色亮光，次按钮用极淡的刻线。
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: theme.radiusCtl
-                anchors.rightMargin: theme.radiusCtl
-                height: 1
-                color: control.primary ? theme.accentEdge : theme.edgeLight
-                visible: control.enabled && !control.flat && !control.destructive
-                opacity: control.primary ? (control.down ? 0.35 : 0.9)
-                        : (control.down ? 0.25 : 0.85)
-
-                Behavior on opacity {
-                    NumberAnimation { duration: control.motionDur }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -4
-                visible: opacity > 0.01
-                opacity: control.enabled && control.visualFocus ? 1 : 0
-                radius: theme.radiusCtl + 4
-                color: theme.transparent
-                border.width: theme.focusRingWidth
-                border.color: theme.focus
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: control.motionDur
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            Behavior on color {
-                ColorAnimation { duration: control.motionDur }
-            }
-
-            Behavior on border.color {
-                ColorAnimation { duration: control.motionDur }
-            }
-        }
-
-        contentItem: Text {
-            text: control.text
-            font: control.font
-            textFormat: Text.PlainText
-
-            color: !control.enabled
-                   ? theme.textDisabled
-                   : control.primary
-                     ? theme.onAccent
-                     : control.destructive
-                       ? theme.danger : theme.textPrimary
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            wrapMode: Text.NoWrap
-
-            // 按下时文字随按钮下沉 1px，松手回弹。
-            transform: Translate {
-                y: control.enabled && control.down ? theme.pressShift : 0
-
-                Behavior on y {
-                    NumberAnimation {
-                        duration: control.motionDur
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-        }
-    }
 
 
-    component CommandDivider: Item {
-        implicitWidth: 13
-        implicitHeight: 24
 
-        Rectangle {
-            anchors.centerIn: parent
-            width: 1
-            height: 20
-            color: theme.border
-        }
-    }
-
-    component HorizontalRule: Rectangle {
-        implicitHeight: 1
-        color: theme.borderSubtle
-    }
 
     // ------------------------------------------------------------
     // 窗口几何与布局
@@ -422,15 +256,15 @@ ApplicationWindow {
                 : Native.FileDialog.OpenFile
 
         documentDialog.title = ({
-            "saveProject": "保存项目",
-            "loadProject": "打开项目",
-            "exportConfig": "导出配置",
-            "importConfig": "导入配置"
+            "saveProject": qsTr("保存项目"),
+            "loadProject": qsTr("打开项目"),
+            "exportConfig": qsTr("导出配置"),
+            "importConfig": qsTr("导入配置")
         })[action]
 
         documentDialog.nameFilters = project
-                ? ["项目文件 (*.pcsproj *.json)"]
-                : ["JSON 配置文件 (*.json)"]
+                ? [qsTr("项目文件 (*.pcsproj *.json)")]
+                : [qsTr("JSON 配置文件 (*.json)")]
 
         documentDialog.defaultSuffix = project ? "pcsproj" : "json"
         documentDialog.open()
@@ -444,6 +278,20 @@ ApplicationWindow {
             outputDialog.currentFolder = app.fileUrl(app.outputDir)
 
         outputDialog.open()
+    }
+
+    // 一键方案向导按需加载：启动期它只是 visible:false 的 ApplicationWindow，
+    // 却在 Main.qml 里直接实例化（实测 ~0.28s / ~34MB）。首次点「储能分析 → 一键方案…」才加载。
+    function openSolutionWizard() {
+        if (solutionWizardLoader.item) {
+            solutionWizardLoader.item.openWizard()
+            return
+        }
+        // source 留到首次使用再设：带 source 的 Loader 即使在 active=false 也会先编译组件（实测仍吃 ~0.28s）。
+        // 注意 QUrl('') 在 JS 里是真值，必须用 toString() 判空。
+        if (solutionWizardLoader.source.toString() === "")
+            solutionWizardLoader.source = "solution/SolutionWizard.qml"
+        solutionWizardLoader.active = true
     }
 
     function bringToast(text, kind) {
@@ -585,7 +433,7 @@ ApplicationWindow {
     Action {
         id: addAction
 
-        text: "添加文件"
+        text: qsTr("添加文件")
         shortcut: "Ctrl+O"
         enabled: win.editable
 
@@ -595,7 +443,7 @@ ApplicationWindow {
     Action {
         id: addFolderAction
 
-        text: "添加文件夹"
+        text: qsTr("添加文件夹")
         enabled: win.editable
 
         onTriggered: inputFolderDialog.open()
@@ -604,7 +452,7 @@ ApplicationWindow {
     Action {
         id: deleteAction
 
-        text: "移除选中"
+        text: qsTr("移除选中")
         shortcut: "Delete"
         enabled: win.editable && filePanel.selectionCount > 0
 
@@ -614,7 +462,7 @@ ApplicationWindow {
     Action {
         id: clearAction
 
-        text: "清空列表"
+        text: qsTr("清空列表")
         enabled: win.editable && app.files.length > 0
 
         onTriggered: app.clearFiles()
@@ -623,7 +471,7 @@ ApplicationWindow {
     Action {
         id: undoAction
 
-        text: "撤销上一步"
+        text: qsTr("撤销上一步")
         shortcut: "Ctrl+Z"
         enabled: win.editable
 
@@ -633,7 +481,7 @@ ApplicationWindow {
     Action {
         id: saveAction
 
-        text: "保存项目"
+        text: qsTr("保存项目")
         shortcut: "Ctrl+S"
         enabled: win.editable
 
@@ -643,7 +491,7 @@ ApplicationWindow {
     Action {
         id: loadAction
 
-        text: "打开项目"
+        text: qsTr("打开项目")
         enabled: win.editable
 
         onTriggered: win.openDocument("loadProject")
@@ -652,7 +500,7 @@ ApplicationWindow {
     Action {
         id: browseOutputAction
 
-        text: "设置输出目录"
+        text: qsTr("设置输出目录")
         enabled: win.editable
 
         onTriggered: win.browseOutput()
@@ -661,7 +509,7 @@ ApplicationWindow {
     Action {
         id: openOutputAction
 
-        text: "打开输出目录"
+        text: qsTr("打开输出目录")
         shortcut: "Ctrl+E"
         enabled: !win.modalOpen
 
@@ -671,7 +519,7 @@ ApplicationWindow {
     Action {
         id: themeAction
 
-        text: "深色模式"
+        text: qsTr("深色模式")
         shortcut: "Ctrl+T"
         checkable: true
         checked: app.themeName === "deep"
@@ -683,7 +531,7 @@ ApplicationWindow {
     Action {
         id: startAction
 
-        text: "开始处理"
+        text: qsTr("开始处理")
         shortcut: "Ctrl+Enter"
         enabled: win.editable && app.files.length > 0
 
@@ -693,7 +541,7 @@ ApplicationWindow {
     Action {
         id: cancelAction
 
-        text: app.state === "cancelling" ? "正在取消" : "取消任务"
+        text: app.state === "cancelling" ? qsTr("正在取消") : qsTr("取消任务")
         enabled: win.canCancel
 
         onTriggered: app.cancel()
@@ -702,7 +550,7 @@ ApplicationWindow {
     Action {
         id: manualAction
 
-        text: "使用手册"
+        text: qsTr("使用手册")
         shortcut: "F1"
         enabled: !win.modalOpen
 
@@ -712,7 +560,7 @@ ApplicationWindow {
     Action {
         id: settingsAction
 
-        text: "设置"
+        text: qsTr("设置")
         enabled: win.editable
 
         onTriggered: dialogs.openSettings()
@@ -721,7 +569,7 @@ ApplicationWindow {
     Action {
         id: simulationAction
 
-        text: "负荷模拟"
+        text: qsTr("负荷模拟")
         enabled: win.editable
 
         onTriggered: app.invokeTool("simulation", {})
@@ -730,7 +578,7 @@ ApplicationWindow {
     Action {
         id: healthAction
 
-        text: "健康评分"
+        text: qsTr("健康评分")
         enabled: win.editable && app.files.length > 0
 
         onTriggered: app.scanHealth()
@@ -739,7 +587,7 @@ ApplicationWindow {
     Action {
         id: batchAction
 
-        text: "批量处理项目"
+        text: qsTr("批量处理项目")
         enabled: win.editable && app.capabilities.batch === true
 
         onTriggered: dialogs.openBatch()
@@ -749,7 +597,7 @@ ApplicationWindow {
         id: dependenciesAction
 
         text: filePanel.dependenciesMissing
-              ? "安装依赖" : "检查可选依赖"
+              ? qsTr("安装依赖") : qsTr("检查可选依赖")
 
         enabled: win.editable
 
@@ -759,7 +607,7 @@ ApplicationWindow {
     Action {
         id: exitAction
 
-        text: "退出"
+        text: qsTr("退出")
         shortcut: "Ctrl+Q"
         enabled: !win.nativeDialogOpen
 
@@ -805,12 +653,12 @@ ApplicationWindow {
     Native.FileDialog {
         id: fileDialog
 
-        title: "选择负荷数据文件"
+        title: qsTr("选择负荷数据文件")
         fileMode: Native.FileDialog.OpenFiles
 
         nameFilters: [
             "Excel / CSV (*.xlsx *.xls *.xlsm *.xlsb *.csv)",
-            "所有文件 (*)"
+            qsTr("所有文件 (*)")
         ]
 
         onVisibleChanged: win.nativeDialogOpen = visible
@@ -829,7 +677,7 @@ ApplicationWindow {
     Native.FolderDialog {
         id: inputFolderDialog
 
-        title: "选择输入文件夹"
+        title: qsTr("选择输入文件夹")
 
         onVisibleChanged: win.nativeDialogOpen = visible
 
@@ -884,7 +732,7 @@ ApplicationWindow {
     Native.FolderDialog {
         id: outputDialog
 
-        title: "选择输出目录"
+        title: qsTr("选择输出目录")
 
         onVisibleChanged: win.nativeDialogOpen = visible
 
@@ -942,16 +790,16 @@ ApplicationWindow {
         }
 
         LgMenu {
-            title: "文件(&F)"
+            title: qsTr("文件(&F)")
 
             LgMenuItem {
                 action: addAction
-                text: "添加文件…"
+                text: qsTr("添加文件…")
             }
 
             LgMenuItem {
                 action: addFolderAction
-                text: "添加文件夹…"
+                text: qsTr("添加文件夹…")
             }
 
             LgMenuItem { action: deleteAction }
@@ -962,7 +810,7 @@ ApplicationWindow {
 
             LgMenuItem {
                 action: loadAction
-                text: "打开项目…"
+                text: qsTr("打开项目…")
             }
 
             LgMenuItem { action: saveAction }
@@ -970,7 +818,7 @@ ApplicationWindow {
             LgMenu {
                 id: recentFilesMenu
 
-                title: "最近文件"
+                title: qsTr("最近文件")
 
                 Instantiator {
                     model: app.recentFiles
@@ -998,7 +846,7 @@ ApplicationWindow {
                 }
 
                 LgMenuItem {
-                    text: "（无最近文件）"
+                    text: qsTr("（无最近文件）")
                     enabled: false
                     visible: app.recentFiles.length === 0
                     height: visible ? implicitHeight : 0
@@ -1006,14 +854,14 @@ ApplicationWindow {
             }
 
             LgMenuItem {
-                text: "导入配置…"
+                text: qsTr("导入配置…")
                 enabled: win.editable
 
                 onTriggered: win.openDocument("importConfig")
             }
 
             LgMenuItem {
-                text: "导出配置…"
+                text: qsTr("导出配置…")
                 enabled: win.editable
 
                 onTriggered: win.openDocument("exportConfig")
@@ -1023,7 +871,7 @@ ApplicationWindow {
 
             LgMenuItem {
                 action: browseOutputAction
-                text: "设置输出目录…"
+                text: qsTr("设置输出目录…")
             }
 
             LgMenuItem { action: openOutputAction }
@@ -1034,10 +882,10 @@ ApplicationWindow {
         }
 
         LgMenu {
-            title: "视图(&V)"
+            title: qsTr("视图(&V)")
 
             LgMenuItem {
-                text: "处理日志"
+                text: qsTr("处理日志")
                 checkable: true
                 checked: monitor.logExpanded
 
@@ -1045,10 +893,10 @@ ApplicationWindow {
             }
 
             LgMenu {
-                title: "主题"
+                title: qsTr("主题")
 
                 LgMenuItem {
-                    text: "跟随系统"
+                    text: qsTr("跟随系统")
                     enabled: !win.modalOpen
 
                     onTriggered: app.followSystemTheme()
@@ -1057,7 +905,7 @@ ApplicationWindow {
                 MenuSeparator {}
 
                 LgMenuItem {
-                    text: "浅色模式"
+                    text: qsTr("浅色模式")
                     checkable: true
                     checked: app.themeName !== "deep"
                     enabled: !win.modalOpen
@@ -1077,10 +925,10 @@ ApplicationWindow {
                 MenuSeparator {}
 
                 LgMenu {
-                    title: "配色"
+                    title: qsTr("配色")
 
                     LgMenuItem {
-                        text: "曜石黄铜"
+                        text: qsTr("曜石黄铜")
                         checkable: true
                         autoExclusive: true
                         checked: app.paletteName === "obsidian"
@@ -1089,7 +937,7 @@ ApplicationWindow {
                     }
 
                     LgMenuItem {
-                        text: "墨玉青"
+                        text: qsTr("墨玉青")
                         checkable: true
                         autoExclusive: true
                         checked: app.paletteName === "jade"
@@ -1098,7 +946,7 @@ ApplicationWindow {
                     }
 
                     LgMenuItem {
-                        text: "赤铜岩"
+                        text: qsTr("赤铜岩")
                         checkable: true
                         autoExclusive: true
                         checked: app.paletteName === "copper"
@@ -1107,7 +955,7 @@ ApplicationWindow {
                     }
 
                     LgMenuItem {
-                        text: "冷钢蓝"
+                        text: qsTr("冷钢蓝")
                         checkable: true
                         autoExclusive: true
                         checked: app.paletteName === "steel"
@@ -1118,10 +966,10 @@ ApplicationWindow {
             }
 
             LgMenu {
-                title: "界面密度"
+                title: qsTr("界面密度")
 
                 LgMenuItem {
-                    text: "跟随设计系统"
+                    text: qsTr("跟随设计系统")
                     checkable: true
                     checked: win.densityMode === -1
 
@@ -1129,7 +977,7 @@ ApplicationWindow {
                 }
 
                 LgMenuItem {
-                    text: "标准"
+                    text: qsTr("标准")
                     checkable: true
                     checked: win.densityMode === 0
 
@@ -1137,7 +985,7 @@ ApplicationWindow {
                 }
 
                 LgMenuItem {
-                    text: "紧凑"
+                    text: qsTr("紧凑")
                     checkable: true
                     checked: win.densityMode === 1
 
@@ -1148,7 +996,7 @@ ApplicationWindow {
             MenuSeparator {}
 
             LgMenuItem {
-                text: "重置窗口布局"
+                text: qsTr("重置窗口布局")
                 enabled: !win.modalOpen
 
                 onTriggered: win.resetWorkspaceLayout()
@@ -1156,21 +1004,21 @@ ApplicationWindow {
         }
 
         LgMenu {
-            title: "工具(&T)"
+            title: qsTr("工具(&T)")
 
             LgMenuItem {
                 action: simulationAction
-                text: "负荷模拟…"
+                text: qsTr("负荷模拟…")
             }
 
             LgMenuItem {
                 action: healthAction
-                text: "健康评分…"
+                text: qsTr("健康评分…")
             }
 
             LgMenuItem {
                 action: batchAction
-                text: "批量处理项目…"
+                text: qsTr("批量处理项目…")
                 visible: app.capabilities.batch === true
             }
 
@@ -1182,32 +1030,40 @@ ApplicationWindow {
 
             LgMenuItem {
                 action: settingsAction
-                text: "设置…"
+                text: qsTr("设置…")
             }
         }
 
         LgMenu {
-            title: "储能分析(&A)"
+            title: qsTr("储能分析(&A)")
+
+            LgMenuItem {
+                text: qsTr("一键方案…")
+                enabled: !win.modalOpen
+                onTriggered: win.openSolutionWizard()
+            }
+
+            MenuSeparator {}
 
             LgMenu {
-                title: "专业分析"
+                title: qsTr("专业分析")
 
                 LgMenuItem {
-                    text: "储能诊断…"
+                    text: qsTr("储能诊断…")
                     enabled: win.editable
 
                     onTriggered: app.invokeTool("diagnosis", {})
                 }
 
                 LgMenuItem {
-                    text: "经济测算…"
+                    text: qsTr("经济测算…")
                     enabled: win.editable
 
                     onTriggered: app.invokeTool("economics", {})
                 }
 
                 LgMenuItem {
-                    text: "参数优化…"
+                    text: qsTr("参数优化…")
                     enabled: win.editable
 
                     onTriggered: app.invokeTool("optimization", {})
@@ -1217,10 +1073,10 @@ ApplicationWindow {
             MenuSeparator {}
 
             LgMenu {
-                title: "分析引擎"
+                title: qsTr("分析引擎")
 
                 LgMenuItem {
-                    text: "基础"
+                    text: qsTr("基础")
                     checkable: true
                     checked: app.engineMode !== "professional"
                     enabled: win.editable
@@ -1234,7 +1090,7 @@ ApplicationWindow {
                 }
 
                 LgMenuItem {
-                    text: "专业"
+                    text: qsTr("专业")
                     checkable: true
                     checked: app.engineMode === "professional"
                     enabled: win.editable
@@ -1250,10 +1106,10 @@ ApplicationWindow {
         }
 
         LgMenu {
-            title: "帮助(&H)"
+            title: qsTr("帮助(&H)")
 
             LgMenuItem {
-                text: "快速入门"
+                text: qsTr("快速入门")
                 enabled: !win.modalOpen
 
                 onTriggered: dialogs.openTour()
@@ -1262,7 +1118,7 @@ ApplicationWindow {
             LgMenuItem { action: manualAction }
 
             LgMenuItem {
-                text: "快捷键说明"
+                text: qsTr("快捷键说明")
                 enabled: !win.modalOpen
 
                 onTriggered: dialogs.openShortcuts()
@@ -1271,7 +1127,7 @@ ApplicationWindow {
             MenuSeparator {}
 
             LgMenuItem {
-                text: "查看日志"
+                text: qsTr("查看日志")
                 enabled: !win.modalOpen
 
                 onTriggered: app.openLogDirectory()
@@ -1280,7 +1136,7 @@ ApplicationWindow {
             MenuSeparator {}
 
             LgMenuItem {
-                text: "关于 LoomGrid Pro Max"
+                text: qsTr("关于 LoomGrid Pro Max")
                 enabled: !win.modalOpen
 
                 onTriggered: dialogs.openAbout()
@@ -1359,11 +1215,11 @@ ApplicationWindow {
 
                 action: addAction
                 flat: true
-                text: "＋ 添加文件"
+                text: qsTr("＋ 添加文件")
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
-                ToolTip.text: "添加 Excel 或 CSV 文件（Ctrl+O）"
+                ToolTip.text: qsTr("添加 Excel 或 CSV 文件（Ctrl+O）")
             }
 
             WorkButton {
@@ -1375,7 +1231,7 @@ ApplicationWindow {
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
-                ToolTip.text: "移除选中的文件（Delete）"
+                ToolTip.text: qsTr("移除选中的文件（Delete）")
             }
 
             WorkButton {
@@ -1409,7 +1265,7 @@ ApplicationWindow {
 
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
-                ToolTip.text: "保存项目（Ctrl+S）"
+                ToolTip.text: qsTr("保存项目（Ctrl+S）")
             }
 
             CommandDivider {
@@ -1437,13 +1293,13 @@ ApplicationWindow {
                 ToolTip.delay: 500
 
                 ToolTip.text:
-                    "数据质量评级（满分 100）\n"
-                    + "A：≥90，数据完整\n"
-                    + "B：75～89，数据可用\n"
-                    + "C：60～74，结果仅供参考\n"
-                    + "D：40～59，建议补充数据\n"
-                    + "F：<40，建议重新采集\n\n"
-                    + "完整度 40% + 分辨率 20% + 异常率 25% + 采样稳定性 15%"
+                    qsTr("数据质量评级（满分 100）\n")
+                    + qsTr("A：≥90，数据完整\n")
+                    + qsTr("B：75～89，数据可用\n")
+                    + qsTr("C：60～74，结果仅供参考\n")
+                    + qsTr("D：40～59，建议补充数据\n")
+                    + qsTr("F：<40，建议重新采集\n\n")
+                    + qsTr("完整度 40% + 分辨率 20% + 异常率 25% + 采样稳定性 15%")
             }
 
             CommandDivider {
@@ -1454,9 +1310,9 @@ ApplicationWindow {
                 id: moreButton
 
                 flat: true
-                text: "更多…"
+                text: qsTr("更多…")
 
-                Accessible.name: "更多命令"
+                Accessible.name: qsTr("更多命令")
 
                 onClicked: moreMenu.popup(moreButton, 0, moreButton.height)
 
@@ -1465,7 +1321,7 @@ ApplicationWindow {
 
                     LgMenuItem {
                         action: addFolderAction
-                        text: "添加文件夹…"
+                        text: qsTr("添加文件夹…")
                     }
 
                     LgMenuItem {
@@ -1486,7 +1342,7 @@ ApplicationWindow {
 
                     LgMenuItem {
                         action: loadAction
-                        text: "打开项目…"
+                        text: qsTr("打开项目…")
                         visible: !commandRow.showProjectCommands
                         height: visible ? implicitHeight : 0
                     }
@@ -1499,21 +1355,21 @@ ApplicationWindow {
 
                     LgMenuItem {
                         action: simulationAction
-                        text: "负荷模拟…"
+                        text: qsTr("负荷模拟…")
                         visible: !commandRow.showAnalysisCommands
                         height: visible ? implicitHeight : 0
                     }
 
                     LgMenuItem {
                         action: healthAction
-                        text: "健康评分…"
+                        text: qsTr("健康评分…")
                         visible: !commandRow.showAnalysisCommands
                         height: visible ? implicitHeight : 0
                     }
 
                     LgMenuItem {
                         action: batchAction
-                        text: "批量处理项目…"
+                        text: qsTr("批量处理项目…")
                         visible: app.capabilities.batch === true
                     }
 
@@ -1523,7 +1379,7 @@ ApplicationWindow {
 
                     LgMenuItem {
                         action: settingsAction
-                        text: "设置…"
+                        text: qsTr("设置…")
                     }
                 }
             }
@@ -1562,7 +1418,7 @@ ApplicationWindow {
                 spacing: 8
 
                 Text {
-                    text: "输出目录"
+                    text: qsTr("输出目录")
                     color: theme.textSecondary
                     font.pixelSize: theme.fControl
                 }
@@ -1579,7 +1435,7 @@ ApplicationWindow {
                     hoverEnabled: true
 
                     text: app.outputDir
-                    placeholderText: "选择输出目录…"
+                    placeholderText: qsTr("选择输出目录…")
 
                     leftPadding: 10
                     rightPadding: 10
@@ -1593,8 +1449,8 @@ ApplicationWindow {
 
                     verticalAlignment: TextInput.AlignVCenter
 
-                    Accessible.name: "输出目录"
-                    Accessible.description: "当前图表输出目录路径"
+                    Accessible.name: qsTr("输出目录")
+                    Accessible.description: qsTr("当前图表输出目录路径")
 
                     background: Rectangle {
                         radius: theme.radiusCtl
@@ -1613,13 +1469,13 @@ ApplicationWindow {
                 WorkButton {
                     id: recentOutputButton
 
-                    text: "最近"
+                    text: qsTr("最近")
                     flat: true
 
                     visible: filePanel.recentDirs.length > 0
                     enabled: win.editable
 
-                    Accessible.name: "最近使用的输出目录"
+                    Accessible.name: qsTr("最近使用的输出目录")
 
                     onClicked: recentOutputMenu.popup(
                                    recentOutputButton,
@@ -1658,16 +1514,16 @@ ApplicationWindow {
 
                 WorkButton {
                     action: browseOutputAction
-                    text: "浏览"
+                    text: qsTr("浏览")
                 }
 
                 WorkButton {
                     action: openOutputAction
-                    text: "打开"
+                    text: qsTr("打开")
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "打开输出目录（Ctrl+E）"
+                    ToolTip.text: qsTr("打开输出目录（Ctrl+E）")
                 }
             }
 
@@ -1839,7 +1695,7 @@ ApplicationWindow {
                 LgCheck {
                     id: quickModeBox
 
-                    text: "快速模式"
+                    text: qsTr("快速模式")
                     checked: filePanel.quickMode
                     enabled: win.editable
 
@@ -1854,14 +1710,14 @@ ApplicationWindow {
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "跳过预览，使用已保存的默认参数；生成前仍需确认。"
+                    ToolTip.text: qsTr("跳过预览，使用已保存的默认参数；生成前仍需确认。")
                 }
 
                 Text {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: "跳过预览，仍需确认生成"
+                    text: qsTr("跳过预览，仍需确认生成")
                     color: theme.textSecondary
                     font.pixelSize: theme.fCaption
 
@@ -1877,7 +1733,7 @@ ApplicationWindow {
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "检测到缺失的可选依赖"
+                    ToolTip.text: qsTr("检测到缺失的可选依赖")
                 }
 
                 WorkButton {
@@ -1893,7 +1749,7 @@ ApplicationWindow {
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "取消当前任务（Esc）"
+                    ToolTip.text: qsTr("取消当前任务（Esc）")
                 }
 
                 WorkButton {
@@ -1907,11 +1763,11 @@ ApplicationWindow {
                     Layout.preferredHeight: theme.primaryHeight
                     Layout.minimumWidth: 136
 
-                    Accessible.name: "开始处理"
+                    Accessible.name: qsTr("开始处理")
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "开始处理（Ctrl+Enter）"
+                    ToolTip.text: qsTr("开始处理（Ctrl+Enter）")
                 }
             }
         }
@@ -1966,7 +1822,7 @@ ApplicationWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
 
-                    text: "松开以添加文件"
+                    text: qsTr("松开以添加文件")
                     color: theme.accent
 
                     font.pixelSize: theme.fPageTitle
@@ -1976,7 +1832,7 @@ ApplicationWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
 
-                    text: "支持 Excel、CSV 及目录递归扫描"
+                    text: qsTr("支持 Excel、CSV 及目录递归扫描")
                     color: theme.textSecondary
                     font.pixelSize: theme.fBody
                 }
@@ -2013,7 +1869,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
 
-                text: app.status || "就绪"
+                text: app.status || qsTr("就绪")
 
                 color: app.state === "failed"
                        ? theme.danger : theme.textSecondary
@@ -2027,7 +1883,7 @@ ApplicationWindow {
             Text {
                 visible: filePanel.selectionCount > 0 && !win.stacked
 
-                text: "已选 " + filePanel.selectionCount + " 个"
+                text: qsTr("已选 ") + filePanel.selectionCount + qsTr(" 个")
 
                 color: theme.textSecondary
                 font.pixelSize: theme.fStatus
@@ -2045,7 +1901,7 @@ ApplicationWindow {
             Text {
                 visible: app.files.length > 0
 
-                text: "共 " + app.files.length + " 个文件"
+                text: qsTr("共 ") + app.files.length + qsTr(" 个文件")
                       + (filePanel.fileStats.sizeText.length
                          ? " · " + filePanel.fileStats.sizeText : "")
 
@@ -2062,8 +1918,8 @@ ApplicationWindow {
             Text {
                 text: app.busy
                       ? app.state === "cancelling"
-                        ? "正在取消" : "Esc 取消"
-                      : "Ctrl+Enter 开始"
+                        ? qsTr("正在取消") : qsTr("Esc 取消")
+                      : qsTr("Ctrl+Enter 开始")
 
                 color: theme.textTertiary
                 font.pixelSize: theme.fStatus
@@ -2106,5 +1962,12 @@ ApplicationWindow {
 
         api: app.runDialogs.exportPanel
         skin: app.skin
+    }
+
+    Loader {
+        id: solutionWizardLoader
+        objectName: "solutionWizardLoader"
+        active: false
+        onLoaded: item.openWizard()
     }
 }

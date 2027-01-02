@@ -8,12 +8,10 @@
   · ① 与 ② 都是真跑（真切 cwd、真造文件、真喂扫描器），不是源码切片
   · ③ 只能查源码顺序（布局在 __init__ 里，无显示环境无法截图）
 """
-import ast
 import importlib.util
 import io
 import os
 import sys
-import tempfile
 import threading
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

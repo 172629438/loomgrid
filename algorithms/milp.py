@@ -508,7 +508,13 @@ def bridge_ultra_to_milp(monthly_data: dict, province: Optional[str] = None,
                         continue
 
         def _price_of_type(p_type) -> float:
-            ts = str(getattr(p_type, 'value', p_type)).lower()
+            ts = str(getattr(p_type, 'value', p_type)).strip().lower()
+            # v3.2.31fix: 标准词 charge/discharge（services.tou.derive_periods 的输出）
+            # 先精确判定；不能直接子串匹配（'charge' 是 'discharge' 的子串）。
+            if ts in ('charge', '充电', '充电(低谷)', 'valley', '谷'):
+                return valley_price
+            if ts in ('discharge', '放电', '放电(高峰)', 'peak', '尖', '峰'):
+                return peak_price
             # v3.2.10: 补「峰」中文词（原只认 尖/peak → 「高峰」落 flat_price）
             if 'peak' in ts or '尖' in ts or '峰' in ts or ts == '2':
                 return peak_price

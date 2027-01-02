@@ -27,7 +27,7 @@ ListModel {
 
     function appendError(message) {
         appendTimestampedMessage(
-            "[" + timestamp() + "] [错误] " + String(message),
+            "[" + timestamp() + qsTr("] [错误] ") + String(message),
             true
         )
     }

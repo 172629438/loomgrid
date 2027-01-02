@@ -5,6 +5,7 @@ import "../../../qml_kit"
 import ".."
 
 LgCombo {
+    Accessible.name: displayText.length > 0 ? displayText : qsTr("选项")
     property var host: null
     id: choiceBox
 

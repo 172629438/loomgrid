@@ -66,7 +66,7 @@ def render_worker_count() -> int:
 def create_render_pool(
     spec: RenderWorkerSpec,
 ) -> ProcessPoolExecutor:
-    return ProcessPoolExecutor(
+    return ProcessPoolExecutor(  # type: ignore[call-overload]
         max_workers=render_worker_count(),
         initializer=_init_render_worker,
         initargs=(spec,),

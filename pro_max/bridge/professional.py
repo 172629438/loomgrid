@@ -141,7 +141,7 @@ class ProfessionalBridge(QObject):
     openedChanged = Signal()
 
     openRequested = Signal()
-    resultReady = Signal("QVariantMap")
+    resultReady = Signal("QVariantMap")  # type: ignore[arg-type]
     message = Signal(str, str)
 
     def __init__(
@@ -244,7 +244,7 @@ class ProfessionalBridge(QObject):
         self._demand_timer.setInterval(500)
         self._demand_timer.timeout.connect(self._auto_demand)
 
-    @Property("QVariantMap", notify=stateChanged)
+    @Property("QVariantMap", notify=stateChanged)  # type: ignore[arg-type]
     def state(self) -> dict:
         return self._state
 
@@ -1195,7 +1195,7 @@ class ProfessionalBridge(QObject):
             try:
                 self.open(str(mode))
             except Exception:
-                pass
+                log.exception("按模式 %s 打开专业分析窗口失败", mode)
 
     def _on_feedback_accepted(self) -> None:
         """G-13：PVFeedbackDialog 确认（只读浏览）→ 刷一下状态。"""
@@ -1214,7 +1214,7 @@ class ProfessionalBridge(QObject):
             if n:
                 self.stateChanged.emit()
         except Exception:
-            pass
+            log.exception("应用光伏匹配结果失败")
 
     @Slot(QUrl)
     def importPvMatch(self, url) -> None:
@@ -1258,7 +1258,7 @@ class ProfessionalBridge(QObject):
                 model.recalculate()
                 self.stateChanged.emit()
         except Exception:
-            pass
+            log.exception("应用仿真配置失败")
 
     def _aux_context(self):
         provider = getattr(self, "_context_provider", None)

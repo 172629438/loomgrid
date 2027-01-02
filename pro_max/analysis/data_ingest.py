@@ -69,7 +69,7 @@ __all__ = [
 @lru_cache(maxsize=None)
 def _resolve(name: str) -> tuple[str, Any]:
     if name in _INGEST_API:
-        candidates = _INGEST_MODULES
+        candidates: tuple[str, ...] = _INGEST_MODULES
     elif name in _DIAGNOSTIC_API:
         candidates = _DIAGNOSTIC_MODULES
     else:
@@ -115,7 +115,7 @@ def resolve_ingest_backends(
 ) -> dict[str, str]:
     """返回实际接口来源，供启动检查、落盘审查和对拍使用。"""
     if include_helpers:
-        names = (*_INGEST_API, *_DIAGNOSTIC_API)
+        names: tuple[str, ...] = (*_INGEST_API, *_DIAGNOSTIC_API)
     else:
         names = (
             "_detect_csv_delimiter",

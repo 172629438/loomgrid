@@ -708,3 +708,195 @@ def test_bridge_optimize_and_forecast_slots(tmp_path):
     assert double_forecast["months"][0]["netProfit"] == pytest.approx(base_forecast["months"][0]["netProfit"] * 2, rel=1e-3)
     assert bridge.forecastYear(-1)["ok"] is False
     assert bridge.forecastYear(9)["ok"] is False
+
+
+# ---------------------------------------------------------------------------
+# 深度打磨回归（重叠扫描 / 优化量化 / 桥编辑 / 撤销 / 对比天数 / 不等功率）
+# ---------------------------------------------------------------------------
+
+
+def test_bridge_name_slots_reject_none(tmp_path):
+    bridge, cfg, _ = _bridge(tmp_path)
+    # None 不能变成合法名字 "None"（旧 str(None) 会通过校验）
+    assert bridge.saveBatteryPreset(None)["ok"] is False
+    assert bridge.createProvince(None)["ok"] is False and "None" not in bridge.provinces
+    assert bridge.selectProvince("浙江省")["ok"]
+    assert bridge.newStrategy(None, [1, 2])["ok"] is False
+    name = bridge.groups[0]["name"]
+    assert bridge.selectStrategy(name)["ok"]
+    assert bridge.renameStrategy(name, None)["ok"] is False
+    assert bridge.copyStrategyTo("浙江省", None, [1])["ok"] is False
+
+
+def test_boundary_style_normalization_clamps_and_falls_back():
+    style = core.copy_boundary_style({
+        "linewidth": "abc", "alpha": float("nan"), "fill_alpha": 2,
+        "fill_width_min": -5, "show_fill": "true", "color": "  ",
+    })
+    assert style["linewidth"] == core.DEFAULT_BOUNDARY_STYLE["linewidth"]
+    assert style["alpha"] == core.DEFAULT_BOUNDARY_STYLE["alpha"]
+    assert style["fill_alpha"] == 1.0 and style["fill_width_min"] == 1.0
+    assert style["show_fill"] is True
+    assert style["color"] == core.DEFAULT_BOUNDARY_STYLE["color"]
+    tight = core.copy_boundary_style({"linewidth": 99, "alpha": -1, "fill_width_min": 500})
+    assert tight["linewidth"] == 12.0 and tight["alpha"] == 0.0 and tight["fill_width_min"] == 200.0
+
+
+def test_desktop_export_keeps_colliding_sanitized_names():
+    text = core.export_desktop_config({"省": [
+        {"name": "A/B", "periods": core.apply_template("一充一放谷电")},
+        {"name": "A:B", "periods": core.apply_template("全天待机")},
+    ]})
+    strategies = json.loads(text)["provinces"]["省"]["strategies"]
+    # 消毒后同名不能互相覆盖（旧实现后一条覆盖前一条）
+    assert set(strategies) == {"A_B", "A_B (2)"}
+    assert strategies["A_B"] and strategies["A_B (2)"] == []
+
+
+def test_partial_policy_without_ratios_is_reported_as_no_policy():
+    # 西藏有 5–10 月时段数据但没有 float 比例（ratios）→ 不能按浮比推价
+    assert core.price_map_from_tou("西藏", 7) == core.DEFAULT_PRICES
+    data = core.estimate_year(core.apply_template("两充两放典型"), core.DEFAULT_BATTERY, "西藏")
+    assert data["hasPolicy"] is False
+    assert data["totals"]["monthsWithPolicy"] == 0
+    assert all(m["hasPolicy"] is False for m in data["months"])
+    assert data["months"][0]["spread"] == pytest.approx(1.1)
+
+
+def test_overlap_detection_reports_nested_and_multiple_overlaps():
+    nested = [
+        {"start": 0, "end": 1000, "type": "charge", "price_type": "flat"},
+        {"start": 100, "end": 200, "type": "discharge", "price_type": "peak"},
+        {"start": 300, "end": 400, "type": "discharge", "price_type": "peak"},
+    ]
+    # 旧实现只比较排序后的相邻两段，第三行（嵌套在 [0,1000] 里）漏标
+    assert core.detect_overlap(nested) == [0, 1, 2]
+    msgs = [m for m in core.validate_periods(nested) if "时段重叠" in m]
+    assert len(msgs) == 2
+    assert [row["conflict"] for row in core.display_rows(nested)] == [True, True, True]
+
+
+def test_optimize_quantizes_by_minute_price_and_splits_price_boundaries():
+    # 价类边界故意不对齐 30 分钟槽（50 / 400 / 800 / 850 分钟）
+    periods = [
+        {"start": 0, "end": 50, "type": "charge", "price_type": "valley"},
+        {"start": 50, "end": 400, "type": "charge", "price_type": "flat"},
+        {"start": 400, "end": 800, "type": "discharge", "price_type": "peak"},
+        {"start": 800, "end": 850, "type": "discharge", "price_type": "flat"},
+        {"start": 850, "end": 1440, "type": "charge", "price_type": "valley"},
+    ]
+    assert core.validate_periods(periods) == []
+    result = core.optimize_schedule(periods, core.DEFAULT_BATTERY, core.DEFAULT_PRICES)
+    assert result["optimal"] is True
+    assert core.validate_periods(result["periods"]) == []
+    types = ["flat"] * 1440
+    for item in core.expand_overnight(periods):
+        for minute in range(item["start"], item["end"]):
+            types[minute] = item["price_type"]
+    # 输出时段必须落在单一价类里（合并时状态或价类变化都要拆段，不改价）
+    for p in result["periods"]:
+        assert set(types[p["start"]:p["end"]]) == {p["price_type"]}, p
+    # 逐分钟选价后，实际复算与 LP 目标值一致（旧实现按槽内前 N 分钟，可差 3 元/日）
+    assert abs(result["profit"] - result["lpRevenue"]) < 1.0
+    sim = core.simulate(result["periods"], core.DEFAULT_BATTERY, core.DEFAULT_PRICES)
+    assert sim["economics"]["netProfit"] == pytest.approx(result["profit"])
+
+
+def test_optimize_respects_asymmetric_charge_discharge_power():
+    battery = dict(core.DEFAULT_BATTERY)
+    battery["charge_power"] = 5.0
+    battery["discharge_power"] = 10.0
+    result = core.optimize_schedule(core.apply_template("两充两放典型"), battery, core.DEFAULT_PRICES)
+    assert result["optimal"] is True
+    sim = core.simulate(result["periods"], battery, core.DEFAULT_PRICES)
+    # 旧实现 LP 用 max(5,10)=10kW 当充电上限：量化后实际只充 5kW 的一半，终点 SOC 掉到 19%
+    assert abs(sim["soc"][-1] - battery["initial_soc"]) < 1.0
+    assert abs(result["profit"] - result["lpRevenue"]) < 0.5
+    charge_minutes = sum(p["end"] - p["start"] for p in result["periods"] if p["type"] == "charge")
+    assert result["chargeKwh"] <= battery["charge_power"] * charge_minutes / 60.0 + 1e-6
+
+
+def test_simulate_multiday_warnings_cover_clipping_on_later_days():
+    periods = [
+        {"start": 0, "end": 60, "type": "charge", "price_type": "valley"},
+        {"start": 600, "end": 660, "type": "discharge", "price_type": "peak"},
+    ]
+    battery = {"capacity": 100.0, "initial_soc": 50.0, "charge_power": 50.0,
+               "discharge_power": 50.0, "efficiency": 0.95, "soc_min": 0.0, "soc_max": 100.0}
+    sim = core.simulate(periods, battery, None, days=12)
+    # 第 1 天不截断、到第 10 天才触及 SOC 下限：告警不能只看第 0 天（旧实现 warnings == []）
+    assert sim["days"][0]["curtailedDischargeKwh"] == 0.0
+    assert sim["days"][9]["curtailedDischargeKwh"] > 0.0
+    assert any(w["kind"] == "soc_min" for w in sim["warnings"])
+    assert all(0 <= w["start"] < w["end"] <= 1440 for w in sim["warnings"])
+
+
+def test_bridge_add_period_free_slot_fallback_and_full_error(tmp_path):
+    bridge, cfg, _ = _bridge(tmp_path)
+    assert cfg.add_province("排程省")
+    bridge.reload()
+    bridge.selectProvince("排程省")
+    assert bridge.newStrategy("排程", list(range(1, 13)))["ok"]
+    assert bridge.applyTemplate("两充两放典型")["ok"]
+    added = bridge.addPeriod()
+    assert added["ok"] and added["index"] == 4
+    rows = bridge.state["rows"]
+    assert (rows[4]["start"], rows[4]["end"]) == (300, 360)
+    # 只剩 30 分钟空档 → 60 分钟放不下，回落到 30 分钟而不是叠在 0 点
+    bridge._draft = [{"start": 0, "end": 330, "type": "charge", "price_type": "flat"},
+                     {"start": 360, "end": 1440, "type": "discharge", "price_type": "flat"}]
+    bridge._dirty = False
+    added = bridge.addPeriod()
+    assert added["ok"]
+    rows = bridge.state["rows"]
+    assert (rows[-1]["start"], rows[-1]["end"]) == (330, 360)
+    # 全天 24 小时排满 → 明确报错，不再默默在 0 点叠一段
+    full = bridge.addPeriod()
+    assert full["ok"] is False and "排满" in full["error"]
+    assert len(bridge.state["rows"]) == 3
+
+
+def test_bridge_undo_restores_dirty_flag_and_redo_sets_it(tmp_path):
+    bridge, cfg, _ = _bridge(tmp_path)
+    assert cfg.add_province("撤销省")
+    bridge.reload()
+    bridge.selectProvince("撤销省")
+    assert bridge.newStrategy("草稿", [1, 2])["ok"]
+    assert bridge.applyTemplate("两充两放典型")["ok"]
+    assert bridge.saveStrategy()["ok"]
+    assert bridge.state["dirty"] is False
+    row = bridge.state["rows"][0]
+    assert bridge.updatePeriod(0, row["startText"], row["endText"], row["type"], "deep_valley")["ok"]
+    assert bridge.state["dirty"] is True
+    bridge.undo()
+    assert bridge.state["dirty"] is False
+    assert bridge.state["rows"][0]["priceType"] == row["priceType"]
+    bridge.redo()
+    assert bridge.state["dirty"] is True
+    assert bridge.state["rows"][0]["priceType"] == "deep_valley"
+
+
+def test_compare_province_scales_with_simulation_days(tmp_path):
+    bridge, cfg, _ = _bridge(tmp_path)
+    assert cfg.add_province("对比两天省")
+    bridge.reload()
+    bridge.selectProvince("对比两天省")
+    assert bridge.newStrategy("对比甲", [1, 2])["ok"]
+    assert bridge.applyTemplate("两充两放典型")["ok"]
+    assert bridge.saveStrategy()["ok"]
+    assert bridge.newStrategy("对比乙", [3, 4])["ok"]
+    assert bridge.applyTemplate("一充一放谷电")["ok"]
+    assert bridge.saveStrategy()["ok"]
+    one = bridge.compareProvince()
+    assert bridge.setSimulationDays(3)["ok"]
+    three = bridge.compareProvince()
+    assert len(one) == len(three) == 2
+    assert all(row["economics"]["netProfit"] == pytest.approx(row["totals"] and row["economics"]["netProfit"]) for row in one)
+    groups = {g["name"]: g for g in cfg.get_province_groups("对比两天省")}
+    for row in three:
+        periods = core.from_loomgrid_periods(groups[row["name"]]["periods"])
+        expected = core.simulate(periods, bridge.battery, bridge.prices, 3)
+        # 多日仿真 SOC 跨日连续：3 天总收益 = 按 3 天跑 simulate 的净收益（未必是单日的 3 倍）
+        assert row["economics"]["netProfit"] == pytest.approx(expected["economics"]["netProfit"], abs=1e-6)
+        assert row["totals"]["chargeKwh"] == pytest.approx(expected["totals"]["chargeKwh"], abs=1e-6)
+        assert len(row["soc"]) == 97

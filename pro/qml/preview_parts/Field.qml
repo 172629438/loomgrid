@@ -6,6 +6,7 @@ import QtQuick.Dialogs as Native
 import "../../../qml_kit"
 
 LgTextField {
+    Accessible.name: placeholderText.length > 0 ? placeholderText : qsTr("输入")
     property var host: null
     id: field
 

@@ -58,7 +58,7 @@ CAP = 300.0
 print("=" * 80)
 print("数据")
 print("=" * 80)
-print(f"  96 点：0-8 谷段 100kW / 8-18 平段 200kW / 18-22 峰段 500kW / 22-24 平段 200kW")
+print("  96 点：0-8 谷段 100kW / 8-18 平段 200kW / 18-22 峰段 500kW / 22-24 平段 200kW")
 print(f"  容量线 {CAP} kW，一天")
 
 # ---------- ① 时段切分 ----------
@@ -126,7 +126,7 @@ print(f"    充电 = (300−100)×7.875 + (300−200)×0.125 = {hand_charge:.1f}
 print(f"    放电 = 500×3.875 + 200×0.125 = {hand_discharge:.1f}")
 print(f"    （旧封顶口径会是 {hand_discharge_capped:.1f}，与峰段负荷无关）")
 print()
-print(f"  若按「整段恒负荷」粗算（错误做法）：充电 (300−100)×8 = 1600，放电 2000")
+print("  若按「整段恒负荷」粗算（错误做法）：充电 (300−100)×8 = 1600，放电 2000")
 check("充电空间与手算一致", abs(c_val - hand_charge) < 0.1, f"{c_val:.1f}", round(hand_charge, 1))
 check("放电空间 = 负荷与 X 轴围成的面积（不封顶）",
       abs(d_val - hand_discharge) < 0.1, f"{d_val:.1f}", round(hand_discharge, 1))

@@ -42,10 +42,10 @@ ScrollView {
 
     function scopeName(scope) {
         return ({
-            "current": "当前分组",
-            "selected": "勾选分组",
-            "all": "全部分组",
-            "same_asset": "同一表号"
+            "current": qsTr("当前分组"),
+            "selected": qsTr("勾选分组"),
+            "all": qsTr("全部分组"),
+            "same_asset": qsTr("同一表号")
         })[scope]
     }
 
@@ -62,10 +62,10 @@ ScrollView {
 
         if (!clearing && !editor.acceptableInput) {
             root.dialogs.inform(
-                "参数错误",
+                qsTr("参数错误"),
                 kind === "mult"
-                    ? "倍率范围：0.01～10000000，最多 4 位小数。"
-                    : "容量范围：0～10000000，最多 2 位小数。"
+                    ? qsTr("倍率范围：0.01～10000000，最多 4 位小数。")
+                    : qsTr("容量范围：0～10000000，最多 2 位小数。")
             )
             return
         }
@@ -73,21 +73,20 @@ ScrollView {
         if (scope === "selected"
                 && (root.v.selectedCount || 0) === 0) {
             root.dialogs.inform(
-                "提示",
-                "没有选中任何分组"
+                qsTr("提示"),
+                qsTr("没有选中任何分组")
             )
             return
         }
 
         const value = clearing
                     ? 0
-                    : Number.fromLocaleString(
-                          editor.locale,
+                    : Number.fromLocaleString(Qt.locale("C"),
                           editor.text
                       )
 
         if (!Number.isFinite(value)) {
-            root.dialogs.inform("参数错误", "请输入有效数字")
+            root.dialogs.inform(qsTr("参数错误"), qsTr("请输入有效数字"))
             return
         }
 
@@ -101,20 +100,20 @@ ScrollView {
         }
 
         let text = clearing
-                 ? "清除容量设置"
-                 : (kind === "mult" ? "倍率 " : "容量值 ")
+                 ? qsTr("清除容量设置")
+                 : (kind === "mult" ? qsTr("倍率 ") : qsTr("容量值 "))
                    + value
 
-        text += "，应用至" + scopeName(scope) + "？"
+        text += qsTr("，应用至") + scopeName(scope) + "？"
 
         if (scope === "all")
-            text += "\n将清除该参数的所有专属覆盖。"
+            text += qsTr("\n将清除该参数的所有专属覆盖。")
 
         if (scope === "same_asset")
-            text += "\n表号：" + (root.v.asset || "")
+            text += qsTr("\n表号：") + (root.v.asset || "")
 
         root.dialogs.confirm(
-            "批量设置",
+            qsTr("批量设置"),
             text,
             commit
         )
@@ -127,25 +126,25 @@ ScrollView {
         if (!mult.activeFocus) {
             mult.text = Number(
                 root.v.multiplier || 1
-            ).toLocaleString(mult.locale, "f", 4)
+            ).toLocaleString(Qt.locale("C"), "f", 4)
         }
 
         if (!capacity.activeFocus) {
             capacity.text = Number(
                 root.f.capacity_value || 0
-            ).toLocaleString(capacity.locale, "f", 2)
+            ).toLocaleString(Qt.locale("C"), "f", 2)
         }
 
         if (!transformerKva.activeFocus) {
             transformerKva.text = Number(
                 root.f.transformer_kva || 0
-            ).toLocaleString(transformerKva.locale, "f", 2)
+            ).toLocaleString(Qt.locale("C"), "f", 2)
         }
 
         if (!powerFactor.activeFocus) {
             powerFactor.text = Number(
                 root.f.power_factor || 0.9
-            ).toLocaleString(powerFactor.locale, "f", 3)
+            ).toLocaleString(Qt.locale("C"), "f", 3)
         }
     }
 
@@ -481,19 +480,19 @@ ScrollView {
             model: [
                 {
                     key: "current",
-                    label: "应用至当前"
+                    label: qsTr("应用至当前")
                 },
                 {
                     key: "selected",
-                    label: "应用至勾选"
+                    label: qsTr("应用至勾选")
                 },
                 {
                     key: "all",
-                    label: "应用至全部"
+                    label: qsTr("应用至全部")
                 },
                 {
                     key: "same_asset",
-                    label: "应用至同表号"
+                    label: qsTr("应用至同表号")
                 }
             ]
 
@@ -514,7 +513,7 @@ ScrollView {
         }
 
         PanelButton {
-            text: "↶ 撤销"
+            text: qsTr("↶ 撤销")
 
             flat: true
 
@@ -530,7 +529,7 @@ ScrollView {
         }
 
         PanelButton {
-            text: "↷ 重做"
+            text: qsTr("↷ 重做")
 
             flat: true
 
@@ -552,7 +551,7 @@ ScrollView {
         spacing: theme.sp3
 
         SectionBox {
-            title: "省份与策略"
+            title: qsTr("省份与策略")
 
             ColumnLayout {
                 anchors.fill: parent
@@ -566,7 +565,7 @@ ScrollView {
 
                     currentIndex: {
                         const name =
-                            root.f.province_name || "无"
+                            root.f.province_name || qsTr("无")
 
                         return Math.max(
                             0,
@@ -584,7 +583,7 @@ ScrollView {
                     spacing: theme.sp2
 
                     PanelButton {
-                        text: "管理策略"
+                        text: qsTr("管理策略")
 
                         enabled: root.b.capabilities.strategyManager
 
@@ -592,7 +591,7 @@ ScrollView {
                     }
 
                     PanelButton {
-                        text: "专业模式"
+                        text: qsTr("专业模式")
 
                         enabled: root.b.capabilities.professional
 
@@ -603,13 +602,13 @@ ScrollView {
                 NoticeLabel {
                     visible: !root.b.capabilities.fullRender
 
-                    text: "完整策略与容量线绘制需要接入 Ultra 渲染适配器。"
+                    text: qsTr("完整策略与容量线绘制需要接入 Ultra 渲染适配器。")
                 }
             }
         }
 
         SectionBox {
-            title: "倍率设置"
+            title: qsTr("倍率设置")
 
             ColumnLayout {
                 anchors.fill: parent
@@ -617,7 +616,7 @@ ScrollView {
                 spacing: theme.sp2
 
                 HintLabel {
-                    text: "全局倍率："
+                    text: qsTr("全局倍率：")
                           + (root.v.globalMultiplier || 1)
                 }
 
@@ -655,13 +654,12 @@ ScrollView {
                         delegate: PanelButton {
                             required property int modelData
 
-                            text: modelData + "倍"
+                            text: modelData + qsTr("倍")
 
                             onClicked: {
                                 mult.text = Number(
                                     modelData
-                                ).toLocaleString(
-                                    mult.locale, "f", 4
+                                ).toLocaleString(Qt.locale("C"), "f", 4
                                 )
                             }
                         }
@@ -687,13 +685,13 @@ ScrollView {
 
                     warning: true
 
-                    text: "当前分组使用专属倍率"
+                    text: qsTr("当前分组使用专属倍率")
                 }
             }
         }
 
         SectionBox {
-            title: "计费容量线"
+            title: qsTr("计费容量线")
 
             ColumnLayout {
                 anchors.fill: parent
@@ -722,7 +720,7 @@ ScrollView {
 
                     font.pixelSize: theme.fControl
 
-                    text: "启用容量线（仅控制编辑权限）"
+                    text: qsTr("启用容量线（仅控制编辑权限）")
 
                     checked: Boolean(root.f.billing_enabled)
 
@@ -767,11 +765,11 @@ ScrollView {
 
                     model: [
                         {
-                            text: "容量线单位：有功功率 kW",
+                            text: qsTr("容量线单位：有功功率 kW"),
                             value: "active_kw"
                         },
                         {
-                            text: "容量线单位：变压器容量 kVA",
+                            text: qsTr("容量线单位：变压器容量 kVA"),
                             value: "transformer_kva"
                         }
                     ]
@@ -798,7 +796,7 @@ ScrollView {
 
                     readOnly: !billEnabled.checked
 
-                    placeholderText: "容量值"
+                    placeholderText: qsTr("容量值")
 
                     validator: DoubleValidator {
                         bottom: 0.0
@@ -820,8 +818,7 @@ ScrollView {
                         if (acceptableInput && !readOnly) {
                             root.b.setField(
                                 "capacity_value",
-                                Number.fromLocaleString(
-                                    locale,
+                                Number.fromLocaleString(Qt.locale("C"),
                                     text
                                 )
                             )
@@ -841,7 +838,7 @@ ScrollView {
 
                     readOnly: !billEnabled.checked
 
-                    placeholderText: "变压器容量 (kVA)"
+                    placeholderText: qsTr("变压器容量 (kVA)")
 
                     validator: DoubleValidator {
                         bottom: 0.0
@@ -857,8 +854,7 @@ ScrollView {
                         if (acceptableInput && !readOnly) {
                             root.b.setField(
                                 "transformer_kva",
-                                Number.fromLocaleString(
-                                    locale,
+                                Number.fromLocaleString(Qt.locale("C"),
                                     text
                                 )
                             )
@@ -874,7 +870,7 @@ ScrollView {
 
                     readOnly: !billEnabled.checked
 
-                    placeholderText: "功率因数 (0.01–1)"
+                    placeholderText: qsTr("功率因数 (0.01–1)")
 
                     validator: DoubleValidator {
                         bottom: 0.01
@@ -890,8 +886,7 @@ ScrollView {
                         if (acceptableInput && !readOnly) {
                             root.b.setField(
                                 "power_factor",
-                                Number.fromLocaleString(
-                                    locale,
+                                Number.fromLocaleString(Qt.locale("C"),
                                     text
                                 )
                             )
@@ -926,11 +921,11 @@ ScrollView {
                 PanelButton {
                     id: demand
 
-                    text: "一键最大需量"
+                    text: qsTr("一键最大需量")
 
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
-                    ToolTip.text: "将分组的当月最大需量（负荷峰值）设为计费容量线"
+                    ToolTip.text: qsTr("将分组的当月最大需量（负荷峰值）设为计费容量线")
 
                     enabled: root.b.capabilities.demand
                              && !root.b.busy
@@ -969,7 +964,7 @@ ScrollView {
 
                             implicitHeight: theme.rowHeight
 
-                            text: "应用至当前分组"
+                            text: qsTr("应用至当前分组")
 
                             font.pixelSize: theme.fControl
 
@@ -993,7 +988,7 @@ ScrollView {
 
                             implicitHeight: theme.rowHeight
 
-                            text: "应用至勾选分组"
+                            text: qsTr("应用至勾选分组")
 
                             font.pixelSize: theme.fControl
 
@@ -1017,7 +1012,7 @@ ScrollView {
 
                             implicitHeight: theme.rowHeight
 
-                            text: "应用至全部分组"
+                            text: qsTr("应用至全部分组")
 
                             font.pixelSize: theme.fControl
 
@@ -1041,7 +1036,7 @@ ScrollView {
                 NoticeLabel {
                     visible: !root.b.capabilities.demand
 
-                    text: "需接入原滑动窗口需量算法"
+                    text: qsTr("需接入原滑动窗口需量算法")
                 }
 
                 NoticeLabel {
@@ -1049,7 +1044,7 @@ ScrollView {
 
                     warning: true
 
-                    text: "当前分组使用专属容量"
+                    text: qsTr("当前分组使用专属容量")
                 }
             }
         }

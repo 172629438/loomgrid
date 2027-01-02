@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import logging
 import os
 import sys
 
@@ -14,6 +15,8 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QML_MAIN = os.path.join(HERE, 'qml', 'Main.qml')
+
+log = logging.getLogger(__name__)
 
 
 def _cjk_font_missing() -> bool:
@@ -61,14 +64,16 @@ def main(argv=None):
         )
         if missing:
             print('[依赖自检] 缺失可选依赖: ' + ', '.join(missing), file=sys.stderr)
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("依赖自检失败：%s", exc)
 
     from lgui.theme import theme_map
     from pro.bridge.preview_app import PreviewAppBridge
 
     argv = list(sys.argv if argv is None else argv)
     app = QGuiApplication(argv)
+    from lgui.i18n import install_translator
+    install_translator(app)   # translations/loomgrid_<lang>.qm（没有就退回 qsTr 源文）
     app.setApplicationName('LoomGrid Pro')
     app.setOrganizationName('LoomGrid')
     try:
@@ -77,8 +82,8 @@ def main(argv=None):
         _icon = os.path.join(HERE, 'resources', 'icon.ico')
         if os.path.exists(_icon):
             app.setWindowIcon(QIcon(_icon))
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("设置窗口图标失败：%s", exc)
     app.setFont(QFont('Microsoft YaHei UI', 10))
 
     from pro.bridge.preview_services_native import NativePreviewServices
@@ -137,7 +142,7 @@ def main(argv=None):
     tools = MainWindowTools(
         services.cfg,
         app_name='LoomGrid Pro',
-        version='0.9 Beta',
+        version='1.0 Beta',
         validate_schema=_validate_config_schema,
         cjk_font_missing=_cjk_missing,
         parent=bridge,

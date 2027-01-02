@@ -209,7 +209,6 @@ def _click_text_item(win, text):
 
 def _pro_chooser_flow(app, bundle, preview_win):
     """预览窗 → 专业模式选择（嵌套事件循环）→ prowin: ProfessionalWindow | promode: chooser。"""
-    from PySide6.QtCore import QTimer
 
     bridge = bundle.bridge
     key = _survey.key
@@ -286,7 +285,6 @@ def _pro_chooser_flow(app, bundle, preview_win):
 
 def _survey(app, bundle, case, outdir):
     """跑流程并把目标窗口找回来；返回目标窗口对象（或 None）。"""
-    from e2e_pro import EngineBundle
     bridge = bundle.bridge
     root = bundle.engine.rootObjects()[0]
 
@@ -432,7 +430,6 @@ def run_one(key, idx, out_file):
     bundle = EngineBundle()
     _survey.key = key
     _survey.idx = idx
-    bridge = bundle.bridge
 
     rec = None
     if key in ('mapping', 'export', 'notice', 'preview', 'prowin', 'promode',
@@ -468,7 +465,7 @@ def main(argv=None):
         # 先跑 idx 0 拿按钮清单
         p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, '0'],
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
-        line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+        line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
         if not line:
             out.append({'key': key, 'error': 'no output', 'stderr': p.stderr[-500:]})
             continue
@@ -478,7 +475,7 @@ def main(argv=None):
         for i in range(1, n):
             p = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', key, str(i)],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
-            line = next((l for l in p.stdout.splitlines() if l.startswith('@@SWEEP@@')), None)
+            line = next((ln for ln in p.stdout.splitlines() if ln.startswith('@@SWEEP@@')), None)
             if line:
                 out.append(json.loads(line[len('@@SWEEP@@'):]))
             else:

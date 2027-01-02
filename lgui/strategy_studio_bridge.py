@@ -27,6 +27,11 @@ _APP_USER_PRESETS = "strategy_studio_user_presets"
 _APP_DAYS = "strategy_studio_days"
 
 
+def _name_text(value: Any) -> str:
+    """名称类参数：None 视为空串（str(None) 会变成合法的 'None' 名称）。"""
+    return "" if value is None else str(value).strip()
+
+
 def _as_int_list(values: Any) -> list[int]:
     result: list[int] = []
     if isinstance(values, (list, tuple)):
@@ -59,8 +64,8 @@ class StrategyStudioBridge(QObject):
         self._draft: list[dict[str, Any]] = []
         self._months: list[int] = []
         self._dirty = False
-        self._undo: list[tuple[list[dict[str, Any]], list[int]]] = []
-        self._redo: list[tuple[list[dict[str, Any]], list[int]]] = []
+        self._undo: list[tuple[list[dict[str, Any]], list[int], bool]] = []
+        self._redo: list[tuple[list[dict[str, Any]], list[int], bool]] = []
         self._battery = core.normalize_battery(self._load_app(_APP_BATTERY))
         self._prices = core.normalize_prices(self._load_app(_APP_PRICES))
         self._boundary = core.copy_boundary_style(self._load_app(_APP_BOUNDARY))
@@ -151,7 +156,7 @@ class StrategyStudioBridge(QObject):
 
 
 
-    @Property("QVariantList", notify=changed)
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def provinces(self) -> list[str]:
         cfg = self._cfg
         if cfg is None:
@@ -170,7 +175,7 @@ class StrategyStudioBridge(QObject):
         except Exception:
             return []
 
-    @Property("QVariantList", notify=changed)
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def groups(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         for group in self._province_groups(self._province):
@@ -192,7 +197,7 @@ class StrategyStudioBridge(QObject):
             })
         return rows
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def state(self) -> dict[str, Any]:
         errors = core.validate_periods(self._draft)
         rows = core.display_rows(self._draft)
@@ -212,7 +217,7 @@ class StrategyStudioBridge(QObject):
             "stats": core.period_stats(self._draft),
         }
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def analysis(self) -> dict[str, Any]:
         if self._analysis_cache is None:
             try:
@@ -230,33 +235,33 @@ class StrategyStudioBridge(QObject):
     def simulationDays(self) -> int:
         return self._days
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def battery(self) -> dict[str, float]:
         return dict(self._battery)
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def prices(self) -> dict[str, float]:
         return dict(self._prices)
 
-    @Property("QVariantMap", notify=changed)
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
     def boundaryStyle(self) -> dict[str, Any]:
         return dict(self._boundary)
 
-    @Property("QVariantList", constant=True)
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def templates(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         for name in core.template_names():
             rows.append({"name": name, "count": len(core.STRATEGY_TEMPLATES[name])})
         return rows
 
-    @Property("QVariantList", constant=True)
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def batteryPresets(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         for name, preset in core.BATTERY_PRESETS.items():
             rows.append({"name": name, **preset})
         return rows
 
-    @Property("QVariantList", notify=changed)
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def allBatteryPresets(self) -> list[dict[str, Any]]:
         """内置预设 + 用户自定义预设（自定义带 custom=True）。"""
         rows: list[dict[str, Any]] = []
@@ -266,14 +271,14 @@ class StrategyStudioBridge(QObject):
             rows.append({"name": name, "custom": True, **preset})
         return rows
 
-    @Property("QVariantList", notify=changed)
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def userBatteryPresets(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         for name, preset in self._user_presets.items():
             rows.append({"name": name, **preset})
         return rows
 
-    @Property("QVariantList", constant=True)
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def priceTypes(self) -> list[dict[str, str]]:
         return [{"key": key, "label": core.PRICE_TYPE_DISPLAY[key]} for key in core.PRICE_ORDER]
 
@@ -286,11 +291,20 @@ class StrategyStudioBridge(QObject):
         self._analysis_cache = None
         self.changed.emit()
 
+    def _snapshot(self) -> tuple[list[dict[str, Any]], list[int], bool]:
+        return ([dict(p) for p in self._draft], list(self._months), self._dirty)
+
     def _push_undo(self) -> None:
-        self._undo.append(([dict(p) for p in self._draft], list(self._months)))
+        self._undo.append(self._snapshot())
         if len(self._undo) > _UNDO_LIMIT:
             self._undo.pop(0)
         self._redo.clear()
+
+    def _restore(self, snap: tuple[list[dict[str, Any]], list[int], bool]) -> None:
+        """恢复快照（含 dirty 标志）：撤销回已保存状态时不再误标为「已修改」。"""
+        self._draft, self._months, self._dirty = snap
+        self._analysis_cache = None
+        self.changed.emit()
 
     def _error(self, message: str) -> dict[str, Any]:
         return {"ok": False, "error": message}
@@ -360,8 +374,8 @@ class StrategyStudioBridge(QObject):
     def newStrategy(self, name: str, months: Any) -> dict[str, Any]:
         if not self._province:
             return self._error("请先选择省份")
-        clean = core.sanitize_name(str(name))
-        if not clean or not core.is_clean_name(str(name).strip()):
+        clean = core.sanitize_name(_name_text(name))
+        if not clean or not core.is_clean_name(_name_text(name)):
             return self._error("策略名称不能为空，且不能包含 / \\ : * ? \" < > |")
         if any(g.get("name") == clean for g in self._province_groups(self._province)):
             return self._error("同名策略已存在")
@@ -402,22 +416,31 @@ class StrategyStudioBridge(QObject):
 
     @Slot(result="QVariantMap")
     def addPeriod(self) -> dict[str, Any]:
-        start = self._first_free_slot()
+        """追加一个时段：优先找 60 分钟空档，没有就找 30 分钟空档，全排满则明确报错。"""
+        length = 60
+        start = self._first_free_slot(length)
+        if start is None:
+            length = 30
+            start = self._first_free_slot(length)
+        if start is None:
+            return self._error("全天 24 小时已排满，请先调整或删除已有时间段再添加")
         self._push_undo()
-        self._draft = [*self._draft, {"start": start, "end": min(start + 60, core.MINUTES_PER_DAY),
+        self._draft = [*self._draft, {"start": start, "end": min(start + length, core.MINUTES_PER_DAY),
                                     "type": "charge", "price_type": "flat"}]
         self._touch()
         return {"ok": True, "index": len(self._draft) - 1}
 
-    def _first_free_slot(self) -> int:
+    def _first_free_slot(self, length: int = 60) -> int | None:
+        """第一个连续空闲 length 分钟的窗口起点（按 STEP_MINUTES 对齐）；没有返回 None。"""
+        length = max(core.STEP_MINUTES, int(length))
         occupied = [False] * core.MINUTES_PER_DAY
         for item in core.expand_overnight(self._draft):
             for minute in range(max(0, int(item["start"])), min(core.MINUTES_PER_DAY, int(item["end"]))):
                 occupied[minute] = True
-        for start in range(0, core.MINUTES_PER_DAY - 59, core.STEP_MINUTES):
-            if not any(occupied[start:start + 60]):
+        for start in range(0, core.MINUTES_PER_DAY - length + 1, core.STEP_MINUTES):
+            if not any(occupied[start:start + length]):
                 return start
-        return 0
+        return None
 
     @Slot(int, result="QVariantMap")
     def removePeriod(self, index: int) -> dict[str, Any]:
@@ -540,17 +563,15 @@ class StrategyStudioBridge(QObject):
     def undo(self) -> None:
         if not self._undo:
             return
-        self._redo.append(([dict(p) for p in self._draft], list(self._months)))
-        self._draft, self._months = self._undo.pop()
-        self._touch()
+        self._redo.append(self._snapshot())
+        self._restore(self._undo.pop())
 
     @Slot()
     def redo(self) -> None:
         if not self._redo:
             return
-        self._undo.append(([dict(p) for p in self._draft], list(self._months)))
-        self._draft, self._months = self._redo.pop()
-        self._touch()
+        self._undo.append(self._snapshot())
+        self._restore(self._redo.pop())
 
     # ------------------------------------------------------------------
     # 保存 / 删除
@@ -607,8 +628,8 @@ class StrategyStudioBridge(QObject):
         cfg = self._cfg
         if cfg is None or not self._province:
             return self._error("配置不可用")
-        clean = core.sanitize_name(str(new_name))
-        if not clean or not core.is_clean_name(str(new_name).strip()):
+        clean = core.sanitize_name(_name_text(new_name))
+        if not clean or not core.is_clean_name(_name_text(new_name)):
             return self._error("策略名称不能为空，且不能包含 / \\ : * ? \" < > |")
         groups = self._province_groups(self._province)
         group = next((g for g in groups if g.get("name") == old_name), None)
@@ -695,7 +716,7 @@ class StrategyStudioBridge(QObject):
     @Slot(str, result="QVariantMap")
     def saveBatteryPreset(self, name: str) -> dict[str, Any]:
         """把当前电池参数存为命名预设。"""
-        raw = str(name).strip()
+        raw = _name_text(name)
         clean = core.sanitize_name(raw)
         if not clean or len(raw) > 40:
             return self._error("预设名称不能为空且不超过 40 字")
@@ -866,8 +887,8 @@ class StrategyStudioBridge(QObject):
         cfg = self._cfg
         if cfg is None:
             return self._error("配置不可用")
-        clean = core.sanitize_name(str(name))
-        if not clean or not core.is_clean_name(str(name).strip()):
+        clean = core.sanitize_name(_name_text(name))
+        if not clean or not core.is_clean_name(_name_text(name)):
             return self._error("省份名称不能为空，且不能包含 / \\ : * ? \" < > |")
         if clean in self.provinces:
             return self._error("省份已存在")
@@ -901,8 +922,8 @@ class StrategyStudioBridge(QObject):
             return self._error("请选择目标省份")
         if province not in self.provinces:
             return self._error("目标省份不存在")
-        clean = core.sanitize_name(str(name))
-        if not clean or not core.is_clean_name(str(name).strip()):
+        clean = core.sanitize_name(_name_text(name))
+        if not clean or not core.is_clean_name(_name_text(name)):
             return self._error("策略名称不能为空，且不能包含 / \\ : * ? \" < > |")
         errors = core.validate_periods(self._draft)
         if errors:
@@ -955,7 +976,7 @@ class StrategyStudioBridge(QObject):
 
     @Slot(result="QVariantList")
     def compareProvince(self) -> list[dict[str, Any]]:
-        """当前省份全部策略组在同一电池/电价假设下的对比摘要（SOC 15 分钟采样）。"""
+        """当前省份全部策略组在同一电池/电价/仿真天数假设下的对比摘要（SOC 15 分钟采样）。"""
         if not self._province:
             return []
         entries: list[dict[str, Any]] = []
@@ -966,7 +987,7 @@ class StrategyStudioBridge(QObject):
                 minutes = []
             entries.append({"name": str(group.get("name", "")), "periods": minutes})
         try:
-            return core.compare_strategies(entries, self._battery, self._prices)
+            return core.compare_strategies(entries, self._battery, self._prices, days=self._days)
         except Exception:
             log.exception("策略对比失败")
             return []

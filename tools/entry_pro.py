@@ -2,7 +2,6 @@
 """PyInstaller 入口：LoomGrid Pro。"""
 from __future__ import annotations
 
-import sys
 
 from pro.app import main
 

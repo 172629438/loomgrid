@@ -7,7 +7,6 @@ import logging
 import numpy as np
 
 from ._source import DEFAULT_API, UltraAPI
-from .finance import FinanceEngine
 
 log = logging.getLogger(__name__)
 
@@ -287,10 +286,11 @@ class StorageOptimizer:
                 peaks[index],
             )
 
+        # v3.2.31fix: demand_c 是 元/kW·月；months 是逐月峰值的合计，年节省 = Σ(月可削需量×月价)，
+        # 不能再 /12（原式把年节省缩小 12 倍，直接进 NPV/回本）。
         demand_saving = sum(
             min(peak, p_kw)
             * self.demand_c
-            / 12
             for peak in months.values()
         )
 
@@ -298,31 +298,48 @@ class StorageOptimizer:
         om = investment * 0.015
         net = revenue + demand_saving - om
 
-        # 折现回收期（6%，20 年口径）：用本年折现现金流做线性插值。
-        # 旧实现的分母误写成 net / 0.06**year（应为 net / 1.06**year），
-        # 会把回收期截成整数年；这里按标准累计折现现金流重算。
+        # v3.2.31fix: 四指标统一到同一条 10 年现金流（末年残值 10%）：
+        #   第 0 年 -investment；第 1..10 年 net；末年 + investment*0.1。
+        #   NPV / IRR / 回收期 / 总利润 全由同一条现金流派生。
+        #   原：NPV 10 年+残值（FinanceEngine.npv 默认）、折现回收期 20 年无残值、
+        #   利润 10 年无残值、irr 名义上是 IRR 实为 net/investment 简单年收益率。
+        life = 10
         discount = 0.06
-        cumulative = -investment
-        discounted_pb = 99.0
+        salvage = investment * 0.1
+        nets = [float(net)] * life
+        nets[-1] += salvage
+        cashflows = [-float(investment)] + nets
+        npv = sum(cf / ((1.0 + discount) ** i) for i, cf in enumerate(cashflows))
 
-        for year in range(1, 21):
-            discounted = net / ((1 + discount) ** year)
-            previous = cumulative
-            cumulative += discounted
-            if cumulative >= 0:
-                if discounted > 0:
-                    discounted_pb = (
-                        year - 1 + (-previous) / discounted
-                    )
+        def _npv_at(rate):
+            return sum(cf / ((1.0 + rate) ** i) for i, cf in enumerate(cashflows))
+
+        irr_pct = None
+        lo_r, hi_r = -0.9, 10.0
+        f_lo, f_hi = _npv_at(lo_r), _npv_at(hi_r)
+        if f_lo * f_hi < 0:
+            for _ in range(200):
+                mid = (lo_r + hi_r) / 2.0
+                f_mid = _npv_at(mid)
+                if abs(f_mid) < 1e-6 or hi_r - lo_r < 1e-9:
+                    break
+                if f_lo * f_mid <= 0:
+                    hi_r = mid
+                else:
+                    lo_r, f_lo = mid, f_mid
+            irr_pct = round((lo_r + hi_r) / 2.0 * 100.0, 1)
+
+        # 静态回收期（同一条现金流：累计首次 ≥ 0；含末年残值）。
+        payback = 99.0
+        acc = -float(investment)
+        for year_i, cf in enumerate(nets, 1):
+            prev = acc
+            acc += cf
+            if acc >= 0:
+                payback = (year_i - 1 + (-prev) / cf) if cf > 0 else float(year_i)
                 break
 
-        npv = FinanceEngine.npv(
-            investment, net
-        )
-
-        payback = discounted_pb
-
-        profit = net * 10 - investment
+        profit = sum(nets) - investment
 
         total_pv = (
             float(np.sum(np.maximum(self.pv, 0)))
@@ -338,11 +355,10 @@ class StorageOptimizer:
 
         return {
             "npv": round(npv),
-            # Ultra 原字段名，实际为简单年净收益率。
-            "irr": round(
-                net / max(investment, 1) * 100,
-                1,
-            ),
+            # v3.2.31fix: 真 IRR（同一 10 年现金流、含残值）；无解 → None。
+            "irr": irr_pct,
+            # 保留原「简单年净收益率」作为独立字段（原被叫作 irr）。
+            "simple_roi": round(net / max(investment, 1) * 100, 1),
             "payback": round(payback, 1),
             "total_profit": round(profit),
             "pv_utilization": round(
@@ -464,7 +480,9 @@ class StorageOptimizer:
         )
 
         valley = ~peak
-        efficiency = self.api.BESS_EFF_RT
+        # v3.2.31fix: BESS_EFF_RT 是「往返效率」；充/放各用一次单边，取平方根
+        # （与 algorithms.dispatch.greedy_dispatch_annual 的 eta_roundtrip**0.5 同口径）。
+        efficiency = self.api.BESS_EFF_RT ** 0.5
 
         solver = pywraplp.Solver.CreateSolver("SCIP")
 
@@ -608,7 +626,7 @@ class StorageOptimizer:
 
         n_days = self.load.shape[0]
 
-        efficiency = self.api.BESS_EFF_RT
+        efficiency = self.api.BESS_EFF_RT ** 0.5   # v3.2.31fix: 往返效率开根号作单边
         soc_min = c_kwh * 0.05
         soc_max = c_kwh * self.api.BESS_SOC_MAX
 

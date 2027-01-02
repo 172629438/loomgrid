@@ -150,8 +150,11 @@ def _draw_schedule(painter: QPainter, width: int, height: int, analysis: dict[st
 
     # SOC 上下限虚线
     for key, color_key in (("soc_max", "warn"), ("soc_min", "danger")):
+        raw = battery.get(key)
+        if raw is None:
+            continue
         try:
-            value = float(battery.get(key))
+            value = float(raw)
         except (TypeError, ValueError):
             continue
         pen = QPen(_color(palette.get(color_key, "#e0a030")), 1.0, Qt.PenStyle.DashLine)
@@ -387,7 +390,7 @@ def save_schedule(path: str | Path, analysis: dict[str, Any], style: dict[str, A
     _draw_schedule(painter, width, height, analysis, style or {}, tokens, title)
     painter.end()
     fmt = "JPEG" if suffix in (".jpg", ".jpeg") else "PNG"
-    if not image.save(str(target), fmt, 95 if fmt == "JPEG" else -1):
+    if not image.save(str(target), fmt, 95 if fmt == "JPEG" else -1):  # type: ignore[call-overload]
         raise OSError(f"写入图表失败：{target}")
     return "jpeg" if fmt == "JPEG" else "png"
 
@@ -439,7 +442,7 @@ def save_compare(path: str | Path, results: list[dict[str, Any]], *, theme: str 
     _draw_compare(painter, width, height, results, tokens, title)
     painter.end()
     fmt = "JPEG" if suffix in (".jpg", ".jpeg") else "PNG"
-    if not image.save(str(target), fmt, 95 if fmt == "JPEG" else -1):
+    if not image.save(str(target), fmt, 95 if fmt == "JPEG" else -1):  # type: ignore[call-overload]
         raise OSError(f"写入图表失败：{target}")
     return "jpeg" if fmt == "JPEG" else "png"
 

@@ -776,7 +776,7 @@ class TestPVMonthMatchModel(unittest.TestCase):
 
 
 try:
-    import PySide6.QtCore
+    import PySide6.QtCore  # noqa: F401  # 仅探测 PySide6 可用性
 except ImportError:
     HAS_PYSIDE6 = False
 else:

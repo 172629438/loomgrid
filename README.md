@@ -11,18 +11,18 @@
 
 <br>
 
-**Pro / Pro Max · v0.9 Beta**　·　2026-12-30
+**Pro / Pro Max · v1.0 Beta**　·　2027-01-02
 
 <sub>全新 QML + Qt Quick 工作台 · 免安装 · 本地运行</sub>
 
-**[下载 Pro · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta)**　·　**[下载 Pro Max · 262 MB](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta)**
+**[下载 Pro · 258 MB](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0-beta)**　·　**[下载 Pro Max · 418 MB](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0-beta)**
 
 [看工作台](#界面实拍)　·　[版本怎么选](#该用哪个版本)　·　[旧版下载](https://github.com/172629438/loomgrid/releases)
 
 <br>
 
 [![License](https://img.shields.io/badge/license-MIT%20%2B%20Anthropic%20exclusion-2f6b4f?style=flat-square)](LICENSE)
-[![Pro v0.9 Beta](https://img.shields.io/badge/Pro-v0.9%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta) [![Pro Max v0.9 Beta](https://img.shields.io/badge/Pro%20Max-v0.9%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta)
+[![Pro v1.0 Beta](https://img.shields.io/badge/Pro-v1.0%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0-beta) [![Pro Max v1.0 Beta](https://img.shields.io/badge/Pro%20Max-v1.0%20Beta-9a7b2e?style=flat-square)](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0-beta)
 [![verify](https://github.com/172629438/loomgrid/actions/workflows/ci.yml/badge.svg)](https://github.com/172629438/loomgrid/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-1f3a5f?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-6.5%2B-1f3a5f?style=flat-square&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
@@ -42,7 +42,7 @@
 
 <a href="https://172629438.github.io/loomgrid/"><img src="assets/readme/banner.png" alt="LoomGrid — 把一条负荷曲线，织成一份能签的方案（点图进在线版）"></a>
 
-<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、v0.9 Beta 界面实拍、四层架构图</sub></div>
+<div align="center"><sub><code>图版 00</code>　卷首 —— 点图进在线版。在那儿这张图是可交互的：鼠标移上去就能读出任意时刻的负荷、SOC 和电价；还有三引擎对拍、v1.0 Beta 界面实拍、四层架构图</sub></div>
 
 ---
 
@@ -53,7 +53,7 @@
 </tr>
 <tr>
 <td><b>凭什么信</b></td>
-<td><a href="docs/ACCURACY.md">18 个手算锚点</a> · <a href="docs/METHODOLOGY.md">口径说明书</a> · 121 个验证脚本 · 64 项 CI 断言</td>
+<td><a href="docs/ACCURACY.md">18 个手算锚点</a> · <a href="docs/METHODOLOGY.md">口径说明书</a> · 121 个验证脚本 · 65 项 CI 断言</td>
 </tr>
 <tr>
 <td><b>怎么用</b></td>
@@ -167,7 +167,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 | 算充放空间 | 逐时段列公式，或凭经验拍 | 逐日 / 分段两种口径自动算 |
 | 试不同容量 | 改一个参数重算一遍 | 敏感性表一次出 6 个容量点 |
 | 出图 | 手调坐标轴、配色 | 深浅双主题批量出图 |
-| 结果对不对 | 靠经验 | pytest 全套 + 121 个验证脚本；其中 3 个纯算法脚本在 CI 跑 64 项断言 |
+| 结果对不对 | 靠经验 | pytest 全套 + 121 个验证脚本；其中 3 个纯算法脚本在 CI 跑 65 项断言 |
 
 **它不替你做判断。** 峰谷价差取多少、循环按几次、需量按哪个口径——这些还得你自己定。工具的价值是把搬运那七成省下来，让你有时间想这三成。
 
@@ -198,19 +198,19 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 ## 该用哪个版本
 
-两条产品线都已推出 **QML + Qt Quick 重构的新工作台**（v0.9 Beta）。前身名字保留：Fusion v2.3.40 → **Pro**，Ultra v3.2.10 → **Pro Max**。
+两条产品线都已推出 **QML + Qt Quick 重构的新工作台**（v1.0 Beta）。前身名字保留：Fusion v2.3.40 → **Pro**，Ultra v3.2.10 → **Pro Max**。
 
 | | **Pro** | **Pro Max** |
 |---|---|---|
-| 当前版本 | **v0.9 Beta** | **v0.9 Beta** |
+| 当前版本 | **v1.0 Beta** | **v1.0 Beta** |
 | 路线 | 常规测算、日常工作流 | 高级分析、复杂测算 |
 | 前身 | Fusion v2.3.40 | Ultra v3.2.10 |
 | 源码 | `pro/` · `python -m pro` | `pro_max/` · `python -m pro_max` |
-| 下载 | 258 MB · [pro-v0.9-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta) | 262 MB · [pro-max-v0.9-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta) |
+| 下载 | 258 MB · [pro-v1.0-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0-beta) | 418 MB · [pro-max-v1.0-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0-beta) |
 
 **第一次用 → 从 Pro 开始。** 需要更完整的高级分析 → 看 Pro Max。
 
-**正在交付的项目 →** v0.9 仍在 Beta 阶段。已有项目建议保留原版与配置，先用同一份数据复核关键结果，再决定是否迁移。
+**正在交付的项目 →** v1.0 仍在 Beta 阶段。已有项目建议保留原版与配置，先用同一份数据复核关键结果，再决定是否迁移。
 
 前代稳定选择（已有项目、迁移过渡）：[Fusion v2.3.40](https://github.com/172629438/loomgrid/releases/tag/fusion-v2.3.40) · [Ultra v3.2.10](https://github.com/172629438/loomgrid/releases/tag/ultra-v3.2.10)。新架构定稿见 `docs/adr/`。
 
@@ -220,7 +220,7 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 > **命名（2026-12-24 起）**：两条线改名 —— **Fusion v2.3.40 → Pro**，**Ultra v3.2.10 → Pro Max**。
 > 新名下的重构体在 `pro/`（入口 `python -m pro`）与 `pro_max/`（入口 `python -m pro_max`）：QML + Qt Quick 界面，
 > 对拍 48/48 全绿（`tools/parity_pro.py` / `parity_pro_max.py`），启动 0.18s / 66 MB（旧版 0.80s / 1.03s）。
-> 新名最新 Release（2026-12-30，**v0.9 Beta**）：[Pro v0.9 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta) · [Pro Max v0.9 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta)；上一个 Beta 见 [Pro v0.7 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.7-beta) · [Pro Max v0.7 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.7-beta)。下方表格里旧名（Fusion / Ultra）的链接仍可用。架构定稿见 `docs/adr/`。
+> 新名最新 Release（2027-01-02，**v1.0 Beta**）：[Pro v1.0 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0-beta) · [Pro Max v1.0 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0-beta)；上一个 Beta 见 [Pro v0.9 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta) · [Pro Max v0.9 Beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta)。下方表格里旧名（Fusion / Ultra）的链接仍可用。架构定稿见 `docs/adr/`。
 
 **30 秒选完（前代 Fusion / Ultra 时代）**：
 
@@ -267,8 +267,8 @@ pip install loomgrid-algos   # the twelve algorithm modules alone, no GUI
 
 | 版本 | 下载 | 包体 |
 |---|---|---:|
-| **Pro v0.9 Beta** | [pro-v0.9-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v0.9-beta) | 258 MB |
-| **Pro Max v0.9 Beta** | [pro-max-v0.9-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v0.9-beta) | 262 MB |
+| **Pro v1.0 Beta** | [pro-v1.0-beta](https://github.com/172629438/loomgrid/releases/tag/pro-v1.0-beta) | 258 MB |
+| **Pro Max v1.0 Beta** | [pro-max-v1.0-beta](https://github.com/172629438/loomgrid/releases/tag/pro-max-v1.0-beta) | 418 MB |
 
 下载压缩包 → 完整解压 → 双击 `LoomGrid-Pro\LoomGrid-Pro.exe`（Pro Max 用 `LoomGrid-ProMax\LoomGrid-ProMax.exe`）。自带完整运行时，不装 Python 也能用。
 `_internal\` 目录必须和 exe 保持同级，不要单独把 exe 拎出来。
@@ -352,9 +352,9 @@ result = dispatch.optimal_dispatch_lp(
 
 | 模块 | 内容 | 行数 |
 |---|---:|---:|
-| [`periods.py`](algorithms/periods.py) | 电价时段归一化、类型词表映射、分段合并、价格序列 | 226 |
+| [`periods.py`](algorithms/periods.py) | 电价时段归一化、类型词表映射、分段合并、价格序列 | 227 |
 | [`spaces.py`](algorithms/spaces.py) | 充放电空间（逐日 / 分段两种口径） | 332 |
-| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 714 |
+| [`dispatch.py`](algorithms/dispatch.py) | 贪心 / 逐日仿真 / 线性规划三种调度 | 750 |
 | [`milp.py`](algorithms/milp.py) | MILP 容量规划（多设备选型 + 更换周期 + 需量电费） | 593 |
 | [`finance.py`](algorithms/finance.py) | NPV / IRR / 回收期 / LCOE | 237 |
 | [`loadgen.py`](algorithms/loadgen.py) | 三层叠加负荷生成引擎 | 275 |
@@ -366,7 +366,7 @@ result = dispatch.optimal_dispatch_lp(
 | [`casefile.py`](algorithms/casefile.py) | case JSON 存取 / 校验 / run_case | 98 |
 | [`algorithms_demo.py`](examples/algorithms_demo.py) | 不看源码先看效果：全部模块各调用一遍 | 285 |
 
-> 12 个模块合计 3,449 行；加上 `_common.py`（516 行）与 `__init__.py`（66 行），`algorithms/` 共 **4,031 行**。
+> 12 个模块合计 3,540 行；加上 `_common.py`（540 行）与 `__init__.py`（66 行），`algorithms/` 共 **4,146 行**。
 
 想直接看效果：`python examples/algorithms_demo.py`。用现场构造的数据把全部模块跑一遍，不需要准备任何外部文件，也不用先安装。
 
@@ -441,6 +441,39 @@ result = dispatch.optimal_dispatch_lp(
 下面这些不是功能列表上的条目。**它们都是被真实数据撞出来的**——某个客户的表打不开、某个省份的电价对不上、某次算出了一个不可能的负数——然后才补进去的一行行分支。
 
 用的人不会注意到它们，除非它们不在。
+
+### 零、高级模式：写死的工程参数交给你改
+
+默认所有工程/经济参数用内置默认值。Pro Max「系统设置 → 高级模式参数…」打开高级模式后，可逐项自定义；
+高级模式关闭时一律回落默认值（覆盖值保留，重新打开即生效）。参数落盘在 `column_mapping_config.json` 的
+`app_settings.advanced_mode` / `app_settings.advanced_params`，读取入口 `core/advanced_params.py`
+（`PARAM_SPECS` / `get_param` / `set_param` / `params_view`）。
+
+| 分组 | 参数 | 默认 | 说明 |
+|---|---|---|---|
+| 容量与推荐 | `CAP_PEAK_VALLEY_RATIO` | 0.70 | 推荐功率 = 可削减峰谷差 × 本比例 |
+| 容量与推荐 | `CAP_MIN_POWER_KW` / `CAP_MAX_POWER_KW` | 50 / 1000 | 推荐功率上下限（kW） |
+| 容量与推荐 | `XFMR_POWER_FACTOR` | 0.90 | 充电功率上限 = 变压器容量 × 本系数 |
+| 容量与推荐 | `DQ_HEALTH_ABORT_THRESHOLD` | 60 | 数据健康分低于此值中止计算 |
+| 容量与推荐 | `CAP_DAYS_PER_YEAR` | 330 | 年运行天数 |
+| 容量与推荐 | `BESS_DOD_DEFAULT` / `BESS_SOC_MIN` / `BESS_SOC_MAX` | 0.90 / 0.05 / 0.95 | 默认 DOD 与 SOC 区间 |
+| 效率 | `BESS_EFF_CH` / `BESS_EFF_DIS` / `BESS_EFF_RT` | 0.95 / 0.95 / 0.93 | 单边充/放效率与往返效率 |
+| 经济参数 | `ECON_SYSTEM_COST_PER_KWH` | 750 | 默认系统单价（元/kWh） |
+| 经济参数 | `ECON_VAT_RATE` / `ECON_OM_RATE` / `ECON_INCOME_TAX_RATE` / `ECON_SALVAGE_RATE` | 0.065 / 0.025 / 0.25 / 0.05 | 增值税、年运维费率、所得税、残值率 |
+| 经济参数 | `ECON_CALENDAR_LIFE_MAX` / `ECON_RATED_CYCLE_LIFE` | 15 / 6000 | 电池日历寿命上限 / 额定循环寿命 |
+| 经济参数 | `ECON_REPLACEMENT_COST_RATIO` | 0.4 | 更换年扣减 = 系统投资 × 本比例 |
+| 经济参数 | `CAP_PEAK_DURATION_H` | 5.0 | 114 号文容量电价：全年最长净负荷高峰持续小时数 |
+| 经济参数 | `DR_DEFAULT_PRICE` | 2.0 | 需求响应默认单价（元/kWh） |
+| 性能与缓存 | `MILP_TIMEOUT_S` | 60 | MILP 求解超时（秒） |
+| 性能与缓存 | `MILP_CACHE_MAX` / `COMPUTE_CACHE_MAX` | 32 / 64 | MILP 结果缓存条数 / 统一计算缓存条数 |
+| 数据与告警 | `TARIFF_DB_STALE_DAYS` / `TARIFF_DB_UPDATE_INTERVAL_DAYS` | 180 / 90 | 电价库过期硬门禁 / 软提醒阈值（天） |
+| 统计拟合 | `CURVE_MIN_DAYS_CLUSTER` / `CURVE_MIN_DAYS_GMM` / `CURVE_MIN_DAYS_PERCENTILE` | 9 / 15 / 5 | 聚类 / GMM / 分位数包络的最少天数门槛 |
+| 方案对比 | `PARETO_DISCOUNT_RATE` / `PARETO_LIFECYCLE_YEARS` / `PARETO_DEGRADATION` | 0.06 / 25 / 0.02 | 四目标对比的折现率 / 计算周期（年）/ 年衰减 |
+| 预测与需量 | `FORECAST_HORIZON_HOURS` / `FORECAST_HISTORY_DAYS` / `FORECAST_FREQ_MINUTES` | 168 / 60 / 15 | 预测时长(h) / 历史天数 / 步长(分钟) |
+| 预测与需量 | `DEMAND_WINDOW_MINUTES` | 15 | 需量滑窗时长（分钟） |
+| Pro 端默认 | `PRO_DOD_PCT` / `PRO_SYS_EFF_PCT` | 95 / 93 | Pro 默认 DOD(%) / 系统效率（往返，%） |
+
+> **效率口径共存**：`app_settings.eff_convention` = `rte`（默认：系统效率是往返 RTE，单边 = √系统效率）或 `oneway`（旧「单次因子」口径，单边 = 系统效率）。Pro Max「高级模式参数…」对话框可切换，Pro 的 `combined_factor` 与 ProMax `services.charge_efficiency/discharge_efficiency` 都按该口径换算。
 
 ### 一、读得进来：兼容多种现场电表格式
 
@@ -540,14 +573,14 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 ### 界面实拍
 
-新版截图来自 **Pro / Pro Max v0.9 Beta**：五张都是 Windows 175% 缩放下的真窗口实拍。注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
+新版截图来自 **Pro / Pro Max v1.0 Beta**：五张都是 Windows 175% 缩放下的真窗口实拍。注入 `wide_96.xlsx`（宽表 96 点）走完 映射 → 预览 → 生成。
 
 #### 图版 07 · 工作台
 
 <table>
 <tr>
-<td width="60%" valign="top"><img src="assets/screenshots/pro-main.png" alt="Pro v0.9 Beta 主工作台（完成态）"><br><sub><b>主工作台</b> —— 载入 wide_96.xlsx 的完成态：状态「完成」，日志「成功生成 1 张图表」</sub></td>
-<td width="40%" valign="top"><img src="assets/screenshots/promax-professional.png" alt="Pro Max v0.9 Beta 专业分析"><br><sub><b>专业分析</b>（Pro Max）—— 月度充放电空间 · 储能容量规划</sub></td>
+<td width="60%" valign="top"><img src="assets/screenshots/pro-main.png" alt="Pro v1.0 Beta 主工作台（完成态）"><br><sub><b>主工作台</b> —— 载入 wide_96.xlsx 的完成态：状态「完成」，日志「成功生成 1 张图表」</sub></td>
+<td width="40%" valign="top"><img src="assets/screenshots/promax-professional.png" alt="Pro Max v1.0 Beta 专业分析"><br><sub><b>专业分析</b>（Pro Max）—— 月度充放电空间 · 储能容量规划</sub></td>
 </tr>
 </table>
 
@@ -555,8 +588,8 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="assets/screenshots/pro-mapping.png" alt="Pro v0.9 Beta 配置字段映射"><br><sub><b>配置字段映射</b> —— 宽表 96 个时间点、日期列自动识别</sub></td>
-<td width="50%" valign="top"><img src="assets/screenshots/pro-preview.png" alt="Pro v0.9 Beta 负荷曲线预览"><br><sub><b>负荷曲线预览</b> —— 按表号 / 月份分组，预览后再生成</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/pro-mapping.png" alt="Pro v1.0 Beta 配置字段映射"><br><sub><b>配置字段映射</b> —— 宽表 96 个时间点、日期列自动识别</sub></td>
+<td width="50%" valign="top"><img src="assets/screenshots/pro-preview.png" alt="Pro v1.0 Beta 负荷曲线预览"><br><sub><b>负荷曲线预览</b> —— 按表号 / 月份分组，预览后再生成</sub></td>
 </tr>
 </table>
 
@@ -564,7 +597,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 <table>
 <tr>
-<td colspan="2" align="center"><img src="assets/screenshots/pro-done.png" alt="Pro v0.9 Beta 生成完成" width="70%"><br><sub><b>生成完成</b> —— 图表 + 生成报告 + 明细表</sub></td>
+<td colspan="2" align="center"><img src="assets/screenshots/pro-done.png" alt="Pro v1.0 Beta 生成完成" width="70%"><br><sub><b>生成完成</b> —— 图表 + 生成报告 + 明细表</sub></td>
 </tr>
 </table>
 
@@ -636,7 +669,7 @@ Fusion 是「稳定优先」那条线：原生控件、无装饰，把力气全�
 
 ## 版本说明
 
-现行版本是 **Pro / Pro Max v0.9 Beta**（`pro/` · `pro_max/`，见[该用哪个版本](#该用哪个版本)）。下面两张表是前代两条技术路线与历史快照。**判断版本看文件头部的 `ULTRA_VERSION`，不要看文件名**——历史上目录名当发布批次用过，`v1.4` 目录里装的是 v2.1。
+现行版本是 **Pro / Pro Max v1.0 Beta**（`pro/` · `pro_max/`，见[该用哪个版本](#该用哪个版本)）。下面两张表是前代两条技术路线与历史快照。**判断版本看文件头部的 `ULTRA_VERSION`，不要看文件名**——历史上目录名当发布批次用过，`v1.4` 目录里装的是 v2.1。
 
 ### 前代版本（Fusion / Ultra）
 
@@ -735,7 +768,7 @@ Hana 是本地运行的 AI Agent 平台：能直接读写工作目录的文件�
 
 ## 架构与设计
 
-> **v0.9 Beta 的新工作台**：QML + Qt Quick 做界面，Python 做业务逻辑与测算；两条线分别从 `pro/` 与 `pro_max/` 启动。算法层 `algorithms/` 不变，仍可脱离界面单独跑。重构的设计取舍见 [`docs/adr/`](docs/adr/)。
+> **v1.0 Beta 的新工作台**：QML + Qt Quick 做界面，Python 做业务逻辑与测算；两条线分别从 `pro/` 与 `pro_max/` 启动。算法层 `algorithms/` 不变，仍可脱离界面单独跑。重构的设计取舍见 [`docs/adr/`](docs/adr/)。
 
 下面两节讲的是前代 Fusion / Ultra 的架构，两条线不一样，分开说。
 
@@ -812,7 +845,7 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 | 四份主程序 | 算法模块 | 历史快照 | 已修缺陷 | 验证脚本 |
 |:---:|:---:|:---:|:---:|:---:|
 | **110,017** 行 | **12** 个 | **12** 个 | **31** 条 | **121** 个 |
-| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 4,031 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 106 个进 CI<br>（3 脚本 64 断言） |
+| Ultra 36,476 / Backup 32,215<br>Reference 31,793 / Fusion 9,533 | 4,146 行<br>均不依赖 GUI | v1.1 ~ v2.3.1<br>仅做考古 | 致命 5 / 高危 9<br>中危 11 / 低危 6 | 106 个进 CI<br>（3 脚本 65 断言） |
 
 </div>
 
@@ -821,10 +854,10 @@ Fusion 是另写一遍的轻量路线，一开始就为了「读得动、改得�
 ## 已知边界
 
 - **`legacy/参考程序.py` 里有一批未实现的占位方法**。例如月度结算里的 `有储能电费 = 无储能电费 × 0.85`、快速测算里的 `投资 = 容量 × 750`。这些常数是当年为了先跑通界面拍的，不是测算结果。Ultra 里未采纳这些方法。
- - **测试**：pytest 全套（`python -m pytest tests -q`，总数随用例增删变化，以实跑输出为准）；另有 121 个 `verify_*.py` 单脚本验证（CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 64 项断言、含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
+ - **测试**：pytest 全套（`python -m pytest tests -q`，总数随用例增删变化，以实跑输出为准）；另有 121 个 `verify_*.py` 单脚本验证（CI unit job 用 `tools/run_all_tests.py --core` 跑 106 个，algorithms job 另跑 3 个纯算法脚本共 65 项断言、含 12 项手算对拍），见 [`tests/`](tests/) 与[缺陷修复报告](docs/缺陷修复报告.md)。
 - **测算依赖输入质量**。工具不校验外部数据真实性，列映射选错会一路错到底。
 - **GUI 交互流程**：有 `tools/e2e_pro.py` / `tools/e2e_promax.py`（离屏端到端）与 `tools/ui_dialog_audit.py` / `tools/ui_button_sweep.py`（按钮巡检）；真实桌面上的点击路径仍以人工为准。
-- **（前代）Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion（或 v0.9 Beta 的 Pro Max）。
+- **（前代）Ultra v3.2.10 功能最全，但路径也多**。MILP、Pareto、13 步诊断、13 个动效组件都在里面，稳定性不如 Fusion v2.3.40。正式交付优先用 Fusion（或 v1.0 Beta 的 Pro Max）。
 - **`legacy/` 里的历史版本仅供考古**，配置格式与现役版本不兼容，不建议使用。
 
 ---
@@ -926,7 +959,7 @@ python tests/verify_algorithms_math.py
 | [`docs/深度理解报告.md`](docs/深度理解报告.md) | [历史·2026-10] 七层架构、端到端调用链、31 条风险清单（**行号已过期**，现行口径见 METHODOLOGY） |
 | [`algorithms/README.md`](algorithms/README.md) | 12 个算法模块的原理、公式、参数含义与踩过的坑 |
 | [`docs/版本演进.md`](docs/版本演进.md) | 四版本差异、特性迁移史、三次特性丢失与回填记录 |
-| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 64 项断言 + 121 个脚本） |
+| [`docs/缺陷修复报告.md`](docs/缺陷修复报告.md) | 31 条缺陷的定位、修法与验证证据（CI 65 项断言 + 121 个脚本） |
 | [`tools/readme_paper/`](tools/readme_paper/README.md) | README 图版（纸本画册）的 HTML 源与重建脚本：`render_readme.py` / `render_demo.py` |
 | [**loomgrid-tariffs**](https://github.com/172629438/loomgrid-tariffs) | 33 个电网价区分时电价、需量电费、分季节时段表，带政策文号出处（独立仓库，可单独引用） |
 
@@ -958,7 +991,7 @@ python tests/verify_algorithms_math.py
 
 ## 常见问题
 
-**v0.9 Beta 可以用于正式项目吗？**
+**v1.0 Beta 可以用于正式项目吗？**
 
 可以拿来做测算，但它仍是 Beta：正式交付前请用同一份数据复核关键结果，或者拿旧版 Fusion / Ultra 对一遍。已有项目建议保留原版与配置，不要直接覆盖。
 

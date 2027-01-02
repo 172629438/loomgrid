@@ -859,10 +859,14 @@ def test_sichuan_overnight_valley(isolated_tariff_db):
     assert (0, 8, "charge") in strategy
 
 
-def test_anhui_legacy_duplicate_preserved(isolated_tariff_db):
+def test_anhui_no_duplicate_valley_hour(isolated_tariff_db):
+    # v3.2.31fix: 删除安徽两组尾部的 (23,24,V)（已被 23→6 的跨夜谷段覆盖），不再重复计 1 小时。
     strategy = tariff.tariff_to_strategy("安徽", 3)
 
-    assert strategy.count((23, 24, "charge")) == 2
+    assert strategy.count((23, 24, "charge")) == 1
+    # 全天 24 小时恰好覆盖一次（跨夜段按 24-s+e 展开）
+    hours = sum((e - s) if e > s else (24 - s + e) for s, e, _ in strategy)
+    assert hours == 24
 
 
 def test_unknown_province(isolated_tariff_db):

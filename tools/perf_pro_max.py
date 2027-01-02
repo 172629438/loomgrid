@@ -72,8 +72,13 @@ def _child_promax():
     _app = QGuiApplication([])
     t2 = time.perf_counter()
     bridge = AppBridge()
+    # 与 pro_max/app.py 的上下文一致：缺 solution 会让 SolutionWizard 在加载期刷
+    # 「ReferenceError: solution is not defined」并污染测量。
+    from pro_max.bridge.solution_bridge import SolutionBridge
+    _solution = SolutionBridge()
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('app', bridge)
+    engine.rootContext().setContextProperty('solution', _solution)
     engine.rootContext().setContextProperty('theme', theme_map('deep'))
     engine.load(QUrl.fromLocalFile(os.path.join(ROOT, 'pro_max', 'qml', 'Main.qml')))
     n = len(engine.rootObjects())

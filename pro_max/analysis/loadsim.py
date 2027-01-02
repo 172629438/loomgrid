@@ -321,7 +321,7 @@ def _layered_profile_impl(
         smoothed = gaussian_filter1d(daily_noise, sigma=2.0)
     except ImportError:
         smoothed = np.zeros(n_days)
-        window = deque(maxlen=5)
+        window: deque[float] = deque(maxlen=5)
 
         for i in range(n_days):
             window.append(daily_noise[i])
@@ -346,7 +346,7 @@ def _layered_profile_impl(
         is_weekend = current_date.weekday() >= 5
         atten = weekend_atten if is_weekend else 1.0
 
-        if use_season:
+        if use_season and season_factors:
             month = current_date.month
 
             if month in (6, 7, 8):

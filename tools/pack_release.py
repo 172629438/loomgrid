@@ -198,7 +198,7 @@ def build(target: str, version: str) -> int:
     zp = os.path.join(dist_root, f"{tag}-win64.zip")
     if os.path.exists(zp):
         os.remove(zp)
-    print(f"⑥ 压缩 …", flush=True)
+    print("⑥ 压缩 …", flush=True)
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for dp, _, fs in os.walk(out_dir):
             for f in fs:

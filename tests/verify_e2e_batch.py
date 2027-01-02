@@ -31,7 +31,6 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8")
 
-import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from core.ingest import _scan_file_worker  # noqa: E402

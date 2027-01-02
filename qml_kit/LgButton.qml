@@ -9,6 +9,10 @@ import QtQuick.Controls
 Button {
     id: b
 
+    // 无障碍（读屏）：名称默认取按钮文案并去掉 & 助记符；忙碌时补状态描述；读屏「按压」等同点击。
+    Accessible.name: String(text || "").replace(/&/g, "")
+    Accessible.description: busy ? qsTr("处理中") : ""
+    Accessible.onPressAction: if (enabled && !busy) b.clicked()
     // 兼容既有调用方。
     property string variant: "secondary"
     property string size: "lg"

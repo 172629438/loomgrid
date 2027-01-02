@@ -682,10 +682,13 @@ def calc_pv_hourly_output(city: str, month: int, capacity_kw: float = 0,
 
     elif algorithm == PVAlgorithm.MONTHLY_AVG:
         psh = CITY_SUNSHINE_HOURS.get(city, 4.0)
-        # 正弦近似波形
+        # 正弦近似波形。v3.2.31fix: 原式 /6.0 使 13 个钟点 sin 之和 = 1.266·psh，
+        # 日发电高估 26.6%；改为按自身和归一，使 Σirrad == psh。
+        _sin_w = [_m.sin(_m.pi * k / 12.0) for k in range(13)]
+        _sin_sum = float(sum(_sin_w)) or 1.0
         for h in range(24):
             if 6 <= h <= 18:
-                irrad[h] = psh * _m.sin(_m.pi * (h - 6) / 12.0) / 6.0
+                irrad[h] = psh * _sin_w[h - 6] / _sin_sum
 
     elif algorithm == PVAlgorithm.PVLIB:
         # v3.2fix: pvlib 工程级光伏建模(CEC单二极管)

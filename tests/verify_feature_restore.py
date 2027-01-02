@@ -2,7 +2,12 @@
 """特性回归补齐验证：v3.0 三层叠加模拟引擎 + simulate_to_csv + P-29 归属"""
 import os as _os
 _ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-import importlib.util, sys, io, contextlib, os, tempfile
+import importlib.util
+import sys
+import io
+import contextlib
+import os
+import tempfile
 import numpy as np
 
 TARGET = _os.path.join(_ROOT, "apps", "负荷曲线批量生成Ultra.py")

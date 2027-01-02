@@ -5,6 +5,8 @@ import QtQuick.Controls
 MenuItem {
     id: control
 
+    // 无障碍：菜单项名称（去 & 助记符）。
+    Accessible.name: String(text || "").replace(/&/g, "")
     implicitHeight: 30
     leftPadding: 10
     rightPadding: 12

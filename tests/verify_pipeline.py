@@ -183,7 +183,7 @@ def group_D():
     peak = max(prof)
     check("D2 功率 = 峰值 × 0.30", abs(p.optimal_power_kw - peak * 0.30) < 1e-3,
           f"{p.optimal_power_kw:.2f} vs {peak * 0.30:.2f}")
-    # D3 年省 = (容量×0.8×价差 + 功率×需量价/30) × 365
+    # D3 年省 = (容量×0.8×价差 + 功率×需量价/30) × 365（Ultra 单文件口径；pro_max.analysis.capacity 已扣 O&M）
     expect_save = (p.optimal_capacity_kwh * 0.8 * 0.7 + p.optimal_power_kw * 40.0 / 30.0) * 365
     rel = abs(p.annual_savings - expect_save) / max(expect_save, 1e-9)
     check("D3 年省符合公式", rel < 1e-6, f"{p.annual_savings:,.2f} vs {expect_save:,.2f}（相对差 {rel:.2e}）")

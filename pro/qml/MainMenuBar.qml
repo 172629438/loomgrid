@@ -98,10 +98,10 @@ MenuBar {
     // ============================================================
 
     LgMenu {
-        title: "文件(&F)"
+        title: qsTr("文件(&F)")
 
         Action {
-            text: "添加文件..."
+            text: qsTr("添加文件...")
             shortcut: "Ctrl+O"
 
             enabled: root.editable
@@ -110,7 +110,7 @@ MenuBar {
         }
 
         Action {
-            text: "添加文件夹..."
+            text: qsTr("添加文件夹...")
 
             enabled: root.editable
 
@@ -120,7 +120,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "全选"
+            text: qsTr("全选")
             shortcut: "Ctrl+A"
 
             enabled: root.hasFiles
@@ -129,7 +129,7 @@ MenuBar {
         }
 
         Action {
-            text: "移除选中"
+            text: qsTr("移除选中")
             shortcut: "Del"
 
             enabled: root.editable && root.hasSelection
@@ -138,7 +138,7 @@ MenuBar {
         }
 
         Action {
-            text: "清空列表"
+            text: qsTr("清空列表")
 
             enabled: root.editable && root.hasFiles
 
@@ -148,7 +148,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "开始处理"
+            text: qsTr("开始处理")
             shortcut: "Ctrl+Enter"
 
             enabled: root.canStart
@@ -157,7 +157,7 @@ MenuBar {
         }
 
         Action {
-            text: "打开输出目录"
+            text: qsTr("打开输出目录")
 
             onTriggered: root.tools.openOutput()
         }
@@ -165,7 +165,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "退出"
+            text: qsTr("退出")
             shortcut: "Alt+F4"
 
             onTriggered: root.exitRequested()
@@ -177,10 +177,10 @@ MenuBar {
     // ============================================================
 
     LgMenu {
-        title: "视图(&V)"
+        title: qsTr("视图(&V)")
 
         Action {
-            text: "处理日志"
+            text: qsTr("处理日志")
             shortcut: "Ctrl+L"
 
             checkable: true
@@ -192,11 +192,11 @@ MenuBar {
         MenuSeparator {}
 
         LgMenu {
-            title: "主题"
+            title: qsTr("主题")
 
             // 2026-12-27：跟随系统已接线——app.followSystemTheme() 读 Windows AppsUseLightTheme（取不到回退浅色）。
             Action {
-                text: "跟随系统"
+                text: qsTr("跟随系统")
 
                 onTriggered: root.followSystemThemeRequested()
             }
@@ -204,7 +204,7 @@ MenuBar {
             MenuSeparator {}
 
             LgMenuItem {
-                text: "浅色"
+                text: qsTr("浅色")
 
                 checkable: true
                 autoExclusive: true
@@ -218,7 +218,7 @@ MenuBar {
             }
 
             LgMenuItem {
-                text: "深色"
+                text: qsTr("深色")
 
                 checkable: true
                 autoExclusive: true
@@ -234,10 +234,10 @@ MenuBar {
             MenuSeparator {}
 
             LgMenu {
-                title: "配色"
+                title: qsTr("配色")
 
                 LgMenuItem {
-                    text: "曜石黄铜"
+                    text: qsTr("曜石黄铜")
                     checkable: true
                     autoExclusive: true
                     checked: root.paletteName === "obsidian"
@@ -245,7 +245,7 @@ MenuBar {
                 }
 
                 LgMenuItem {
-                    text: "墨玉青"
+                    text: qsTr("墨玉青")
                     checkable: true
                     autoExclusive: true
                     checked: root.paletteName === "jade"
@@ -253,7 +253,7 @@ MenuBar {
                 }
 
                 LgMenuItem {
-                    text: "赤铜岩"
+                    text: qsTr("赤铜岩")
                     checkable: true
                     autoExclusive: true
                     checked: root.paletteName === "copper"
@@ -261,7 +261,7 @@ MenuBar {
                 }
 
                 LgMenuItem {
-                    text: "冷钢蓝"
+                    text: qsTr("冷钢蓝")
                     checkable: true
                     autoExclusive: true
                     checked: root.paletteName === "steel"
@@ -271,10 +271,10 @@ MenuBar {
         }
 
         LgMenu {
-            title: "界面密度"
+            title: qsTr("界面密度")
 
             LgMenuItem {
-                text: "跟随设计系统"
+                text: qsTr("跟随设计系统")
 
                 checkable: true
                 autoExclusive: true
@@ -285,7 +285,7 @@ MenuBar {
             }
 
             LgMenuItem {
-                text: "标准"
+                text: qsTr("标准")
 
                 checkable: true
                 autoExclusive: true
@@ -296,7 +296,7 @@ MenuBar {
             }
 
             LgMenuItem {
-                text: "紧凑"
+                text: qsTr("紧凑")
 
                 checkable: true
                 autoExclusive: true
@@ -310,7 +310,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "重置窗口布局"
+            text: qsTr("重置窗口布局")
 
             onTriggered: root.resetLayoutRequested()
         }
@@ -321,10 +321,10 @@ MenuBar {
     // ============================================================
 
     LgMenu {
-        title: "工具(&T)"
+        title: qsTr("工具(&T)")
 
         Action {
-            text: "充放时段策略管理..."
+            text: qsTr("充放时段策略管理...")
 
             enabled: root.editable
 
@@ -332,7 +332,7 @@ MenuBar {
         }
 
         Action {
-            text: "充放策略生成器..."
+            text: qsTr("充放策略生成器...")
 
             enabled: root.editable
 
@@ -342,7 +342,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "导入配置..."
+            text: qsTr("导入配置...")
 
             enabled: root.editable
 
@@ -350,7 +350,7 @@ MenuBar {
         }
 
         Action {
-            text: "导出配置..."
+            text: qsTr("导出配置...")
 
             onTriggered: exportDialog.open()
         }
@@ -361,17 +361,17 @@ MenuBar {
     // ============================================================
 
     LgMenu {
-        title: "帮助(&H)"
+        title: qsTr("帮助(&H)")
 
         Action {
-            text: "使用手册"
+            text: qsTr("使用手册")
             shortcut: "F1"
 
             onTriggered: root.manualRequested()
         }
 
         Action {
-            text: "快捷键说明"
+            text: qsTr("快捷键说明")
 
             onTriggered: root.shortcutsRequested()
         }
@@ -379,7 +379,7 @@ MenuBar {
         MenuSeparator {}
 
         Action {
-            text: "关于 LoomGrid Pro"
+            text: qsTr("关于 LoomGrid Pro")
 
             onTriggered: root.tools.showAbout()
         }
@@ -425,12 +425,12 @@ MenuBar {
     NativeDialogs.FileDialog {
         id: importDialog
 
-        title: "导入配置"
+        title: qsTr("导入配置")
 
         fileMode: NativeDialogs.FileDialog.OpenFile
 
         nameFilters: [
-            "JSON 配置文件 (*.json)"
+            qsTr("JSON 配置文件 (*.json)")
         ]
 
         onAccepted: {
@@ -442,14 +442,14 @@ MenuBar {
     NativeDialogs.FileDialog {
         id: exportDialog
 
-        title: "导出配置"
+        title: qsTr("导出配置")
 
         fileMode: NativeDialogs.FileDialog.SaveFile
 
         defaultSuffix: "json"
 
         nameFilters: [
-            "JSON 配置文件 (*.json)"
+            qsTr("JSON 配置文件 (*.json)")
         ]
 
         onAccepted: {

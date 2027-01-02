@@ -5,6 +5,10 @@ import QtQuick.Controls
 RadioButton {
     id: control
 
+    // 无障碍：读屏名称/选中态与原生文字保持同步。
+    Accessible.name: text
+    Accessible.checkable: true
+    Accessible.checked: checked
     implicitHeight: theme.controlHeight
     padding: 0
     leftPadding: 0

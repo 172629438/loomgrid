@@ -960,14 +960,19 @@ def effective_entry(province, as_of=None):
     if not p:
         return None
     versions = p.get("versions")
-    if not versions:
-        return p
     if as_of is None:
         day = _date.today().isoformat()
     elif hasattr(as_of, "isoformat"):
         day = as_of.isoformat()[:10]
     else:
         day = str(as_of)[:10]
+    if not versions:
+        # v3.2.31fix: 无 versions 的省也要看顶层 effective_from（原直接 return p，
+        # 2020 年也能查到 2025 才生效的政策）。
+        _eff = str(p.get("effective_from", "") or "")[:10]
+        if _eff and day < _eff:
+            return None
+        return p
     best = None
     for v in versions:
         eff = str(v.get("effective_from", ""))[:10]

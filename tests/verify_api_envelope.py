@@ -78,9 +78,9 @@ for method, url, kw, label in CASES:
     check(f"{label}: HTTP {code} 且结构是 Envelope", code == 422 and ok,
           f"code={code} body={str(body)[:90]}")
     if code == 422 and ok:
-        check(f"  错误码是 VALIDATION_ERROR", err.get("code") == "VALIDATION_ERROR",
+        check("  错误码是 VALIDATION_ERROR", err.get("code") == "VALIDATION_ERROR",
               str(err.get("code")))
-        check(f"  message 指出缺哪个字段", "session_id" in str(err.get("message", ""))
+        check("  message 指出缺哪个字段", "session_id" in str(err.get("message", ""))
               or "industry" in str(err.get("message", ""))
               or "original_session_id" in str(err.get("message", "")),
               str(err.get("message"))[:80])

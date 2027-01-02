@@ -30,7 +30,7 @@ ColumnLayout {
         host: host
         Layout.fillWidth: true
 
-        text: "变量：{表号} {年月} {资产} {工作表}"
+        text: qsTr("变量：{table_no} {year_month} {asset} {sheet}")
     }
 
     Field {
@@ -54,7 +54,7 @@ ColumnLayout {
             host: host
             Layout.fillWidth: true
 
-            text: "表号-年月"
+            text: qsTr("表号-年月")
 
             onClicked: host.run(editor.operation, {
                 value: host.defaultTemplate
@@ -65,7 +65,7 @@ ColumnLayout {
             host: host
             Layout.fillWidth: true
 
-            text: "年月"
+            text: qsTr("年月")
 
             onClicked: host.run(editor.operation, {
                 value: host.monthTemplate

@@ -118,6 +118,13 @@ def main(argv=None) -> int:
     print(f"zip      {os.path.basename(zip_path)}  {size_mb:.1f} MB")
     print(f"SHA-256  {digest}")
 
+    # v3.2.31fix: 脏工作树不允许发布（zip 可能来自未提交代码，HEAD==origin 也看不出来）。
+    dirty = run(["git", "status", "--porcelain"]).stdout.strip()
+    if dirty:
+        print("工作树有未提交改动 —— 先 commit（python tools/source_gate.py --check 复核）再发版",
+              file=sys.stderr)
+        return 8
+
     local = run(["git", "rev-parse", "HEAD"]).stdout.strip()
     remote = run(["git", "rev-parse", "origin/main"]).stdout.strip()
     print(f"HEAD     local={local[:8]} remote={remote[:8]}")

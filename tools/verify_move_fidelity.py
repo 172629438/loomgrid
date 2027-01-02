@@ -132,7 +132,6 @@ def main() -> int:
     extra = [k for k in new_syms if k not in old_syms]
     if extra:
         print(f"\n仅存在于 core（新增）：{extra}")
-    missing = [k for k in old_syms if k not in new_syms and not k.startswith("__")]
     # 主程序里没搬的符号很多，这里只在显式指定时提示
     verdict = "通过：全部搬移符号结构等价" if not diff else f"注意：{len(diff)} 个符号结构有差异"
     print(f"\n{a.module}: {verdict}")

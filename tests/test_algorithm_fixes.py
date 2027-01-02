@@ -119,7 +119,9 @@ def test_dispatch_breakdown_monthly_demand_net_and_incremental():
     assert bd_inc["baseline_cost"] == pytest.approx(bd_inc["operating_cost"], abs=0.02)
 
 
-def test_dispatch_breakdown_ignores_demand_rate_without_peak_variable():
+def test_dispatch_breakdown_counts_demand_rate_without_limit():
+    # v3.2.31fix: demand_rate 非 0 时也要建 peak 变量；原实现只认 demand_limit，
+    # 只给 demand_rate 的调用方需量费静默为 0（收益被高估）。
     load = np.full(8, 20.0)
     buy = np.full(8, 0.30)
     sell = np.zeros(8)
@@ -128,12 +130,13 @@ def test_dispatch_breakdown_ignores_demand_rate_without_peak_variable():
         soc_min=0.05, soc_max=0.95, soc_init=0.5, dt=1.0, demand_rate=30.0,
     )
     assert r["feasible"]
-    assert r["demand_enabled"] is False
-    assert r["demand_cost"] == 0.0
+    assert r["demand_enabled"] is True
+    assert r["demand_cost"] > 0.0
+    assert r["demand_cost"] == pytest.approx(r["peak_demand"] * 30.0, abs=0.05)
     bd = trace.dispatch_breakdown(r, load, buy, sell, dt=1.0, demand_rate=30.0)
     assert bd["match"]
-    assert bd["demand_enabled"] is False
-    assert bd["demand_cost"] == 0.0
+    assert bd["demand_enabled"] is True
+    assert bd["demand_cost"] == pytest.approx(r["demand_cost"], abs=0.05)
 
 
 def test_dispatch_breakdown_with_transformer_constraint_reconciles():

@@ -16,7 +16,14 @@ def bind_engineer(
     def diagnose(model, payload, progress, cancel):
         full, times, dates = model.full_load()
 
-        first = next(iter(model.work_data().values()))
+        from .model import month_number
+
+        work_map = model.work_data()
+        first_key, first = next(iter(work_map.items()))
+        # v3.2.31fix: 生产调用原先不传 month/periods → spaces、rainflow、joint_optimize
+        # 与季节电价全部落空（diagnose 内部 if periods and times 直接跳过）。
+        _month = month_number(first_key)
+        _periods = getattr(model, "strategy_periods", {}).get(str(_month), []) if _month else []
 
         from pro_max.analysis.extensions import DEFAULT_EXT_CONFIG
         report = engineer.diagnose(
@@ -24,6 +31,8 @@ def bind_engineer(
             times,
             dates,
             province=model.province,
+            month=_month,
+            periods=_periods,
             billing=first.billing,
             extensions_config=DEFAULT_EXT_CONFIG,
         )

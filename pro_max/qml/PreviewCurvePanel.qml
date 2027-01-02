@@ -487,11 +487,11 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "数据精度"
+            title: qsTr("数据精度")
 
             expanded: true
 
-            summary: root.v.precision || "自动检测"
+            summary: root.v.precision || qsTr("自动检测")
 
             RowLayout {
                 Layout.fillWidth: true
@@ -499,7 +499,7 @@ ScrollView {
                 spacing: theme.sp1
 
                 Label {
-                    text: "当前精度："
+                    text: qsTr("当前精度：")
 
                     font: root.face(theme.fBody, false)
                     color: theme.textSecondary
@@ -509,7 +509,7 @@ ScrollView {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: root.v.precision || "自动检测"
+                    text: root.v.precision || qsTr("自动检测")
 
                     font: root.face(theme.fBodyStrong, true)
                     color: theme.textPrimary
@@ -530,16 +530,16 @@ ScrollView {
                              && !root.busy
 
                     model: [
-                        "保持原精度",
-                        "5 分钟",
-                        "15 分钟",
-                        "30 分钟",
-                        "60 分钟"
+                        qsTr("保持原精度"),
+                        qsTr("5 分钟"),
+                        qsTr("15 分钟"),
+                        qsTr("30 分钟"),
+                        qsTr("60 分钟")
                     ]
                 }
 
                 PanelButton {
-                    text: "应用"
+                    text: qsTr("应用")
 
                     Layout.preferredWidth: 64
                     Layout.preferredHeight: theme.controlHeight
@@ -571,9 +571,9 @@ ScrollView {
                 visible: root.resamplingTo > 0
                          && root.busy
 
-                text: "正在重采样，目标精度："
+                text: qsTr("正在重采样，目标精度：")
                       + root.resamplingTo
-                      + " 分钟"
+                      + qsTr(" 分钟")
 
                 color: theme.accent
             }
@@ -581,7 +581,7 @@ ScrollView {
             HintLabel {
                 visible: !root.caps.resample
 
-                text: "需接入原重采样算法"
+                text: qsTr("需接入原重采样算法")
             }
         }
 
@@ -590,7 +590,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "曲线显示"
+            title: qsTr("曲线显示")
 
             expanded: true
 
@@ -601,22 +601,22 @@ ScrollView {
 
                 OptionCheck {
                     field: "show_daily"
-                    text: "每日曲线"
+                    text: qsTr("每日曲线")
                 }
 
                 OptionCheck {
                     field: "show_avg"
-                    text: "平均曲线"
+                    text: qsTr("平均曲线")
                 }
 
                 OptionCheck {
                     field: "show_max_demand"
-                    text: "显示最大需量"
+                    text: qsTr("显示最大需量")
                 }
 
                 OptionCheck {
                     field: "mark_anomalies"
-                    text: "标记异常值（零 / 负）"
+                    text: qsTr("标记异常值（零 / 负）")
                 }
             }
         }
@@ -626,15 +626,15 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "算法拟合"
+            title: qsTr("算法拟合")
 
             expanded: false
 
-            summary: root.fitting ? "已启用" : ""
+            summary: root.fitting ? qsTr("已启用") : ""
 
             OptionCheck {
                 field: "fit_enabled"
-                text: "启用算法拟合曲线"
+                text: qsTr("启用算法拟合曲线")
 
                 enabled: !root.busy
 
@@ -651,7 +651,7 @@ ScrollView {
                          && !root.busy
 
                 FieldLabel {
-                    text: "拟合方法"
+                    text: qsTr("拟合方法")
                 }
 
                 Choice {
@@ -677,12 +677,12 @@ ScrollView {
                     ToolTip.delay: 450
 
                     ToolTip.text:
-                        "分位数包络：快速取代表性包络线\n"
-                        + "K-medoids：聚类选取代表日\n"
-                        + "GMM：高斯混合软聚类\n"
-                        + "SVD：提取主要变异模式\n"
-                        + "DTW-KM：规整时间轴后聚类\n"
-                        + "AHC-DTW：凝聚层次与 DTW"
+                        qsTr("分位数包络：快速取代表性包络线\n")
+                        + qsTr("K-medoids：聚类选取代表日\n")
+                        + qsTr("GMM：高斯混合软聚类\n")
+                        + qsTr("SVD：提取主要变异模式\n")
+                        + qsTr("DTW-KM：规整时间轴后聚类\n")
+                        + qsTr("AHC-DTW：凝聚层次与 DTW")
 
                     onActivated: {
                         if (currentIndex >= 0) {
@@ -776,14 +776,14 @@ ScrollView {
 
                     OptionCheck {
                         field: "replace_with_fit"
-                        text: "拟合曲线替代原始日线"
+                        text: qsTr("拟合曲线替代原始日线")
 
                         enabled: root.fitting
                     }
 
                     OptionCheck {
                         field: "show_fit_clusters"
-                        text: "显示各簇独立曲线"
+                        text: qsTr("显示各簇独立曲线")
 
                         enabled: root.fitting
                     }
@@ -796,7 +796,7 @@ ScrollView {
                             anchors.fill: parent
 
                             field: "auto_k"
-                            text: "自动选择聚类数"
+                            text: qsTr("自动选择聚类数")
 
                             enabled: root.fitting
                                      && root.caps.autoK
@@ -810,8 +810,8 @@ ScrollView {
                         ToolTip.delay: 450
 
                         ToolTip.text: root.caps.autoK
-                                      ? "根据原分析模块自动选择聚类数"
-                                      : "当前分析模块尚未接入自动聚类数"
+                                      ? qsTr("根据原分析模块自动选择聚类数")
+                                      : qsTr("当前分析模块尚未接入自动聚类数")
                     }
                 }
             }
@@ -822,11 +822,11 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "曲线融合"
+            title: qsTr("曲线融合")
 
             expanded: false
 
-            summary: root.caps.fusion ? "" : "不可用"
+            summary: root.caps.fusion ? "" : qsTr("不可用")
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -837,16 +837,16 @@ ScrollView {
                 spacing: theme.sp2
 
                 FieldLabel {
-                    text: "融合方式"
+                    text: qsTr("融合方式")
                 }
 
                 Choice {
                     id: fuseMode
 
                     model: [
-                        "叠加（A+B）",
-                        "相减（A-B）",
-                        "加权混合"
+                        qsTr("叠加（A+B）"),
+                        qsTr("相减（A-B）"),
+                        qsTr("加权混合")
                     ]
                 }
 
@@ -858,6 +858,7 @@ ScrollView {
                     spacing: theme.sp2
 
                     LgSlider {
+                        Accessible.name: qsTr("加权混合权重")
                         id: fuseWeight
 
                         Layout.fillWidth: true
@@ -890,7 +891,7 @@ ScrollView {
                 PanelButton {
                     Layout.fillWidth: true
 
-                    text: "选择文件并融合"
+                    text: qsTr("选择文件并融合")
 
                     enabled: root.caps.fusion
                              && !root.busy
@@ -902,7 +903,7 @@ ScrollView {
             HintLabel {
                 visible: !root.caps.fusion
 
-                text: "当前环境不支持曲线融合。"
+                text: qsTr("当前环境不支持曲线融合。")
             }
         }
 
@@ -911,20 +912,20 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "数据清洗"
+            title: qsTr("数据清洗")
 
             expanded: false
 
             summary: !root.caps.clean
-                     ? "不可用"
+                     ? qsTr("不可用")
                      : root.f.clean_enabled
-                       ? "已启用"
+                       ? qsTr("已启用")
                        : ""
 
             OptionCheck {
                 field: "clean_enabled"
 
-                text: "启用数据清洗（剔除异常日）"
+                text: qsTr("启用数据清洗（剔除异常日）")
 
                 enabled: Boolean(root.caps.clean)
 
@@ -941,15 +942,15 @@ ScrollView {
                 spacing: theme.sp2
 
                 FieldLabel {
-                    text: "异常日处理方式"
+                    text: qsTr("异常日处理方式")
                 }
 
                 Choice {
                     enabled: !root.busy
 
                     model: [
-                        "中位日替换",
-                        "直接剔除"
+                        qsTr("中位日替换"),
+                        qsTr("直接剔除")
                     ]
 
                     currentIndex:
@@ -969,7 +970,7 @@ ScrollView {
                     spacing: theme.sp2
 
                     Label {
-                        text: "MAD 阈值："
+                        text: qsTr("MAD 阈值：")
 
                         font: root.face(theme.fBody, false)
 
@@ -1001,7 +1002,7 @@ ScrollView {
                 PanelButton {
                     Layout.fillWidth: true
 
-                    text: "执行清洗"
+                    text: qsTr("执行清洗")
 
                     enabled: !root.busy
 
@@ -1022,7 +1023,7 @@ ScrollView {
             HintLabel {
                 visible: !root.caps.clean
 
-                text: "需接入原 MAD 清洗算法"
+                text: qsTr("需接入原 MAD 清洗算法")
             }
         }
 
@@ -1031,7 +1032,7 @@ ScrollView {
         // ---------------------------------------------------------
 
         FoldSection {
-            title: "日期突出与样式"
+            title: qsTr("日期突出与样式")
 
             expanded: false
 
@@ -1039,10 +1040,10 @@ ScrollView {
                 id: highlight
 
                 model: [
-                    "不突出",
-                    "突出周末",
-                    "突出周末 + 节假日",
-                    "统一分组（三色）"
+                    qsTr("不突出"),
+                    qsTr("突出周末"),
+                    qsTr("突出周末 + 节假日"),
+                    qsTr("统一分组（三色）")
                 ]
 
                 currentIndex: Math.max(
@@ -1105,7 +1106,7 @@ ScrollView {
             HintLabel {
                 visible: !root.caps.holiday
 
-                text: "节假日识别需要 chinesecalendar。"
+                text: qsTr("节假日识别需要 chinesecalendar。")
 
                 color: theme.warn
             }
@@ -1115,7 +1116,7 @@ ScrollView {
 
                 visible: !root.caps.holiday
 
-                text: "安装节假日依赖"
+                text: qsTr("安装节假日依赖")
 
                 onClicked: root.b.installHoliday()
             }
@@ -1132,15 +1133,15 @@ ScrollView {
                 model: [
                     {
                         key: "weekday_color",
-                        label: "工作日颜色"
+                        label: qsTr("工作日颜色")
                     },
                     {
                         key: "weekend_color",
-                        label: "周末颜色"
+                        label: qsTr("周末颜色")
                     },
                     {
                         key: "holiday_color",
-                        label: "节假日颜色"
+                        label: qsTr("节假日颜色")
                     }
                 ]
 
@@ -1247,11 +1248,11 @@ ScrollView {
                 model: [
                     {
                         key: "weekend_line_width",
-                        label: "周末线宽"
+                        label: qsTr("周末线宽")
                     },
                     {
                         key: "holiday_line_width",
-                        label: "节假日线宽"
+                        label: qsTr("节假日线宽")
                     }
                 ]
 
@@ -1301,7 +1302,7 @@ ScrollView {
 
             OptionCheck {
                 field: "show_weekend_bg"
-                text: "周末浅灰背景"
+                text: qsTr("周末浅灰背景")
             }
 
             Rectangle {
@@ -1317,14 +1318,14 @@ ScrollView {
                 spacing: theme.sp2
 
                 Label {
-                    text: "图例位置："
+                    text: qsTr("图例位置：")
 
                     font: root.face(theme.fBody, false)
                     color: theme.textPrimary
                 }
 
                 Choice {
-                    model: ["右", "底"]
+                    model: [qsTr("右"), qsTr("底")]
 
                     currentIndex:
                         root.f.legend_position === "bottom"
@@ -1341,7 +1342,7 @@ ScrollView {
 
             OptionCheck {
                 field: "dark_theme"
-                text: "暗色图表背景"
+                text: qsTr("暗色图表背景")
             }
         }
 

@@ -14,7 +14,7 @@ B {
     leftPadding: 4
     rightPadding: 4
 
-    hint: "查看说明"
+    hint: qsTr("查看说明")
 
-    Accessible.name: "查看说明"
+    Accessible.name: qsTr("查看说明")
 }

@@ -83,39 +83,39 @@ ApplicationWindow {
 
     readonly property string modeDescription: {
         if (p.mode === "A")
-            return "需量管理：利用容量线下空间充电，峰时放电。"
+            return qsTr("需量管理：利用容量线下空间充电，峰时放电。")
 
         if (p.mode === "B")
-            return "纯光伏：储存光伏返送电量，提高自发自用率。"
+            return qsTr("纯光伏：储存光伏返送电量，提高自发自用率。")
 
         if (p.mode === "C")
-            return "光伏+峰谷：光伏充电与谷电充电结合，峰时放电。"
+            return qsTr("光伏+峰谷：光伏充电与谷电充电结合，峰时放电。")
 
-        return "等待加载分析模式。"
+        return qsTr("等待加载分析模式。")
     }
 
     readonly property string planningModeText:
         p.capacity_mode === "one_one"
-        ? "一充一放"
-        : "两充两放（独立评估）"
+        ? qsTr("一充一放")
+        : qsTr("两充两放（独立评估）")
 
     readonly property string estimateText: {
         if (p.estimate === "soc")
-            return "SOC仿真"
+            return qsTr("SOC仿真")
 
         if (p.estimate === "full")
-            return "满载利用率"
+            return qsTr("满载利用率")
 
-        return "最小可行容量"
+        return qsTr("最小可行容量")
     }
 
     readonly property var chapterDefinitions: [
-        { key: "overview", title: "项目概况" },
-        { key: "load", title: "负荷特征" },
-        { key: "space", title: "充放电空间" },
-        { key: "config", title: "推荐配置" },
-        { key: "econ", title: "经济指标" },
-        { key: "advice", title: "建议" }
+        { key: "overview", title: qsTr("项目概况") },
+        { key: "load", title: qsTr("负荷特征") },
+        { key: "space", title: qsTr("充放电空间") },
+        { key: "config", title: qsTr("推荐配置") },
+        { key: "econ", title: qsTr("经济指标") },
+        { key: "advice", title: qsTr("建议") }
     ]
 
     property var selectedChapters: [
@@ -123,14 +123,14 @@ ApplicationWindow {
     ]
 
     readonly property var workflow: [
-        { key: "import", title: "导入数据", shortTitle: "导入" },
-        { key: "analyze", title: "负荷分析", shortTitle: "分析" },
-        { key: "config", title: "容量配置", shortTitle: "配置" },
-        { key: "econ", title: "经济测算", shortTitle: "经济" },
-        { key: "report", title: "报告", shortTitle: "报告" }
+        { key: "import", title: qsTr("导入数据"), shortTitle: qsTr("导入") },
+        { key: "analyze", title: qsTr("负荷分析"), shortTitle: qsTr("分析") },
+        { key: "config", title: qsTr("容量配置"), shortTitle: qsTr("配置") },
+        { key: "econ", title: qsTr("经济测算"), shortTitle: qsTr("经济") },
+        { key: "report", title: qsTr("报告"), shortTitle: qsTr("报告") }
     ]
 
-    title: "专业分析 · 模式" + (p.mode || "—")
+    title: qsTr("专业分析 · 模式") + (p.mode || "—")
            + " · " + (s.asset || "LoomGrid Pro Max")
 
     width: 1500
@@ -192,7 +192,7 @@ ApplicationWindow {
         let names = []
 
         for (let i = 0; i < values.length; ++i)
-            names.push(values[i] + "月")
+            names.push(values[i] + qsTr("月"))
 
         return names.join("、")
     }
@@ -269,15 +269,15 @@ ApplicationWindow {
             sections.push(title + "\n" + messages.join("\n"))
         }
 
-        appendSection("数据覆盖与可靠性", notices.coverage)
-        appendSection("充放时段与策略", notices.strategy)
-        appendSection("月度计算", notices.minimum)
-        appendSection("功能状态", notices.soc)
-        appendSection("其他提示", notices.general)
+        appendSection(qsTr("数据覆盖与可靠性"), notices.coverage)
+        appendSection(qsTr("充放时段与策略"), notices.strategy)
+        appendSection(qsTr("月度计算"), notices.minimum)
+        appendSection(qsTr("功能状态"), notices.soc)
+        appendSection(qsTr("其他提示"), notices.general)
 
         return sections.length > 0
                 ? sections.join("\n\n")
-                : "当前没有其他提示。"
+                : qsTr("当前没有其他提示。")
     }
 
     function setParam(name, value) {
@@ -300,16 +300,16 @@ ApplicationWindow {
 
     function actionReason(name, requiresProfessional) {
         if (!ready)
-            return "请先加载分析数据。"
+            return qsTr("请先加载分析数据。")
 
         if (busy)
-            return "当前正在计算。"
+            return qsTr("当前正在计算。")
 
         if (requiresProfessional && !professional)
-            return "此功能需要专业引擎。"
+            return qsTr("此功能需要专业引擎。")
 
         if (!serviceAvailable(name))
-            return "当前分析服务尚未接入或不可用。"
+            return qsTr("当前分析服务尚未接入或不可用。")
 
         return ""
     }
@@ -413,16 +413,16 @@ ApplicationWindow {
         exportKind = kind
 
         if (kind === "space") {
-            saveDialog.title = "导出月度充放电空间"
-            saveDialog.nameFilters = ["CSV 文件 (*.csv)"]
+            saveDialog.title = qsTr("导出月度充放电空间")
+            saveDialog.nameFilters = [qsTr("CSV 文件 (*.csv)")]
         } else if (kind === "proposal") {
-            saveDialog.title = "导出方案建议书"
-            saveDialog.nameFilters = ["HTML 文件 (*.html)"]
+            saveDialog.title = qsTr("导出方案建议书")
+            saveDialog.nameFilters = [qsTr("HTML 文件 (*.html)")]
         } else {
-            saveDialog.title = "导出专业分析报告"
+            saveDialog.title = qsTr("导出专业分析报告")
             saveDialog.nameFilters = [
-                "CSV 文件 (*.csv)",
-                "Excel 文件 (*.xlsx)"
+                qsTr("CSV 文件 (*.csv)"),
+                qsTr("Excel 文件 (*.xlsx)")
             ]
         }
 
@@ -518,139 +518,10 @@ ApplicationWindow {
 
 
 
-    component ToolAction: ActionButton {
-        required property string actionName
-
-        property bool needsProfessional: false
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-
-        enabled: win.actionAvailable(actionName, needsProfessional)
-
-        hint: win.actionReason(actionName, needsProfessional)
-
-        onClicked: win.run(actionName)
-    }
 
 
 
 
-    component NumericField: LgTextField {
-        id: numeric
-
-        required property string param
-
-        property real currentValue: 0
-        property real lower: 0
-        property real upper: 1000000000
-        property int decimals: 2
-        property string unit: ""
-
-        property bool dirty: false
-
-        implicitWidth: 136
-        implicitHeight: theme.inputHeight
-
-        selectByMouse: true
-
-        color: enabled
-               ? theme.textPrimary
-               : theme.textDisabled
-
-        font.pixelSize: theme.fControl
-
-        horizontalAlignment: TextInput.AlignRight
-        verticalAlignment: TextInput.AlignVCenter
-
-        leftPadding: 8
-        rightPadding: unit.length > 0
-                      ? unitLabel.implicitWidth + 15
-                      : 9
-
-        validator: DoubleValidator {
-            bottom: numeric.lower
-            top: numeric.upper
-            decimals: numeric.decimals
-
-            notation: DoubleValidator.StandardNotation
-            locale: "C"
-        }
-
-        background: Rectangle {
-            radius: theme.radiusCtl
-
-            color: numeric.enabled
-                   ? theme.surfaceInput
-                   : theme.disabledBg
-
-            border.width: numeric.activeFocus ? 2 : 1
-
-            border.color: numeric.activeFocus
-                          ? theme.focus
-                          : theme.border
-        }
-
-        Caption {
-            id: unitLabel
-
-            anchors.right: parent.right
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-
-            visible: numeric.unit.length > 0
-
-            text: numeric.unit
-            color: theme.textTertiary
-        }
-
-        Binding {
-            target: numeric
-            property: "text"
-
-            when: !numeric.dirty
-
-            value: Number(
-                isFinite(numeric.currentValue)
-                ? numeric.currentValue
-                : 0
-            ).toFixed(numeric.decimals)
-
-            restoreMode: Binding.RestoreNone
-        }
-
-        function commit() {
-            if (!dirty)
-                return
-
-            if (acceptableInput && text.trim() !== "") {
-                let value = Number(text)
-
-                if (isFinite(value)
-                        && value >= lower
-                        && value <= upper
-                        && value !== currentValue)
-                    win.setParam(param, value)
-            }
-
-            dirty = false
-        }
-
-        onTextEdited: dirty = true
-
-        onEditingFinished: commit()
-
-        onActiveFocusChanged: {
-            if (!activeFocus)
-                commit()
-        }
-
-        Keys.onEscapePressed: function(event) {
-            dirty = false
-            focus = false
-            event.accepted = true
-        }
-    }
 
 
 
@@ -663,275 +534,11 @@ ApplicationWindow {
 
     // 无大背景卡片的折叠参数组。
     // 只有原有持久化分组才调用 savePanel。
-    component ParameterGroup: ColumnLayout {
-        id: group
 
-        required property string title
 
-        property string panelName: ""
-        property bool expanded: true
-        property string summaryText: ""
 
-        default property alias entries: groupBody.data
 
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
 
-        spacing: 0
-
-        Button {
-            id: groupHeader
-
-            Layout.fillWidth: true
-
-            implicitHeight: 38
-
-            leftPadding: 5
-            rightPadding: 5
-
-            hoverEnabled: true
-
-            text: group.title
-
-            contentItem: RowLayout {
-                spacing: 7
-
-                Label {
-                    Layout.preferredWidth: 12
-
-                    text: group.expanded ? "－" : "＋"
-
-                    font.pixelSize: theme.fControl
-                    color: theme.textSecondary
-
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                BodyLabel {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-
-                    text: group.title
-
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-
-                Caption {
-                    visible: !group.expanded
-                             && group.summaryText.length > 0
-
-                    Layout.maximumWidth: 112
-
-                    text: group.summaryText
-
-                    color: theme.textTertiary
-                    elide: Text.ElideRight
-                }
-            }
-
-            background: Rectangle {
-                radius: theme.radiusCtl
-
-                color: groupHeader.down
-                       ? theme.surfacePressed
-                       : groupHeader.hovered
-                         ? theme.surfaceHover
-                         : theme.transparent
-
-                border.width: groupHeader.visualFocus ? 1 : 0
-                border.color: theme.focus
-            }
-
-            onClicked: {
-                group.expanded = !group.expanded
-
-                if (group.panelName.length > 0)
-                    win.bridge.savePanel(
-                        group.panelName,
-                        group.expanded
-                    )
-            }
-        }
-
-        ColumnLayout {
-            id: groupBody
-
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            Layout.leftMargin: 5
-            Layout.rightMargin: 5
-            Layout.bottomMargin: 12
-
-            visible: group.expanded
-
-            spacing: 8
-        }
-
-        Rule {}
-    }
-
-
-
-
-    component StrategyNotice: Rectangle {
-        id: strategyNotice
-
-        Layout.fillWidth: true
-        Layout.minimumWidth: 0
-
-        visible: win.strategyPending
-
-        implicitHeight: strategyRow.implicitHeight + 16
-
-        color: theme.warnBg
-        radius: theme.radiusCtl
-
-        RowLayout {
-            id: strategyRow
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            anchors.leftMargin: 12
-            anchors.rightMargin: 8
-
-            spacing: 10
-
-            Label {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-
-                text: win.notices.strategy.length > 0
-                      ? win.notices.strategy[0]
-                      : "当前月份尚未配置充放时段。"
-
-                color: theme.warn
-
-                font.pixelSize: theme.fCaption
-                textFormat: Text.PlainText
-
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-            }
-
-            ActionButton {
-                text: "查看配置"
-
-                enabled: !win.busy
-
-                onClicked: win.revealGroup(1, scheduleGroup)
-            }
-
-            ActionButton {
-                visible: strategyNotice.width >= 790
-
-                text: "策略配置说明…"
-                subtle: true
-
-                onClicked: strategyDialog.open()
-            }
-        }
-    }
-
-    component MethodPanel: SurfacePanel {
-        id: method
-
-        required property string methodTitle
-        required property string description
-        required property string buttonText
-
-        property string actionName: ""
-        property bool standard: false
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.minimumWidth: 0
-
-        implicitHeight: methodBody.implicitHeight + 28
-
-        border.color: standard ? theme.accent : theme.borderSubtle
-
-        ColumnLayout {
-            id: methodBody
-
-            anchors.fill: parent
-            anchors.margins: 14
-
-            spacing: 8
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                BodyLabel {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-
-                    text: method.methodTitle
-
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-
-                StatusPill {
-                    visible: method.standard
-
-                    text: "标准"
-                    tone: "info"
-                }
-            }
-
-            Description {
-                Layout.minimumHeight: 38
-
-                text: method.description
-
-                maximumLineCount: 3
-                elide: Text.ElideRight
-            }
-
-            Caption {
-                Layout.fillWidth: true
-
-                text: method.standard
-                      ? "使用当前规划参数"
-                      : win.serviceAvailable(method.actionName)
-                        ? "服务可用"
-                        : "当前服务未接入"
-
-                color: !method.standard
-                       && !win.serviceAvailable(method.actionName)
-                       ? theme.textTertiary
-                       : theme.textSecondary
-
-                elide: Text.ElideRight
-            }
-
-            ActionButton {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-
-                text: method.buttonText
-                primary: method.standard
-
-                implicitHeight: theme.primaryHeight
-
-                enabled: method.standard
-                         ? win.editable
-                         : win.actionAvailable(method.actionName, false)
-
-                onClicked: {
-                    if (method.standard)
-                        win.bridge.calculateCapacity()
-                    else
-                        win.run(method.actionName)
-                }
-            }
-        }
-    }
 
     // ───────────────────────── 工作空间 ─────────────────────────
 
@@ -957,7 +564,7 @@ ApplicationWindow {
                 spacing: 12
 
                 Label {
-                    text: "专业分析"
+                    text: qsTr("专业分析")
 
                     font.pixelSize: theme.fPageTitle
                     font.weight: Font.DemiBold
@@ -976,7 +583,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
-                    text: win.s.asset || "正在加载"
+                    text: win.s.asset || qsTr("正在加载")
 
                     font.pixelSize: theme.fSectionTitle
 
@@ -986,13 +593,13 @@ ApplicationWindow {
                 StatusPill {
                     visible: win.width >= 1180 && !!win.p.mode
 
-                    text: "模式 " + (win.p.mode || "—")
+                    text: qsTr("模式 ") + (win.p.mode || "—")
                 }
 
                 Caption {
                     visible: win.width >= 1290
 
-                    text: win.s.province || "未选择省份"
+                    text: win.s.province || qsTr("未选择省份")
                 }
 
                 Rectangle {
@@ -1003,7 +610,7 @@ ApplicationWindow {
                 }
 
                 Caption {
-                    text: "分析引擎"
+                    text: qsTr("分析引擎")
                 }
 
                 ChoiceBox {
@@ -1011,7 +618,7 @@ ApplicationWindow {
 
                     Layout.preferredWidth: 100
 
-                    model: ["基础", "专业"]
+                    model: [qsTr("基础"), qsTr("专业")]
 
                     currentIndex: win.p.engine === "basic" ? 0 : 1
 
@@ -1027,16 +634,16 @@ ApplicationWindow {
                 }
 
                 Caption {
-                    text: "场景"
+                    text: qsTr("场景")
                 }
 
                 ChoiceBox {
                     Layout.preferredWidth: win.width >= 1250 ? 174 : 138
 
-                    model: win.s.scenarios || ["原始数据"]
+                    model: win.s.scenarios || [qsTr("原始数据")]
 
                     currentIndex: win.listIndex(
-                        win.s.scenarios || ["原始数据"],
+                        win.s.scenarios || [qsTr("原始数据")],
                         win.s.scenario
                     )
 
@@ -1046,12 +653,12 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "恢复原始"
+                    text: qsTr("恢复原始")
 
                     enabled: win.editable
-                             && win.s.scenario !== "原始数据"
+                             && win.s.scenario !== qsTr("原始数据")
 
-                    onClicked: win.bridge.switchScenario("原始数据")
+                    onClicked: win.bridge.switchScenario(qsTr("原始数据"))
                 }
             }
         }
@@ -1094,7 +701,7 @@ ApplicationWindow {
                         width: implicitWidth
                         height: 44
 
-                        text: "导入数据"
+                        text: qsTr("导入数据")
                         completed: !!win.steps["import"]
                     }
 
@@ -1102,7 +709,7 @@ ApplicationWindow {
                         width: implicitWidth
                         height: 44
 
-                        text: "负荷分析"
+                        text: qsTr("负荷分析")
                         completed: !!win.steps.analyze
                     }
 
@@ -1110,7 +717,7 @@ ApplicationWindow {
                         width: implicitWidth
                         height: 44
 
-                        text: "容量配置"
+                        text: qsTr("容量配置")
                         completed: !!win.steps.config
                     }
 
@@ -1118,7 +725,7 @@ ApplicationWindow {
                         width: implicitWidth
                         height: 44
 
-                        text: "经济测算"
+                        text: qsTr("经济测算")
                         completed: !!win.steps.econ
                     }
 
@@ -1126,13 +733,13 @@ ApplicationWindow {
                         width: implicitWidth
                         height: 44
 
-                        text: "报告"
+                        text: qsTr("报告")
                         completed: !!win.steps.report
                     }
                 }
 
                 ActionButton {
-                    text: win.inspectorVisible ? "收起参数" : "参数"
+                    text: win.inspectorVisible ? qsTr("收起参数") : qsTr("参数")
 
                     subtle: true
 
@@ -1142,15 +749,15 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "一键全流程"
+                    text: qsTr("一键全流程")
 
                     primary: true
 
                     enabled: win.editable && win.economicsAvailable
 
                     hint: win.economicsAvailable
-                          ? "执行完整分析流程 · Ctrl+Enter"
-                          : "经济测算服务尚未接入"
+                          ? qsTr("执行完整分析流程 · Ctrl+Enter")
+                          : qsTr("经济测算服务尚未接入")
 
                     onClicked: win.bridge.runFullFlow()
                 }
@@ -1225,8 +832,8 @@ ApplicationWindow {
 
                 ActionButton {
                     text: win.noticeCount > 1
-                          ? "查看其他 " + (win.noticeCount - 1) + " 项提示"
-                          : "查看详情"
+                          ? qsTr("查看其他 ") + (win.noticeCount - 1) + qsTr(" 项提示")
+                          : qsTr("查看详情")
 
                     subtle: true
 
@@ -1279,18 +886,18 @@ ApplicationWindow {
                             Layout.minimumWidth: 0
 
                             text: [
-                                "导入参数",
-                                "分析参数",
-                                "配置参数",
-                                "测算参数",
-                                "报告参数"
-                            ][win.currentPage] || "参数"
+                                qsTr("导入参数"),
+                                qsTr("分析参数"),
+                                qsTr("配置参数"),
+                                qsTr("测算参数"),
+                                qsTr("报告参数")
+                            ][win.currentPage] || qsTr("参数")
 
                             elide: Text.ElideRight
                         }
 
                         ActionButton {
-                            text: "收起"
+                            text: qsTr("收起")
 
                             subtle: true
 
@@ -1313,33 +920,34 @@ ApplicationWindow {
                         // ───────────── 导入数据：数据选择 ─────────────
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 0
 
-                            title: "数据选择"
+                            title: qsTr("数据选择")
 
                             ValueRow {
-                                label: "分析对象"
+                                label: qsTr("分析对象")
                                 value: win.s.asset || "—"
                             }
 
                             ValueRow {
-                                label: "当前场景"
-                                value: win.s.scenario || "原始数据"
+                                label: qsTr("当前场景")
+                                value: win.s.scenario || qsTr("原始数据")
                             }
 
                             ValueRow {
-                                label: "地区"
-                                value: win.s.province || "未选择"
+                                label: qsTr("地区")
+                                value: win.s.province || qsTr("未选择")
                             }
 
                             Description {
-                                text: "使用当前工作区的数据源。切换场景可在顶部上下文栏完成。"
+                                text: qsTr("使用当前工作区的数据源。切换场景可在顶部上下文栏完成。")
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "导入"
+                                text: qsTr("导入")
                                 primary: true
 
                                 enabled: !win.busy
@@ -1349,18 +957,19 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 0
 
-                            title: "导入参数"
+                            title: qsTr("导入参数")
 
                             Description {
-                                text: "负荷数据沿用当前工作区的导入与映射结果。可重新加载数据，或补充光伏数据。"
+                                text: qsTr("负荷数据沿用当前工作区的导入与映射结果。可重新加载数据，或补充光伏数据。")
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "导入光伏数据"
+                                text: qsTr("导入光伏数据")
 
                                 enabled: win.actionAvailable(
                                     "importPv",
@@ -1373,7 +982,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "查看测算月份"
+                                text: qsTr("查看测算月份")
 
                                 enabled: win.ready
 
@@ -1387,11 +996,12 @@ ApplicationWindow {
                         // ───────────── 负荷分析：运行参数 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: runtimeGroup
 
                             visible: win.currentPage === 1
 
-                            title: "运行参数"
+                            title: qsTr("运行参数")
 
                             summaryText: win.quantity(
                                 win.s.effectiveRatedPower,
@@ -1407,10 +1017,11 @@ ApplicationWindow {
                                 visible: win.p.mode !== "A"
 
                                 FieldLabel {
-                                    text: "额定功率"
+                                    text: qsTr("额定功率")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "rated_power"
 
                                     currentValue: win.valueOr(
@@ -1430,7 +1041,7 @@ ApplicationWindow {
                             ValueRow {
                                 visible: win.p.mode === "A"
 
-                                label: "当前容量线"
+                                label: qsTr("当前容量线")
 
                                 value: win.quantity(
                                     win.s.capacityLine,
@@ -1444,7 +1055,7 @@ ApplicationWindow {
                             ParameterCheck {
                                 visible: win.p.mode === "C"
 
-                                text: "需量限制"
+                                text: qsTr("需量限制")
                                 checked: !!win.p.need_capacity
 
                                 enabled: win.editable
@@ -1458,7 +1069,7 @@ ApplicationWindow {
                             ParameterCheck {
                                 visible: win.p.mode === "C"
 
-                                text: "净需量法"
+                                text: qsTr("净需量法")
                                 checked: !!win.p.net_demand
 
                                 enabled: win.editable
@@ -1472,7 +1083,7 @@ ApplicationWindow {
                             ParameterCheck {
                                 visible: win.p.mode === "A"
 
-                                text: "降需测算"
+                                text: qsTr("降需测算")
                                 checked: !!win.p.demand_reduce
 
                                 enabled: win.editable
@@ -1490,6 +1101,7 @@ ApplicationWindow {
                                          && !!win.p.demand_reduce
 
                                 LgSlider {
+                                    Accessible.name: qsTr("需量削减比例")
                                     id: reductionSlider
 
                                     Layout.fillWidth: true
@@ -1520,21 +1132,22 @@ ApplicationWindow {
                             }
 
                             ToolAction {
+                                host: win
                                 visible: !!win.p.demand_reduce
 
-                                text: "计算降需收益"
+                                text: qsTr("计算降需收益")
                                 actionName: "demandReduction"
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "分析"
+                                text: qsTr("分析")
                                 primary: true
 
                                 enabled: win.editable
 
-                                hint: "重新计算负荷分析 · Ctrl+2"
+                                hint: qsTr("重新计算负荷分析 · Ctrl+2")
 
                                 onClicked: win.bridge.recalculate()
                             }
@@ -1543,32 +1156,33 @@ ApplicationWindow {
                         // ───────────── 负荷分析：充放时段 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: scheduleGroup
 
                             visible: win.currentPage === 1
 
-                            title: "充放时段"
+                            title: qsTr("充放时段")
 
                             summaryText: win.strategyPending
-                                         ? "待配置"
+                                         ? qsTr("待配置")
                                          : win.s.province || ""
 
                             ValueRow {
-                                label: "地区"
-                                value: win.s.province || "未选择"
+                                label: qsTr("地区")
+                                value: win.s.province || qsTr("未选择")
                             }
 
                             ValueRow {
-                                label: "当前月份"
+                                label: qsTr("当前月份")
                                 value: win.s.selectedKey || "—"
                             }
 
                             ValueRow {
-                                label: "策略状态"
+                                label: qsTr("策略状态")
 
                                 value: win.strategyPending
-                                       ? "待配置"
-                                       : "沿用当前工作区"
+                                       ? qsTr("待配置")
+                                       : qsTr("沿用当前工作区")
                             }
 
                             InlineNotice {
@@ -1580,13 +1194,13 @@ ApplicationWindow {
                             }
 
                             Description {
-                                text: "时段策略沿用当前工作区配置。调整项目时段后，请重新加载数据。"
+                                text: qsTr("时段策略沿用当前工作区配置。调整项目时段后，请重新加载数据。")
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "策略配置说明…"
+                                text: qsTr("策略配置说明…")
 
                                 onClicked: strategyDialog.open()
                             }
@@ -1594,7 +1208,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "重新加载数据"
+                                text: qsTr("重新加载数据")
 
                                 enabled: !win.busy
 
@@ -1605,18 +1219,19 @@ ApplicationWindow {
                         // ───────────── 容量配置：容量规划 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: planningGroup
 
                             visible: win.currentPage === 2
 
-                            title: "容量规划"
+                            title: qsTr("容量规划")
 
                             summaryText: win.p.capacity_mode === "one_one"
-                                         ? "一充一放"
-                                         : "两充两放"
+                                         ? qsTr("一充一放")
+                                         : qsTr("两充两放")
 
                             Caption {
-                                text: "规划模式"
+                                text: qsTr("规划模式")
                             }
 
                             ChoiceBox {
@@ -1624,8 +1239,8 @@ ApplicationWindow {
                                 Layout.minimumWidth: 0
 
                                 model: [
-                                    "两充两放（独立评估）",
-                                    "一充一放"
+                                    qsTr("两充两放（独立评估）"),
+                                    qsTr("一充一放")
                                 ]
 
                                 currentIndex:
@@ -1643,7 +1258,7 @@ ApplicationWindow {
                             }
 
                             Caption {
-                                text: "评估策略"
+                                text: qsTr("评估策略")
                             }
 
                             ChoiceBox {
@@ -1654,13 +1269,13 @@ ApplicationWindow {
 
                                 model: win.socAvailable
                                        ? [
-                                             "最小可行容量",
-                                             "满载利用率",
-                                             "SOC仿真"
+                                             qsTr("最小可行容量"),
+                                             qsTr("满载利用率"),
+                                             qsTr("SOC仿真")
                                          ]
                                        : [
-                                             "最小可行容量",
-                                             "满载利用率"
+                                             qsTr("最小可行容量"),
+                                             qsTr("满载利用率")
                                          ]
 
                                 currentIndex: {
@@ -1672,7 +1287,7 @@ ApplicationWindow {
                                 }
 
                                 displayText: currentIndex < 0
-                                             ? "SOC仿真（不可用）"
+                                             ? qsTr("SOC仿真（不可用）")
                                              : currentText
 
                                 enabled: win.editable
@@ -1687,13 +1302,13 @@ ApplicationWindow {
                                 visible: !win.socAvailable
 
                                 text: !win.professional
-                                      ? "SOC仿真需要专业引擎，静态容量评估仍可使用。"
-                                      : "SOC容量评估服务未接入，静态容量评估仍可使用。"
+                                      ? qsTr("SOC仿真需要专业引擎，静态容量评估仍可使用。")
+                                      : qsTr("SOC容量评估服务未接入，静态容量评估仍可使用。")
                             }
 
                             Caption {
                                 visible: win.canSelectSegments
-                                text: "充电段"
+                                text: qsTr("充电段")
                             }
 
                             ChoiceBox {
@@ -1720,7 +1335,7 @@ ApplicationWindow {
 
                             Caption {
                                 visible: win.canSelectSegments
-                                text: "放电段"
+                                text: qsTr("放电段")
                             }
 
                             ChoiceBox {
@@ -1749,12 +1364,12 @@ ApplicationWindow {
                                 visible: win.canSelectSegments
                                          && !win.svc.segmentSelection
 
-                                text: "当前服务不支持独立选择充放电段。"
+                                text: qsTr("当前服务不支持独立选择充放电段。")
                             }
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "目标天数"
+                                    text: qsTr("目标天数")
                                 }
 
                                 IntegerField {
@@ -1776,22 +1391,22 @@ ApplicationWindow {
                             }
 
                             ValueRow {
-                                label: "实际数据"
+                                label: qsTr("实际数据")
 
                                 value: win.quantity(
                                     win.s.availableDays,
                                     0,
-                                    " 天"
+                                    qsTr(" 天")
                                 )
                             }
 
                             ValueRow {
-                                label: "等效分析"
+                                label: qsTr("等效分析")
 
                                 value: win.quantity(
                                     win.s.effectiveDays,
                                     0,
-                                    " 天"
+                                    qsTr(" 天")
                                 )
                             }
                         }
@@ -1799,14 +1414,15 @@ ApplicationWindow {
                         // ───────────── 容量配置：设备参数 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: deviceGroup
 
                             visible: win.currentPage === 2
                                      || win.currentPage === 3
 
                             title: win.currentPage === 3
-                                   ? "项目参数"
-                                   : "设备参数"
+                                   ? qsTr("项目参数")
+                                   : qsTr("设备参数")
 
                             summaryText: win.quantity(
                                 win.p.config_capacity,
@@ -1816,10 +1432,11 @@ ApplicationWindow {
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "配置容量"
+                                    text: qsTr("配置容量")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "config_capacity"
 
                                     currentValue: win.valueOr(
@@ -1839,10 +1456,11 @@ ApplicationWindow {
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "单柜功率"
+                                    text: qsTr("单柜功率")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "unit_power"
 
                                     currentValue: win.valueOr(
@@ -1862,10 +1480,11 @@ ApplicationWindow {
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "单柜容量"
+                                    text: qsTr("单柜容量")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "unit_capacity"
 
                                     currentValue: win.valueOr(
@@ -1887,7 +1506,7 @@ ApplicationWindow {
                                 visible: win.p.mode === "C"
 
                                 FieldLabel {
-                                    text: "放电深度 DOD (%)"
+                                    text: qsTr("放电深度 DOD (%)")
                                 }
 
                                 IntegerField {
@@ -1911,7 +1530,7 @@ ApplicationWindow {
                             ValueRow {
                                 visible: win.p.mode !== "C"
 
-                                label: "放电深度 DOD"
+                                label: qsTr("放电深度 DOD")
 
                                 value: win.quantity(
                                     win.scale.dod,
@@ -1925,7 +1544,7 @@ ApplicationWindow {
 
                                 visible: win.currentPage === 2
 
-                                text: "计算满足天数"
+                                text: qsTr("计算满足天数")
 
                                 enabled: win.editable
 
@@ -1934,14 +1553,15 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             id: modeGroup
 
                             visible: win.currentPage === 2
 
-                            title: "模式设置"
+                            title: qsTr("模式设置")
                             expanded: false
 
-                            summaryText: "模式 " + (win.p.mode || "—")
+                            summaryText: qsTr("模式 ") + (win.p.mode || "—")
 
                             Description {
                                 text: win.modeDescription
@@ -1950,7 +1570,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "专业模式选择…"
+                                text: qsTr("专业模式选择…")
 
                                 enabled: win.editable
 
@@ -1958,13 +1578,15 @@ ApplicationWindow {
                             }
 
                             ToolAction {
-                                text: "电池选型"
+                                host: win
+                                text: qsTr("电池选型")
                                 actionName: "battery"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "设备比选"
+                                host: win
+                                text: qsTr("设备比选")
                                 actionName: "deviceCompare"
                             }
                         }
@@ -1972,28 +1594,29 @@ ApplicationWindow {
                         // ───────────── 经济测算：电价 ─────────────
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 3
 
-                            title: "电价"
+                            title: qsTr("电价")
 
                             ValueRow {
-                                label: "地区"
-                                value: win.s.province || "未选择"
+                                label: qsTr("地区")
+                                value: win.s.province || qsTr("未选择")
                             }
 
                             ValueRow {
-                                label: "场景"
-                                value: win.s.scenario || "原始数据"
+                                label: qsTr("场景")
+                                value: win.s.scenario || qsTr("原始数据")
                             }
 
                             Description {
-                                text: "沿用当前项目电价政策，支持导入市场化电价文件。"
+                                text: qsTr("沿用当前项目电价政策，支持导入市场化电价文件。")
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "导入电价"
+                                text: qsTr("导入电价")
 
                                 enabled: win.actionAvailable(
                                     "importPrice",
@@ -2005,38 +1628,44 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 3
 
-                            title: "经济分析工具"
+                            title: qsTr("经济分析工具")
                             expanded: false
 
                             ToolAction {
-                                text: "结算明细"
+                                host: win
+                                text: qsTr("结算明细")
                                 actionName: "settlement"
                             }
 
                             ToolAction {
-                                text: "敏感性分析"
+                                host: win
+                                text: qsTr("敏感性分析")
                                 actionName: "sensitivity"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "边际收益"
+                                host: win
+                                text: qsTr("边际收益")
                                 actionName: "margin"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "压力测试"
+                                host: win
+                                text: qsTr("压力测试")
                                 actionName: "stress"
                                 needsProfessional: true
                             }
 
                             ToolAction {
+                                host: win
                                 visible: !!win.p.demand_reduce
 
-                                text: "计算降需收益"
+                                text: qsTr("计算降需收益")
                                 actionName: "demandReduction"
                             }
                         }
@@ -2044,12 +1673,13 @@ ApplicationWindow {
                         // ───────────── 光伏模拟 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: pvGroup
 
                             visible: win.currentPage === 1
                                      || win.currentPage === 2
 
-                            title: "光伏模拟"
+                            title: qsTr("光伏模拟")
                             expanded: false
 
                             summaryText: win.quantity(
@@ -2061,15 +1691,16 @@ ApplicationWindow {
                             Description {
                                 visible: win.p.mode === "B"
 
-                                text: "纯光伏模式优先利用光伏返送电量充电，提高自发自用率。"
+                                text: qsTr("纯光伏模式优先利用光伏返送电量充电，提高自发自用率。")
                             }
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "装机容量"
+                                    text: qsTr("装机容量")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "pv_capacity"
 
                                     currentValue: win.valueOr(
@@ -2089,7 +1720,7 @@ ApplicationWindow {
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "城市"
+                                    text: qsTr("城市")
                                 }
 
                                 ChoiceBox {
@@ -2114,10 +1745,11 @@ ApplicationWindow {
 
                             FieldRow {
                                 FieldLabel {
-                                    text: "系统效率"
+                                    text: qsTr("系统效率")
                                 }
 
                                 NumericField {
+                                    host: win
                                     param: "pv_efficiency"
 
                                     currentValue: win.valueOr(
@@ -2136,7 +1768,7 @@ ApplicationWindow {
                             }
 
                             Caption {
-                                text: "模拟方式"
+                                text: qsTr("模拟方式")
                             }
 
                             ChoiceBox {
@@ -2146,11 +1778,11 @@ ApplicationWindow {
                                 Layout.minimumWidth: 0
 
                                 model: [
-                                    "KLEIN晴空指数",
-                                    "Haurwitz晴空",
-                                    "Erbs散射 + HDKR",
-                                    "月均日照简化",
-                                    "pvlib工程级"
+                                    qsTr("KLEIN晴空指数"),
+                                    qsTr("Haurwitz晴空"),
+                                    qsTr("Erbs散射 + HDKR"),
+                                    qsTr("月均日照简化"),
+                                    qsTr("pvlib工程级")
                                 ]
 
                                 currentIndex: win.valueOr(
@@ -2168,18 +1800,18 @@ ApplicationWindow {
 
                             Description {
                                 text: [
-                                    "按城市月均晴空指数生成典型日曲线。",
-                                    "使用太阳高度和晴空辐照物理模型。",
-                                    "直射、散射分离及倾斜面辐照估算。",
-                                    "基于峰值日照小时快速估算。",
-                                    "使用已有 pvlib 工程级服务。"
+                                    qsTr("按城市月均晴空指数生成典型日曲线。"),
+                                    qsTr("使用太阳高度和晴空辐照物理模型。"),
+                                    qsTr("直射、散射分离及倾斜面辐照估算。"),
+                                    qsTr("基于峰值日照小时快速估算。"),
+                                    qsTr("使用已有 pvlib 工程级服务。")
                                 ][pvAlgorithm.currentIndex] || ""
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "导入光伏数据"
+                                text: qsTr("导入光伏数据")
 
                                 enabled: win.actionAvailable(
                                     "importPv",
@@ -2192,7 +1824,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "应用光伏并重算"
+                                text: qsTr("应用光伏并重算")
                                 primary: true
 
                                 enabled: win.editable
@@ -2207,15 +1839,15 @@ ApplicationWindow {
 
                                 color: theme.accent
 
-                                text: "光伏已应用："
+                                text: qsTr("光伏已应用：")
                                       + (win.pv.months || 0)
-                                      + "个月\n年估发电量："
+                                      + qsTr("个月\n年估发电量：")
                                       + win.quantity(
                                           win.pv.annual_kwh,
                                           0,
                                           " kWh"
                                       )
-                                      + "\n自发自用率："
+                                      + qsTr("\n自发自用率：")
                                       + win.quantity(
                                           win.pv.self_use_rate,
                                           1,
@@ -2224,14 +1856,15 @@ ApplicationWindow {
                             }
 
                             ToolAction {
-                                text: "光伏返送详情"
+                                host: win
+                                text: qsTr("光伏返送详情")
                                 actionName: "pvFeedback"
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "光伏返送（对话框）"
+                                text: qsTr("光伏返送（对话框）")
 
                                 enabled: win.editable
 
@@ -2242,17 +1875,18 @@ ApplicationWindow {
                         // ───────────── 测算月份 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: monthsGroup
 
                             visible: win.currentPage === 0
                                      || win.currentPage === 1
 
-                            title: "测算月份"
+                            title: qsTr("测算月份")
                             expanded: false
 
-                            summaryText: "已选 "
+                            summaryText: qsTr("已选 ")
                                          + (win.s.selectedMonths || []).length
-                                         + " 个月"
+                                         + qsTr(" 个月")
 
                             RowLayout {
                                 Layout.fillWidth: true
@@ -2260,13 +1894,13 @@ ApplicationWindow {
                                 Caption {
                                     Layout.fillWidth: true
 
-                                    text: "可用 "
+                                    text: qsTr("可用 ")
                                           + (win.s.availableMonths || []).length
-                                          + " 个月"
+                                          + qsTr(" 个月")
                                 }
 
                                 ActionButton {
-                                    text: "全选"
+                                    text: qsTr("全选")
                                     subtle: true
 
                                     enabled: win.editable
@@ -2298,7 +1932,7 @@ ApplicationWindow {
                                         Layout.preferredWidth: 1
                                         Layout.minimumWidth: 0
 
-                                        text: month + "月"
+                                        text: month + qsTr("月")
 
                                         font.pixelSize: theme.fCaption
 
@@ -2321,15 +1955,16 @@ ApplicationWindow {
                         // ───────────── 数据处理 ─────────────
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 1
 
-                            title: "数据处理"
+                            title: qsTr("数据处理")
                             expanded: false
 
                             ParameterCheck {
                                 visible: win.p.mode !== "B"
 
-                                text: "忽略负荷负值"
+                                text: qsTr("忽略负荷负值")
 
                                 checked: !!win.p.ignore_negative
 
@@ -2337,7 +1972,7 @@ ApplicationWindow {
 
                                 ToolTip.visible: hovered
                                 ToolTip.delay: 500
-                                ToolTip.text: "负值通常表示光伏返送。启用后，空间计算将忽略负荷负值。"
+                                ToolTip.text: qsTr("负值通常表示光伏返送。启用后，空间计算将忽略负荷负值。")
 
                                 onClicked: win.setParam(
                                     "ignore_negative",
@@ -2347,14 +1982,14 @@ ApplicationWindow {
 
                             Description {
                                 text: win.p.mode === "B"
-                                      ? "纯光伏模式保留光伏返送电量。"
-                                      : "负值通常表示光伏返送，请根据数据来源选择处理方式。"
+                                      ? qsTr("纯光伏模式保留光伏返送电量。")
+                                      : qsTr("负值通常表示光伏返送，请根据数据来源选择处理方式。")
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "重新计算"
+                                text: qsTr("重新计算")
 
                                 enabled: win.editable
 
@@ -2364,7 +1999,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "重新加载数据"
+                                text: qsTr("重新加载数据")
 
                                 enabled: !win.busy
 
@@ -2375,28 +2010,30 @@ ApplicationWindow {
                         // ───────────── 高级参数与核心分析 ─────────────
 
                         ParameterGroup {
+                            host: win
                             id: corePanel
 
                             visible: win.currentPage === 1
 
-                            title: "高级参数"
+                            title: qsTr("高级参数")
                             panelName: "core"
 
                             expanded: false
 
                             Caption {
-                                text: "核心分析"
+                                text: qsTr("核心分析")
                             }
 
                             ToolAction {
-                                text: "负荷模拟"
+                                host: win
+                                text: qsTr("负荷模拟")
                                 actionName: "simulation"
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "负荷模拟配置…"
+                                text: qsTr("负荷模拟配置…")
 
                                 enabled: win.editable
 
@@ -2404,60 +2041,69 @@ ApplicationWindow {
                             }
 
                             ToolAction {
-                                text: "调度仿真"
+                                host: win
+                                text: qsTr("调度仿真")
                                 actionName: "dispatch"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "场景对比"
+                                host: win
+                                text: qsTr("场景对比")
                                 actionName: "scenarioCompare"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "综合诊断"
+                                host: win
+                                text: qsTr("综合诊断")
                                 actionName: "diagnose"
                             }
 
                             ToolAction {
-                                text: "储能优化"
+                                host: win
+                                text: qsTr("储能优化")
                                 actionName: "optimization"
                             }
 
                             Description {
                                 visible: !win.professional
 
-                                text: "部分高级工具需要切换到专业引擎。"
+                                text: qsTr("部分高级工具需要切换到专业引擎。")
                             }
                         }
 
                         ParameterGroup {
+                            host: win
                             id: aiPanel
 
                             visible: win.currentPage === 2
 
-                            title: "AI增强"
+                            title: qsTr("AI增强")
                             panelName: "ai"
 
                             expanded: false
 
                             ToolAction {
-                                text: "MILP精准"
+                                host: win
+                                text: qsTr("MILP精准")
                                 actionName: "milp"
                             }
 
                             ToolAction {
-                                text: "智能负荷预测"
+                                host: win
+                                text: qsTr("智能负荷预测")
                                 actionName: "forecast"
                             }
 
                             ToolAction {
-                                text: "MPC控制"
+                                host: win
+                                text: qsTr("MPC控制")
                                 actionName: "mpc"
                             }
 
                             ToolAction {
+                                host: win
                                 text: "Monte Carlo"
                                 actionName: "monteCarlo"
                                 needsProfessional: true
@@ -2465,60 +2111,68 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             id: toolsPanel
 
                             visible: win.currentPage === 1
                                      || win.currentPage === 2
 
-                            title: "工具"
+                            title: qsTr("工具")
                             panelName: "tools"
 
                             expanded: false
 
                             ToolAction {
-                                text: "敏感性分析"
+                                host: win
+                                text: qsTr("敏感性分析")
                                 actionName: "sensitivity"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "边际收益"
+                                host: win
+                                text: qsTr("边际收益")
                                 actionName: "margin"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "压力测试"
+                                host: win
+                                text: qsTr("压力测试")
                                 actionName: "stress"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "电池选型"
+                                host: win
+                                text: qsTr("电池选型")
                                 actionName: "battery"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "设备比选"
+                                host: win
+                                text: qsTr("设备比选")
                                 actionName: "deviceCompare"
                             }
 
                             ToolAction {
-                                text: "削峰对比"
+                                host: win
+                                text: qsTr("削峰对比")
                                 actionName: "peakCompare"
                                 needsProfessional: true
                             }
 
                             ToolAction {
-                                text: "空间热力图"
+                                host: win
+                                text: qsTr("空间热力图")
                                 actionName: "heatmap"
                             }
 
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "导出报告"
+                                text: qsTr("导出报告")
 
                                 enabled: win.editable
 
@@ -2529,15 +2183,16 @@ ApplicationWindow {
                         // ───────────── 报告：范围与输出 ─────────────
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 4
 
-                            title: "报告范围"
+                            title: qsTr("报告范围")
 
                             summaryText: win.selectedChapters.length
-                                         + " 个章节"
+                                         + qsTr(" 个章节")
 
                             Description {
-                                text: "选择方案建议书包含的章节。"
+                                text: qsTr("选择方案建议书包含的章节。")
                             }
 
                             Repeater {
@@ -2569,7 +2224,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "全选"
+                                text: qsTr("全选")
                                 subtle: true
 
                                 enabled: !win.busy
@@ -2590,12 +2245,13 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             visible: win.currentPage === 4
 
-                            title: "输出配置"
+                            title: qsTr("输出配置")
 
                             Caption {
-                                text: "输出内容"
+                                text: qsTr("输出内容")
                             }
 
                             ChoiceBox {
@@ -2605,9 +2261,9 @@ ApplicationWindow {
                                 Layout.minimumWidth: 0
 
                                 model: [
-                                    "专业分析报告",
-                                    "月度充放电空间",
-                                    "方案建议书"
+                                    qsTr("专业分析报告"),
+                                    qsTr("月度充放电空间"),
+                                    qsTr("方案建议书")
                                 ]
 
                                 enabled: !win.busy
@@ -2615,9 +2271,9 @@ ApplicationWindow {
 
                             Description {
                                 text: [
-                                    "在保存对话框中选择 CSV 或 Excel 格式。",
-                                    "导出月度充放电空间 CSV 文件。",
-                                    "选择章节生成建议书，可在结果窗口中导出 HTML。"
+                                    qsTr("在保存对话框中选择 CSV 或 Excel 格式。"),
+                                    qsTr("导出月度充放电空间 CSV 文件。"),
+                                    qsTr("选择章节生成建议书，可在结果窗口中导出 HTML。")
                                 ][reportOutput.currentIndex] || ""
                             }
 
@@ -2625,10 +2281,10 @@ ApplicationWindow {
                                 Layout.fillWidth: true
 
                                 text: reportOutput.currentIndex === 2
-                                      ? "方案建议书"
+                                      ? qsTr("方案建议书")
                                       : reportOutput.currentIndex === 1
-                                        ? "导出CSV"
-                                        : "导出报告"
+                                        ? qsTr("导出CSV")
+                                        : qsTr("导出报告")
 
                                 primary: true
 
@@ -2646,11 +2302,12 @@ ApplicationWindow {
                         }
 
                         ParameterGroup {
+                            host: win
                             id: reportPanel
 
                             visible: win.currentPage === 4
 
-                            title: "报告诊断"
+                            title: qsTr("报告诊断")
                             panelName: "report"
 
                             expanded: false
@@ -2658,7 +2315,7 @@ ApplicationWindow {
                             ActionButton {
                                 Layout.fillWidth: true
 
-                                text: "方案建议书"
+                                text: qsTr("方案建议书")
 
                                 enabled: win.editable
 
@@ -2666,27 +2323,32 @@ ApplicationWindow {
                             }
 
                             ToolAction {
-                                text: "HTML专业报告"
+                                host: win
+                                text: qsTr("HTML专业报告")
                                 actionName: "htmlReport"
                             }
 
                             ToolAction {
-                                text: "结算明细"
+                                host: win
+                                text: qsTr("结算明细")
                                 actionName: "settlement"
                             }
 
                             ToolAction {
-                                text: "算法对比"
+                                host: win
+                                text: qsTr("算法对比")
                                 actionName: "algorithmCompare"
                             }
 
                             ToolAction {
-                                text: "循环分析"
+                                host: win
+                                text: qsTr("循环分析")
                                 actionName: "cycle"
                             }
 
                             ToolAction {
-                                text: "四目标对比"
+                                host: win
+                                text: qsTr("四目标对比")
                                 actionName: "pareto"
                             }
                         }
@@ -2760,16 +2422,16 @@ ApplicationWindow {
                                 spacing: 5
 
                                 Heading {
-                                    text: "数据来源"
+                                    text: qsTr("数据来源")
                                 }
 
                                 Description {
-                                    text: "检查当前工作区数据覆盖、月份选择和分析准备状态。"
+                                    text: qsTr("检查当前工作区数据覆盖、月份选择和分析准备状态。")
                                 }
                             }
 
                             ActionButton {
-                                text: "重新加载数据"
+                                text: qsTr("重新加载数据")
 
                                 enabled: !win.busy
 
@@ -2777,7 +2439,7 @@ ApplicationWindow {
                             }
 
                             ActionButton {
-                                text: "进入负荷分析"
+                                text: qsTr("进入负荷分析")
                                 primary: true
 
                                 enabled: win.ready
@@ -2806,13 +2468,13 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
-                                        text: win.s.asset || "尚未加载数据"
+                                        text: win.s.asset || qsTr("尚未加载数据")
 
                                         elide: Text.ElideMiddle
                                     }
 
                                     StatusPill {
-                                        text: win.ready ? "已加载" : "待导入"
+                                        text: win.ready ? qsTr("已加载") : qsTr("待导入")
                                         tone: win.ready ? "ok" : "normal"
                                     }
                                 }
@@ -2820,35 +2482,35 @@ ApplicationWindow {
                                 Rule {}
 
                                 ValueRow {
-                                    label: "当前场景"
-                                    value: win.s.scenario || "原始数据"
+                                    label: qsTr("当前场景")
+                                    value: win.s.scenario || qsTr("原始数据")
                                 }
 
                                 ValueRow {
-                                    label: "所属地区"
-                                    value: win.s.province || "未选择"
+                                    label: qsTr("所属地区")
+                                    value: win.s.province || qsTr("未选择")
                                 }
 
                                 ValueRow {
-                                    label: "分析引擎"
+                                    label: qsTr("分析引擎")
 
                                     value: win.professional
-                                           ? "专业"
-                                           : "基础"
+                                           ? qsTr("专业")
+                                           : qsTr("基础")
                                 }
 
                                 ValueRow {
-                                    label: "业务模式"
+                                    label: qsTr("业务模式")
 
                                     value: win.p.mode
-                                           ? "模式 " + win.p.mode
+                                           ? qsTr("模式 ") + win.p.mode
                                            : "—"
                                 }
                             }
                         }
 
                         SectionLabel {
-                            title: "数据覆盖"
+                            title: qsTr("数据覆盖")
                         }
 
                         SurfacePanel {
@@ -2862,12 +2524,12 @@ ApplicationWindow {
                                 spacing: 18
 
                                 Metric {
-                                    label: "实际数据"
+                                    label: qsTr("实际数据")
 
                                     value: win.quantity(
                                         win.s.availableDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
 
                                     emphasized: true
@@ -2876,37 +2538,37 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "等效分析"
+                                    label: qsTr("等效分析")
 
                                     value: win.quantity(
                                         win.s.effectiveDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
 
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "可用月份"
+                                    label: qsTr("可用月份")
 
                                     value: (win.s.availableMonths || []).length
-                                           + " 个月"
+                                           + qsTr(" 个月")
                                 }
 
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "已选月份"
+                                    label: qsTr("已选月份")
 
                                     value: (win.s.selectedMonths || []).length
-                                           + " 个月"
+                                           + qsTr(" 个月")
                                 }
                             }
                         }
 
                         SectionLabel {
-                            title: "结构检查"
+                            title: qsTr("结构检查")
                         }
 
                         SurfacePanel {
@@ -2923,17 +2585,17 @@ ApplicationWindow {
                                 spacing: 14
 
                                 ValueRow {
-                                    label: "工作区数据"
+                                    label: qsTr("工作区数据")
 
                                     value: win.ready
-                                           ? "已加载分析参数"
-                                           : "等待加载"
+                                           ? qsTr("已加载分析参数")
+                                           : qsTr("等待加载")
                                 }
 
                                 Rule {}
 
                                 ValueRow {
-                                    label: "可用月份"
+                                    label: qsTr("可用月份")
 
                                     value: win.monthText(
                                         win.s.availableMonths || []
@@ -2943,7 +2605,7 @@ ApplicationWindow {
                                 Rule {}
 
                                 ValueRow {
-                                    label: "测算月份"
+                                    label: qsTr("测算月份")
 
                                     value: win.monthText(
                                         win.s.selectedMonths || []
@@ -2953,29 +2615,29 @@ ApplicationWindow {
                                 Rule {}
 
                                 ValueRow {
-                                    label: "每日详情索引"
+                                    label: qsTr("每日详情索引")
 
                                     value: (win.s.monthKeys || []).length
-                                           + " 个可选月份"
+                                           + qsTr(" 个可选月份")
                                 }
 
                                 Rule {}
 
                                 ValueRow {
-                                    label: "光伏数据"
+                                    label: qsTr("光伏数据")
 
                                     value: win.pv.months
-                                           ? "已应用 "
+                                           ? qsTr("已应用 ")
                                              + win.pv.months
-                                             + " 个月"
-                                           : "未应用"
+                                             + qsTr(" 个月")
+                                           : qsTr("未应用")
                                 }
 
                                 RowLayout {
                                     Layout.fillWidth: true
 
                                     ActionButton {
-                                        text: "选择测算月份"
+                                        text: qsTr("选择测算月份")
 
                                         enabled: win.ready
 
@@ -2986,7 +2648,7 @@ ApplicationWindow {
                                     }
 
                                     ActionButton {
-                                        text: "导入光伏数据"
+                                        text: qsTr("导入光伏数据")
 
                                         enabled: win.actionAvailable(
                                             "importPv",
@@ -3054,7 +2716,7 @@ ApplicationWindow {
                                         width: implicitWidth
                                         height: theme.tabHeight
 
-                                        text: "月度汇总"
+                                        text: qsTr("月度汇总")
                                         secondary: true
                                     }
 
@@ -3062,7 +2724,7 @@ ApplicationWindow {
                                         width: implicitWidth
                                         height: theme.tabHeight
 
-                                        text: "每日详情"
+                                        text: qsTr("每日详情")
                                         secondary: true
                                     }
 
@@ -3070,18 +2732,18 @@ ApplicationWindow {
                                         width: implicitWidth
                                         height: theme.tabHeight
 
-                                        text: "月度评估"
+                                        text: qsTr("月度评估")
                                         secondary: true
                                     }
                                 }
 
                                 ActionButton {
-                                    text: "重新计算"
+                                    text: qsTr("重新计算")
                                     subtle: true
 
                                     enabled: win.editable
 
-                                    hint: "重新计算负荷分析 · Ctrl+2"
+                                    hint: qsTr("重新计算负荷分析 · Ctrl+2")
 
                                     onClicked: win.bridge.recalculate()
                                 }
@@ -3105,7 +2767,7 @@ ApplicationWindow {
 
                             spacing: win.compactCanvas ? 8 : 12
 
-                            StrategyNotice {}
+                            StrategyNotice { host: win }
 
                             SurfacePanel {
                                 Layout.fillWidth: true
@@ -3167,7 +2829,7 @@ ApplicationWindow {
                                                     Layout.fillWidth: true
                                                     Layout.minimumWidth: 0
 
-                                                    text: "月度充放电空间（kWh）"
+                                                    text: qsTr("月度充放电空间（kWh）")
 
                                                     elide: Text.ElideRight
                                                 }
@@ -3175,7 +2837,7 @@ ApplicationWindow {
                                                 Caption {
                                                     visible: !win.compactCanvas
 
-                                                    text: "额定功率 "
+                                                    text: qsTr("额定功率 ")
                                                           + win.quantity(
                                                               win.s.effectiveRatedPower,
                                                               1,
@@ -3184,7 +2846,7 @@ ApplicationWindow {
                                                 }
 
                                                 Caption {
-                                                    text: "容量线 "
+                                                    text: qsTr("容量线 ")
                                                           + win.quantity(
                                                               win.s.capacityLine,
                                                               2,
@@ -3208,7 +2870,7 @@ ApplicationWindow {
                                             Description {
                                                 visible: win.notices.minimum.length > 0
 
-                                                text: "月最小值：—　"
+                                                text: qsTr("月最小值：—　")
                                                       + win.notices.minimum.join("；")
 
                                                 maximumLineCount: 2
@@ -3218,9 +2880,9 @@ ApplicationWindow {
                                             Description {
                                                 visible: !win.compactCanvas
 
-                                                text: "充电空间：各充电时段可存入的电量。"
-                                                      + "放电空间：各放电时段负荷可消纳的电量。"
-                                                      + "恒零占位段不显示，月最小值按可见段汇总计算。"
+                                                text: qsTr("充电空间：各充电时段可存入的电量。")
+                                                      + qsTr("放电空间：各放电时段负荷可消纳的电量。")
+                                                      + qsTr("恒零占位段不显示，月最小值按可见段汇总计算。")
 
                                                 maximumLineCount: 2
                                                 elide: Text.ElideRight
@@ -3239,7 +2901,7 @@ ApplicationWindow {
                                                 Layout.fillWidth: true
 
                                                 Caption {
-                                                    text: "选择月份"
+                                                    text: qsTr("选择月份")
                                                 }
 
                                                 ChoiceBox {
@@ -3266,7 +2928,7 @@ ApplicationWindow {
                                                 Spacer {}
 
                                                 Caption {
-                                                    text: "容量线 "
+                                                    text: qsTr("容量线 ")
                                                           + win.quantity(
                                                               win.s.capacityLine,
                                                               2,
@@ -3297,7 +2959,7 @@ ApplicationWindow {
                                             spacing: 10
 
                                             Heading {
-                                                text: "按电价政策分组评估"
+                                                text: qsTr("按电价政策分组评估")
                                             }
 
                                             ReadOnlyText {
@@ -3310,7 +2972,7 @@ ApplicationWindow {
                                                 Layout.minimumWidth: 0
 
                                                 text: win.assessment.text
-                                                      || "暂无评估结果"
+                                                      || qsTr("暂无评估结果")
                                             }
 
                                             ProfessionalTable {
@@ -3355,7 +3017,7 @@ ApplicationWindow {
                                         spacing: 12
 
                                         Heading {
-                                            text: "容量规划"
+                                            text: qsTr("容量规划")
                                         }
 
                                         Caption {
@@ -3367,11 +3029,11 @@ ApplicationWindow {
                                             text: win.planningModeText
                                                   + "  ·  "
                                                   + win.estimateText
-                                                  + "  ·  目标 "
+                                                  + qsTr("  ·  目标 ")
                                                   + win.quantity(
                                                       win.p.target_days,
                                                       0,
-                                                      " 天"
+                                                      qsTr(" 天")
                                                   )
 
                                             elide: Text.ElideRight
@@ -3382,7 +3044,7 @@ ApplicationWindow {
                                         }
 
                                         ActionButton {
-                                            text: "容量配置"
+                                            text: qsTr("容量配置")
 
                                             subtle: true
 
@@ -3390,7 +3052,7 @@ ApplicationWindow {
                                         }
 
                                         ActionButton {
-                                            text: "计算配置容量"
+                                            text: qsTr("计算配置容量")
                                             primary: true
 
                                             enabled: win.editable
@@ -3409,36 +3071,36 @@ ApplicationWindow {
                                         spacing: 16
 
                                         Caption {
-                                            text: "实际数据 "
+                                            text: qsTr("实际数据 ")
                                                   + win.quantity(
                                                       win.s.availableDays,
                                                       0,
-                                                      " 天"
+                                                      qsTr(" 天")
                                                   )
                                         }
 
                                         Caption {
-                                            text: "等效分析 "
+                                            text: qsTr("等效分析 ")
                                                   + win.quantity(
                                                       win.s.effectiveDays,
                                                       0,
-                                                      " 天"
+                                                      qsTr(" 天")
                                                   )
                                         }
 
                                         Caption {
-                                            text: "满足天数 "
+                                            text: qsTr("满足天数 ")
                                                   + win.quantity(
                                                       win.s.satisfiedDays,
                                                       0,
-                                                      " 天"
+                                                      qsTr(" 天")
                                                   )
                                         }
 
                                         Spacer {}
 
                                         Caption {
-                                            text: "日均充电 "
+                                            text: qsTr("日均充电 ")
                                                   + win.quantity(
                                                       win.summary.average_charge,
                                                       0,
@@ -3447,7 +3109,7 @@ ApplicationWindow {
                                         }
 
                                         Caption {
-                                            text: "日均放电 "
+                                            text: qsTr("日均放电 ")
                                                   + win.quantity(
                                                       win.summary.average_discharge,
                                                       0,
@@ -3468,7 +3130,7 @@ ApplicationWindow {
                                         spacing: 16
 
                                         BodyLabel {
-                                            text: "推荐配置"
+                                            text: qsTr("推荐配置")
 
                                             font.weight: Font.DemiBold
                                         }
@@ -3479,7 +3141,7 @@ ApplicationWindow {
                                             text: win.quantity(
                                                 win.scale.units,
                                                 0,
-                                                " 台"
+                                                qsTr(" 台")
                                             )
 
                                             color: theme.accent
@@ -3487,7 +3149,7 @@ ApplicationWindow {
                                         }
 
                                         Caption {
-                                            text: "系统功率"
+                                            text: qsTr("系统功率")
                                         }
 
                                         BodyLabel {
@@ -3502,7 +3164,7 @@ ApplicationWindow {
                                         }
 
                                         Caption {
-                                            text: "系统容量"
+                                            text: qsTr("系统容量")
                                         }
 
                                         BodyLabel {
@@ -3538,7 +3200,7 @@ ApplicationWindow {
                                 spacing: 5
 
                                 Heading {
-                                    text: "储能容量规划"
+                                    text: qsTr("储能容量规划")
                                 }
 
                                 Description {
@@ -3551,7 +3213,7 @@ ApplicationWindow {
                             }
 
                             ActionButton {
-                                text: "专业模式选择…"
+                                text: qsTr("专业模式选择…")
 
                                 enabled: win.editable
 
@@ -3559,17 +3221,17 @@ ApplicationWindow {
                             }
 
                             ActionButton {
-                                text: "配置"
+                                text: qsTr("配置")
 
                                 enabled: win.editable
 
-                                hint: "计算配置容量 · Ctrl+3"
+                                hint: qsTr("计算配置容量 · Ctrl+3")
 
                                 onClicked: win.bridge.calculateCapacity()
                             }
                         }
 
-                        StrategyNotice {}
+                        StrategyNotice { host: win }
 
                         SurfacePanel {
                             Layout.fillWidth: true
@@ -3582,12 +3244,12 @@ ApplicationWindow {
                                 spacing: win.compactCanvas ? 12 : 18
 
                                 Metric {
-                                    label: "目标天数"
+                                    label: qsTr("目标天数")
 
                                     value: win.quantity(
                                         win.p.target_days,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
 
                                     emphasized: true
@@ -3596,36 +3258,36 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "实际数据"
+                                    label: qsTr("实际数据")
 
                                     value: win.quantity(
                                         win.s.availableDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
 
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "等效分析"
+                                    label: qsTr("等效分析")
 
                                     value: win.quantity(
                                         win.s.effectiveDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
 
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "满足天数"
+                                    label: qsTr("满足天数")
 
                                     value: win.quantity(
                                         win.s.satisfiedDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
                             }
@@ -3637,11 +3299,11 @@ ApplicationWindow {
                             Heading {
                                 Layout.fillWidth: true
 
-                                text: "计算方法"
+                                text: qsTr("计算方法")
                             }
 
                             ActionButton {
-                                text: "规划参数"
+                                text: qsTr("规划参数")
                                 subtle: true
 
                                 onClicked: win.revealGroup(
@@ -3660,36 +3322,40 @@ ApplicationWindow {
                             columnSpacing: 12
 
                             MethodPanel {
-                                methodTitle: "标准计算"
+                                host: win
+                                methodTitle: qsTr("标准计算")
 
-                                description: "依据当前规划模式、评估策略和目标天数计算配置容量。"
+                                description: qsTr("依据当前规划模式、评估策略和目标天数计算配置容量。")
 
-                                buttonText: "计算配置容量"
+                                buttonText: qsTr("计算配置容量")
                                 standard: true
                             }
 
                             MethodPanel {
-                                methodTitle: "MILP 精准"
+                                host: win
+                                methodTitle: qsTr("MILP 精准")
 
-                                description: "使用混合整数线性规划服务进行精准优化。"
+                                description: qsTr("使用混合整数线性规划服务进行精准优化。")
 
-                                buttonText: "MILP精准"
+                                buttonText: qsTr("MILP精准")
                                 actionName: "milp"
                             }
 
                             MethodPanel {
-                                methodTitle: "智能负荷预测"
+                                host: win
+                                methodTitle: qsTr("智能负荷预测")
 
-                                description: "调用已有预测服务，分析负荷变化趋势。"
+                                description: qsTr("调用已有预测服务，分析负荷变化趋势。")
 
-                                buttonText: "预测"
+                                buttonText: qsTr("预测")
                                 actionName: "forecast"
                             }
 
                             MethodPanel {
-                                methodTitle: "MPC 控制"
+                                host: win
+                                methodTitle: qsTr("MPC 控制")
 
-                                description: "使用模型预测控制服务进行滚动控制分析。"
+                                description: qsTr("使用模型预测控制服务进行滚动控制分析。")
 
                                 buttonText: "MPC"
                                 actionName: "mpc"
@@ -3703,12 +3369,12 @@ ApplicationWindow {
                             message: {
                                 if (win.notices.soc.length > 0)
                                     return win.notices.soc.join("\n")
-                                           + "\n静态容量评估仍可使用。"
+                                           + qsTr("\n静态容量评估仍可使用。")
 
                                 if (!win.professional)
-                                    return "SOC仿真需要专业引擎。当前仍可使用最小可行容量和满载利用率评估。"
+                                    return qsTr("SOC仿真需要专业引擎。当前仍可使用最小可行容量和满载利用率评估。")
 
-                                return "SOC容量评估服务未接入，静态容量评估仍可使用。"
+                                return qsTr("SOC容量评估服务未接入，静态容量评估仍可使用。")
                             }
                         }
 
@@ -3718,11 +3384,11 @@ ApplicationWindow {
                             Heading {
                                 Layout.fillWidth: true
 
-                                text: "满足天数与设备配置"
+                                text: qsTr("满足天数与设备配置")
                             }
 
                             ActionButton {
-                                text: "设备参数"
+                                text: qsTr("设备参数")
                                 subtle: true
 
                                 onClicked: win.revealGroup(
@@ -3751,10 +3417,11 @@ ApplicationWindow {
                                     spacing: 12
 
                                     Caption {
-                                        text: "配置容量 kWh"
+                                        text: qsTr("配置容量 kWh")
                                     }
 
                                     NumericField {
+                                        host: win
                                         Layout.preferredWidth: 155
 
                                         param: "config_capacity"
@@ -3772,7 +3439,7 @@ ApplicationWindow {
                                     }
 
                                     ActionButton {
-                                        text: "计算满足天数"
+                                        text: qsTr("计算满足天数")
 
                                         enabled: win.editable
 
@@ -3790,31 +3457,31 @@ ApplicationWindow {
                                     spacing: 18
 
                                     Metric {
-                                        label: "实际满足天数"
+                                        label: qsTr("实际满足天数")
 
                                         value: win.quantity(
                                             win.s.satisfiedDays,
                                             0,
-                                            " 天"
+                                            qsTr(" 天")
                                         )
                                     }
 
                                     MetricDivider {}
 
                                     Metric {
-                                        label: "等效满足天数"
+                                        label: qsTr("等效满足天数")
 
                                         value: win.quantity(
                                             win.s.effectiveSatisfiedDays,
                                             0,
-                                            " 天"
+                                            qsTr(" 天")
                                         )
                                     }
 
                                     MetricDivider {}
 
                                     Metric {
-                                        label: "配置可用容量"
+                                        label: qsTr("配置可用容量")
 
                                         value: win.quantity(
                                             win.scale.usable_capacity,
@@ -3829,7 +3496,7 @@ ApplicationWindow {
                         }
 
                         SectionLabel {
-                            title: "推荐配置"
+                            title: qsTr("推荐配置")
                         }
 
                         SurfacePanel {
@@ -3851,12 +3518,12 @@ ApplicationWindow {
                                     spacing: 18
 
                                     Metric {
-                                        label: "单柜数量"
+                                        label: qsTr("单柜数量")
 
                                         value: win.quantity(
                                             win.scale.units,
                                             0,
-                                            " 台"
+                                            qsTr(" 台")
                                         )
 
                                         emphasized: true
@@ -3865,7 +3532,7 @@ ApplicationWindow {
                                     MetricDivider {}
 
                                     Metric {
-                                        label: "系统功率"
+                                        label: qsTr("系统功率")
 
                                         value: win.quantity(
                                             win.scale.total_power,
@@ -3879,7 +3546,7 @@ ApplicationWindow {
                                     MetricDivider {}
 
                                     Metric {
-                                        label: "系统容量"
+                                        label: qsTr("系统容量")
 
                                         value: win.quantity(
                                             win.scale.total_capacity,
@@ -3902,7 +3569,7 @@ ApplicationWindow {
                                     columnSpacing: 32
 
                                     ValueRow {
-                                        label: "单柜功率"
+                                        label: qsTr("单柜功率")
 
                                         value: win.quantity(
                                             win.p.unit_power,
@@ -3912,7 +3579,7 @@ ApplicationWindow {
                                     }
 
                                     ValueRow {
-                                        label: "单柜容量"
+                                        label: qsTr("单柜容量")
 
                                         value: win.quantity(
                                             win.p.unit_capacity,
@@ -3922,7 +3589,7 @@ ApplicationWindow {
                                     }
 
                                     ValueRow {
-                                        label: "放电深度 DOD"
+                                        label: qsTr("放电深度 DOD")
 
                                         value: win.quantity(
                                             win.valueOr(
@@ -3935,7 +3602,7 @@ ApplicationWindow {
                                     }
 
                                     ValueRow {
-                                        label: "配置可用"
+                                        label: qsTr("配置可用")
 
                                         value: win.quantity(
                                             win.scale.usable_capacity,
@@ -3949,7 +3616,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
 
                                     ActionButton {
-                                        text: "设备比选"
+                                        text: qsTr("设备比选")
 
                                         enabled: win.actionAvailable(
                                             "deviceCompare",
@@ -3960,7 +3627,7 @@ ApplicationWindow {
                                     }
 
                                     ActionButton {
-                                        text: "电池选型"
+                                        text: qsTr("电池选型")
 
                                         enabled: win.actionAvailable(
                                             "battery",
@@ -3973,7 +3640,7 @@ ApplicationWindow {
                                     Spacer {}
 
                                     ActionButton {
-                                        text: "进入经济测算"
+                                        text: qsTr("进入经济测算")
                                         primary: true
 
                                         onClicked: win.goToPage(3)
@@ -4000,16 +3667,16 @@ ApplicationWindow {
                                 spacing: 5
 
                                 Heading {
-                                    text: "经济测算"
+                                    text: qsTr("经济测算")
                                 }
 
                                 Description {
-                                    text: "基于当前场景、设备配置与电价政策更新经济结果。"
+                                    text: qsTr("基于当前场景、设备配置与电价政策更新经济结果。")
                                 }
                             }
 
                             ActionButton {
-                                text: "导入电价"
+                                text: qsTr("导入电价")
 
                                 enabled: win.actionAvailable(
                                     "importPrice",
@@ -4020,13 +3687,13 @@ ApplicationWindow {
                             }
 
                             ActionButton {
-                                text: "经济"
+                                text: qsTr("经济")
                                 primary: true
 
                                 enabled: win.editable
                                          && win.economicsAvailable
 
-                                hint: "更新经济测算 · Ctrl+4"
+                                hint: qsTr("更新经济测算 · Ctrl+4")
 
                                 onClicked: win.bridge.updateEconomics()
                             }
@@ -4035,7 +3702,7 @@ ApplicationWindow {
                         InlineNotice {
                             visible: !win.economicsAvailable
 
-                            message: "经济测算服务尚未接入。负荷分析、容量配置以及已有结果查看仍可使用。"
+                            message: qsTr("经济测算服务尚未接入。负荷分析、容量配置以及已有结果查看仍可使用。")
                         }
 
                         SurfacePanel {
@@ -4057,13 +3724,13 @@ ApplicationWindow {
                                     Heading {
                                         Layout.fillWidth: true
 
-                                        text: "经济概览"
+                                        text: qsTr("经济概览")
                                     }
 
                                     StatusPill {
                                         text: win.economicPending
-                                              ? "待计算"
-                                              : "已有结果"
+                                              ? qsTr("待计算")
+                                              : qsTr("已有结果")
 
                                         tone: win.economicPending
                                               ? "normal"
@@ -4078,7 +3745,7 @@ ApplicationWindow {
                                     Layout.minimumWidth: 0
 
                                     text: win.economicPending
-                                          ? "待计算"
+                                          ? qsTr("待计算")
                                           : win.s.economicText || "—"
 
                                     color: win.economicPending
@@ -4102,14 +3769,14 @@ ApplicationWindow {
                                 Description {
                                     visible: win.economicPending
 
-                                    text: "请确认设备配置与电价政策，然后执行经济测算。"
+                                    text: qsTr("请确认设备配置与电价政策，然后执行经济测算。")
                                 }
 
                                 RowLayout {
                                     Layout.fillWidth: true
 
                                     ActionButton {
-                                        text: "更新经济测算"
+                                        text: qsTr("更新经济测算")
                                         primary: true
 
                                         enabled: win.editable
@@ -4121,7 +3788,7 @@ ApplicationWindow {
                                     }
 
                                     ActionButton {
-                                        text: "查看容量配置"
+                                        text: qsTr("查看容量配置")
 
                                         onClicked: win.goToPage(2)
                                     }
@@ -4132,7 +3799,7 @@ ApplicationWindow {
                         }
 
                         SectionLabel {
-                            title: "项目配置"
+                            title: qsTr("项目配置")
                         }
 
                         SurfacePanel {
@@ -4146,7 +3813,7 @@ ApplicationWindow {
                                 spacing: 18
 
                                 Metric {
-                                    label: "系统功率"
+                                    label: qsTr("系统功率")
 
                                     value: win.quantity(
                                         win.scale.total_power,
@@ -4158,7 +3825,7 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "系统容量"
+                                    label: qsTr("系统容量")
 
                                     value: win.quantity(
                                         win.scale.total_capacity,
@@ -4170,7 +3837,7 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "可用容量"
+                                    label: qsTr("可用容量")
 
                                     value: win.quantity(
                                         win.scale.usable_capacity,
@@ -4182,19 +3849,19 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "单柜数量"
+                                    label: qsTr("单柜数量")
 
                                     value: win.quantity(
                                         win.scale.units,
                                         0,
-                                        " 台"
+                                        qsTr(" 台")
                                     )
                                 }
                             }
                         }
 
                         SectionLabel {
-                            title: "成本收益与结算"
+                            title: qsTr("成本收益与结算")
                         }
 
                         SurfacePanel {
@@ -4211,7 +3878,7 @@ ApplicationWindow {
                                 spacing: 15
 
                                 Description {
-                                    text: "查看结算明细，或使用已有分析服务评估边际收益、敏感性与项目压力情景。"
+                                    text: qsTr("查看结算明细，或使用已有分析服务评估边际收益、敏感性与项目压力情景。")
                                 }
 
                                 GridLayout {
@@ -4223,48 +3890,53 @@ ApplicationWindow {
                                     columnSpacing: 10
 
                                     ToolAction {
+                                        host: win
                                         Layout.preferredWidth: 1
 
-                                        text: "结算明细"
+                                        text: qsTr("结算明细")
                                         actionName: "settlement"
                                     }
 
                                     ToolAction {
+                                        host: win
                                         Layout.preferredWidth: 1
 
-                                        text: "敏感性分析"
+                                        text: qsTr("敏感性分析")
                                         actionName: "sensitivity"
                                         needsProfessional: true
                                     }
 
                                     ToolAction {
+                                        host: win
                                         Layout.preferredWidth: 1
 
-                                        text: "边际收益"
+                                        text: qsTr("边际收益")
                                         actionName: "margin"
                                         needsProfessional: true
                                     }
 
                                     ToolAction {
+                                        host: win
                                         Layout.preferredWidth: 1
 
-                                        text: "压力测试"
+                                        text: qsTr("压力测试")
                                         actionName: "stress"
                                         needsProfessional: true
                                     }
                                 }
 
                                 ToolAction {
+                                    host: win
                                     visible: !!win.p.demand_reduce
 
-                                    text: "计算降需收益"
+                                    text: qsTr("计算降需收益")
                                     actionName: "demandReduction"
                                 }
 
                                 Description {
                                     visible: !win.professional
 
-                                    text: "敏感性分析、边际收益和压力测试需要切换到专业引擎。"
+                                    text: qsTr("敏感性分析、边际收益和压力测试需要切换到专业引擎。")
                                 }
                             }
                         }
@@ -4275,7 +3947,7 @@ ApplicationWindow {
                             Spacer {}
 
                             ActionButton {
-                                text: "进入报告"
+                                text: qsTr("进入报告")
                                 primary: true
 
                                 onClicked: win.goToPage(4)
@@ -4300,20 +3972,20 @@ ApplicationWindow {
                                 spacing: 5
 
                                 Heading {
-                                    text: "分析结果汇总"
+                                    text: qsTr("分析结果汇总")
                                 }
 
                                 Description {
-                                    text: (win.s.asset || "当前项目")
+                                    text: (win.s.asset || qsTr("当前项目"))
                                           + "  ·  "
-                                          + (win.s.scenario || "原始数据")
-                                          + "  ·  模式 "
+                                          + (win.s.scenario || qsTr("原始数据"))
+                                          + qsTr("  ·  模式 ")
                                           + (win.p.mode || "—")
                                 }
                             }
 
                             ActionButton {
-                                text: "导出CSV"
+                                text: qsTr("导出CSV")
 
                                 enabled: win.editable
 
@@ -4321,7 +3993,7 @@ ApplicationWindow {
                             }
 
                             ActionButton {
-                                text: "导出报告"
+                                text: qsTr("导出报告")
                                 primary: true
 
                                 enabled: win.editable
@@ -4341,19 +4013,19 @@ ApplicationWindow {
                                 spacing: 18
 
                                 Metric {
-                                    label: "实际数据"
+                                    label: qsTr("实际数据")
 
                                     value: win.quantity(
                                         win.s.availableDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
 
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "系统功率"
+                                    label: qsTr("系统功率")
 
                                     value: win.quantity(
                                         win.scale.total_power,
@@ -4365,7 +4037,7 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "系统容量"
+                                    label: qsTr("系统容量")
 
                                     value: win.quantity(
                                         win.scale.total_capacity,
@@ -4379,19 +4051,19 @@ ApplicationWindow {
                                 MetricDivider {}
 
                                 Metric {
-                                    label: "满足天数"
+                                    label: qsTr("满足天数")
 
                                     value: win.quantity(
                                         win.s.satisfiedDays,
                                         0,
-                                        " 天"
+                                        qsTr(" 天")
                                     )
                                 }
                             }
                         }
 
                         SectionLabel {
-                            title: "报告内容"
+                            title: qsTr("报告内容")
                         }
 
                         SurfacePanel {
@@ -4449,24 +4121,24 @@ ApplicationWindow {
                                                     return (win.s.asset || "—")
                                                            + " / "
                                                            + (win.s.province
-                                                              || "未选择省份")
+                                                              || qsTr("未选择省份"))
 
                                                 if (key === "load")
-                                                    return "实际数据 "
+                                                    return qsTr("实际数据 ")
                                                            + win.quantity(
                                                                win.s.availableDays,
                                                                0,
-                                                               " 天"
+                                                               qsTr(" 天")
                                                            )
 
                                                 if (key === "space")
-                                                    return "日均充电 "
+                                                    return qsTr("日均充电 ")
                                                            + win.quantity(
                                                                win.summary.average_charge,
                                                                0,
                                                                " kWh"
                                                            )
-                                                           + " / 日均放电 "
+                                                           + qsTr(" / 日均放电 ")
                                                            + win.quantity(
                                                                win.summary.average_discharge,
                                                                0,
@@ -4477,7 +4149,7 @@ ApplicationWindow {
                                                     return win.quantity(
                                                                win.scale.units,
                                                                0,
-                                                               " 台"
+                                                               qsTr(" 台")
                                                            )
                                                            + " / "
                                                            + win.quantity(
@@ -4488,11 +4160,11 @@ ApplicationWindow {
 
                                                 if (key === "econ")
                                                     return win.economicPending
-                                                           ? "待计算"
+                                                           ? qsTr("待计算")
                                                            : win.s.economicText
                                                              || "—"
 
-                                                return "生成建议书时汇总"
+                                                return qsTr("生成建议书时汇总")
                                             }
 
                                             elide: Text.ElideRight
@@ -4505,8 +4177,8 @@ ApplicationWindow {
                                                 ) >= 0
 
                                             text: included
-                                                  ? "已选择"
-                                                  : "未选择"
+                                                  ? qsTr("已选择")
+                                                  : qsTr("未选择")
 
                                             tone: included
                                                   ? "info"
@@ -4524,15 +4196,15 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
 
-                                        text: "建议书已选择 "
+                                        text: qsTr("建议书已选择 ")
                                               + win.selectedChapters.length
-                                              + " 个章节"
+                                              + qsTr(" 个章节")
 
                                         elide: Text.ElideRight
                                     }
 
                                     ActionButton {
-                                        text: "方案建议书"
+                                        text: qsTr("方案建议书")
 
                                         enabled: win.editable
 
@@ -4540,7 +4212,7 @@ ApplicationWindow {
                                     }
 
                                     ActionButton {
-                                        text: "HTML专业报告"
+                                        text: qsTr("HTML专业报告")
 
                                         enabled: win.actionAvailable(
                                             "htmlReport",
@@ -4554,7 +4226,7 @@ ApplicationWindow {
                         }
 
                         SectionLabel {
-                            title: "经济结果"
+                            title: qsTr("经济结果")
                         }
 
                         SurfacePanel {
@@ -4575,7 +4247,7 @@ ApplicationWindow {
                                     Layout.minimumWidth: 0
 
                                     text: win.economicPending
-                                          ? "待计算"
+                                          ? qsTr("待计算")
                                           : win.s.economicText || "—"
 
                                     color: win.economicPending
@@ -4586,7 +4258,7 @@ ApplicationWindow {
                                 }
 
                                 ActionButton {
-                                    text: "经济测算"
+                                    text: qsTr("经济测算")
                                     subtle: true
 
                                     onClicked: win.goToPage(3)
@@ -4595,7 +4267,7 @@ ApplicationWindow {
                         }
 
                         SectionLabel {
-                            title: "报告诊断"
+                            title: qsTr("报告诊断")
                         }
 
                         GridLayout {
@@ -4607,30 +4279,34 @@ ApplicationWindow {
                             columnSpacing: 10
 
                             ToolAction {
+                                host: win
                                 Layout.preferredWidth: 1
 
-                                text: "结算明细"
+                                text: qsTr("结算明细")
                                 actionName: "settlement"
                             }
 
                             ToolAction {
+                                host: win
                                 Layout.preferredWidth: 1
 
-                                text: "算法对比"
+                                text: qsTr("算法对比")
                                 actionName: "algorithmCompare"
                             }
 
                             ToolAction {
+                                host: win
                                 Layout.preferredWidth: 1
 
-                                text: "循环分析"
+                                text: qsTr("循环分析")
                                 actionName: "cycle"
                             }
 
                             ToolAction {
+                                host: win
                                 Layout.preferredWidth: 1
 
-                                text: "四目标对比"
+                                text: qsTr("四目标对比")
                                 actionName: "pareto"
                             }
                         }
@@ -4638,15 +4314,15 @@ ApplicationWindow {
                         InlineNotice {
                             visible: win.noticeCount > 0
 
-                            message: "当前分析包含 "
+                            message: qsTr("当前分析包含 ")
                                      + win.noticeCount
-                                     + " 项数据或功能提示，导出前请确认适用范围。"
+                                     + qsTr(" 项数据或功能提示，导出前请确认适用范围。")
                         }
 
                         ActionButton {
                             visible: win.noticeCount > 0
 
-                            text: "查看详情"
+                            text: qsTr("查看详情")
                             subtle: true
 
                             onClicked: noticeDialog.open()
@@ -4693,19 +4369,19 @@ ApplicationWindow {
                             return win.transientMessage
 
                         if (win.busy)
-                            return win.bridge.status || "正在计算…"
+                            return win.bridge.status || qsTr("正在计算…")
 
                         if (win.strategyPending
                                 && (win.currentPage === 1
                                     || win.currentPage === 2))
-                            return "待配置充放时段"
+                            return qsTr("待配置充放时段")
 
                         if (win.currentPage === 3
                                 && win.economicPending)
-                            return "经济测算待计算"
+                            return qsTr("经济测算待计算")
 
                         return win.bridge.status
-                               || (win.ready ? "就绪" : "等待加载数据")
+                               || (win.ready ? qsTr("就绪") : qsTr("等待加载数据"))
                     }
 
                     color: {
@@ -4766,7 +4442,7 @@ ApplicationWindow {
                 ActionButton {
                     visible: !!win.bridge.canCancel
 
-                    text: "取消计算"
+                    text: qsTr("取消计算")
 
                     onClicked: win.bridge.cancel()
                 }
@@ -4776,7 +4452,7 @@ ApplicationWindow {
                              && !reliabilityBanner.visible
                              && win.width >= 1150
 
-                    text: "查看提示"
+                    text: qsTr("查看提示")
                     subtle: true
 
                     onClicked: noticeDialog.open()
@@ -4792,7 +4468,7 @@ ApplicationWindow {
                 ActionButton {
                     id: moreToolsButton
 
-                    text: "更多工具"
+                    text: qsTr("更多工具")
 
                     onClicked: {
                         if (toolsPopup.opened)
@@ -4803,7 +4479,7 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "导出CSV"
+                    text: qsTr("导出CSV")
 
                     enabled: win.editable
 
@@ -4811,7 +4487,7 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "导出报告"
+                    text: qsTr("导出报告")
                     primary: true
 
                     enabled: win.editable
@@ -4820,7 +4496,7 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     onClicked: win.close()
                 }
@@ -4869,11 +4545,11 @@ ApplicationWindow {
                 Heading {
                     Layout.fillWidth: true
 
-                    text: "更多工具"
+                    text: qsTr("更多工具")
                 }
 
                 ActionButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
                     subtle: true
 
                     onClicked: toolsPopup.close()
@@ -4891,7 +4567,7 @@ ApplicationWindow {
                 sectionSpacing: 14
 
                 Caption {
-                    text: "快捷操作"
+                    text: qsTr("快捷操作")
                 }
 
                 RowLayout {
@@ -4928,7 +4604,7 @@ ApplicationWindow {
                 Rule {}
 
                 Caption {
-                    text: "核心分析"
+                    text: qsTr("核心分析")
                 }
 
                 GridLayout {
@@ -4942,37 +4618,37 @@ ApplicationWindow {
                     Repeater {
                         model: [
                             {
-                                label: "负荷模拟",
+                                label: qsTr("负荷模拟"),
                                 action: "simulation",
                                 pro: false
                             },
                             {
-                                label: "调度仿真",
+                                label: qsTr("调度仿真"),
                                 action: "dispatch",
                                 pro: true
                             },
                             {
-                                label: "场景对比",
+                                label: qsTr("场景对比"),
                                 action: "scenarioCompare",
                                 pro: true
                             },
                             {
-                                label: "综合诊断",
+                                label: qsTr("综合诊断"),
                                 action: "diagnose",
                                 pro: false
                             },
                             {
-                                label: "储能优化",
+                                label: qsTr("储能优化"),
                                 action: "optimization",
                                 pro: false
                             },
                             {
-                                label: "空间热力图",
+                                label: qsTr("空间热力图"),
                                 action: "heatmap",
                                 pro: false
                             },
                             {
-                                label: "削峰对比",
+                                label: qsTr("削峰对比"),
                                 action: "peakCompare",
                                 pro: true
                             },
@@ -4982,22 +4658,22 @@ ApplicationWindow {
                                 pro: true
                             },
                             {
-                                label: "算法对比",
+                                label: qsTr("算法对比"),
                                 action: "algorithmCompare",
                                 pro: false
                             },
                             {
-                                label: "循环分析",
+                                label: qsTr("循环分析"),
                                 action: "cycle",
                                 pro: false
                             },
                             {
-                                label: "四目标对比",
+                                label: qsTr("四目标对比"),
                                 action: "pareto",
                                 pro: false
                             },
                             {
-                                label: "设备比选",
+                                label: qsTr("设备比选"),
                                 action: "deviceCompare",
                                 pro: false
                             }
@@ -5033,7 +4709,7 @@ ApplicationWindow {
                 Rule {}
 
                 Caption {
-                    text: "光伏与辅助工具"
+                    text: qsTr("光伏与辅助工具")
                 }
 
                 GridLayout {
@@ -5048,7 +4724,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "光伏返送详情"
+                        text: qsTr("光伏返送详情")
 
                         enabled: win.actionAvailable(
                             "pvFeedback",
@@ -5065,7 +4741,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "光伏返送（对话框）"
+                        text: qsTr("光伏返送（对话框）")
 
                         enabled: win.editable
 
@@ -5079,7 +4755,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "负荷模拟配置…"
+                        text: qsTr("负荷模拟配置…")
 
                         enabled: win.editable
 
@@ -5093,7 +4769,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "专业模式选择…"
+                        text: qsTr("专业模式选择…")
 
                         enabled: win.editable
 
@@ -5107,7 +4783,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "导入电价"
+                        text: qsTr("导入电价")
 
                         enabled: win.actionAvailable(
                             "importPrice",
@@ -5124,7 +4800,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
 
-                        text: "导入光伏数据"
+                        text: qsTr("导入光伏数据")
 
                         enabled: win.actionAvailable(
                             "importPv",
@@ -5141,7 +4817,7 @@ ApplicationWindow {
                 Description {
                     visible: !win.professional
 
-                    text: "部分高级工具需要切换到专业引擎。"
+                    text: qsTr("部分高级工具需要切换到专业引擎。")
                 }
 
                 ActionButton {
@@ -5149,7 +4825,7 @@ ApplicationWindow {
 
                     visible: win.noticeCount > 0
 
-                    text: "查看详情"
+                    text: qsTr("查看详情")
                     subtle: true
 
                     onClicked: {
@@ -5168,7 +4844,7 @@ ApplicationWindow {
         exit: LgPopupOut {}
         id: noticeDialog
 
-        title: "分析提示"
+        title: qsTr("分析提示")
 
         anchors.centerIn: parent
 
@@ -5204,7 +4880,7 @@ ApplicationWindow {
                 ActionButton {
                     visible: win.strategyPending
 
-                    text: "查看充放时段"
+                    text: qsTr("查看充放时段")
 
                     onClicked: {
                         noticeDialog.close()
@@ -5215,7 +4891,7 @@ ApplicationWindow {
                 ActionButton {
                     visible: win.notices.soc.length > 0
 
-                    text: "查看评估策略"
+                    text: qsTr("查看评估策略")
 
                     onClicked: {
                         noticeDialog.close()
@@ -5226,7 +4902,7 @@ ApplicationWindow {
                 Spacer {}
 
                 ActionButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
                     primary: true
 
                     onClicked: noticeDialog.close()
@@ -5244,7 +4920,7 @@ ApplicationWindow {
         exit: LgPopupOut {}
         id: strategyDialog
 
-        title: "充放时段配置"
+        title: qsTr("充放时段配置")
 
         anchors.centerIn: parent
 
@@ -5274,30 +4950,30 @@ ApplicationWindow {
             }
 
             ValueRow {
-                label: "当前地区"
-                value: win.s.province || "未选择"
+                label: qsTr("当前地区")
+                value: win.s.province || qsTr("未选择")
             }
 
             ValueRow {
-                label: "当前月份"
+                label: qsTr("当前月份")
                 value: win.s.selectedKey || "—"
             }
 
             Rule {}
 
             Description {
-                text: "专业分析沿用当前工作区的项目时段策略。请先在项目配置中完成地区及充放时段设置，再返回此处重新加载数据。"
+                text: qsTr("专业分析沿用当前工作区的项目时段策略。请先在项目配置中完成地区及充放时段设置，再返回此处重新加载数据。")
             }
 
             Description {
-                text: "如需调整负荷模拟使用的月份与策略，可打开原有负荷模拟配置。该操作不替代项目时段策略设置。"
+                text: qsTr("如需调整负荷模拟使用的月份与策略，可打开原有负荷模拟配置。该操作不替代项目时段策略设置。")
             }
 
             RowLayout {
                 Layout.fillWidth: true
 
                 ActionButton {
-                    text: "负荷模拟配置…"
+                    text: qsTr("负荷模拟配置…")
 
                     enabled: win.editable
 
@@ -5310,7 +4986,7 @@ ApplicationWindow {
                 Spacer {}
 
                 ActionButton {
-                    text: "重新加载数据"
+                    text: qsTr("重新加载数据")
                     primary: true
 
                     enabled: !win.busy
@@ -5322,7 +4998,7 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
 
                     onClicked: strategyDialog.close()
                 }
@@ -5358,14 +5034,14 @@ ApplicationWindow {
     FileDialog {
         id: priceDialog
 
-        title: "导入市场化电价"
+        title: qsTr("导入市场化电价")
 
         fileMode: FileDialog.OpenFile
 
         nameFilters: [
-            "电价文件 (*.csv *.json)",
-            "CSV 文件 (*.csv)",
-            "JSON 文件 (*.json)"
+            qsTr("电价文件 (*.csv *.json)"),
+            qsTr("CSV 文件 (*.csv)"),
+            qsTr("JSON 文件 (*.json)")
         ]
 
         onAccepted: win.bridge.runAction(
@@ -5377,13 +5053,13 @@ ApplicationWindow {
     FileDialog {
         id: pvDialog
 
-        title: "导入光伏数据"
+        title: qsTr("导入光伏数据")
 
         fileMode: FileDialog.OpenFile
 
         nameFilters: [
-            "光伏数据 (*.xlsx *.xls *.csv)",
-            "所有文件 (*)"
+            qsTr("光伏数据 (*.xlsx *.xls *.csv)"),
+            qsTr("所有文件 (*)")
         ]
 
         onAccepted: win.bridge.importPvMatch(selectedFile)
@@ -5398,7 +5074,7 @@ ApplicationWindow {
 
         property var draftChapters: []
 
-        title: "选择报告章节"
+        title: qsTr("选择报告章节")
 
         anchors.centerIn: parent
 
@@ -5442,7 +5118,7 @@ ApplicationWindow {
             spacing: 8
 
             Description {
-                text: "选择本次方案建议书需要包含的章节。"
+                text: qsTr("选择本次方案建议书需要包含的章节。")
             }
 
             Repeater {
@@ -5475,7 +5151,7 @@ ApplicationWindow {
             Description {
                 visible: chapterDialog.draftChapters.length === 0
 
-                text: "请至少选择一个章节。"
+                text: qsTr("请至少选择一个章节。")
                 color: theme.warn
             }
         }
@@ -5499,7 +5175,7 @@ ApplicationWindow {
         exit: LgPopupOut {}
         id: resultDialog
 
-        title: win.lastResult.title || "分析结果"
+        title: win.lastResult.title || qsTr("分析结果")
 
         anchors.centerIn: parent
 
@@ -5558,7 +5234,7 @@ ApplicationWindow {
                 spacing: 10
 
                 ActionButton {
-                    text: "复制"
+                    text: qsTr("复制")
 
                     enabled: resultText.text.length > 0
 
@@ -5574,7 +5250,7 @@ ApplicationWindow {
                 ActionButton {
                     visible: win.lastResult.kind === "proposal"
 
-                    text: "导出HTML"
+                    text: qsTr("导出HTML")
 
                     enabled: win.editable
 
@@ -5582,7 +5258,7 @@ ApplicationWindow {
                 }
 
                 ActionButton {
-                    text: "关闭"
+                    text: qsTr("关闭")
                     primary: true
 
                     onClicked: resultDialog.close()

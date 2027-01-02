@@ -147,7 +147,8 @@ class FinanceEngine:
 
                 rate = new_rate
 
-            rate = max(-0.99, min(0.99, rate))
+            # v3.2.31fix: 不再把 IRR 上限截到 99%（与 algorithms.finance 同步）。
+            rate = max(-0.99, rate)
             return round(rate * 100, 1)
 
         except (ArithmeticError, ValueError, TypeError):

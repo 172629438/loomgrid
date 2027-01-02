@@ -15,10 +15,14 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pandas as pd
 
 from pro_max.model.preview_services import curve_fit_metadata, preview_services
+
+log = logging.getLogger(__name__)
 
 
 def _parse_title(template, ctx):
@@ -156,8 +160,8 @@ def _commit_overrides(runner, overrides):
     try:
         from pro_max.analysis.compute_cache import _invalidate_compute_cache
         _invalidate_compute_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("数据覆写后清理诊断缓存失败（可能显示旧诊断）：%s", exc)
 
     return True
 
@@ -352,6 +356,6 @@ def build_app_services(config_manager=None):
         services["price_check_months"] = max(
             1, int(round(float(TARIFF_DB_STALE_DAYS) / 30.0))
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        log.debug("读取电价快照时效失败：%s", exc)
     return services
