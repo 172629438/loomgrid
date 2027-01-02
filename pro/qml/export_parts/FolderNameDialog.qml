@@ -9,7 +9,6 @@ import ".."
 ConfirmPopup {
     property var host
     property var dirEdit: null
-    host: root
     id: folderNameDialog
 
     width: Math.min(430, host.width - 80)
@@ -38,14 +37,14 @@ ConfirmPopup {
         spacing: 14
 
         BodyText {
-            host: root
+            host: folderNameDialog.host
             Layout.fillWidth: true
 
             text: qsTr("输入文件夹名称：")
         }
 
         FormField {
-            host: root
+            host: folderNameDialog.host
             id: folderNameEdit
 
             Layout.fillWidth: true

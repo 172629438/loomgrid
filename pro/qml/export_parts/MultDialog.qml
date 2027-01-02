@@ -10,7 +10,6 @@ ConfirmPopup {
     property var host
     property var table: null
     property var messageDialog: null
-    host: root
     id: multDialog
 
     width: Math.min(410, host.width - 80)
@@ -35,14 +34,14 @@ ConfirmPopup {
         spacing: 12
 
         BodyText {
-            host: root
+            host: multDialog.host
             Layout.fillWidth: true
 
             text: qsTr("输入新的倍率值：")
         }
 
         CaptionText {
-            host: root
+            host: multDialog.host
             Layout.fillWidth: true
 
             text: qsTr("将修改已选中的 ")
@@ -104,7 +103,7 @@ ConfirmPopup {
         }
 
         CaptionText {
-            host: root
+            host: multDialog.host
             Layout.fillWidth: true
 
             text: qsTr("范围：0.01 ～ 10000000.00")

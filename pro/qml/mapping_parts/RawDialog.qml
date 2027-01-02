@@ -69,7 +69,7 @@ Dialog {
             }
 
             CaptionText {
-                host: root
+                host: rawDlg.host
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
 
@@ -81,13 +81,13 @@ Dialog {
             }
 
             CaptionText {
-                host: root
+                host: rawDlg.host
                 text: host.cols.length + qsTr(" 列")
             }
         }
 
         CaptionText {
-            host: root
+            host: rawDlg.host
             Layout.fillWidth: true
 
             text: qsTr("按工作表原始列顺序显示已读取的样例，")
@@ -369,7 +369,7 @@ Dialog {
             }
 
             CaptionText {
-                host: root
+                host: rawDlg.host
                 anchors.centerIn: parent
 
                 visible: host.sampleCount === 0

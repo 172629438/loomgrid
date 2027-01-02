@@ -117,7 +117,7 @@ StrategyWindow {
             spacing: 12
 
             SectionTitle {
-                host: root
+                host: provWin.host
                 Layout.preferredHeight: 26
 
                 text: qsTr("省份: ") + provWin.provinceName
@@ -125,7 +125,7 @@ StrategyWindow {
             }
 
             GroupTable {
-                host: root
+                host: provWin.host
                 id: groupList
 
                 Layout.fillWidth: true
@@ -151,7 +151,7 @@ StrategyWindow {
                 spacing: 8
 
                 Act {
-                    host: root
+                    host: provWin.host
                     text: qsTr("添加策略组")
                     leadingPlus: true
 
@@ -159,7 +159,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: provWin.host
                     text: qsTr("编辑选中组")
                     enabled: provWin.groupSelected
 
@@ -167,7 +167,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: provWin.host
                     text: qsTr("删除选中组")
                     variant: "quiet"
                     enabled: provWin.groupSelected
@@ -180,14 +180,14 @@ StrategyWindow {
                 }
             }
 
-            Divider { host: root }
+            Divider { host: provWin.host }
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
 
                 Cell {
-                    host: root
+                    host: provWin.host
                     text: qsTr("月份覆盖:")
                     textStyle: theme.fBodyStrong
                     strong: true
@@ -204,7 +204,7 @@ StrategyWindow {
                     }
 
                     Hint {
-                        host: root
+                        host: provWin.host
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -223,7 +223,7 @@ StrategyWindow {
                     }
 
                     Hint {
-                        host: root
+                        host: provWin.host
                         Layout.fillWidth: false
                         Layout.preferredWidth: implicitWidth
 
@@ -288,7 +288,7 @@ StrategyWindow {
             }
         }
 
-        Divider { host: root }
+        Divider { host: provWin.host }
 
         Rectangle {
             Layout.fillWidth: true
@@ -306,7 +306,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: provWin.host
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 

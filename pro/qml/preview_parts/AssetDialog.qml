@@ -30,11 +30,11 @@ Dialog {
         spacing: 8
 
         BodyLabel {
-            host: root
+            host: assetDialog.host
             text: qsTr("勾选表号:")
         }
 
-        Rule { host: root }
+        Rule { host: assetDialog.host }
 
         ListView {
             id: assetList
@@ -52,7 +52,7 @@ Dialog {
             ScrollBar.vertical: ScrollBar {}
 
             delegate: Check {
-                host: root
+                host: assetDialog.host
                 required property int index
                 required property string modelData
 

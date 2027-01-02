@@ -7,6 +7,7 @@ import "../../../../qml_kit"
 import ".."
 
 ColumnLayout {
+    id: homeRoot
     property var host
     property alias moreMenuRef: moreMenu
     property alias provinceSearchRef: provinceSearch
@@ -33,7 +34,7 @@ ColumnLayout {
             spacing: 6
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("策略管理")
                 variant: host.generatorMode ? "quiet" : "primary"
 
@@ -41,7 +42,7 @@ ColumnLayout {
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("充放策略生成器")
                 variant: host.generatorMode ? "primary" : "quiet"
 
@@ -49,13 +50,13 @@ ColumnLayout {
             }
 
             VDivider {
-                host: root
+                host: homeRoot.host
                 Layout.leftMargin: 2
                 Layout.rightMargin: 2
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("新建省份")
                 variant: "quiet"
                 leadingPlus: true
@@ -64,7 +65,7 @@ ColumnLayout {
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("重命名")
                 variant: "quiet"
 
@@ -72,7 +73,7 @@ ColumnLayout {
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("编辑省份")
                 variant: "quiet"
 
@@ -82,13 +83,13 @@ ColumnLayout {
             }
 
             VDivider {
-                host: root
+                host: homeRoot.host
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 id: moreButton
 
                 text: qsTr("更多")
@@ -101,7 +102,7 @@ ColumnLayout {
                 onClicked: moreMenu.open()
 
                 Chevron {
-                    host: root
+                    host: homeRoot.host
                     anchors.right: parent.right
                     anchors.rightMargin: 9
                     anchors.verticalCenter: parent.verticalCenter
@@ -153,7 +154,7 @@ ColumnLayout {
         }
     }
 
-    Divider { host: root }
+    Divider { host: homeRoot.host }
 
     // --------------------------------------------------------
     // 主工作区：左侧导航 / 右侧只读详情
@@ -324,7 +325,7 @@ ColumnLayout {
                                     visible: host.matchesProvince(name)
 
                                     NavRow {
-                                        host: root
+                                        host: homeRoot.host
                                         width: provinceNode.width
 
                                         text: provinceNode.name
@@ -368,7 +369,7 @@ ColumnLayout {
                                                : []
 
                                         delegate: NavRow {
-                                            host: root
+                                            host: homeRoot.host
                                             id: groupNode
 
                                             required property int index
@@ -405,7 +406,7 @@ ColumnLayout {
                     }
 
                     EmptyState {
-                        host: root
+                        host: homeRoot.host
                         anchors.fill: parent
 
                         visible: host.matchedProvinceCount === 0
@@ -439,7 +440,7 @@ ColumnLayout {
             color: theme.surface
 
             EmptyState {
-                host: root
+                host: homeRoot.host
                 anchors.fill: parent
 
                 visible: !host.provinceData
@@ -480,7 +481,7 @@ ColumnLayout {
                         spacing: 5
 
                         Cell {
-                            host: root
+                            host: homeRoot.host
                             Layout.fillWidth: true
                             Layout.preferredHeight: 25
 
@@ -497,7 +498,7 @@ ColumnLayout {
                             spacing: 12
 
                             Cell {
-                                host: root
+                                host: homeRoot.host
                                 Layout.fillWidth: false
                                 Layout.preferredWidth: implicitWidth
 
@@ -511,7 +512,7 @@ ColumnLayout {
                             }
 
                             Hint {
-                                host: root
+                                host: homeRoot.host
                                 visible: host.groups.length > 0
                                          && host.missingMonths.length > 0
 
@@ -530,7 +531,7 @@ ColumnLayout {
                         }
 
                         GroupTable {
-                            host: root
+                            host: homeRoot.host
                             id: managerGroupTable
 
                             Layout.fillWidth: true
@@ -558,7 +559,7 @@ ColumnLayout {
                     }
                 }
 
-                Divider { host: root }
+                Divider { host: homeRoot.host }
 
                 // ------------------------------------------------
                 // 下半区：时段时间轴和只读明细
@@ -570,7 +571,7 @@ ColumnLayout {
                     Layout.minimumHeight: 180
 
                     EmptyState {
-                        host: root
+                        host: homeRoot.host
                         anchors.fill: parent
 
                         visible: !host.previewGroup
@@ -598,7 +599,7 @@ ColumnLayout {
                             spacing: 12
 
                             SectionTitle {
-                                host: root
+                                host: homeRoot.host
                                 text: host.previewGroup
                                       ? host.previewGroup.name
                                         + qsTr(" · 充放时段")
@@ -606,7 +607,7 @@ ColumnLayout {
                             }
 
                             Hint {
-                                host: root
+                                host: homeRoot.host
                                 Layout.fillWidth: false
                                 Layout.preferredWidth: implicitWidth
 
@@ -617,7 +618,7 @@ ColumnLayout {
                         }
 
                         Cell {
-                            host: root
+                            host: homeRoot.host
                             Layout.fillWidth: true
                             Layout.preferredHeight: 20
 
@@ -631,7 +632,7 @@ ColumnLayout {
                         }
 
                         EmptyState {
-                            host: root
+                            host: homeRoot.host
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.minimumHeight: 0
@@ -643,7 +644,7 @@ ColumnLayout {
                         }
 
                         Timeline {
-                            host: root
+                            host: homeRoot.host
                             id: managerTimeline
 
                             Layout.fillWidth: true
@@ -657,7 +658,7 @@ ColumnLayout {
                         }
 
                         Hint {
-                            host: root
+                            host: homeRoot.host
                             Layout.preferredHeight: 18
 
                             visible: !host.previewError
@@ -667,7 +668,7 @@ ColumnLayout {
                         }
 
                         PeriodPreviewTable {
-                            host: root
+                            host: homeRoot.host
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.minimumHeight: 0
@@ -682,7 +683,7 @@ ColumnLayout {
         }
     }
 
-    Divider { host: root }
+    Divider { host: homeRoot.host }
 
     // --------------------------------------------------------
     // 底部操作栏
@@ -704,7 +705,7 @@ ColumnLayout {
             spacing: 8
 
             Act {
-                host: root
+                host: homeRoot.host
                 text: qsTr("删除省份")
                 variant: "quiet"
 
@@ -718,7 +719,7 @@ ColumnLayout {
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 Layout.preferredWidth: 88
                 Layout.preferredHeight: theme.primaryHeight
 
@@ -727,7 +728,7 @@ ColumnLayout {
             }
 
             Act {
-                host: root
+                host: homeRoot.host
                 Layout.preferredWidth: 88
                 Layout.preferredHeight: theme.primaryHeight
 

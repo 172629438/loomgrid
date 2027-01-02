@@ -285,7 +285,7 @@ StrategyWindow {
                 spacing: 12
 
                 Cell {
-                    host: root
+                    host: grpWin.host
                     Layout.fillWidth: false
                     Layout.preferredWidth: implicitWidth
 
@@ -309,7 +309,7 @@ StrategyWindow {
             // ------------------------------------------------
 
             Panel {
-                host: root
+                host: grpWin.host
                 Layout.fillWidth: true
                 Layout.preferredHeight: 156
 
@@ -327,7 +327,7 @@ StrategyWindow {
                         spacing: 6
 
                         Cell {
-                            host: root
+                            host: grpWin.host
                             Layout.fillWidth: false
                             Layout.preferredWidth: implicitWidth
 
@@ -341,7 +341,7 @@ StrategyWindow {
                         }
 
                         Act {
-                            host: root
+                            host: grpWin.host
                             text: qsTr("全选")
                             compact: true
 
@@ -349,7 +349,7 @@ StrategyWindow {
                         }
 
                         Act {
-                            host: root
+                            host: grpWin.host
                             text: qsTr("全不选")
                             compact: true
 
@@ -357,7 +357,7 @@ StrategyWindow {
                         }
 
                         Act {
-                            host: root
+                            host: grpWin.host
                             text: qsTr("反选")
                             compact: true
 
@@ -365,7 +365,7 @@ StrategyWindow {
                         }
 
                         VDivider {
-                            host: root
+                            host: grpWin.host
                             Layout.leftMargin: 6
                             Layout.rightMargin: 6
                         }
@@ -374,7 +374,7 @@ StrategyWindow {
                             model: 4
 
                             delegate: Act {
-                                host: root
+                                host: grpWin.host
                                 required property int index
 
                                 readonly property int q: index + 1
@@ -399,7 +399,7 @@ StrategyWindow {
                         }
 
                         Hint {
-                            host: root
+                            host: grpWin.host
                             Layout.fillWidth: false
                             Layout.preferredWidth: implicitWidth
 
@@ -409,7 +409,7 @@ StrategyWindow {
                         }
                     }
 
-                    Divider { host: root }
+                    Divider { host: grpWin.host }
 
                     GridLayout {
                         Layout.fillWidth: true
@@ -461,7 +461,7 @@ StrategyWindow {
                 spacing: 5
 
                 Cell {
-                    host: root
+                    host: grpWin.host
                     Layout.fillWidth: false
                     Layout.preferredWidth: implicitWidth
 
@@ -471,7 +471,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("添加")
                     compact: true
 
@@ -479,7 +479,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("编辑")
                     compact: true
                     enabled: grpWin.hasSelection
@@ -488,7 +488,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("删除")
                     compact: true
                     enabled: grpWin.hasSelection
@@ -497,7 +497,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("清空")
                     compact: true
                     enabled: grpWin.rows.length > 0
@@ -506,13 +506,13 @@ StrategyWindow {
                 }
 
                 VDivider {
-                    host: root
+                    host: grpWin.host
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 Cell {
-                    host: root
+                    host: grpWin.host
                     Layout.fillWidth: false
                     Layout.preferredWidth: implicitWidth
 
@@ -522,7 +522,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("改类型")
                     compact: true
                     enabled: grpWin.hasSelection
@@ -531,7 +531,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("经典模板")
                     compact: true
 
@@ -545,7 +545,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("夏季模板")
                     compact: true
 
@@ -564,13 +564,13 @@ StrategyWindow {
                 }
 
                 VDivider {
-                    host: root
+                    host: grpWin.host
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("撤销")
                     compact: true
 
@@ -584,7 +584,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("重做")
                     compact: true
 
@@ -603,7 +603,7 @@ StrategyWindow {
             // ------------------------------------------------
 
             Panel {
-                host: root
+                host: grpWin.host
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 120
@@ -624,7 +624,7 @@ StrategyWindow {
                         color: theme.surfaceSubtle
 
                         PeriodColumns {
-                            host: root
+                            host: grpWin.host
                             anchors.fill: parent
                             anchors.leftMargin: 14
                             anchors.rightMargin: 22
@@ -634,7 +634,7 @@ StrategyWindow {
                         }
                     }
 
-                    Divider { host: root }
+                    Divider { host: grpWin.host }
 
                     Item {
                         id: periodTable
@@ -792,7 +792,7 @@ StrategyWindow {
                                 }
 
                                 PeriodColumns {
-                                    host: root
+                                    host: grpWin.host
                                     anchors.fill: parent
                                     anchors.leftMargin: 14
                                     anchors.rightMargin: 22
@@ -804,7 +804,7 @@ StrategyWindow {
                         }
 
                         EmptyState {
-                            host: root
+                            host: grpWin.host
                             anchors.fill: parent
 
                             visible: grpWin.rows.length === 0
@@ -1009,7 +1009,7 @@ StrategyWindow {
                 spacing: 12
 
                 Cell {
-                    host: root
+                    host: grpWin.host
                     text: grpWin.draft.conflict || ""
 
                     textStyle: theme.fBodyStrong
@@ -1019,7 +1019,7 @@ StrategyWindow {
                 }
 
                 Hint {
-                    host: root
+                    host: grpWin.host
                     Layout.fillWidth: false
                     Layout.preferredWidth: implicitWidth
 
@@ -1031,7 +1031,7 @@ StrategyWindow {
             }
         }
 
-        Divider { host: root }
+        Divider { host: grpWin.host }
 
         Rectangle {
             Layout.fillWidth: true
@@ -1047,12 +1047,12 @@ StrategyWindow {
                 spacing: 8
 
                 Hint {
-                    host: root
+                    host: grpWin.host
                     text: qsTr("支持 Ctrl / Shift 多选，拖动可调整顺序")
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 
@@ -1062,7 +1062,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 
@@ -1112,13 +1112,13 @@ StrategyWindow {
             spacing: 14
 
             SectionTitle {
-                host: root
+                host: grpWin.host
                 text: batchDialog.title
                 textStyle: theme.fDialogTitle
             }
 
             Cell {
-                host: root
+                host: grpWin.host
                 text: qsTr("将选中的时段改为:")
                 textStyle: theme.fBody
             }
@@ -1146,7 +1146,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     Layout.preferredWidth: 80
 
                     text: qsTr("取消")
@@ -1154,7 +1154,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: grpWin.host
                     Layout.preferredWidth: 80
 
                     text: qsTr("确定")

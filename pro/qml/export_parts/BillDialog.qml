@@ -10,7 +10,6 @@ ConfirmPopup {
     property var host
     property var table: null
     property var messageDialog: null
-    host: root
     id: billDialog
 
     width: Math.min(430, host.width - 80)
@@ -35,14 +34,14 @@ ConfirmPopup {
         spacing: 12
 
         BodyText {
-            host: root
+            host: billDialog.host
             Layout.fillWidth: true
 
             text: qsTr("输入容量值（留空表示删除容量）：")
         }
 
         CaptionText {
-            host: root
+            host: billDialog.host
             Layout.fillWidth: true
 
             text: qsTr("将修改已选中的 ")
@@ -53,7 +52,7 @@ ConfirmPopup {
         }
 
         FormField {
-            host: root
+            host: billDialog.host
             id: batchBillEdit
 
             Layout.fillWidth: true

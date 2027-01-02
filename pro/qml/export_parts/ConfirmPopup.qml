@@ -15,7 +15,8 @@ Dialog {
     parent: Overlay.overlay
     anchors.centerIn: parent
 
-    width: Math.min(430, host.width - 64)
+    // host 由实例化方传入（创建期可能仍是 null）——全部加空值守卫，免得刷 TypeError 日志。
+    width: host ? Math.min(430, host.width - 64) : 430
 
     modal: true
     focus: true
@@ -26,12 +27,12 @@ Dialog {
     topPadding: 12
 
     background: Rectangle {
-        color: host.t.surfaceRaised
+        color: host ? host.t.surfaceRaised : "transparent"
 
-        radius: host.t.radiusPanel
+        radius: host ? host.t.radiusPanel : 0
 
         border.width: 1
-        border.color: host.t.border
+        border.color: host ? host.t.border : "transparent"
     }
 
     header: Item {
@@ -48,9 +49,9 @@ Dialog {
 
             text: popup.title
 
-            color: host.t.textPrimary
+            color: host ? host.t.textPrimary : "#e8e8e8"
 
-            font.pixelSize: host.t.fDialogTitle
+            font.pixelSize: host ? host.t.fDialogTitle : 16
             font.weight: Font.DemiBold
 
             textFormat: Text.PlainText

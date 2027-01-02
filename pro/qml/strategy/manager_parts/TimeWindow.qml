@@ -93,7 +93,7 @@ StrategyWindow {
             spacing: 7
 
             Cell {
-                host: root
+                host: timeWin.host
                 text: qsTr("开始时间 (例: 08:30 / 8.5 / 8 30 / 830):")
 
                 textStyle: theme.fBodyStrong
@@ -123,14 +123,14 @@ StrategyWindow {
                 spacing: 12
 
                 Cell {
-                    host: root
+                    host: timeWin.host
                     text: qsTr("结束时间:")
                     textStyle: theme.fBodyStrong
                     strong: true
                 }
 
                 Cell {
-                    host: root
+                    host: timeWin.host
                     text: qsTr("类型:")
                     textStyle: theme.fBodyStrong
                     strong: true
@@ -171,7 +171,7 @@ StrategyWindow {
             }
 
             Hint {
-                host: root
+                host: timeWin.host
                 Layout.topMargin: 5
 
                 text: qsTr("支持格式: 08:30 / 8.5 / 8 30 / 830")
@@ -184,7 +184,7 @@ StrategyWindow {
             }
         }
 
-        Divider { host: root }
+        Divider { host: timeWin.host }
 
         Rectangle {
             Layout.fillWidth: true
@@ -204,7 +204,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: timeWin.host
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 
@@ -214,7 +214,7 @@ StrategyWindow {
                 }
 
                 Act {
-                    host: root
+                    host: timeWin.host
                     Layout.preferredWidth: 88
                     Layout.preferredHeight: theme.primaryHeight
 

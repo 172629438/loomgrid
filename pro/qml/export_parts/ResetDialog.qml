@@ -10,7 +10,6 @@ ConfirmPopup {
     property var host
     property var table: null
     property var messageDialog: null
-    host: root
     id: resetDialog
 
     width: Math.min(440, host.width - 80)

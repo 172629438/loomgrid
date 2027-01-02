@@ -579,7 +579,7 @@ utf-8-sig → gbk → gb18030 → gb2312 → latin1
 
 <table>
 <tr>
-<td width="60%" valign="top"><img src="assets/screenshots/pro-main.png" alt="Pro v1.0 Beta 主工作台（完成态）"><br><sub><b>主工作台</b> —— 载入 wide_96.xlsx 的完成态：状态「完成」，日志「成功生成 1 张图表」</sub></td>
+<td width="60%" valign="top"><img src="assets/screenshots/pro-main.png" alt="Pro v1.0 Beta 主工作台（完成态）"><br><sub><b>主工作台</b> —— 载入 wide_96.xlsx 的完成态：底部状态「生成完成」，处理日志 8 条 · 0 条错误</sub></td>
 <td width="40%" valign="top"><img src="assets/screenshots/promax-professional.png" alt="Pro Max v1.0 Beta 专业分析"><br><sub><b>专业分析</b>（Pro Max）—— 月度充放电空间 · 储能容量规划</sub></td>
 </tr>
 </table>

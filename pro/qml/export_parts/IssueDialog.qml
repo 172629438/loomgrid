@@ -8,7 +8,6 @@ import ".."
 
 ConfirmPopup {
     property var host
-    host: root
     id: issueDialog
 
     width: Math.min(760, host.width - 80)
@@ -36,7 +35,7 @@ ConfirmPopup {
         }
 
         CaptionText {
-            host: root
+            host: issueDialog.host
             Layout.fillWidth: true
 
             text: host.api.onlyCustom
@@ -131,7 +130,7 @@ ConfirmPopup {
                             spacing: 3
 
                             BodyText {
-                                host: root
+                                host: issueDialog.host
                                 Layout.fillWidth: true
 
                                 text: issueRow.modelData.path
@@ -150,7 +149,7 @@ ConfirmPopup {
                             }
 
                             CaptionText {
-                                host: root
+                                host: issueDialog.host
                                 Layout.fillWidth: true
 
                                 text: issueRow.modelData.asset
@@ -178,7 +177,7 @@ ConfirmPopup {
                         }
 
                         CaptionText {
-                            host: root
+                            host: issueDialog.host
                             text: qsTr("定位")
 
                             color: host.t.accent

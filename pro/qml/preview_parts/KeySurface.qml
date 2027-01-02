@@ -121,7 +121,7 @@ Item {
                         }
 
                         BodyLabel {
-                            host: root
+                            host: keySurface.host
                             text: step.modelData
 
                             color: step.index === 1
@@ -215,7 +215,7 @@ Item {
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     text: "←"
                     displayText: qsTr("←  上一组")
 
@@ -229,7 +229,7 @@ Item {
                 }
 
                 BodyLabel {
-                    host: root
+                    host: keySurface.host
                     Layout.preferredWidth: 78
 
                     text: host.v.indexText || "0 / 0"
@@ -242,7 +242,7 @@ Item {
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     text: "→"
                     displayText: qsTr("下一组  →")
 
@@ -256,13 +256,13 @@ Item {
                 }
 
                 VerticalRule {
-                    host: root
+                    host: keySurface.host
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     text: qsTr("专业分析")
 
                     hint: qsTr("进入专业分析模式（需量管理/峰谷套利/光伏消纳）　Ctrl+P")
@@ -271,7 +271,7 @@ Item {
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     text: qsTr("设置")
 
                     displayText: host.settingsExpanded && !host.exportView
@@ -383,7 +383,7 @@ Item {
                                 spacing: 8
 
                                 SectionTitle {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("分组")
                                 }
 
@@ -417,13 +417,13 @@ Item {
                                 }
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("状态")
                                 }
                             }
 
                             Field {
-                                host: root
+                                host: keySurface.host
                                 id: searchField
 
                                 Layout.fillWidth: true
@@ -452,7 +452,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     id: clearSearch
 
                                     anchors.right: parent.right
@@ -489,13 +489,13 @@ Item {
                                 spacing: 8
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("排序:")
                                     color: theme.textSecondary
                                 }
 
                                 Choice {
-                                    host: root
+                                    host: keySurface.host
                                     id: sortCombo
 
                                     Layout.fillWidth: true
@@ -514,7 +514,7 @@ Item {
                             }
                         }
 
-                        Rule { host: root }
+                        Rule { host: keySurface.host }
 
                         ListView {
                             id: treeList
@@ -633,7 +633,7 @@ Item {
                                         Layout.fillHeight: true
 
                                         B {
-                                            host: root
+                                            host: keySurface.host
                                             anchors.centerIn: parent
 
                                             visible: row.parentRow
@@ -869,7 +869,7 @@ Item {
                                 spacing: 6
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     width: parent.width
 
                                     text: searchField.text.length > 0
@@ -880,7 +880,7 @@ Item {
                                 }
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     width: parent.width
 
                                     text: searchField.text.length > 0
@@ -892,7 +892,7 @@ Item {
                             }
                         }
 
-                        Rule { host: root }
+                        Rule { host: keySurface.host }
 
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -905,7 +905,7 @@ Item {
                             spacing: 5
 
                             Muted {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 visible: (host.v.search || "").length > 0
@@ -922,7 +922,7 @@ Item {
                                 spacing: 6
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("全选")
 
                                     hint: qsTr("勾选全部可用分组")
@@ -937,7 +937,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     id: selectionButton
 
                                     text: qsTr("选择")
@@ -995,7 +995,7 @@ Item {
                                 }
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("已选 ")
                                         + (host.v.checkedCount || 0)
 
@@ -1045,7 +1045,7 @@ Item {
                                 spacing: 4
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("适应窗口")
 
                                     quiet: true
@@ -1068,13 +1068,13 @@ Item {
                                 }
 
                                 VerticalRule {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.leftMargin: 2
                                     Layout.rightMargin: 2
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.preferredWidth: 30
 
                                     text: "−"
@@ -1098,7 +1098,7 @@ Item {
                                 }
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.preferredWidth: 54
 
                                     text: Math.round(
@@ -1116,7 +1116,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.preferredWidth: 30
 
                                     text: "+"
@@ -1145,7 +1145,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     text: host.exportView
                                         ? qsTr("退出查看") : qsTr("查看导出效果")
 
@@ -1166,7 +1166,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     id: chartMenuButton
 
                                     Layout.preferredWidth: 30
@@ -1503,7 +1503,7 @@ Item {
                                 }
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: qsTr("正在生成预览…")
@@ -1609,14 +1609,14 @@ Item {
                                     spacing: 8
 
                                     B {
-                                        host: root
+                                        host: keySurface.host
                                         text: qsTr("重新映射")
 
                                         onClicked: host.showRemap()
                                     }
 
                                     B {
-                                        host: root
+                                        host: keySurface.host
                                         visible: host.imageProblem.length > 0
                                                  && host.v.count > 1
 
@@ -1660,7 +1660,7 @@ Item {
 
                                 spacing: 0
 
-                                Rule { host: root }
+                                Rule { host: keySurface.host }
 
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -1689,7 +1689,7 @@ Item {
                                         }
 
                                         InspectionTab {
-                                            host: root
+                                            host: keySurface.host
                                             width: 95
 
                                             text: qsTr("数据摘要")
@@ -1701,7 +1701,7 @@ Item {
                                         }
 
                                         InspectionTab {
-                                            host: root
+                                            host: keySurface.host
                                             width: 95
 
                                             text: qsTr("日期状态")
@@ -1719,7 +1719,7 @@ Item {
                                     }
 
                                     B {
-                                        host: root
+                                        host: keySurface.host
                                         Layout.preferredWidth: 30
 
                                         compactButton: true
@@ -1927,14 +1927,14 @@ Item {
                         spacing: 6
 
                         SectionTitle {
-                            host: root
+                            host: keySurface.host
                             Layout.fillWidth: true
 
                             text: qsTr("图表与输出设置")
                         }
 
                         B {
-                            host: root
+                            host: keySurface.host
                             Layout.preferredWidth: 30
 
                             quiet: true
@@ -1952,7 +1952,7 @@ Item {
                         }
                     }
 
-                    Rule { host: root }
+                    Rule { host: keySurface.host }
 
                     ScrollView {
                         id: paramScroll
@@ -1994,7 +1994,7 @@ Item {
                             // -----------------------------------------
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("倍率设置")
@@ -2006,7 +2006,7 @@ Item {
                                 spacing: 6
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("倍率:")
                                 }
 
@@ -2035,18 +2035,18 @@ Item {
                                 }
 
                                 HelpButton {
-                                    host: root
+                                    host: keySurface.host
                                     onClicked: host.help("multiplier")
                                 }
                             }
 
                             ScopeButtons {
-                                host: root
+                                host: keySurface.host
                                 kind: "mult"
                             }
 
                             Warning {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 visible: !!host.v.customMult
@@ -2055,7 +2055,7 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
@@ -2065,14 +2065,14 @@ Item {
                             // -----------------------------------------
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("计费容量线")
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("允许编辑容量线")
@@ -2092,7 +2092,7 @@ Item {
                                 spacing: 6
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("容量值:")
                                 }
 
@@ -2122,13 +2122,13 @@ Item {
                                 }
 
                                 HelpButton {
-                                    host: root
+                                    host: keySurface.host
                                     onClicked: host.help("bill_capacity")
                                 }
                             }
 
                             ScopeButtons {
-                                host: root
+                                host: keySurface.host
                                 kind: "bill"
                             }
 
@@ -2138,7 +2138,7 @@ Item {
                                 spacing: 6
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     id: peakButton
 
                                     Layout.fillWidth: true
@@ -2194,13 +2194,13 @@ Item {
                                 }
 
                                 HelpButton {
-                                    host: root
+                                    host: keySurface.host
                                     onClicked: host.help("show_max_demand")
                                 }
                             }
 
                             Warning {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 visible: !!host.v.customBill
@@ -2209,7 +2209,7 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
@@ -2219,7 +2219,7 @@ Item {
                             // -----------------------------------------
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("曲线显示")
@@ -2231,7 +2231,7 @@ Item {
                                 spacing: 8
 
                                 Check {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
 
                                     text: qsTr("每日曲线")
@@ -2247,7 +2247,7 @@ Item {
                                 }
 
                                 Check {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
 
                                     text: qsTr("平均曲线")
@@ -2264,7 +2264,7 @@ Item {
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("显示最大需量")
@@ -2286,7 +2286,7 @@ Item {
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("标记异常值（零/负）")
@@ -2306,12 +2306,12 @@ Item {
                                 spacing: 6
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("日期突出:")
                                 }
 
                                 Choice {
-                                    host: root
+                                    host: keySurface.host
                                     id: highlightCombo
 
                                     Layout.fillWidth: true
@@ -2361,13 +2361,13 @@ Item {
                                 }
 
                                 HelpButton {
-                                    host: root
+                                    host: keySurface.host
                                     onClicked: host.help("highlight_mode")
                                 }
                             }
 
                             Muted {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("Ctrl+1～4 日期突出")
@@ -2397,14 +2397,14 @@ Item {
                                     spacing: 8
 
                                     Warning {
-                                        host: root
+                                        host: keySurface.host
                                         Layout.fillWidth: true
 
                                         text: host.bridge.installText || ""
                                     }
 
                                     B {
-                                        host: root
+                                        host: keySurface.host
                                         Layout.alignment: Qt.AlignLeft
 
                                         text: host.bridge.installing
@@ -2431,12 +2431,12 @@ Item {
                                 spacing: 4
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("工作日:")
                                 }
 
                                 ColorChip {
-                                    host: root
+                                    host: keySurface.host
                                     chipColor:
                                         host.opts.weekday_color
                                         || "#FFFFFF"
@@ -2455,12 +2455,12 @@ Item {
                                 }
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("周末:")
                                 }
 
                                 ColorChip {
-                                    host: root
+                                    host: keySurface.host
                                     chipColor:
                                         host.opts.weekend_color
                                         || "#E8F4FF"
@@ -2479,12 +2479,12 @@ Item {
                                 }
 
                                 Muted {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("节假日:")
                                 }
 
                                 ColorChip {
-                                    host: root
+                                    host: keySurface.host
                                     chipColor:
                                         host.opts.holiday_color
                                         || "#FFE8E8"
@@ -2504,7 +2504,7 @@ Item {
                                 spacing: 8
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.preferredWidth: 90
 
                                     text: qsTr("周末线宽:")
@@ -2538,7 +2538,7 @@ Item {
                                 spacing: 8
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.preferredWidth: 90
 
                                     text: qsTr("节假日线宽:")
@@ -2567,7 +2567,7 @@ Item {
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("周末浅灰背景")
@@ -2587,12 +2587,12 @@ Item {
                                 spacing: 8
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("图例位置:")
                                 }
 
                                 Choice {
-                                    host: root
+                                    host: keySurface.host
                                     id: legendCombo
 
                                     Layout.fillWidth: true
@@ -2615,7 +2615,7 @@ Item {
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("暗色图表背景")
@@ -2630,7 +2630,7 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
@@ -2640,7 +2640,7 @@ Item {
                             // -----------------------------------------
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("省份与策略")
@@ -2652,12 +2652,12 @@ Item {
                                 spacing: 6
 
                                 BodyLabel {
-                                    host: root
+                                    host: keySurface.host
                                     text: qsTr("省份:")
                                 }
 
                                 Choice {
-                                    host: root
+                                    host: keySurface.host
                                     id: provinceCombo
 
                                     Layout.fillWidth: true
@@ -2675,7 +2675,7 @@ Item {
                                 }
 
                                 HelpButton {
-                                    host: root
+                                    host: keySurface.host
                                     onClicked: host.help("province")
                                 }
                             }
@@ -2686,7 +2686,7 @@ Item {
                                 spacing: 6
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2696,7 +2696,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2709,7 +2709,7 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
@@ -2719,19 +2719,19 @@ Item {
                             // -----------------------------------------
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("输出设置")
                             }
 
                             BodyLabel {
-                                host: root
+                                host: keySurface.host
                                 text: qsTr("输出目录:")
                             }
 
                             Field {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
 
@@ -2752,7 +2752,7 @@ Item {
                                 spacing: 5
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2764,7 +2764,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2782,7 +2782,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2795,7 +2795,7 @@ Item {
                             }
 
                             Check {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("按表号创建子文件夹")
@@ -2810,7 +2810,7 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
@@ -2820,7 +2820,7 @@ Item {
                             // -----------------------------------------
 
                             TemplateEditor {
-                                host: root
+                                host: keySurface.host
                                 id: titleEdit
 
                                 operation: "title"
@@ -2831,7 +2831,7 @@ Item {
                             }
 
                             Muted {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 visible: text.length > 0
@@ -2840,13 +2840,13 @@ Item {
                             }
 
                             Rule {
-                                host: root
+                                host: keySurface.host
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 3
                             }
 
                             TemplateEditor {
-                                host: root
+                                host: keySurface.host
                                 id: filenameEdit
 
                                 operation: "filename"
@@ -2857,7 +2857,7 @@ Item {
                             }
 
                             Warning {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: host.v.filenameWarning || ""
@@ -2905,7 +2905,7 @@ Item {
                 spacing: 10
 
                 BodyLabel {
-                    host: root
+                    host: keySurface.host
                     text: qsTr("已选择 ")
                         + (host.v.checkedCount || 0)
                         + qsTr(" 组")
@@ -2914,7 +2914,7 @@ Item {
                 }
 
                 VerticalRule {
-                    host: root
+                    host: keySurface.host
                     Layout.leftMargin: 2
                     Layout.rightMargin: 2
                 }
@@ -2924,7 +2924,7 @@ Item {
                 // -----------------------------------------------------
 
                 B {
-                    host: root
+                    host: keySurface.host
                     id: templateButton
 
                     text: qsTr("模板")
@@ -2974,14 +2974,14 @@ Item {
                             spacing: 9
 
                             SectionTitle {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("参数模板:")
                             }
 
                             Choice {
-                                host: root
+                                host: keySurface.host
                                 id: templateCombo
 
                                 Layout.fillWidth: true
@@ -3002,10 +3002,10 @@ Item {
                                 }
                             }
 
-                            Rule { host: root }
+                            Rule { host: keySurface.host }
 
                             B {
-                                host: root
+                                host: keySurface.host
                                 Layout.fillWidth: true
 
                                 text: qsTr("保存为模板")
@@ -3027,7 +3027,7 @@ Item {
                                 spacing: 6
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -3040,7 +3040,7 @@ Item {
                                 }
 
                                 B {
-                                    host: root
+                                    host: keySurface.host
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -3061,7 +3061,7 @@ Item {
                 // -----------------------------------------------------
 
                 B {
-                    host: root
+                    host: keySurface.host
                     id: dataButton
 
                     text: qsTr("数据工具")
@@ -3139,7 +3139,7 @@ Item {
                 }
 
                 Muted {
-                    host: root
+                    host: keySurface.host
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
 
@@ -3153,7 +3153,7 @@ Item {
                 }
 
                 Muted {
-                    host: root
+                    host: keySurface.host
                     visible: host.width >= 1180 && !host.busy
 
                     text: qsTr("下一步：生成确认")
@@ -3166,7 +3166,7 @@ Item {
                 // -----------------------------------------------------
 
                 B {
-                    host: root
+                    host: keySurface.host
                     Layout.preferredWidth: 82
 
                     text: qsTr("上一步")
@@ -3181,7 +3181,7 @@ Item {
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     Layout.preferredWidth: 82
 
                     text: qsTr("取消")
@@ -3190,7 +3190,7 @@ Item {
                 }
 
                 B {
-                    host: root
+                    host: keySurface.host
                     id: generateButton
 
                     Layout.preferredWidth: 112

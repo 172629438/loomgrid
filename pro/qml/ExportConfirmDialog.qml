@@ -1177,7 +1177,7 @@ ApplicationWindow {
                     }
 
                     FormField {
-                        host: root
+                        host: dlg
                         id: dirEdit
 
                         Layout.fillWidth: true
@@ -1288,7 +1288,7 @@ ApplicationWindow {
                     spacing: 12
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         id: directoryHint
 
                         Layout.fillWidth: true
@@ -1324,7 +1324,7 @@ ApplicationWindow {
                     }
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         id: backendStats
 
                         Layout.maximumWidth: Math.max(
@@ -1477,7 +1477,7 @@ ApplicationWindow {
                 spacing: dlg.width < 1000 ? 3 : 6
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     visible: dlg.width >= 1010
 
                     text: qsTr("生成勾选")
@@ -1532,13 +1532,13 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
-                    host: root
+                    host: dlg
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     visible: dlg.width >= 1040
 
                     text: qsTr("批量修改")
@@ -1592,7 +1592,7 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
-                    host: root
+                    host: dlg
                     visible: dlg.width >= 1000
 
                     Layout.leftMargin: 4
@@ -1671,7 +1671,7 @@ ApplicationWindow {
                     spacing: 0
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.checkWidth
 
                         text: qsTr("选择")
@@ -1686,7 +1686,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.assetWidth
 
                         text: qsTr("表号")
@@ -1696,14 +1696,14 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.monthWidth
 
                         text: qsTr("月份")
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.multiplierWidth
 
                         text: qsTr("倍率")
@@ -1713,7 +1713,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.billingWidth
 
                         text: qsTr("容量线")
@@ -1723,7 +1723,7 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.pathWidth
 
                         text: qsTr("文件名预览")
@@ -1733,14 +1733,14 @@ ApplicationWindow {
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.highlightWidth
 
                         text: qsTr("高亮")
                     }
 
                     HeaderCell {
-                        host: root
+                        host: dlg
                         width: dlg.statusWidth
 
                         text: qsTr("状态")
@@ -2045,7 +2045,7 @@ ApplicationWindow {
 
                         // 1. 表号
                         ValueCell {
-                            host: root
+                            host: dlg
                             width: dlg.assetWidth
 
                             text: rowItem.assetText
@@ -2074,7 +2074,7 @@ ApplicationWindow {
 
                         // 2. 月份
                         ValueCell {
-                            host: root
+                            host: dlg
                             width: dlg.monthWidth
 
                             text: rowItem.monthText
@@ -2084,7 +2084,7 @@ ApplicationWindow {
 
                         // 3. 倍率
                         NumericCell {
-                            host: root
+                            host: dlg
                             id: multiplierCell
 
                             width: dlg.multiplierWidth
@@ -2100,7 +2100,7 @@ ApplicationWindow {
 
                         // 4. 容量线
                         NumericCell {
-                            host: root
+                            host: dlg
                             id: billingCell
 
                             width: dlg.billingWidth
@@ -2116,7 +2116,7 @@ ApplicationWindow {
 
                         // 5. 文件名预览
                         ValueCell {
-                            host: root
+                            host: dlg
                             width: dlg.pathWidth
 
                             text: rowItem.previewPath
@@ -2335,7 +2335,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     Layout.alignment: Qt.AlignHCenter
 
                     visible: dlg.api.onlyCustom
@@ -2675,7 +2675,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     text: "·"
 
                     color: dlg.t.textTertiary
@@ -2697,7 +2697,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     visible: dlg.api.onlyCustom
 
                     text: qsTr("· 仅显示自定义项，共 ")
@@ -2713,7 +2713,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     Layout.maximumWidth: dlg.width * 0.48
 
                     visible: !editor.invalid && dlg.width >= 980
@@ -2724,7 +2724,7 @@ ApplicationWindow {
                 }
 
                 CaptionText {
-                    host: root
+                    host: dlg
                     Layout.maximumWidth: dlg.width * 0.52
 
                     visible: editor.invalid
@@ -2843,7 +2843,7 @@ ApplicationWindow {
                 }
 
                 VerticalRule {
-                    host: root
+                    host: dlg
                     Layout.leftMargin: 2
                     Layout.rightMargin: 2
                 }

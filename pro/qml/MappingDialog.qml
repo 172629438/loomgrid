@@ -868,7 +868,7 @@ Dialog {
                                 }
 
                                 BodyText {
-                                    host: root
+                                    host: dlg
                                     text: String(step.modelData)
 
                                     color: step.index === 0
@@ -931,7 +931,7 @@ Dialog {
                     spacing: 10
 
                     BodyText {
-                        host: root
+                        host: dlg
                         id: fileNameText
 
                         Layout.fillWidth: true
@@ -962,13 +962,13 @@ Dialog {
                     }
 
                     BodyText {
-                        host: root
+                        host: dlg
                         text: qsTr("工作表")
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
-                        host: root
+                        host: dlg
                         id: sheetCombo
 
                         Layout.preferredWidth: Math.min(
@@ -1002,7 +1002,7 @@ Dialog {
                     }
 
                     BodyText {
-                        host: root
+                        host: dlg
                         text: qsTr("标题行")
                         color: theme.textSecondary
                     }
@@ -1090,7 +1090,7 @@ Dialog {
                     }
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         visible: !!dlg.ui.multi_file
 
                         text: qsTr("多文件")
@@ -1127,7 +1127,7 @@ Dialog {
                     spacing: 10
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         text: qsTr("CSV 读取参数")
                         font.weight: Font.DemiBold
                     }
@@ -1140,13 +1140,13 @@ Dialog {
                     }
 
                     BodyText {
-                        host: root
+                        host: dlg
                         text: qsTr("编码")
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
-                        host: root
+                        host: dlg
                         Layout.preferredWidth: 144
                         Layout.preferredHeight: theme.inputHeight
 
@@ -1170,13 +1170,13 @@ Dialog {
                     }
 
                     BodyText {
-                        host: root
+                        host: dlg
                         text: qsTr("分隔符")
                         color: theme.textSecondary
                     }
 
                     ChoiceBox {
-                        host: root
+                        host: dlg
                         Layout.preferredWidth: 140
                         Layout.preferredHeight: theme.inputHeight
 
@@ -1204,7 +1204,7 @@ Dialog {
                     }
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         text: qsTr("修改读取参数后可刷新列名")
                         color: theme.textTertiary
                     }
@@ -1309,7 +1309,7 @@ Dialog {
                                 spacing: 8
 
                                 SectionText {
-                                    host: root
+                                    host: dlg
                                     Layout.fillWidth: true
 
                                     text: qsTr("数据格式")
@@ -1370,19 +1370,19 @@ Dialog {
                                 spacing: 1
 
                                 FormatRadio {
-                                    host: root
+                                    host: dlg
                                     text: qsTr("宽表（多列时间点负荷）")
                                     formatValue: "wide"
                                 }
 
                                 FormatRadio {
-                                    host: root
+                                    host: dlg
                                     text: qsTr("长表（单列负荷）")
                                     formatValue: "long"
                                 }
 
                                 CompactCheck {
-                                    host: root
+                                    host: dlg
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                     Layout.leftMargin: 20
@@ -1428,13 +1428,13 @@ Dialog {
                                 }
 
                                 FormatRadio {
-                                    host: root
+                                    host: dlg
                                     text: qsTr("转置宽表（日期作为负荷数据列）")
                                     formatValue: "wide_transposed"
                                 }
 
                                 FormatRadio {
-                                    host: root
+                                    host: dlg
                                     text: qsTr("正向有功示数表")
                                     formatValue: "accumulated"
                                 }
@@ -1475,14 +1475,14 @@ Dialog {
                             }
 
                             HorizontalRule {
-                                host: root
+                                host: dlg
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 5
                             }
 
                             // 字段映射
                             SectionText {
-                                host: root
+                                host: dlg
                                 Layout.fillWidth: true
 
                                 text: qsTr("字段映射")
@@ -1496,7 +1496,7 @@ Dialog {
                                 spacing: 9
 
                                 FieldEditor {
-                                    host: root
+                                    host: dlg
                                     id: dateField
 
                                     caption: qsTr("日期列")
@@ -1506,7 +1506,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
-                                    host: root
+                                    host: dlg
                                     id: timeField
 
                                     caption: qsTr("时间列")
@@ -1523,7 +1523,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
-                                    host: root
+                                    host: dlg
                                     id: assetField
 
                                     caption: qsTr("资产列")
@@ -1535,7 +1535,7 @@ Dialog {
                                 }
 
                                 FieldEditor {
-                                    host: root
+                                    host: dlg
                                     id: loadField
 
                                     visible: !dlg.multi
@@ -1568,7 +1568,7 @@ Dialog {
 
                             // 多列负荷设置
                             HorizontalRule {
-                                host: root
+                                host: dlg
                                 Layout.topMargin: 5
                                 Layout.bottomMargin: 4
 
@@ -1589,7 +1589,7 @@ Dialog {
                                     spacing: 8
 
                                     SectionText {
-                                        host: root
+                                        host: dlg
                                         Layout.fillWidth: true
 
                                         text: dlg.fmt === "accumulated"
@@ -1598,7 +1598,7 @@ Dialog {
                                     }
 
                                     CaptionText {
-                                        host: root
+                                        host: dlg
                                         text: qsTr("已选择 ")
                                               + dlg.selectedLoadCount
                                               + qsTr(" 列")
@@ -1687,14 +1687,14 @@ Dialog {
                             spacing: 10
 
                             SectionText {
-                                host: root
+                                host: dlg
                                 text: dlg.pickingLoads
                                       ? qsTr("选择负荷列")
                                       : qsTr("工作表字段")
                             }
 
                             CaptionText {
-                                host: root
+                                host: dlg
                                 visible: dlg.hasColumns
 
                                 text: dlg.cols.length + qsTr(" 列")
@@ -1703,7 +1703,7 @@ Dialog {
                             }
 
                             CaptionText {
-                                host: root
+                                host: dlg
                                 visible: dlg.hasColumns
                                          && tablePane.width >= 620
 
@@ -1719,7 +1719,7 @@ Dialog {
                             }
 
                             CaptionText {
-                                host: root
+                                host: dlg
                                 visible: dlg.hasColumns
 
                                 text: dlg.pickingLoads
@@ -1736,7 +1736,7 @@ Dialog {
                             }
 
                             CaptionText {
-                                host: root
+                                host: dlg
                                 visible: dlg.hasColumns
                                          && !dlg.pickingLoads
                                          && dlg.unmappedCount > 0
@@ -1863,7 +1863,7 @@ Dialog {
                             }
 
                             CompactCheck {
-                                host: root
+                                host: dlg
                                 id: unmappedOnly
 
                                 visible: !dlg.pickingLoads
@@ -1878,7 +1878,7 @@ Dialog {
                             }
 
                             CompactCheck {
-                                host: root
+                                host: dlg
                                 id: selectedOnly
 
                                 visible: dlg.pickingLoads
@@ -1931,7 +1931,7 @@ Dialog {
                             }
                         }
 
-                        HorizontalRule { host: root }
+                        HorizontalRule { host: dlg }
 
                         // 不同状态共享同一块可用区域，避免加载时布局跳动。
                         Item {
@@ -1995,7 +1995,7 @@ Dialog {
                                         height: tableFlick.height
 
                                         FieldLine {
-                                            host: root
+                                            host: dlg
                                             id: fieldHeader
 
                                             anchors.left: parent.left
@@ -2039,7 +2039,7 @@ Dialog {
                                             model: dlg.filteredIndices.length
 
                                             delegate: FieldLine {
-                                                host: root
+                                                host: dlg
                                                 required property int index
 
                                                 width: fieldList.width
@@ -2119,7 +2119,7 @@ Dialog {
                                     spacing: 10
 
                                     BodyText {
-                                        host: root
+                                        host: dlg
                                         Layout.fillWidth: true
 
                                         text: {
@@ -2177,7 +2177,7 @@ Dialog {
                                 }
 
                                 BodyText {
-                                    host: root
+                                    host: dlg
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: qsTr("正在读取列名与样例…")
@@ -2199,14 +2199,14 @@ Dialog {
                                 spacing: 10
 
                                 SectionText {
-                                    host: root
+                                    host: dlg
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: qsTr("请选择工作表")
                                 }
 
                                 CaptionText {
-                                    host: root
+                                    host: dlg
                                     Layout.alignment: Qt.AlignHCenter
 
                                     text: qsTr("读取工作表后，可在这里核对字段与数据样例。")
@@ -2261,7 +2261,7 @@ Dialog {
                                             spacing: 8
 
                                             SectionText {
-                                                host: root
+                                                host: dlg
                                                 Layout.fillWidth: true
 
                                                 text: qsTr("列名读取失败")
@@ -2369,7 +2369,7 @@ Dialog {
                                 spacing: 12
 
                                 CaptionText {
-                                    host: root
+                                    host: dlg
                                     text: dlg.filteredIndices.length
                                           === dlg.cols.length
                                           ? qsTr("共 ") + dlg.cols.length + qsTr(" 列")
@@ -2383,7 +2383,7 @@ Dialog {
                                 }
 
                                 CaptionText {
-                                    host: root
+                                    host: dlg
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
 
@@ -2404,7 +2404,7 @@ Dialog {
                                 }
 
                                 CaptionText {
-                                    host: root
+                                    host: dlg
                                     visible: dlg.sampleCount > 0
 
                                     text: qsTr("样例来源：第 ")
@@ -2429,7 +2429,7 @@ Dialog {
             // 4. 固定校验与后端提示
             // ---------------------------------------------------------
 
-            HorizontalRule { host: root }
+            HorizontalRule { host: dlg }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -2456,7 +2456,7 @@ Dialog {
                     }
 
                     BodyText {
-                        host: root
+                        host: dlg
                         id: validationLabel
 
                         Layout.fillWidth: true
@@ -2500,7 +2500,7 @@ Dialog {
                     }
 
                     CaptionText {
-                        host: root
+                        host: dlg
                         Layout.preferredWidth: Math.min(
                             290,
                             workspace.width * 0.25
@@ -2561,7 +2561,7 @@ Dialog {
                     spacing: 20
 
                     CompactCheck {
-                        host: root
+                        host: dlg
                         id: saveConfig
 
                         text: qsTr("保存此配置以便下次自动推荐")
@@ -2570,7 +2570,7 @@ Dialog {
                     }
 
                     CompactCheck {
-                        host: root
+                        host: dlg
                         id: applySheets
 
                         visible: !!dlg.ui.multi_sheet
@@ -2579,7 +2579,7 @@ Dialog {
                     }
 
                     CompactCheck {
-                        host: root
+                        host: dlg
                         id: applyFiles
 
                         visible: !!dlg.ui.multi_file
@@ -2600,7 +2600,7 @@ Dialog {
                 }
             }
 
-            HorizontalRule { host: root }
+            HorizontalRule { host: dlg }
 
             // ---------------------------------------------------------
             // 6. 固定操作栏

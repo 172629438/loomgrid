@@ -9,7 +9,6 @@ import ".."
 ConfirmPopup {
     property var host
     property var editor: null
-    host: root
     id: messageDialog
 
     width: Math.min(460, host.width - 80)
